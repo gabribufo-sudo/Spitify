@@ -1,5 +1,6 @@
 package com.lastwave.app.data.recognition
 
+import com.lastwave.app.BuildConfig
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -166,7 +167,7 @@ class MusicRecognitionService @Inject constructor(baseClient: OkHttpClient) {
     }
 
     companion object {
-        const val AUDD_API_TOKEN = "test"
+        const val AUDD_API_TOKEN = BuildConfig.AUDD_API_TOKEN
         private const val AUDD_ENDPOINT = "https://api.audd.io/"
     }
 }

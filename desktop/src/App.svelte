@@ -209,7 +209,7 @@
         {:else if updateInfo?.updateAvailable}
           Update v{updateInfo.latestVersion}
         {:else}
-          v{updateInfo?.currentVersion ?? "5.3.6"}
+          v{updateInfo?.currentVersion ?? "5.3.7"}
         {/if}
       </button>
     </header>

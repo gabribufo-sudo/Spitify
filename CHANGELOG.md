@@ -1,5 +1,30 @@
 # Changelog
 
+## [5.3.7] - 2026-12-07
+
+### ✨ What's New
+
+* **Complete Multi-Platform Audit & Polish:** Comprehensive review and refinement of Android, Desktop (Windows/Linux/macOS), and Website.
+* **Shazam-style Recognition Hardening:** Fixed AudD API token configuration (now via BuildConfig/.env), improved internal playback capture fallback, and added microphone permission handling.
+* **Precision Metronome Fixes:** Corrected Visualizer capture rate unit mismatch (Hz vs ms), rewrote file-based tempo analysis with proper STFT spectral flux, added tap-tempo and beat visualization.
+* **Liquid Glass Design Refinements:** Polished glass surfaces, blur radii, edge highlights, and color adaptation across Android, Desktop, and Website. Fixed mobile portrait layout glitches and text clipping.
+
+### ⚡ Improved
+
+* **Version Consistency:** Unified version 5.3.7 across Android (versionCode 35), Tauri Desktop (Cargo + tauri.conf), Website, and GitHub Actions workflows.
+* **Auto-Updater:** Cross-platform update check now references `gabribufo-sudo/Spitify` releases with correct asset naming.
+* **Installer Packages:** Verified Windows (NSIS + portable ZIP), macOS (Universal DMG with ad-hoc signing), Linux (AppImage + DEB), Android (Universal APK).
+* **Environment Configuration:** Added `AUDD_API_TOKEN`, `LASTWAVE_LYRICS_TOKEN`, `LASTWAVE_LYRICS_URL`, `ADDON_CLIENT_SECRET` to `.env.example` and build config.
+
+### 🛠️ Fixed
+
+* **Metronome Visualizer Rate Bug:** `Visualizer.getMaxCaptureRate()` returns Hz but `setDataCaptureListener` expects ms — fixed conversion and clamping.
+* **File Tempo Analysis:** Replaced synthetic FFT hack with proper STFT-based spectral flux computation matching live analyzer bands.
+* **Website Canonical URLs:** Changed from `vercel.app` to `spitify.app` for SEO and Open Graph tags.
+* **Music Recognition Service:** Hardcoded `"test"` AudD token replaced with configurable `BuildConfig.AUDD_API_TOKEN`.
+
+---
+
 ## [5.2.1] - 2026-11-13
 
 ### ✨ What's New

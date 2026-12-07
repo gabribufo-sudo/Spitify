@@ -251,8 +251,10 @@ android {
 
         val lastWaveLyricsToken = resolveSecret("LASTWAVE_LYRICS_TOKEN")
         val lastWaveLyricsUrl = resolveSecret("LASTWAVE_LYRICS_URL")
+        val auddApiToken = resolveSecret("AUDD_API_TOKEN")
         buildConfigField("String", "LASTWAVE_LYRICS_TOKEN", "\"$lastWaveLyricsToken\"")
         buildConfigField("String", "LASTWAVE_LYRICS_URL", "\"$lastWaveLyricsUrl\"")
+        buildConfigField("String", "AUDD_API_TOKEN", "\"$auddApiToken\"")
 
         externalNativeBuild {
             cmake {
