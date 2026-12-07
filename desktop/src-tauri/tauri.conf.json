@@ -22,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost https: data: blob:; media-src 'self' blob: asset: https://*.googlevideo.com; connect-src 'self' ipc: http://ipc.localhost https://music.youtube.com https://*.googlevideo.com"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost https: data: blob:; media-src 'self' blob: asset: https://*.googlevideo.com; connect-src 'self' ipc: http://ipc.localhost https://music.youtube.com https://*.googlevideo.com https://api.github.com"
     }
   },
   "bundle": {

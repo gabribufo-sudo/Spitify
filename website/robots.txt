@@ -1,0 +1,5 @@
+# robots.txt for Spitify
+User-agent: *
+Allow: /
+
+Sitemap: https://gabribufo-sudo.github.io/Spitify/sitemap.xml

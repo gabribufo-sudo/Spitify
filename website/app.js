@@ -3,24 +3,98 @@
   const DEFAULT_VERSION = "5.3.6";
   const RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
-  // Highlight the card matching the visitor's OS
-  const ua = navigator.userAgent.toLowerCase();
-  const detectedPlatform = ua.includes("android")
-    ? "android"
-    : ua.includes("windows")
-      ? "windows"
-      : ua.includes("linux")
-        ? "linux"
-        : ua.includes("macintosh") || ua.includes("mac os")
-          ? "macos"
-          : null;
-
-  if (detectedPlatform) {
-    const activeCard = document.querySelector(`.download-card[data-platform="${detectedPlatform}"]`);
-    activeCard?.classList.add("recommended");
+  // ============================================================
+  // PARTICLES BACKGROUND
+  // ============================================================
+  function createParticles() {
+    const container = document.getElementById("particles");
+    if (!container) return;
+    const count = Math.min(30, Math.floor(window.innerWidth / 40));
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement("div");
+      p.className = "particle";
+      p.style.left = `${Math.random() * 100}%`;
+      p.style.animationDelay = `${Math.random() * 15}s`;
+      p.style.animationDuration = `${12 + Math.random() * 8}s`;
+      p.style.opacity = 0.2 + Math.random() * 0.3;
+      container.appendChild(p);
+    }
   }
 
-  // Filter guide cards by platform tab
+  // ============================================================
+  // PLATFORM DETECTION & RECOMMENDATION
+  // ============================================================
+  const ua = navigator.userAgent.toLowerCase();
+  let detectedPlatform = null;
+  if (ua.includes("android")) detectedPlatform = "android";
+  else if (ua.includes("windows")) detectedPlatform = "windows";
+  else if (ua.includes("linux")) detectedPlatform = "linux";
+  else if (ua.includes("macintosh") || ua.includes("mac os")) detectedPlatform = "macos";
+
+  if (detectedPlatform) {
+    // Highlight the card in "All" panel
+    const activeCard = document.querySelector(`.download-panel#panel-all .download-card[data-platform="${detectedPlatform}"]`);
+    activeCard?.classList.add("recommended");
+
+    // Auto-switch to detected platform tab
+    const platformPill = document.querySelector(`.platform-pill[data-platform="${detectedPlatform}"]`);
+    const allPill = document.querySelector(`.platform-pill[data-platform="all"]`);
+    const detectedPanel = document.getElementById(`panel-${detectedPlatform}`);
+    const allPanel = document.getElementById("panel-all");
+
+    if (platformPill && detectedPanel) {
+      // Small delay to let CSS animations settle
+      setTimeout(() => {
+        allPill?.classList.remove("active");
+        allPill?.setAttribute("aria-selected", "false");
+        allPanel?.classList.remove("active");
+        allPanel?.setAttribute("hidden", "");
+
+        platformPill.classList.add("active");
+        platformPill.setAttribute("aria-selected", "true");
+        detectedPanel.classList.add("active");
+        detectedPanel.removeAttribute("hidden");
+      }, 600);
+    }
+  }
+
+  // ============================================================
+  // PLATFORM SELECTOR TABS (Hero Section)
+  // ============================================================
+  const platformPills = document.querySelectorAll(".platform-pill");
+  const downloadPanels = document.querySelectorAll(".download-panel");
+
+  platformPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const platform = pill.getAttribute("data-platform");
+      if (!platform) return;
+
+      // Update pills
+      platformPills.forEach((p) => {
+        const isActive = p === pill;
+        p.classList.toggle("active", isActive);
+        p.setAttribute("aria-selected", String(isActive));
+      });
+
+      // Update panels
+      downloadPanels.forEach((panel) => {
+        const isTarget = panel.id === `panel-${platform}`;
+        panel.classList.toggle("active", isTarget);
+        if (isTarget) panel.removeAttribute("hidden");
+        else panel.setAttribute("hidden", "");
+      });
+
+      // Smooth scroll to download grid on mobile
+      if (window.innerWidth < 768) {
+        const targetPanel = document.getElementById(`panel-${platform}`);
+        targetPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
+
+  // ============================================================
+  // GUIDE TABS (Install Section)
+  // ============================================================
   const tabButtons = document.querySelectorAll(".tab-btn");
   const guideGrid = document.querySelector(".guide-grid");
   const guideCards = document.querySelectorAll(".guide-card");
@@ -43,17 +117,21 @@
     });
   });
 
-  // Copy SHA-256 verification command
+  // ============================================================
+  // COPY SHA-256 VERIFICATION COMMAND
+  // ============================================================
   const copyBtn = document.getElementById("copy-sha-btn");
   const verifyCmd = document.getElementById("verify-cmd");
   if (copyBtn && verifyCmd) {
     copyBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(verifyCmd.textContent || "");
-        const prev = copyBtn.textContent;
-        copyBtn.textContent = "Copiato!";
+        const prev = copyBtn.innerHTML;
+        copyBtn.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">check</span> Copiato!`;
+        copyBtn.style.color = "var(--accent)";
         setTimeout(() => {
-          copyBtn.textContent = prev || "Copia comando";
+          copyBtn.innerHTML = prev;
+          copyBtn.style.color = "";
         }, 1800);
       } catch {
         copyBtn.textContent = "Seleziona manualmente";
@@ -61,13 +139,18 @@
     });
   }
 
+  // ============================================================
+  // UTIL: Format file size
+  // ============================================================
   function formatSize(bytes) {
     if (!bytes || bytes <= 0) return "";
     const mb = bytes / (1024 * 1024);
     return `${mb.toFixed(1)} MB`;
   }
 
-  // Hydrate latest release metadata from GitHub Releases
+  // ============================================================
+  // HYDRATE LATEST RELEASE METADATA FROM GITHUB RELEASES
+  // ============================================================
   async function syncLatestRelease() {
     try {
       const res = await fetch(RELEASE_API, {
@@ -80,9 +163,11 @@
       const cleanVersion = tag.replace(/^v/i, "");
       const assets = Array.isArray(data.assets) ? data.assets : [];
 
+      // Update badge
       const badgeText = document.querySelector("#release-badge span:last-child");
       if (badgeText) badgeText.textContent = `v${cleanVersion} • Ultima Release`;
 
+      // Find assets by filename patterns
       const apkAsset = assets.find((a) =>
         String(a.name || "").toLowerCase().endsWith("-universal.apk"),
       );
@@ -103,50 +188,81 @@
         String(a.name || "").toLowerCase().endsWith("-macos-universal.dmg"),
       );
 
-      const androidBtn = document.getElementById("btn-download-android");
-      const androidSize = document.getElementById("android-size");
-      if (apkAsset && androidBtn) {
-        androidBtn.setAttribute("href", apkAsset.browser_download_url);
-        if (androidSize) {
-          const sizeText = formatSize(apkAsset.size);
-          androidSize.textContent = sizeText ? `APK firmato • ${sizeText}` : "APK firmato • Universal";
+      // Update all download buttons with latest URLs
+      const updateBtn = (id, asset) => {
+        const btn = document.getElementById(id);
+        if (asset && btn) {
+          btn.setAttribute("href", asset.browser_download_url);
         }
+      };
+
+      updateBtn("btn-download-android", apkAsset);
+      updateBtn("btn-download-windows", zipAsset);
+      updateBtn("btn-download-windows-exe", exeAsset);
+      updateBtn("btn-download-linux-appimage", appImageAsset);
+      updateBtn("btn-download-linux-deb", debAsset);
+      updateBtn("btn-download-macos", dmgAsset);
+
+      // Update Android size
+      const androidSize = document.getElementById("android-size");
+      if (apkAsset && androidSize) {
+        const sizeText = formatSize(apkAsset.size);
+        androidSize.textContent = sizeText ? `APK firmato • ${sizeText}` : "APK firmato • Universal";
       }
 
-      const winBtn = document.getElementById("btn-download-windows");
-      if (zipAsset && winBtn) {
-        winBtn.setAttribute("href", zipAsset.browser_download_url);
-      }
-
-      const exeBtn = document.getElementById("btn-download-windows-exe");
-      if (exeAsset && exeBtn) {
-        exeBtn.setAttribute("href", exeAsset.browser_download_url);
-      }
-
-      const linuxAppImageBtn = document.getElementById("btn-download-linux-appimage");
-      if (appImageAsset && linuxAppImageBtn) {
-        linuxAppImageBtn.setAttribute("href", appImageAsset.browser_download_url);
-      }
-
-      const linuxDebBtn = document.getElementById("btn-download-linux-deb");
-      if (debAsset && linuxDebBtn) {
-        linuxDebBtn.setAttribute("href", debAsset.browser_download_url);
-      }
-
-      const macosBtn = document.getElementById("btn-download-macos");
-      if (dmgAsset && macosBtn) {
-        macosBtn.setAttribute("href", dmgAsset.browser_download_url);
-      }
-
+      // Update SHA link
       const shaLink = document.getElementById("sha-link");
       if (shaAsset && shaLink) {
         shaLink.setAttribute("href", shaAsset.browser_download_url);
-        shaLink.textContent = `Scarica SHA256SUMS.txt (v${cleanVersion})`;
+        shaLink.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">verified</span> Scarica SHA256SUMS.txt (v${cleanVersion})`;
       }
-    } catch {
+
+      // Update all version references in page
+      document.querySelectorAll("[data-version]").forEach((el) => {
+        el.setAttribute("data-version", cleanVersion);
+      });
+    } catch (err) {
       // Fallback silently to the static v5.3.6 links
+      console.debug("Release sync fallback:", err);
     }
   }
 
-  void syncLatestRelease();
+  // ============================================================
+  // INTERSECTION OBSERVER FOR SCROLL ANIMATIONS
+  // ============================================================
+  function initScrollAnimations() {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("in-view");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
+    );
+
+    document.querySelectorAll(".download-card, .guide-card, .feature-card, .changelog-card, .section-header").forEach((el) => {
+      observer.observe(el);
+    });
+  }
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  createParticles();
+  syncLatestRelease();
+  initScrollAnimations();
+
+  // Handle theme change
+  const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  mediaQuery.addEventListener("change", () => {
+    // Re-create particles for theme change
+    const container = document.getElementById("particles");
+    if (container) {
+      container.innerHTML = "";
+      createParticles();
+    }
+  });
 })();
