@@ -800,6 +800,55 @@ code:not(pre code) {
 }
 
 /* ==========================================================================
+   CODE WITH COPY BUTTON
+   ========================================================================== */
+.code-with-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.code-with-copy pre {
+  margin: 0;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.code-with-copy pre code {
+  display: block;
+  white-space: pre;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+.btn-copy {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  gap: var(--space-1);
+}
+.btn-copy.btn-lg {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+}
+.btn-copy .material-symbols-rounded { font-size: 14px; }
+.btn-copy.btn-lg .material-symbols-rounded { font-size: 18px; }
+.btn-copy:hover {
+  background: var(--accent-soft);
+  border-color: var(--border-accent);
+  color: var(--accent);
+}
+.btn-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ==========================================================================
+   DOWNLOAD OPTIONS ROW
+   ========================================================================== */
+.download-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* ==========================================================================
    SECTIONS
    ========================================================================== */
 .section { padding: var(--space-12) 0; }
@@ -994,6 +1043,74 @@ code:not(pre code) {
   .tab-btn { padding: var(--space-2) var(--space-3); font-size: var(--text-xs); }
   .integrity-bar { flex-direction: column; align-items: flex-start; text-align: left; }
   .footer { flex-direction: column; align-items: flex-start; text-align: left; }
+}
+
+/* ==========================================================================
+   MOBILE PORTRAIT FIXES (< 480px)
+   ========================================================================== */
+@media (max-width: 480px) {
+  html, body { overflow-x: hidden; width: 100%; }
+  .container { width: 100%; padding-inline: var(--space-3); }
+  .glass-nav { padding: var(--space-2) var(--space-3); }
+  .brand-icon { width: 24px; height: 24px; }
+  .hero { padding: var(--space-8) 0 var(--space-6); }
+  .hero h1 { font-size: var(--text-3xl); line-height: 1.1; }
+  .hero-lead { font-size: var(--text-sm); }
+  .hero-badge { font-size: var(--text-xs); padding: var(--space-1) var(--space-3); }
+  .platform-selector { gap: var(--space-1); padding: var(--space-1); }
+  .platform-pill { padding: var(--space-1) var(--space-2); font-size: 10px; }
+  .download-card, .guide-card, .changelog-card, .feature-card { 
+    padding: var(--space-4); 
+    max-width: 100%; 
+    box-sizing: border-box; 
+  }
+  .card-top { gap: var(--space-3); }
+  .platform-icon { width: 44px; height: 44px; }
+  .platform-icon.large { width: 56px; height: 56px; }
+  .card-top h2 { font-size: var(--text-lg); }
+  .card-desc, .featured-desc { font-size: var(--text-sm); }
+  .btn-download, .btn-secondary { 
+    width: 100%; 
+    padding: var(--space-3) var(--space-4); 
+    font-size: var(--text-base);
+  }
+  .btn-download.btn-lg, .btn-secondary.btn-lg { padding: var(--space-3) var(--space-4); }
+  .asset-meta { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  .card-badges { flex-direction: column; gap: var(--space-2); }
+  .featured-highlights { grid-template-columns: 1fr; gap: var(--space-2); }
+  .highlight { font-size: var(--text-xs); padding: var(--space-1) var(--space-2); }
+  .download-options { flex-direction: column; gap: var(--space-2); }
+  .download-options .btn-copy { width: 100%; justify-content: center; }
+  .code-with-copy pre { padding: var(--space-3); font-size: var(--text-xs); }
+  .code-with-copy pre code { word-break: break-word; overflow-wrap: break-word; }
+  .step-list li { grid-template-columns: 28px 1fr; gap: var(--space-2); }
+  .step-num { width: 28px; height: 28px; font-size: var(--text-xs); }
+  .step-list strong { font-size: var(--text-sm); }
+  .step-list p { font-size: var(--text-xs); }
+  .section { padding: var(--space-8) 0; }
+  .section-header h2 { font-size: var(--text-2xl); }
+  .section-sub { font-size: var(--text-base); }
+  .features-grid { grid-template-columns: 1fr; gap: var(--space-3); }
+  .feature-card { padding: var(--space-4); }
+  .feature-icon { width: 40px; height: 40px; font-size: 20px; }
+  .changelog-list li { padding: var(--space-3); font-size: var(--text-sm); }
+  .changelog-icon { width: 32px; height: 32px; font-size: 16px; }
+  .platform-tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding: var(--space-1); }
+  .tab-btn { flex: 0 0 auto; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); }
+  .guide-grid { grid-template-columns: 1fr; }
+  .brand-name { font-size: var(--text-base); }
+  .nav-pill { display: none; }
+  .hero-lead strong { display: inline; }
+  .integrity-bar { padding: var(--space-3); }
+  .integrity-copy { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  .integrity-actions { width: 100%; flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  #verify-cmd { width: 100%; text-align: center; }
+  .btn-copy { width: 100%; justify-content: center; }
+  .footer { padding: var(--space-6) 0 var(--space-8); }
+  .footer-left { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+  .footer-links { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  pre, code { max-width: 100%; overflow-x: auto; word-break: break-word; overflow-wrap: break-word; }
+  .glass-surface, .glass-surface-subtle { max-width: 100%; box-sizing: border-box; }
 }
 
 /* ==========================================================================

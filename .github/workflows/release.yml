@@ -184,14 +184,33 @@ jobs:
 
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - name: Install desktop dependencies
         working-directory: desktop
         run: bun install
 
-      - name: Build Tauri desktop app
+      - name: Build Tauri desktop app (Universal)
         working-directory: desktop
+        env:
+          TAURI_BUILD_UNIVERSAL: "1"
         run: bun run tauri build
+
+      - name: Ad-hoc sign macOS app bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="desktop/src-tauri/target/release/bundle/macos/Spitify.app"
+          if [ -d "$APP_PATH" ]; then
+            echo "Ad-hoc signing app bundle..."
+            codesign --force --deep --sign - "$APP_PATH"
+            codesign --verify --deep --strict "$APP_PATH"
+            echo "App bundle signed successfully"
+          else
+            echo "App bundle not found at $APP_PATH"
+            ls -la desktop/src-tauri/target/release/bundle/
+          fi
 
       - name: Package macOS release artifact
         shell: bash

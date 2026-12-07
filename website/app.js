@@ -118,26 +118,39 @@
   });
 
   // ============================================================
-  // COPY SHA-256 VERIFICATION COMMAND
+  // COPY BUTTONS (SHA-256 + macOS Gatekeeper fix)
   // ============================================================
-  const copyBtn = document.getElementById("copy-sha-btn");
-  const verifyCmd = document.getElementById("verify-cmd");
-  if (copyBtn && verifyCmd) {
-    copyBtn.addEventListener("click", async () => {
+  function setupCopyButton(btn, targetId) {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    btn.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(verifyCmd.textContent || "");
-        const prev = copyBtn.innerHTML;
-        copyBtn.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">check</span> Copiato!`;
-        copyBtn.style.color = "var(--accent)";
+        await navigator.clipboard.writeText(target.textContent || "");
+        const prev = btn.innerHTML;
+        btn.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">check</span> Copiato!`;
+        btn.style.color = "var(--accent)";
         setTimeout(() => {
-          copyBtn.innerHTML = prev;
-          copyBtn.style.color = "";
+          btn.innerHTML = prev;
+          btn.style.color = "";
         }, 1800);
       } catch {
-        copyBtn.textContent = "Seleziona manualmente";
+        btn.textContent = "Seleziona manualmente";
       }
     });
   }
+
+  // SHA-256 copy button
+  const copyShaBtn = document.getElementById("copy-sha-btn");
+  const verifyCmd = document.getElementById("verify-cmd");
+  if (copyShaBtn && verifyCmd) {
+    setupCopyButton(copyShaBtn, "verify-cmd");
+  }
+
+  // macOS Gatekeeper fix copy buttons
+  document.querySelectorAll(".btn-copy[data-copy-target]").forEach((btn) => {
+    const targetId = btn.getAttribute("data-copy-target");
+    setupCopyButton(btn, targetId);
+  });
 
   // ============================================================
   // UTIL: Format file size
