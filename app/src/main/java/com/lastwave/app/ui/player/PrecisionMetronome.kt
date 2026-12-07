@@ -68,6 +68,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -316,8 +317,11 @@ internal fun PrecisionMetronomeSheet(
     var lastTap by remember { mutableLongStateOf(0L) }
     val captureEnabled = remember { AtomicBoolean(false) }
     val audioSessionId = player.currentAudioSessionId()
-    val captureRate = remember { Visualizer.getMaxCaptureRate().coerceAtLeast(1) }
-    val analyzer = remember(captureRate) { PrecisionTempoAnalyzer((1_000_000L / captureRate).coerceAtLeast(1L)) }
+    val maxCaptureRateHz = remember { Visualizer.getMaxCaptureRate().coerceAtLeast(1) }
+    // Visualizer.setDataCaptureListener expects rate in milliseconds, not Hz.
+    // Convert Hz to ms (e.g., 44100 Hz -> ~23 ms). Clamp to reasonable range.
+    val captureRateMs = remember(maxCaptureRateHz) { (1000.0 / maxCaptureRateHz).coerceIn(10.0, 100.0).toLong() }
+    val analyzer = remember(captureRateMs) { PrecisionTempoAnalyzer(captureRateMs) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -363,7 +367,7 @@ internal fun PrecisionMetronomeSheet(
             override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) {
                 if (captureEnabled.get() && fft != null) analyzer.addSpectrum(fft)
             }
-        }, captureRate, false, true)
+        }, captureRateMs, false, true)
         visualizer.enabled = true
         onDispose { runCatching { visualizer.enabled = false; visualizer.release() } }
     }
@@ -517,7 +521,6 @@ internal fun PrecisionMetronomeSheet(
 private fun analyzeAudioUri(context: Context, uri: Uri): TempoResult? {
     val extractor = MediaExtractor()
     var codec: MediaCodec? = null
-    val detector = PrecisionTempoAnalyzer()
     val pcm = ArrayList<Float>(48_000)
     return try {
         extractor.setDataSource(context, uri, null)
@@ -561,21 +564,53 @@ private fun analyzeAudioUri(context: Context, uri: Uri): TempoResult? {
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
             }
         }
-        val hop = 960
+        // Compute spectral flux directly from PCM using STFT (same bands as live analyzer).
+        val sampleRate = 48_000
+        val hop = 960 // 20ms at 48kHz
+        val fftSize = 256
+        val bandEdges = intArrayOf(2, 4, 8, 16, 32, 64, 128).map { it.coerceAtMost(fftSize / 2 - 1) }
         val flux = ArrayList<Float>()
-        var previous = 0f
-        for (start in 0 until pcm.size step hop) {
-            val end = minOf(pcm.size, start + hop)
-            var energy = 0.0
-            for (i in start until end) energy += pcm[i] * pcm[i]
-            val rms = sqrt(energy / (end - start).coerceAtLeast(1)).toFloat()
-            flux += max(0f, rms - previous)
-            previous = rms
+        val window = FloatArray(fftSize) { i -> 0.5f * (1f - cos(2f * PI * i / (fftSize - 1))) } // Hann window
+        val previousMag = FloatArray(fftSize / 2)
+        val real = FloatArray(fftSize)
+        val imag = FloatArray(fftSize)
+        for (start in 0 until pcm.size - fftSize step hop) {
+            // Apply window
+            for (i in 0 until fftSize) {
+                real[i] = pcm[start + i] * window[i]
+                imag[i] = 0f
+            }
+            // Simple DFT (since fftSize is small, 256)
+            for (k in 0 until fftSize / 2) {
+                var re = 0f
+                var im = 0f
+                for (n in 0 until fftSize) {
+                    val angle = -2f * PI * k * n / fftSize
+                    re += real[n] * cos(angle)
+                    im -= real[n] * sin(angle)
+                }
+                val mag = sqrt(re * re + im * im)
+                var bandFlux = 0f
+                for (band in 1 until bandEdges.size) {
+                    for (bin in bandEdges[band - 1] until bandEdges[band]) {
+                        if (bin < previousMag.size) {
+                            bandFlux += max(0f, mag - previousMag[bin])
+                        }
+                    }
+                }
+                previousMag[k] = mag
+                flux += bandFlux
+            }
         }
-        // Feed synthetic spectral magnitudes through the same autocorrelation path.
-        val syntheticFft = ByteArray(256)
+        // Use analyzer with the same sample period as live (20ms)
+        val detector = PrecisionTempoAnalyzer(20L)
+        // Feed flux values directly by creating proper FFT frames
+        val syntheticFft = ByteArray(fftSize)
         flux.forEach { value ->
-            syntheticFft[2] = (value.coerceIn(0f, 1f) * 127).toInt().toByte()
+            // Encode flux as magnitude in first few bins
+            val mag = (value.coerceIn(0f, 1f) * 127).toInt().toByte()
+            syntheticFft[2] = mag
+            syntheticFft[3] = 0
             detector.addSpectrum(syntheticFft)
         }
         detector.analyze()

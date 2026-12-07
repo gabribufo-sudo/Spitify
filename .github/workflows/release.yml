@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Git Tag to release (e.g., v5.3.6)'
+        description: 'Git Tag to release (e.g., v5.3.7)'
         required: true
-        default: 'v5.3.6'
+        default: 'v5.3.7'
 
 permissions:
   contents: read
