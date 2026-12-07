@@ -1,4 +1,4 @@
-name: Release Spitify (Windows + Android)
+name: Release Spitify (Windows + Linux + macOS + Android)
 
 on:
   push:
@@ -111,6 +111,110 @@ jobs:
           path: windows_out/*
           if-no-files-found: error
 
+  build-linux:
+    name: Build Linux Desktop (Tauri)
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libdbus-1-dev libgtk-3-dev
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: bun install
+
+      - name: Build Tauri desktop app
+        working-directory: desktop
+        run: bun run tauri build
+
+      - name: Package Linux release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ needs.prepare.outputs.version }}"
+          releaseDir="desktop/src-tauri/target/release/bundle"
+          stageDir="linux_stage"
+          outDir="linux_out"
+          mkdir -p "$stageDir" "$outDir"
+
+          # AppImage
+          if [ -d "$releaseDir/appimage" ]; then
+            find "$releaseDir/appimage" -name "*.AppImage" -exec cp {} "$outDir/Spitify-v$version-linux-x86_64.AppImage" \;
+          fi
+
+          # .deb
+          if [ -d "$releaseDir/deb" ]; then
+            find "$releaseDir/deb" -name "*.deb" -exec cp {} "$outDir/Spitify-v$version-linux-x86_64.deb" \;
+          fi
+
+          ls -lh "$outDir"/
+
+      - name: Upload Linux release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-release
+          path: linux_out/*
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS Desktop (Tauri)
+    needs: prepare
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: bun install
+
+      - name: Build Tauri desktop app
+        working-directory: desktop
+        run: bun run tauri build
+
+      - name: Package macOS release artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ needs.prepare.outputs.version }}"
+          releaseDir="desktop/src-tauri/target/release/bundle/dmg"
+          outDir="macos_out"
+          mkdir -p "$outDir"
+
+          if [ -d "$releaseDir" ]; then
+            find "$releaseDir" -name "*.dmg" -exec cp {} "$outDir/Spitify-v$version-macos-universal.dmg" \;
+          fi
+
+          ls -lh "$outDir"/
+
+      - name: Upload macOS release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: macos-release
+          path: macos_out/*
+          if-no-files-found: error
+
   build-android:
     name: Build Android APK
     needs: prepare
@@ -167,7 +271,7 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [prepare, build-windows, build-android]
+    needs: [prepare, build-windows, build-linux, build-macos, build-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

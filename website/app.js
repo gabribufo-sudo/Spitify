@@ -9,7 +9,11 @@
     ? "android"
     : ua.includes("windows")
       ? "windows"
-      : null;
+      : ua.includes("linux")
+        ? "linux"
+        : ua.includes("macintosh") || ua.includes("mac os")
+          ? "macos"
+          : null;
 
   if (detectedPlatform) {
     const activeCard = document.querySelector(`.download-card[data-platform="${detectedPlatform}"]`);
@@ -89,6 +93,15 @@
         String(a.name || "").toLowerCase().endsWith("-setup.exe"),
       );
       const shaAsset = assets.find((a) => String(a.name || "") === "SHA256SUMS.txt");
+      const appImageAsset = assets.find((a) =>
+        String(a.name || "").toLowerCase().endsWith("-linux-x86_64.appimage"),
+      );
+      const debAsset = assets.find((a) =>
+        String(a.name || "").toLowerCase().endsWith("-linux-x86_64.deb"),
+      );
+      const dmgAsset = assets.find((a) =>
+        String(a.name || "").toLowerCase().endsWith("-macos-universal.dmg"),
+      );
 
       const androidBtn = document.getElementById("btn-download-android");
       const androidSize = document.getElementById("android-size");
@@ -108,6 +121,21 @@
       const exeBtn = document.getElementById("btn-download-windows-exe");
       if (exeAsset && exeBtn) {
         exeBtn.setAttribute("href", exeAsset.browser_download_url);
+      }
+
+      const linuxAppImageBtn = document.getElementById("btn-download-linux-appimage");
+      if (appImageAsset && linuxAppImageBtn) {
+        linuxAppImageBtn.setAttribute("href", appImageAsset.browser_download_url);
+      }
+
+      const linuxDebBtn = document.getElementById("btn-download-linux-deb");
+      if (debAsset && linuxDebBtn) {
+        linuxDebBtn.setAttribute("href", debAsset.browser_download_url);
+      }
+
+      const macosBtn = document.getElementById("btn-download-macos");
+      if (dmgAsset && macosBtn) {
+        macosBtn.setAttribute("href", dmgAsset.browser_download_url);
       }
 
       const shaLink = document.getElementById("sha-link");

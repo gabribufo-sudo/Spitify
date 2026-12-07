@@ -291,6 +291,18 @@ code {
   fill: currentColor;
 }
 
+.platform-icon.linux-icon {
+  background: rgba(242, 85, 34, 0.14);
+  color: #f25522;
+  border-color: rgba(242, 85, 34, 0.34);
+}
+
+.platform-icon.macos-icon {
+  background: rgba(100, 100, 100, 0.14);
+  color: #888;
+  border-color: rgba(100, 100, 100, 0.34);
+}
+
 .platform-tag {
   display: block;
   font-size: 0.75rem;
