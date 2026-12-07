@@ -237,7 +237,8 @@ fn find_watch_id(value: &Value) -> Option<&str> {
     match value {
         Value::Object(object) => {
             if let Some(id) = object
-                .pointer("/watchEndpoint/videoId")
+                .get("watchEndpoint")
+                .and_then(|v| v.get("videoId"))
                 .and_then(Value::as_str)
             {
                 return Some(id);
