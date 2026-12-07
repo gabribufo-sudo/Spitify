@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#101211" />
+    <meta
+      name="description"
+      content="Spitify v5.3.6 — Client YouTube Music moderno per Android e Windows con design Liquid Glass, Material 3, audio Bit-Perfect USB DAC, EQ parametrico e testi sincronizzati."
+    />
+    <title>Spitify — Musica senza compromessi per Android &amp; Windows</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="ambient-bg" aria-hidden="true">
+      <div class="glow glow-primary"></div>
+      <div class="glow glow-secondary"></div>
+    </div>
+
+    <header class="glass-nav-wrap">
+      <nav class="glass-nav container" aria-label="Navigazione principale">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </span>
+          <span class="brand-name">Spitify</span>
+        </a>
+
+        <div class="nav-links">
+          <a href="#download">Download</a>
+          <a href="#install">Guida</a>
+          <a href="#features">Funzionalità</a>
+          <a href="#whats-new">Novità v5.3.6</a>
+        </div>
+
+        <a
+          class="nav-pill"
+          href="https://github.com/gabribufo-sudo/Spitify/releases/tag/v5.3.6"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub Releases
+        </a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero container" id="download">
+        <div class="hero-badge" id="release-badge">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <span>v5.3.6 • Ultima Release</span>
+        </div>
+
+        <h1>Spitify</h1>
+        <p class="hero-lead">
+          Client musicale moderno per <strong>Android</strong> e <strong>Windows</strong> con estetica
+          <strong>Liquid Glass</strong> e <strong>Material 3</strong>: streaming YouTube Music, libreria locale,
+          testi sincronizzati in tempo reale, Equalizzatore Parametrico a 15 bande, AutoEQ, Automix e supporto audio
+          Bit-Perfect USB DAC.
+        </p>
+
+        <div class="download-grid" role="region" aria-label="Download ufficiali">
+          <article class="download-card glass-surface" data-platform="android">
+            <div class="card-top">
+              <div class="platform-icon android-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M17.6 9.48 19.44 6.3a.63.63 0 0 0-.23-.86.62.62 0 0 0-.85.23l-1.88 3.25a11.43 11.43 0 0 0-8.96 0L5.64 5.67a.62.62 0 0 0-.85-.23.63.63 0 0 0-.23.86L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52ZM7 14.75a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 14.75Zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 14.75Z" />
+                </svg>
+              </div>
+              <div>
+                <span class="platform-tag">Android 10+ • Universale</span>
+                <h2>Spitify per Android</h2>
+              </div>
+            </div>
+
+            <p class="card-desc">
+              App nativa Jetpack Compose con motore audio C++/Oboe, download offline, AutoEQ e Android Auto.
+            </p>
+
+            <a
+              id="btn-download-android"
+              class="btn-primary"
+              href="https://github.com/gabribufo-sudo/Spitify/releases/download/v5.3.6/Spitify-v5.3.6-universal.apk"
+              rel="noopener noreferrer"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
+              </svg>
+              <span>Scarica Android (.apk)</span>
+            </a>
+
+            <div class="asset-meta">
+              <code>Spitify-v5.3.6-universal.apk</code>
+              <span id="android-size">APK firmato • Universal</span>
+            </div>
+          </article>
+
+          <article class="download-card glass-surface" data-platform="windows">
+            <div class="card-top">
+              <div class="platform-icon windows-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.3L21 2.8v8.7h-9.5V4.2ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21v8.7l-9.5-1.4v-7.3Z" />
+                </svg>
+              </div>
+              <div>
+                <span class="platform-tag">Windows 10 / 11 • x64</span>
+                <h2>Spitify per Windows</h2>
+              </div>
+            </div>
+
+            <p class="card-desc">
+              Client desktop leggero basato su Tauri &amp; Rust con riproduzione istantanea e ricerca YouTube Music.
+            </p>
+
+            <a
+              id="btn-download-windows"
+              class="btn-primary"
+              href="https://github.com/gabribufo-sudo/Spitify/releases/download/v5.3.6/Spitify-v5.3.6-windows-x64.zip"
+              rel="noopener noreferrer"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
+              </svg>
+              <span>Scarica Windows (.zip)</span>
+            </a>
+
+            <p class="download-note">Include <code>Spitify.exe</code> e file necessari</p>
+
+            <div class="secondary-link-row">
+              <a
+                id="btn-download-windows-exe"
+                class="btn-secondary"
+                href="https://github.com/gabribufo-sudo/Spitify/releases/download/v5.3.6/Spitify-v5.3.6-windows-x64-setup.exe"
+                rel="noopener noreferrer"
+              >
+                Oppure scarica l'installer (.exe): Spitify-v5.3.6-windows-x64-setup.exe
+              </a>
+            </div>
+          </article>
+        </div>
+
+        <div class="integrity-bar glass-surface-subtle">
+          <div class="integrity-copy">
+            <span class="integrity-label">Verifica integrità</span>
+            <a
+              id="sha-link"
+              href="https://github.com/gabribufo-sudo/Spitify/releases/download/v5.3.6/SHA256SUMS.txt"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Scarica SHA256SUMS.txt (v5.3.6)
+            </a>
+          </div>
+          <div class="integrity-actions">
+            <code id="verify-cmd">sha256sum -c SHA256SUMS.txt</code>
+            <button type="button" class="btn-ghost" id="copy-sha-btn">Copia comando</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section container" id="install">
+        <div class="section-header">
+          <p class="eyebrow">INSTALLAZIONE RAPIDA</p>
+          <h2>Guida passo passo</h2>
+          <p class="section-sub">
+            Segui le istruzioni per la tua piattaforma per completare l'installazione senza intoppi.
+          </p>
+        </div>
+
+        <div class="platform-tabs" role="tablist" aria-label="Filtra guida per piattaforma">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-filter="all">
+            Entrambe le piattaforme
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-filter="android">
+            Solo Android
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-filter="windows">
+            Solo Windows
+          </button>
+        </div>
+
+        <div class="guide-grid">
+          <article class="guide-card glass-surface" data-guide="android">
+            <div class="guide-head">
+              <span class="guide-chip">Android</span>
+              <h3>Installazione APK (Origini sconosciute)</h3>
+            </div>
+            <ol class="step-list">
+              <li>
+                <span class="step-num">1</span>
+                <div>
+                  <strong>Scarica l'APK ufficiale</strong>
+                  <p>
+                    Tocca <em>Scarica Android (.apk)</em> per ottenere
+                    <code>Spitify-v5.3.6-universal.apk</code>.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  <strong>Consenti origini sconosciute</strong>
+                  <p>
+                    Apri il file scaricato dal browser o dal File Manager. Alla richiesta di sistema, attiva
+                    <strong>Impostazioni → Consenti da questa origine</strong>.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <strong>Installa e avvia</strong>
+                  <p>
+                    Conferma su <strong>Installa</strong>. Gli aggiornamenti futuri verranno segnalati direttamente
+                    all'interno dell'app.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </article>
+
+          <article class="guide-card glass-surface" data-guide="windows">
+            <div class="guide-head">
+              <span class="guide-chip">Windows 10 / 11</span>
+              <h3>Avvio da archivio .zip e SmartScreen</h3>
+            </div>
+            <ol class="step-list">
+              <li>
+                <span class="step-num">1</span>
+                <div>
+                  <strong>Estrai l'archivio .zip</strong>
+                  <p>
+                    Fai clic destro su <code>Spitify-v5.3.6-windows-x64.zip</code> e scegli
+                    <strong>Estrai tutto…</strong> in una cartella (es. <code>C:\Spitify</code>).
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  <strong>Avvia Spitify.exe</strong>
+                  <p>
+                    Apri la cartella estratta ed esegui <code>Spitify.exe</code> con doppio clic (in alternativa puoi
+                    usare l'installer <code>-setup.exe</code>).
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <strong>Supera l'avviso SmartScreen</strong>
+                  <p>
+                    Se appare <em>"PC protetto da Windows"</em> perché il binario non ha firma commerciale, clicca
+                    <strong>Ulteriori informazioni → Esegui comunque</strong>.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </article>
+        </div>
+      </section>
+
+      <section class="section container" id="features">
+        <div class="section-header">
+          <p class="eyebrow">ARCHITETTURA &amp; QUALITÀ</p>
+          <h2>Funzionalità principali</h2>
+          <p class="section-sub">
+            Progettata per offrire fluidità visiva e massima fedeltà audio su mobile e desktop.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">◈</div>
+            <h3>Liquid Glass &amp; Material 3</h3>
+            <p>
+              Superfici traslucide con rifrazione in tempo reale, temi dinamici dalla copertina del brano e modalità
+              AMOLED Pure Black.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">♫</div>
+            <h3>Bit-Perfect USB DAC &amp; Lossless</h3>
+            <p>
+              Motore audio nativo C++ / Oboe con bypass diretto hardware USB DAC, supporto FLAC Hi-Res e file locali
+              DSD / AIFF.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">≋</div>
+            <h3>EQ Parametrico &amp; AutoEQ</h3>
+            <p>
+              Equalizzatore parametrico a 15 bande con profili AutoEQ dedicati per cuffie, normalizzazione LUFS e
+              controllo pitch/tempo.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">✦</div>
+            <h3>Automix &amp; Crossfade Armonico</h3>
+            <p>
+              Transizioni fluide tra i brani basate su BPM e dinamica, con precaricamento intelligente e rimozione
+              silenzi.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">☰</div>
+            <h3>Testi Sincronizzati &amp; Canvas</h3>
+            <p>
+              Testi sincronizzati al millisecondo tramite LRCLIB, romanizzazione automatica, traduzioni e sfondi animati
+              stile Canvas.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">⇄</div>
+            <h3>Client Desktop + Sync Social</h3>
+            <p>
+              App Windows Tauri veloce e compatta, oltre ad Android Auto, Discord Rich Presence, Last.fm scrobbling e
+              stanze Jam.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section container" id="whats-new">
+        <div class="changelog-card glass-surface">
+          <div class="changelog-head">
+            <div>
+              <p class="eyebrow">NOTE DI RILASCIO</p>
+              <h2>Novità della v5.3.6</h2>
+            </div>
+            <a
+              class="btn-ghost"
+              href="https://github.com/gabribufo-sudo/Spitify/releases/tag/v5.3.6"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Vedi su GitHub
+            </a>
+          </div>
+
+          <ul class="changelog-list">
+            <li>
+              <strong>Client Desktop Windows in Tauri (<code>Spitify.exe</code>):</strong> build cloud dedicata con
+              pacchetto portatile <code>.zip</code> e installer NSIS <code>-setup.exe</code>.
+            </li>
+            <li>
+              <strong>Build &amp; Release automatiche su GitHub Actions:</strong> al push di ogni tag <code>v*</code>
+              vengono compilati in parallelo client Windows, APK Android universale e file <code>SHA256SUMS.txt</code>.
+            </li>
+            <li>
+              <strong>Controllo aggiornamenti integrato:</strong> sia l'app Android che il client Windows controllano
+              automaticamente le nuove release su <code>gabribufo-sudo/Spitify</code>.
+            </li>
+            <li>
+              <strong>Miglioramenti continui:</strong> ottimizzazioni al motore di riproduzione, stabilità streaming e
+              verifica di integrità SHA-256 per tutti i pacchetti pubblicati.
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer container">
+      <div class="footer-left">
+        <strong>Spitify</strong>
+        <span>v5.3.6 • Sviluppato da Gabribu_14</span>
+      </div>
+      <div class="footer-links">
+        <a
+          href="https://github.com/gabribufo-sudo/Spitify"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Repository GitHub
+        </a>
+        <a
+          href="https://github.com/gabribufo-sudo/Spitify/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Tutte le Release
+        </a>
+        <a
+          href="https://github.com/gabribufo-sudo/Spitify/releases/download/v5.3.6/SHA256SUMS.txt"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          SHA256SUMS.txt
+        </a>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

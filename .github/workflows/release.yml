@@ -1,0 +1,216 @@
+name: Release Spitify (Windows + Android)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Git Tag to release (e.g., v5.3.6)'
+        required: true
+        default: 'v5.3.6'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Resolve release metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      ref: ${{ steps.meta.outputs.ref }}
+    steps:
+      - id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag_name }}"
+            REF="${{ inputs.tag_name }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            REF="${GITHUB_REF}"
+          fi
+          VERSION="${TAG#v}"
+          VERSION="${VERSION#V}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Build Windows Desktop (Tauri)
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: bun install --frozen-lockfile
+
+      - name: Build Tauri desktop app
+        working-directory: desktop
+        run: bun run tauri build
+
+      - name: Package Spitify Windows zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = "${{ needs.prepare.outputs.version }}"
+          $releaseDir = "desktop/src-tauri/target/release"
+          $stageDir = "windows_stage"
+          $outDir = "windows_out"
+          New-Item -ItemType Directory -Force -Path $stageDir, $outDir | Out-Null
+
+          $exePath = Join-Path $releaseDir "Spitify.exe"
+          if (-not (Test-Path $exePath)) {
+            $fallback = Join-Path $releaseDir "spitify-desktop.exe"
+            if (-not (Test-Path $fallback)) {
+              throw "Neither Spitify.exe nor spitify-desktop.exe was found in $releaseDir"
+            }
+            Copy-Item $fallback $exePath
+          }
+          Copy-Item $exePath (Join-Path $stageDir "Spitify.exe")
+
+          Get-ChildItem -Path $releaseDir -Filter "*.dll" -File | ForEach-Object {
+            Copy-Item $_.FullName $stageDir
+          }
+
+          $resourcesDir = Join-Path $releaseDir "resources"
+          if (Test-Path $resourcesDir) {
+            Copy-Item $resourcesDir (Join-Path $stageDir "resources") -Recurse
+          }
+
+          $zipPath = Join-Path $outDir "Spitify-v$version-windows-x64.zip"
+          Compress-Archive -Path "$stageDir\*" -DestinationPath $zipPath -CompressionLevel Optimal
+
+          $nsisDir = Join-Path $releaseDir "bundle\nsis"
+          if (Test-Path $nsisDir) {
+            Get-ChildItem -Path $nsisDir -Filter "*-setup.exe" -File | Select-Object -First 1 | ForEach-Object {
+              Copy-Item $_.FullName (Join-Path $outDir "Spitify-v$version-windows-x64-setup.exe")
+            }
+          }
+
+          Get-ChildItem $outDir
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-release
+          path: windows_out/*
+          if-no-files-found: error
+
+  build-android:
+    name: Build Android APK
+    needs: prepare
+    runs-on: ubuntu-latest
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
+      LASTWAVE_LYRICS_TOKEN: ${{ secrets.LASTWAVE_LYRICS_TOKEN }}
+      LASTWAVE_LYRICS_URL: ${{ secrets.LASTWAVE_LYRICS_URL }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+
+      - name: Build Android Release APK
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Sign APK with Custom Key (Optional)
+        if: env.SIGNING_KEY != ''
+        uses: r0adkll/sign-android-release@v1
+        with:
+          releaseDirectory: app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
+          alias: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+        env:
+          BUILD_TOOLS_VERSION: "34.0.0"
+
+      - name: Stage and verify Android APK
+        run: |
+          set -euo pipefail
+          mkdir -p final_apk
+          VERSION="${{ needs.prepare.outputs.version }}"
+          if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
+            APK_SRC="app/build/outputs/apk/release/app-release-signed.apk"
+          else
+            APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          fi
+          APK_OUT="final_apk/Spitify-v${VERSION}-universal.apk"
+          cp "$APK_SRC" "$APK_OUT"
+
+          SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDKROOT/build-tools" -maxdepth 2 -name apksigner 2>/dev/null | sort -V | tail -n1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK_OUT"
+          fi
+          ls -lh final_apk/
+
+      - name: Upload Android release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-release
+          path: final_apk/*.apk
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [prepare, build-windows, build-android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: release_assets
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: release_assets
+        run: |
+          set -euo pipefail
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Spitify v${{ needs.prepare.outputs.version }}
+          generate_release_notes: true
+          files: release_assets/*
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,189 @@
+package com.lastwave.app.ui.player
+
+import android.os.Build
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+
+@Composable
+internal fun KaraokeVocal(
+    vocal: StagedVocal,
+    lit: Boolean,
+    currentPositionMs: () -> Long,
+    style: TextStyle,
+    textAlign: TextAlign,
+    emphasis: Float,
+    glow: Boolean,
+    modifier: Modifier = Modifier,
+    textColorOverride: Color? = null,
+    themeSpec: LyricsThemeSpec? = null,
+    activation: () -> Float = { if (lit) 1f else 0f },
+) {
+    val playerForeground = LocalPlayerForeground.current
+    // The bundled Latin font's fallback does not honour bold in Hindi/CJK/Arabic.
+    val resolvedStyle = remember(style, vocal.text, themeSpec) {
+        if (themeSpec?.fontFamily == null && vocal.text.hasNonLatinScript()) style.copy(fontFamily = FontFamily.Default) else style
+    }
+    val direction = if (vocal.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        if (vocal.isWordSynced) {
+            // Keep the same shaped text before, during and after focus changes.
+            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, glow, modifier, themeSpec, activation)
+        } else {
+            val drawStyle = remember(resolvedStyle, themeSpec) {
+                resolvedStyle.copy(
+                    fontFamily = themeSpec?.fontFamily ?: resolvedStyle.fontFamily,
+                    fontWeight = themeSpec?.activeFontWeight ?: resolvedStyle.fontWeight,
+                )
+            }
+            Text(
+                text = vocal.text,
+                style = drawStyle,
+                color = textColorOverride ?: playerForeground.copy(alpha = emphasis),
+                textAlign = textAlign,
+                modifier = modifier.fillMaxWidth().graphicsLayer {
+                    alpha = LYRIC_IDLE_TEXT_ALPHA + (1f - LYRIC_IDLE_TEXT_ALPHA) * activation()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun KaraokeFillText(
+    vocal: StagedVocal,
+    currentPositionMs: () -> Long,
+    style: TextStyle,
+    textAlign: TextAlign,
+    emphasis: Float,
+    glow: Boolean,
+    modifier: Modifier = Modifier,
+    themeSpec: LyricsThemeSpec? = null,
+    activation: () -> Float = { 1f },
+) {
+    val foreground = LocalPlayerForeground.current
+    val fillStyle = remember(style, themeSpec) {
+        style.copy(
+            fontWeight = themeSpec?.activeFontWeight ?: style.fontWeight ?: FontWeight.Bold,
+            fontFamily = themeSpec?.fontFamily ?: style.fontFamily,
+            shadow = null,
+        )
+    }
+    val baseStyle = remember(fillStyle, themeSpec) {
+        if (themeSpec?.inactiveTextDropShadow == true) {
+            fillStyle.copy(shadow = Shadow(Color.Black.copy(alpha = 0.15f), Offset(0f, 3f), 5f))
+        } else fillStyle
+    }
+    var layout by remember(vocal, fillStyle) { mutableStateOf<TextLayoutResult?>(null) }
+    val wave = remember(vocal, layout) { layout?.let { LyricsLetterWave(vocal, it) } }
+    val baseAlpha = themeSpec?.futureWordAlpha ?: LYRIC_LIT_BASE_ALPHA
+    val baseColor = if (themeSpec?.activeLineProgressFill == true) themeSpec.themeAccentColor ?: foreground else foreground
+    val outerGlow = glow && (themeSpec == null || themeSpec.activeLineGlowRadiusPx > 0f)
+    val innerGlow = glow && (themeSpec == null || themeSpec.glowActiveWord || themeSpec.selectiveLongWordGlow)
+    val density = LocalDensity.current
+    val outerRadius = with(density) { themeSpec?.activeLineGlowRadiusPx?.toDp() ?: LYRIC_GLOW_RADIUS }
+    val glowColor = if (themeSpec?.useAccentForWordGlow == true) themeSpec.themeAccentColor ?: foreground else foreground
+
+    Box(modifier) {
+        if (outerGlow || innerGlow) {
+            // Both halos select the same transformed clusters before blurring; no line-wide halo survives.
+            if (outerGlow) {
+                LyricLetterGlow(vocal, wave, currentPositionMs, fillStyle, textAlign, glowColor,
+                    outerRadius, LYRIC_GLOW_ALPHA * emphasis, activation)
+            }
+            if (innerGlow) {
+                val radius = with(density) { ((themeSpec?.wordGlowRadiusPx ?: 12f) * 0.28f).toDp() }
+                LyricLetterGlow(vocal, wave, currentPositionMs, fillStyle, textAlign, glowColor,
+                    radius, (themeSpec?.activeWordGlowAlpha ?: 0.65f) * emphasis, activation)
+            }
+        }
+        Text(
+            text = vocal.text,
+            style = baseStyle,
+            color = baseColor.copy(alpha = emphasis),
+            textAlign = textAlign,
+            onTextLayout = { if (layout != it) layout = it },
+            modifier = Modifier.fillMaxWidth().graphicsLayer {
+                alpha = LYRIC_IDLE_TEXT_ALPHA + (baseAlpha - LYRIC_IDLE_TEXT_ALPHA) * activation()
+            }.drawWithContent {
+                val strength = activation()
+                if (strength <= 0f) drawContent()
+                else wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), strength = strength) ?: drawContent()
+            },
+        )
+        Text(
+            text = vocal.text,
+            style = fillStyle,
+            color = foreground.copy(alpha = emphasis),
+            textAlign = textAlign,
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }.graphicsLayer {
+                alpha = activation()
+            }.drawWithContent {
+                val strength = activation()
+                if (strength > 0f) wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), highlightOnly = true, strength = strength)
+            },
+        )
+    }
+}
+
+@Composable
+private fun LyricLetterGlow(
+    vocal: StagedVocal,
+    wave: LyricsLetterWave?,
+    currentPositionMs: () -> Long,
+    style: TextStyle,
+    textAlign: TextAlign,
+    color: Color,
+    radius: androidx.compose.ui.unit.Dp,
+    alpha: Float,
+    activation: () -> Float,
+) {
+    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val shadowRadius = with(LocalDensity.current) { radius.toPx() }
+    val glowStyle = remember(style, supportsBlur, color, shadowRadius, alpha) {
+        if (supportsBlur) style else style.copy(shadow = Shadow(color.copy(alpha = alpha), Offset.Zero, shadowRadius))
+    }
+    Text(
+        text = vocal.text,
+        style = glowStyle,
+        color = if (supportsBlur) color.copy(alpha = alpha) else Color.Transparent,
+        textAlign = textAlign,
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
+            .blur(radius, BlurredEdgeTreatment.Unbounded)
+            .drawWithContent {
+                val strength = activation()
+                if (strength > 0f) wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), glowOnly = true, strength = strength)
+            },
+    )
+}
+
+private fun String.hasNonLatinScript(): Boolean = any {
+    when (Character.UnicodeScript.of(it.code)) {
+        Character.UnicodeScript.LATIN, Character.UnicodeScript.COMMON, Character.UnicodeScript.INHERITED,
+        Character.UnicodeScript.CYRILLIC, Character.UnicodeScript.GREEK -> false
+        else -> true
+    }
+}
