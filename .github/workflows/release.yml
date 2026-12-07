@@ -201,20 +201,29 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Universal build outputs to target/universal/release/bundle/
-          APP_PATH="desktop/src-tauri/target/universal/release/bundle/macos/Spitify.app"
-          if [ ! -d "$APP_PATH" ]; then
-            # Fallback to non-universal path
-            APP_PATH="desktop/src-tauri/target/release/bundle/macos/Spitify.app"
-          fi
-          if [ -d "$APP_PATH" ]; then
+          # Search for app bundle in multiple possible locations (universal and non-universal)
+          APP_PATHS=(
+            "desktop/src-tauri/target/universal/release/bundle/macos/Spitify.app"
+            "desktop/src-tauri/target/release/bundle/macos/Spitify.app"
+            "desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Spitify.app"
+            "desktop/src-tauri/target/x86_64-apple-darwin/release/bundle/macos/Spitify.app"
+          )
+          APP_PATH=""
+          for path in "${APP_PATHS[@]}"; do
+            if [ -d "$path" ]; then
+              APP_PATH="$path"
+              break
+            fi
+          done
+          if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
             echo "Ad-hoc signing app bundle at $APP_PATH..."
             codesign --force --deep --sign - "$APP_PATH"
             codesign --verify --deep --strict "$APP_PATH"
             echo "App bundle signed successfully"
           else
-            echo "App bundle not found at $APP_PATH"
-            ls -la desktop/src-tauri/target/universal/release/bundle/ 2>/dev/null || ls -la desktop/src-tauri/target/release/bundle/
+            echo "App bundle not found in any expected location"
+            echo "Searching for .app bundles..."
+            find desktop/src-tauri/target -name "*.app" -type d 2>/dev/null || true
             exit 1
           fi
 
@@ -223,17 +232,34 @@ jobs:
         run: |
           set -euo pipefail
           version="${{ needs.prepare.outputs.version }}"
-          # Universal build outputs to target/universal/release/bundle/
-          releaseDir="desktop/src-tauri/target/universal/release/bundle/dmg"
-          if [ ! -d "$releaseDir" ]; then
-            # Fallback to non-universal path
-            releaseDir="desktop/src-tauri/target/release/bundle/dmg"
-          fi
+          # Search for DMG in multiple possible locations
+          DMG_PATHS=(
+            "desktop/src-tauri/target/universal/release/bundle/dmg"
+            "desktop/src-tauri/target/release/bundle/dmg"
+            "desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg"
+            "desktop/src-tauri/target/x86_64-apple-darwin/release/bundle/dmg"
+          )
+          releaseDir=""
+          for path in "${DMG_PATHS[@]}"; do
+            if [ -d "$path" ]; then
+              releaseDir="$path"
+              break
+            fi
+          done
           outDir="macos_out"
           mkdir -p "$outDir"
 
-          if [ -d "$releaseDir" ]; then
+          if [ -n "$releaseDir" ] && [ -d "$releaseDir" ]; then
             find "$releaseDir" -name "*.dmg" -exec cp {} "$outDir/Spitify-v$version-macos-universal.dmg" \;
+          else
+            echo "DMG directory not found, searching for .dmg files..."
+            find desktop/src-tauri/target -name "*.dmg" -type f 2>/dev/null | head -1 | xargs -I {} cp {} "$outDir/Spitify-v$version-macos-universal.dmg" || true
+          fi
+
+          if [ ! -f "$outDir/Spitify-v$version-macos-universal.dmg" ]; then
+            echo "ERROR: No DMG file found"
+            ls -la "$outDir"/
+            exit 1
           fi
 
           ls -lh "$outDir"/

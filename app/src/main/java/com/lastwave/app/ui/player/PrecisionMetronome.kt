@@ -321,6 +321,7 @@ internal fun PrecisionMetronomeSheet(
     // Visualizer.setDataCaptureListener expects rate in milliseconds, not Hz.
     // Convert Hz to ms (e.g., 44100 Hz -> ~23 ms). Clamp to reasonable range.
     val captureRateMs = remember(maxCaptureRateHz) { (1000.0 / maxCaptureRateHz).coerceIn(10.0, 100.0).toLong() }
+    val captureRateMsInt = captureRateMs.toInt()
     val analyzer = remember(captureRateMs) { PrecisionTempoAnalyzer(captureRateMs) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -367,7 +368,7 @@ internal fun PrecisionMetronomeSheet(
             override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) {
                 if (captureEnabled.get() && fft != null) analyzer.addSpectrum(fft)
             }
-        }, captureRateMs, false, true)
+        }, captureRateMsInt, false, true)
         visualizer.enabled = true
         onDispose { runCatching { visualizer.enabled = false; visualizer.release() } }
     }
@@ -570,7 +571,7 @@ private fun analyzeAudioUri(context: Context, uri: Uri): TempoResult? {
         val fftSize = 256
         val bandEdges = intArrayOf(2, 4, 8, 16, 32, 64, 128).map { it.coerceAtMost(fftSize / 2 - 1) }
         val flux = ArrayList<Float>()
-        val window = FloatArray(fftSize) { i -> 0.5f * (1f - cos(2f * PI * i / (fftSize - 1))) } // Hann window
+        val window = FloatArray(fftSize) { i -> (0.5f * (1f - cos((2f * PI * i / (fftSize - 1)).toFloat()))).toFloat() } // Hann window
         val previousMag = FloatArray(fftSize / 2)
         val real = FloatArray(fftSize)
         val imag = FloatArray(fftSize)
@@ -585,9 +586,9 @@ private fun analyzeAudioUri(context: Context, uri: Uri): TempoResult? {
                 var re = 0f
                 var im = 0f
                 for (n in 0 until fftSize) {
-                    val angle = -2f * PI * k * n / fftSize
-                    re += real[n] * cos(angle)
-                    im -= real[n] * sin(angle)
+                    val angle = (-2f * PI * k * n / fftSize).toFloat()
+                    re += real[n] * cos(angle).toFloat()
+                    im -= real[n] * sin(angle).toFloat()
                 }
                 val mag = sqrt(re * re + im * im)
                 var bandFlux = 0f

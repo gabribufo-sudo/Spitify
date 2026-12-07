@@ -1,6 +1,8 @@
+import java.io.File
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Base64
 import java.util.Properties
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -284,6 +286,36 @@ android {
             enableV2Signing = true
             enableV3Signing = true
         }
+        create("release") {
+            val storeFilePath = resolveSecret("RELEASE_STORE_FILE")
+            val storePassword = resolveSecret("RELEASE_STORE_PASSWORD")
+            val keyAlias = resolveSecret("RELEASE_KEY_ALIAS")
+            val keyPassword = resolveSecret("RELEASE_KEY_PASSWORD")
+            val signingKey = resolveSecret("SIGNING_KEY")
+
+            // Support both base64-encoded keystore (SIGNING_KEY) and file-based keystore
+            var storeFile: File? = storeFilePath?.let { File(it) }
+            if (signingKey.isNotBlank()) {
+                // Decode base64 keystore to temporary file
+                val decoded = Base64.getDecoder().decode(signingKey)
+                val tempKeystore = layout.buildDirectory.file("tmp/release.keystore").get().asFile
+                tempKeystore.parentFile?.mkdirs()
+                tempKeystore.writeBytes(decoded)
+                storeFile = tempKeystore
+            }
+
+            if (storeFile != null && storeFile.isFile && storePassword.isNotBlank() && keyAlias.isNotBlank() && keyPassword.isNotBlank()) {
+                this.storeFile = storeFile
+                this.storePassword = storePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            } else {
+                println("WARNING: Release signing config incomplete, will fall back to debug keystore in buildTypes")
+            }
+        }
     }
 
     val addonClientSecret = resolveSecret("ADDON_CLIENT_SECRET")
@@ -303,7 +335,21 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            // Use release signing config if properly configured, otherwise fall back to debug
+            val releaseSigningConfig = signingConfigs.findByName("release")
+            if (releaseSigningConfig != null) {
+                val storeFile = releaseSigningConfig.storeFile
+                val storePassword = releaseSigningConfig.storePassword
+                val keyAlias = releaseSigningConfig.keyAlias
+                val keyPassword = releaseSigningConfig.keyPassword
+                if (storeFile != null && storeFile.isFile && storePassword?.isNotBlank() == true && keyAlias?.isNotBlank() == true && keyPassword?.isNotBlank() == true) {
+                    signingConfig = releaseSigningConfig
+                } else {
+                    signingConfig = signingConfigs.getByName("debug")
+                }
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         create("rawRelease") {
@@ -311,7 +357,6 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
             // Raw variant — no code/resource shrinking, no ProGuard/R8
-            signingConfig = signingConfigs.getByName("debug")
             // proguardFiles from initWith are ignored when minify is off
         }
         debug {
