@@ -41,7 +41,7 @@ if(NOT soxr_source_POPULATED)
     # quote it so Windows workspaces containing spaces/parentheses configure.
     set(soxr_cmake "${soxr_source_SOURCE_DIR}/CMakeLists.txt")
     file(READ "${soxr_cmake}" soxr_cmake_text)
-    string(REPLACE "EXISTS \${PROJECT_SOURCE_DIR}/lsr-tests" "EXISTS \\\"${PROJECT_SOURCE_DIR}/lsr-tests\\\"" soxr_cmake_text "${soxr_cmake_text}")
+    string(REPLACE "EXISTS \${PROJECT_SOURCE_DIR}/lsr-tests" "EXISTS \"\${PROJECT_SOURCE_DIR}/lsr-tests\"" soxr_cmake_text "${soxr_cmake_text}")
     string(REPLACE "add_subdirectory (lsr-tests)" "# LSR tests are excluded from the Android APK build." soxr_cmake_text "${soxr_cmake_text}")
     file(WRITE "${soxr_cmake}" "${soxr_cmake_text}")
     add_subdirectory("${soxr_source_SOURCE_DIR}" "${soxr_source_BINARY_DIR}" EXCLUDE_FROM_ALL)
