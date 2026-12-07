@@ -201,15 +201,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APP_PATH="desktop/src-tauri/target/release/bundle/macos/Spitify.app"
+          # Universal build outputs to target/universal/release/bundle/
+          APP_PATH="desktop/src-tauri/target/universal/release/bundle/macos/Spitify.app"
+          if [ ! -d "$APP_PATH" ]; then
+            # Fallback to non-universal path
+            APP_PATH="desktop/src-tauri/target/release/bundle/macos/Spitify.app"
+          fi
           if [ -d "$APP_PATH" ]; then
-            echo "Ad-hoc signing app bundle..."
+            echo "Ad-hoc signing app bundle at $APP_PATH..."
             codesign --force --deep --sign - "$APP_PATH"
             codesign --verify --deep --strict "$APP_PATH"
             echo "App bundle signed successfully"
           else
             echo "App bundle not found at $APP_PATH"
-            ls -la desktop/src-tauri/target/release/bundle/
+            ls -la desktop/src-tauri/target/universal/release/bundle/ 2>/dev/null || ls -la desktop/src-tauri/target/release/bundle/
+            exit 1
           fi
 
       - name: Package macOS release artifact
@@ -217,7 +223,12 @@ jobs:
         run: |
           set -euo pipefail
           version="${{ needs.prepare.outputs.version }}"
-          releaseDir="desktop/src-tauri/target/release/bundle/dmg"
+          # Universal build outputs to target/universal/release/bundle/
+          releaseDir="desktop/src-tauri/target/universal/release/bundle/dmg"
+          if [ ! -d "$releaseDir" ]; then
+            # Fallback to non-universal path
+            releaseDir="desktop/src-tauri/target/release/bundle/dmg"
+          fi
           outDir="macos_out"
           mkdir -p "$outDir"
 
