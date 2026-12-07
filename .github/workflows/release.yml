@@ -57,6 +57,8 @@ jobs:
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
 
       - name: Install desktop dependencies
         working-directory: desktop
@@ -145,28 +147,12 @@ jobs:
       - name: Build Android Release APK
         run: ./gradlew :app:assembleRelease --stacktrace
 
-      - name: Sign APK with Custom Key (Optional)
-        if: env.SIGNING_KEY != ''
-        uses: r0adkll/sign-android-release@v1
-        with:
-          releaseDirectory: app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        env:
-          BUILD_TOOLS_VERSION: "34.0.0"
-
       - name: Stage and verify Android APK
         run: |
           set -euo pipefail
           mkdir -p final_apk
           VERSION="${{ needs.prepare.outputs.version }}"
-          if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
-            APK_SRC="app/build/outputs/apk/release/app-release-signed.apk"
-          else
-            APK_SRC="app/build/outputs/apk/release/app-release.apk"
-          fi
+          APK_SRC="app/build/outputs/apk/release/app-release.apk"
           APK_OUT="final_apk/Spitify-v${VERSION}-universal.apk"
           cp "$APK_SRC" "$APK_OUT"
 
