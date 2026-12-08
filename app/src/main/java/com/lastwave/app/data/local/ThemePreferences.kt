@@ -34,12 +34,12 @@ enum class ThemeMode(val storageValue: String) {
 
 data class ThemePrefs(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentColor: String = "#006B58",
-    val accentLight: String = "#5ADBBC",
-    val accentMode: AccentMode = AccentMode.DYNAMIC,
+    val accentColor: String = "#E53935",
+    val accentLight: String = "#FF5252",
+    val accentMode: AccentMode = AccentMode.MANUAL,
     val amoled: Boolean = false,
-    /** Optional translucent glass chrome. Off by default for clean Material You Expressive surfaces. */
-    val liquidGlass: Boolean = false,
+    /** Optional translucent glass chrome. On by default for Red Liquid Glass Material 3 Expressive. */
+    val liquidGlass: Boolean = true,
     /** Optional compact Material 3 floating dock instead of the standard bottom tabs. */
     val md3NavBar: Boolean = false,
     /** Whether bottom navigation tabs are completely hidden. */
@@ -76,11 +76,11 @@ class ThemePreferences @Inject constructor(
         .map { p ->
             ThemePrefs(
                 themeMode = ThemeMode.fromStorage(p.readSafely(Keys.THEME_MODE)),
-                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#006B58",
-                accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#5ADBBC",
+                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#E53935",
+                accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#FF5252",
                 accentMode = AccentMode.fromStorage(p.readSafely(Keys.ACCENT_MODE)),
                 amoled = p.readSafely(Keys.AMOLED) ?: false,
-                liquidGlass = p.readSafely(Keys.LIQUID_GLASS) ?: false,
+                liquidGlass = p.readSafely(Keys.LIQUID_GLASS) ?: true,
                 md3NavBar = p.readSafely(Keys.MD3_NAV_BAR) ?: false,
                 hideNavTabs = p.readSafely(Keys.HIDE_NAV_TABS) ?: false,
                 uiHaptics = p.readSafely(Keys.UI_HAPTICS) ?: true,
