@@ -374,3 +374,30 @@ jobs:
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Send Telegram release notification
+        if: env.TELEGRAM_TOKEN != '' && env.TELEGRAM_TO != ''
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          TAG="${{ needs.prepare.outputs.tag }}"
+          RELEASE_URL="https://github.com/gabribufo-sudo/Spitify/releases/tag/${TAG}"
+          SITE_URL="https://spitify.app"
+          DISCORD_URL="https://discord.gg/4YvYPa5DRX"
+          TG_TOKEN="${{ secrets.TELEGRAM_TOKEN }}"
+          TG_CHAT="${{ secrets.TELEGRAM_TO }}"
+          
+          # Build clean message with HTML formatting
+          MESSAGE="<b>🚀 Nuova versione di Spitify disponibile!</b>%0A%0A"
+          MESSAGE+="<b>Versione:</b> ${VERSION} (${TAG})%0A"
+          MESSAGE+="<b>Piattaforme:</b> Android, Windows, Linux, macOS%0A%0A"
+          MESSAGE+="<b>📥 Download diretto:</b> <a href=\"${RELEASE_URL}\">GitHub Release</a>%0A"
+          MESSAGE+="<b>🌐 Sito ufficiale:</b> <a href=\"${SITE_URL}\">spitify.app</a>%0A"
+          MESSAGE+="<b>💬 Community:</b> <a href=\"${DISCORD_URL}\">Discord</a> | <a href=\"https://t.me/SpitifyMusic\">Telegram</a>"
+          
+          curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            -d chat_id="${TG_CHAT}" \
+            -d text="${MESSAGE}" \
+            -d parse_mode="HTML" \
+            -d disable_web_page_preview="false" \
+            | jq -r 'if .ok then "✅ Telegram notification sent" else "❌ Failed: " + .description end'

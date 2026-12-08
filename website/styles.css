@@ -1134,3 +1134,87 @@ code:not(pre code) {
    ========================================================================== */
 ::selection { background: var(--accent); color: var(--text-on-accent); }
 ::-moz-selection { background: var(--accent); color: var(--text-on-accent); }
+
+/* ==========================================================================
+   FOOTER COMMUNITY BUTTONS (Liquid Glass)
+   ========================================================================== */
+.footer-community {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-glass);
+}
+
+.community-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--text);
+  transition: all var(--duration-normal) var(--ease-smooth);
+  white-space: nowrap;
+}
+
+.community-btn .material-symbols-rounded {
+  font-size: 18px;
+  font-variation-settings: 'FILL' 0;
+}
+
+.telegram-btn {
+  background: linear-gradient(135deg, rgba(0, 136, 204, 0.18), rgba(0, 109, 176, 0.25));
+  border: 1px solid rgba(0, 136, 204, 0.35);
+  color: #0088cc;
+}
+
+.telegram-btn:hover {
+  background: linear-gradient(135deg, rgba(0, 136, 204, 0.3), rgba(0, 109, 176, 0.4));
+  border-color: #0088cc;
+  color: #00aaff;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 136, 204, 0.3);
+}
+
+.discord-btn {
+  background: linear-gradient(135deg, rgba(88, 101, 242, 0.18), rgba(67, 81, 230, 0.25));
+  border: 1px solid rgba(88, 101, 242, 0.35);
+  color: #5865f2;
+}
+
+.discord-btn:hover {
+  background: linear-gradient(135deg, rgba(88, 101, 242, 0.3), rgba(67, 81, 230, 0.4));
+  border-color: #5865f2;
+  color: #7289da;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(88, 101, 242, 0.3);
+}
+
+@media (max-width: 540px) {
+  .footer-community {
+    width: 100%;
+    justify-content: center;
+  }
+  .community-btn {
+    flex: 1;
+    justify-content: center;
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+@media (max-width: 480px) {
+  .community-btn {
+    font-size: var(--text-xs);
+    padding: var(--space-1) var(--space-2);
+  }
+  .community-btn .material-symbols-rounded {
+    font-size: 16px;
+  }
+}
