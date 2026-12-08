@@ -382,7 +382,7 @@ jobs:
           VERSION="${{ needs.prepare.outputs.version }}"
           TAG="${{ needs.prepare.outputs.tag }}"
           RELEASE_URL="https://github.com/gabribufo-sudo/Spitify/releases/tag/${TAG}"
-          SITE_URL="https://spitify.app"
+          SITE_URL="https://vercel.app"
           DISCORD_URL="https://discord.gg/4YvYPa5DRX"
           TG_TOKEN="${{ secrets.TELEGRAM_TOKEN }}"
           TG_CHAT="${{ secrets.TELEGRAM_TO }}"
@@ -392,7 +392,7 @@ jobs:
           MESSAGE+="<b>Versione:</b> ${VERSION} (${TAG})%0A"
           MESSAGE+="<b>Piattaforme:</b> Android, Windows, Linux, macOS%0A%0A"
           MESSAGE+="<b>📥 Download diretto:</b> <a href=\"${RELEASE_URL}\">GitHub Release</a>%0A"
-          MESSAGE+="<b>🌐 Sito ufficiale:</b> <a href=\"${SITE_URL}\">spitify.app</a>%0A"
+          MESSAGE+="<b>🌐 Sito ufficiale:</b> <a href=\"${SITE_URL}\">vercel.app</a>%0A"
           MESSAGE+="<b>💬 Community:</b> <a href=\"${DISCORD_URL}\">Discord</a> | <a href=\"https://t.me/SpitifyMusic\">Telegram</a>"
           
           curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
