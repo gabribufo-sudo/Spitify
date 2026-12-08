@@ -1,6 +1,6 @@
 [package]
 name = "spitify-desktop"
-version = "5.3.8"
+version = "5.4.0"
 description = "Spitify desktop music player"
 authors = ["Gabribu_14"]
 edition = "2021"

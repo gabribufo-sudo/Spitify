@@ -94,7 +94,8 @@ fun AppUpdateDialogHost(viewModel: AppUpdateDialogViewModel = hiltViewModel()) {
     val manager = viewModel.manager
     AppUpdateDialog(
         info = info,
-        onUpdate = { manager.startUpdate(context) },
+        onStartDownload = { manager.startUpdate(context) },
+        onInstall = { manager.installApk(context) },
         onCancelDownload = manager::cancelDownload,
         onOpenGitHub = { manager.openReleasePage(context) },
         onClose = { skipThisVersion ->
@@ -318,7 +319,8 @@ fun ContentDrawScope.drawCrimsonWarningBackground() {
 @Composable
 private fun AppUpdateDialog(
     info: UpdateInfo,
-    onUpdate: () -> Unit,
+    onStartDownload: () -> Unit,
+    onInstall: () -> Unit,
     onCancelDownload: () -> Unit,
     onOpenGitHub: () -> Unit,
     onClose: (skipThisVersion: Boolean) -> Unit,
@@ -329,9 +331,9 @@ private fun AppUpdateDialog(
     // Handle the update action - show Play Protect warning first
     val handleUpdate = {
         if (info.readyToInstall) {
-            onUpdate()
-        } else {
             showPlayProtectWarning = true
+        } else {
+            onStartDownload()
         }
     }
 
@@ -440,7 +442,7 @@ private fun AppUpdateDialog(
         PlayProtectWarningDialog(
             onContinue = {
                 showPlayProtectWarning = false
-                onUpdate()
+                onInstall()
             },
             onCancel = { showPlayProtectWarning = false },
         )
