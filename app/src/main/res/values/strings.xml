@@ -45,6 +45,14 @@
     <string name="wave_widget_preview_playlist_four">Focus mix</string>
     <string name="wave_widget_preview_playlist_five">Night drive</string>
 
+    <!-- Shazam Widget -->
+    <string name="widget_shazam_title">Identifica la musica</string>
+    <string name="widget_shazam_subtitle">Tocca per riconoscere il brano</string>
+    <string name="widget_shazam_content_desc">Riconoscimento brani</string>
+    <string name="widget_shazam_subtitle_active">Ultimo riconosciuto</string>
+    <string name="widget_shazam_play">Riproduci</string>
+    <string name="widget_shazam_description">Identifica subito la musica intorno a te con Spitify</string>
+
     <!-- Bottom navigation -->
     <string name="nav_feed">Feed</string>
     <string name="nav_stats">Stats</string>
@@ -479,6 +487,7 @@
     <string name="queue_drag_hint">Drag to reorder</string>
     <string name="desc_shuffle">Shuffle</string>
     <string name="desc_repeat">Repeat</string>
+    <string name="desc_play">Play</string>
     <string name="desc_play_pause">Play or pause</string>
     <string name="desc_previous">Previous</string>
     <string name="desc_next">Next</string>

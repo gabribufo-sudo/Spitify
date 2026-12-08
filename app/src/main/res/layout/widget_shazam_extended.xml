@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Extended Shazam widget (4x2): shows last recognized song with artwork, title, artist,
+     large recognition button, and play button for the recognized song. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_shazam_background"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <!-- Empty state: shows when no recent recognition -->
+    <LinearLayout
+        android:id="@+id/widget_empty_group"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/widget_shazam_button"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:background="@drawable/widget_shazam_button_bg"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/widget_shazam_icon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:contentDescription="@string/widget_shazam_content_desc"
+                android:src="@drawable/ic_widget_shazam_rings" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_empty_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/google_sans_flex"
+            android:fontVariationSettings="'wght' 650, 'opsz' 16"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_shazam_title"
+            android:textColor="@color/widget_on_surface"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/widget_empty_sub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/google_sans_flex"
+            android:fontVariationSettings="'wght' 450, 'opsz' 13"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_shazam_subtitle"
+            android:textColor="@color/widget_on_surface"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Active state: shows when a song was recently recognized -->
+    <LinearLayout
+        android:id="@+id/widget_content_group"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <!-- Artwork and song info -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="8dp">
+
+            <ImageView
+                android:id="@+id/widget_recognized_art"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:src="@drawable/widget_art_placeholder" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_recognized_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="24dp"
+                    android:autoSizeMaxTextSize="18sp"
+                    android:autoSizeMinTextSize="12sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:autoSizeTextType="uniform"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/google_sans_flex"
+                    android:fontVariationSettings="'wght' 650, 'opsz' 16"
+                    android:gravity="center_vertical"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="Unknown track"
+                    android:textColor="@color/widget_on_surface"
+                    android:textSize="18sp" />
+
+                <TextView
+                    android:id="@+id/widget_recognized_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/google_sans_flex"
+                    android:fontVariationSettings="'wght' 450, 'opsz' 13"
+                    android:gravity="center_vertical"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="Unknown artist"
+                    android:textColor="@color/widget_on_surface"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Recognition button (centered) -->
+        <LinearLayout
+            android:id="@+id/widget_shazam_button_active"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/widget_shazam_button_bg"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/widget_shazam_icon_active"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:contentDescription="@string/widget_shazam_content_desc"
+                android:src="@drawable/ic_widget_shazam_rings" />
+        </LinearLayout>
+
+        <!-- Play button for recognized song -->
+        <LinearLayout
+            android:id="@+id/widget_play_container"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/widget_shazam_pill_bg"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="20dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/widget_play_icon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@string/desc_play"
+                android:src="@drawable/ic_widget_play"
+                android:tint="@color/widget_on_primary" />
+
+            <TextView
+                android:id="@+id/widget_play_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="@font/google_sans_flex"
+                android:fontVariationSettings="'wght' 600, 'opsz' 14"
+                android:includeFontPadding="false"
+                android:text="@string/widget_shazam_play"
+                android:textColor="@color/widget_on_primary"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

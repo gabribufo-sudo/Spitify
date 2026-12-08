@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shazam recognition button background - Liquid Glass style with red accent -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/widget_accent_ripple">
+    <item>
+        <shape android:shape="oval">
+            <!-- Liquid Glass base: semi-transparent with subtle gradient -->
+            <gradient
+                android:angle="135"
+                android:endColor="#881A0306"
+                android:startColor="#AA3D060C"
+                android:type="linear" />
+            <stroke
+                android:width="1.5dp"
+                android:color="#FFFF3B5C" />
+        </shape>
+    </item>
+    <item android:id="@android:id/mask">
+        <shape android:shape="oval">
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+</ripple>

@@ -30,6 +30,7 @@ object WidgetActions {
     private const val REQ_OPEN_APP = 104
     private const val REQ_OPEN_ACCESS = 105
     private const val REQ_RECOGNITION = 106
+    private const val REQ_SHAZAM_PLAY = 107
 
     private fun flags() = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
@@ -81,6 +82,15 @@ object WidgetActions {
             REQ_RECOGNITION,
             Intent(context, com.lastwave.app.ui.recognition.WidgetRecognitionActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            flags(),
+        )
+
+    fun shazamPlayPending(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            REQ_SHAZAM_PLAY,
+            Intent(context, ShazamWidgetReceiver::class.java)
+                .setAction("com.lastwave.app.widget.shazam.action.PLAY_RECOGNIZED"),
             flags(),
         )
 

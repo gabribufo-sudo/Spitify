@@ -138,6 +138,79 @@ class MusicRecognitionViewModel @Inject constructor(
         }
     }
 
+    /** Plays a recognized song directly from a YouTube video ID (for widget play button). */
+    fun playRecognizedSong(videoId: String, title: String, artist: String) {
+        if (_isResolvingPlay.value) return
+        if (videoId.isBlank()) return
+
+        playJob?.cancel()
+        playJob = viewModelScope.launch {
+            _isResolvingPlay.value = true
+            try {
+                val track = withContext(Dispatchers.IO) {
+                    runCatching {
+                        innerTube.fetchSongDetails(videoId)?.toPlayableTrack()
+                    }.getOrNull() ?: PlayableTrack(
+                        title = title,
+                        artist = artist,
+                        videoId = videoId,
+                    )
+                }
+                musicPlayer.play(track, sourceLabel = "Recognition", startRadio = true)
+                dismiss()
+            } catch (e: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                throw e
+            } finally {
+                _isResolvingPlay.value = false
+            }
+        }
+    }
+
+    /** Plays a recognized song from a Shazam URL (for widget play button). */
+    fun playRecognizedSongFromUrl(shazamUrl: String, title: String, artist: String) {
+        if (_isResolvingPlay.value) return
+        if (shazamUrl.isBlank()) return
+
+        playJob?.cancel()
+        playJob = viewModelScope.launch {
+            _isResolvingPlay.value = true
+            try {
+                // Try to extract video ID from shazamUrl, or fall back to search by title/artist
+                val videoId = extractVideoIdFromShazamUrl(shazamUrl)
+                val track = withContext(Dispatchers.IO) {
+                    if (videoId.isNotBlank()) {
+                        runCatching {
+                            innerTube.fetchSongDetails(videoId)?.toPlayableTrack()
+                        }.getOrNull()
+                    } else null
+                } ?: runCatching {
+                    innerTube.searchSongs("$title $artist", limit = 1).firstOrNull()?.toPlayableTrack()
+                }.getOrNull() ?: PlayableTrack(
+                    title = title,
+                    artist = artist,
+                )
+                musicPlayer.play(track, sourceLabel = "Recognition", startRadio = true)
+                dismiss()
+            } catch (e: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                throw e
+            } finally {
+                _isResolvingPlay.value = false
+            }
+        }
+    }
+
+    private fun extractVideoIdFromShazamUrl(url: String): String {
+        // Try to extract YouTube video ID from various Shazam URL formats
+        // Common formats: https://www.shazam.com/track/123456789/song-name
+        // or https://music.youtube.com/watch?v=VIDEO_ID
+        return url
+            .let { if (it.contains("youtube.com/watch?v=")) it.substringAfter("v=").substringBefore("&") else "" }
+            .let { if (it.contains("shazam.com/track/")) it.substringAfterLast("/").substringBefore("-") else "" }
+            .takeIf { it.matches("^[a-zA-Z0-9_-]{11}$".toRegex()) } ?: ""
+    }
+
     fun searchFor(song: RecognizedSong, onSearchQuery: ((String) -> Unit)? = null) {
         val query = listOf(song.title, song.artist).filter { it.isNotBlank() }.joinToString(" ")
         dismiss()

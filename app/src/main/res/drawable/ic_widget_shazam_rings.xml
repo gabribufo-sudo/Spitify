@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Intertwined rings recognition glyph matching the in-app MusicRecognitionButton design -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Upper-left open ring interlocking toward center -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M3.36,3.36 A10.08,10.08 0 0,1 14.28,14.28"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <!-- Lower-right open ring interlocking with the upper ring -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M9.72,9.72 A10.08,10.08 0 0,1 20.64,20.64"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+</vector>

@@ -388,6 +388,19 @@
                 android:resource="@xml/now_playing_widget_info" />
         </receiver>
 
+        <!-- Shazam / Music Recognition Widget -->
+        <receiver
+            android:name=".widget.ShazamWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_shazam_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/shazam_widget_info" />
+        </receiver>
+
         <!-- Receiver for cancel/reconnect actions on background-download notifications -->
         <receiver
             android:name=".data.download.DownloadCancelReceiver"

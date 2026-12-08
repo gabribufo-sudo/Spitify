@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_surface">#FF9C3645</color>
-    <color name="widget_surface_top">#FF9C3645</color>
-    <color name="widget_surface_variant">#FF9C3645</color>
+    <!-- Red / Crimson theme for Shazam widget -->
+    <color name="widget_surface">#FF1A0306</color>
+    <color name="widget_surface_top">#FF1A0306</color>
+    <color name="widget_surface_variant">#FF2D0408</color>
     <color name="widget_on_surface">#FFFFFFFF</color>
-    <color name="widget_on_surface_variant">#FFE0B8BC</color>
-    <color name="widget_icon_tint">#FF3C1117</color>
-    <color name="widget_primary">#FF9C3645</color>
-    <color name="widget_primary_deep">#FF9C3645</color>
-    <color name="widget_primary_top">#FF9C3645</color>
-    <color name="widget_on_primary">#FF3C1117</color>
-    <color name="widget_accent">#FFF1C295</color>
+    <color name="widget_on_surface_variant">#FFFFB3BD</color>
+    <color name="widget_icon_tint">#FF1A0002</color>
+    <color name="widget_primary">#FFFF3B5C</color>
+    <color name="widget_primary_deep">#FF8B0000</color>
+    <color name="widget_primary_top">#FFFF6B8A</color>
+    <color name="widget_on_primary">#FF1A0002</color>
+    <color name="widget_accent">#FFFF3B5C</color>
+    <color name="widget_accent_ripple">#44FF3B5C</color>
     <color name="widget_hairline">#00000000</color>
     <color name="widget_track">#33000000</color>
-    <color name="widget_eq_bar">#FFFFFFFF</color>
+    <color name="widget_eq_bar">#FFFF3B5C</color>
 </resources>
