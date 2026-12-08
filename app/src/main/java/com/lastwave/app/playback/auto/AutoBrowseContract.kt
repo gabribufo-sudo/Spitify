@@ -9,15 +9,18 @@ internal object AutoBrowseContract {
     const val LIBRARY = "auto:library"
     const val SPEED_DIAL = "auto:speed-dial"
     const val PODCASTS = "auto:podcasts"
+    const val FAVORITES = "auto:favorites"
+    const val SEARCH = "auto:search"
     const val SONGS = "auto:songs"
     const val DOWNLOADS = "auto:downloads"
     const val PAGE_SIZE = 50
     const val MAX_PAGE_SIZE = 100
     val ROOT_TABS = listOf(
-        RECENT to ("Recent" to "Resume your queue"),
-        LIBRARY to ("Library" to "Songs, albums, artists and playlists"),
-        SPEED_DIAL to ("Speed Dial" to "Liked songs and pinned playlists"),
-        PODCASTS to ("Podcasts" to "Shows and episodes"),
+        RECENT to ("Coda di riproduzione" to "Riprendi la coda di riproduzione"),
+        FAVORITES to ("Preferiti" to "Brani preferiti e Mi piace"),
+        LIBRARY to ("Playlist" to "Le tue playlist e raccolte"),
+        SEARCH to ("Ricerca vocale" to "Cerca brani, artisti, album"),
+        PODCASTS to ("Podcast" to "Show ed episodi"),
     )
 
     fun <T> page(items: List<T>, page: Int, pageSize: Int): List<T> {

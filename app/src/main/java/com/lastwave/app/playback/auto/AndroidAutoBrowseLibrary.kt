@@ -70,6 +70,8 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         val items = when (parentId) {
             LIBRARY_ID -> AutoBrowseContract.page(libraryItems(), page, pageSize)
             SPEED_DIAL_ID -> AutoBrowseContract.page(speedDialItems(), page, pageSize)
+            FAVORITES_ID -> AutoBrowseContract.page(favoritesItems(), page, pageSize)
+            SEARCH_ID -> AutoBrowseContract.page(searchItems(), page, pageSize)
             PODCASTS_ID -> AutoBrowseContract.page(podcastItems(), page, pageSize)
             else -> AutoBrowseContract.page(collectionTracks(parentId), page, pageSize).map { track ->
                 trackItem(trackId(parentId, track), track)
@@ -176,6 +178,23 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         val liked = playlists.get().getLikedSongs()
         if (liked != null) add(playlistItem(liked))
         mergedPlaylists().filter { it.isPinned && it.id != liked?.id }.forEach { add(playlistItem(it)) }
+    }
+
+    private suspend fun favoritesItems(): List<MediaBrowserCompat.MediaItem> = buildList {
+        val liked = playlists.get().getLikedSongs()
+        if (liked != null) add(playlistItem(liked))
+        val tracks = songs()
+        val likedTracks = tracks.take(50).map { track ->
+            trackItem("auto:track:auto:favorites:${AutoBrowseContract.identity(track)}", track)
+        }
+        if (likedTracks.isNotEmpty()) {
+            add(folder("auto:liked:tracks", "Brani preferiti", "${likedTracks.size} brani", group = "Preferiti"))
+        }
+        likedTracks.forEach { add(it) }
+    }
+
+    private suspend fun searchItems(): List<MediaBrowserCompat.MediaItem> = buildList {
+        add(folder(AutoBrowseContract.SEARCH, "Ricerca vocale", "Cerca brani, artisti, album o playlist", group = "Ricerca"))
     }
 
     private suspend fun mergedPlaylists(): List<SavedPlaylist> {
@@ -318,6 +337,8 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         const val LIBRARY_ID = AutoBrowseContract.LIBRARY
         const val SPEED_DIAL_ID = AutoBrowseContract.SPEED_DIAL
         const val PODCASTS_ID = AutoBrowseContract.PODCASTS
+        const val FAVORITES_ID = AutoBrowseContract.FAVORITES
+        const val SEARCH_ID = AutoBrowseContract.SEARCH
     }
 
     private suspend fun <T> tryOrNull(block: suspend () -> T): T? = try {
