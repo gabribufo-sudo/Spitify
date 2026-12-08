@@ -191,18 +191,27 @@ jobs:
         working-directory: desktop
         run: bun install
 
-      - name: Build Tauri desktop app (Universal)
+      - name: Regenerate macOS icon.icns from source PNG
+        working-directory: desktop
+        run: |
+          npx @tauri-apps/cli icon src-tauri/icons/icon.png
+
+      - name: Build Tauri desktop app (Universal, app bundle only)
         working-directory: desktop
         env:
           TAURI_BUILD_UNIVERSAL: "1"
-        run: bun run tauri build
+        run: bun run tauri build --bundles app
 
       - name: Ad-hoc sign macOS app bundle
         shell: bash
         run: |
           set -euo pipefail
-          # Universal build outputs to target/universal/release/bundle/
-          APP_PATH="desktop/src-tauri/target/universal/release/bundle/macos/Spitify.app"
+          # Universal build outputs to target/universal-apple-darwin/release/bundle/
+          APP_PATH="desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Spitify.app"
+          if [ ! -d "$APP_PATH" ]; then
+            # Fallback to legacy universal path
+            APP_PATH="desktop/src-tauri/target/universal/release/bundle/macos/Spitify.app"
+          fi
           if [ ! -d "$APP_PATH" ]; then
             # Fallback to non-universal path
             APP_PATH="desktop/src-tauri/target/release/bundle/macos/Spitify.app"
@@ -214,28 +223,42 @@ jobs:
             echo "App bundle signed successfully"
           else
             echo "App bundle not found at $APP_PATH"
-            ls -la desktop/src-tauri/target/universal/release/bundle/ 2>/dev/null || ls -la desktop/src-tauri/target/release/bundle/
+            find desktop/src-tauri/target -name "*.app" -type d 2>/dev/null || true
             exit 1
           fi
 
-      - name: Package macOS release artifact
+      - name: Create DMG with native hdiutil
         shell: bash
         run: |
           set -euo pipefail
           version="${{ needs.prepare.outputs.version }}"
-          # Universal build outputs to target/universal/release/bundle/
-          releaseDir="desktop/src-tauri/target/universal/release/bundle/dmg"
-          if [ ! -d "$releaseDir" ]; then
-            # Fallback to non-universal path
-            releaseDir="desktop/src-tauri/target/release/bundle/dmg"
+          # Find the signed app bundle
+          APP_PATH="desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Spitify.app"
+          if [ ! -d "$APP_PATH" ]; then
+            APP_PATH="desktop/src-tauri/target/universal/release/bundle/macos/Spitify.app"
           fi
+          if [ ! -d "$APP_PATH" ]; then
+            APP_PATH="desktop/src-tauri/target/release/bundle/macos/Spitify.app"
+          fi
+          if [ ! -d "$APP_PATH" ]; then
+            echo "App bundle not found"
+            find desktop/src-tauri/target -name "*.app" -type d 2>/dev/null || true
+            exit 1
+          fi
+
           outDir="macos_out"
           mkdir -p "$outDir"
+          stagingDir="dmg_staging"
+          rm -rf "$stagingDir"
+          mkdir -p "$stagingDir"
+          cp -R "$APP_PATH" "$stagingDir/"
+          ln -s /Applications "$stagingDir/Applications"
 
-          if [ -d "$releaseDir" ]; then
-            find "$releaseDir" -name "*.dmg" -exec cp {} "$outDir/Spitify-v$version-macos-universal.dmg" \;
-          fi
+          DMG_PATH="$outDir/Spitify-v$version-macos-universal.dmg"
+          echo "Creating DMG at $DMG_PATH..."
+          hdiutil create -volname "Spitify" -srcfolder "$stagingDir" -ov -format UDZO "$DMG_PATH"
 
+          echo "DMG created successfully"
           ls -lh "$outDir"/
 
       - name: Upload macOS release artifact
