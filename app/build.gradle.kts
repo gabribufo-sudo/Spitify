@@ -287,6 +287,10 @@ android {
             enableV3Signing = true
         }
         create("release") {
+            // Fixed deterministic keystore configuration
+            // Uses SIGNING_KEY (base64-encoded PKCS12 keystore) from GitHub secrets
+            // Falls back to file-based keystore if SIGNING_KEY not provided
+            // For local builds without secrets, falls back to debug keystore (allows building)
             val storeFilePath = resolveSecret("RELEASE_STORE_FILE")
             val storePassword = resolveSecret("RELEASE_STORE_PASSWORD")
             val keyAlias = resolveSecret("RELEASE_KEY_ALIAS")
@@ -296,7 +300,7 @@ android {
             // Support both base64-encoded keystore (SIGNING_KEY) and file-based keystore
             var storeFile: File? = storeFilePath?.let { File(it) }
             if (signingKey.isNotBlank()) {
-                // Decode base64 keystore to temporary file
+                // Decode base64 keystore to temporary file (deterministic - same key every build)
                 val decoded = Base64.getDecoder().decode(signingKey)
                 val tempKeystore = layout.buildDirectory.file("tmp/release.keystore").get().asFile
                 tempKeystore.parentFile?.mkdirs()
@@ -304,8 +308,9 @@ android {
                 storeFile = tempKeystore
             }
 
-            if (storeFile != null && storeFile.isFile && storePassword.isNotBlank() && keyAlias.isNotBlank() && keyPassword.isNotBlank()) {
-                this.storeFile = storeFile
+            val hasReleaseSecrets = storeFile != null && storeFile.isFile && storePassword.isNotBlank() && keyAlias.isNotBlank() && keyPassword.isNotBlank()
+            if (hasReleaseSecrets) {
+                this.storeFile = storeFile!!
                 this.storePassword = storePassword
                 this.keyAlias = keyAlias
                 this.keyPassword = keyPassword
@@ -313,7 +318,8 @@ android {
                 enableV2Signing = true
                 enableV3Signing = true
             } else {
-                println("WARNING: Release signing config incomplete, will fall back to debug keystore in buildTypes")
+                println("WARNING: Release signing secrets not configured. Using debug keystore for local build.")
+                println("For CI/release builds, configure SIGNING_KEY (base64 PKCS12) or RELEASE_STORE_FILE + passwords in secrets.")
             }
         }
     }

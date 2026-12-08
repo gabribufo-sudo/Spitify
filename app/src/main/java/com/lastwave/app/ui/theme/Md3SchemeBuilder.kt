@@ -17,33 +17,51 @@ import kotlin.math.roundToInt
 
 /**
  * Builds Material Design 3 color schemes using the SchemeNeutral (reduced-chroma)
- * dynamic theming architecture from SleepTracker, tuned to deeply muted, dark obsidian
- * tones while preserving 100% cover art direction and contrast accessibility.
+ * dynamic theming architecture, tuned to a deep Crimson/Ruby red palette with
+ * Material 3 Expressive and Liquid Glass support.
  */
 object Md3SchemeBuilder {
 
     private val mdc = MaterialDynamicColors()
 
-    // Deep obsidian dark surfaces (standard dark mode)
-    private val DarkBackground = Color(0xFF0C0C0E)
-    private val DarkSurface = Color(0xFF0C0C0E)
-    private val DarkSurfaceDim = Color(0xFF0C0C0E)
-    private val DarkSurfaceContainerLowest = Color(0xFF070709)
-    private val DarkSurfaceContainerLow = Color(0xFF111113)
-    private val DarkSurfaceContainer = Color(0xFF161619)
-    private val DarkSurfaceContainerHigh = Color(0xFF1C1C20)
-    private val DarkSurfaceContainerHighest = Color(0xFF232328)
-    private val DarkSurfaceVariant = Color(0xFF1E1E23)
-    private val DarkSurfaceBright = Color(0xFF2A2A30)
+    // Deep Crimson/Ruby dark surfaces (standard dark mode)
+    private val DarkBackground = Color(0xFF1A0306)
+    private val DarkSurface = Color(0xFF1A0306)
+    private val DarkSurfaceDim = Color(0xFF1A0306)
+    private val DarkSurfaceContainerLowest = Color(0xFF0D0203)
+    private val DarkSurfaceContainerLow = Color(0xFF2A0408)
+    private val DarkSurfaceContainer = Color(0xFF3D060C)
+    private val DarkSurfaceContainerHigh = Color(0xFF4A0810)
+    private val DarkSurfaceContainerHighest = Color(0xFF5C0A14)
+    private val DarkSurfaceVariant = Color(0xFF4A0810)
+    private val DarkSurfaceBright = Color(0xFF6B0C16)
 
-    // AMOLED tokens matching SleepTracker (deep true black)
+    // AMOLED tokens (deep true black with red tint)
     private val AmoledBlack = Color(0xFF000000)
-    private val AmoledSurfaceContainerLow = Color(0xFF070707)
-    private val AmoledSurfaceContainer = Color(0xFF0D0D0D)
-    private val AmoledSurfaceContainerHigh = Color(0xFF141414)
-    private val AmoledSurfaceContainerHighest = Color(0xFF1A1A1A)
-    private val AmoledSurfaceVariant = Color(0xFF141414)
-    private val AmoledSurfaceBright = Color(0xFF222222)
+    private val AmoledSurfaceContainerLow = Color(0xFF0A0102)
+    private val AmoledSurfaceContainer = Color(0xFF140204)
+    private val AmoledSurfaceContainerHigh = Color(0xFF1E0306)
+    private val AmoledSurfaceContainerHighest = Color(0xFF280408)
+    private val AmoledSurfaceVariant = Color(0xFF1E0306)
+    private val AmoledSurfaceBright = Color(0xFF33050A)
+
+    // Crimson/Ruby primary palette
+    private val CrimsonPrimary = Color(0xFFFF3B5C)
+    private val CrimsonOnPrimary = Color(0xFF1A0002)
+    private val CrimsonPrimaryContainer = Color(0xFF5C0A14)
+    private val CrimsonOnPrimaryContainer = Color(0xFFFFDADF)
+
+    // Secondary red tones
+    private val RubySecondary = Color(0xFFFF6B8A)
+    private val RubyOnSecondary = Color(0xFF1A0003)
+    private val RubySecondaryContainer = Color(0xFF4A0810)
+    private val RubyOnSecondaryContainer = Color(0xFFFFC8D0)
+
+    // Tertiary coral accent
+    private val CoralTertiary = Color(0xFFFF8FA3)
+    private val CoralOnTertiary = Color(0xFF2D0005)
+    private val CoralTertiaryContainer = Color(0xFF3D060C)
+    private val CoralOnTertiaryContainer = Color(0xFFFFE8EC)
 
     private fun parseColor(hex: String, fallback: Int = 0xFFE03030.toInt()): Int {
         val clean = hex.trim()
@@ -99,34 +117,34 @@ object Md3SchemeBuilder {
             val surfContainerHighest = if (useLegacyColors) Color(mdc.surfaceContainerHighest().getArgb(this)) else DarkSurfaceContainerHighest
             val surfVariant = if (useLegacyColors) Color(mdc.surfaceVariant().getArgb(this)) else DarkSurfaceVariant
             ColorScheme(
-                primary = Color(mdc.primary().getArgb(this)),
-                onPrimary = Color(mdc.onPrimary().getArgb(this)),
-                primaryContainer = Color(mdc.primaryContainer().getArgb(this)),
-                onPrimaryContainer = Color(mdc.onPrimaryContainer().getArgb(this)),
-                inversePrimary = Color(mdc.inversePrimary().getArgb(this)),
-                secondary = Color(mdc.secondary().getArgb(this)),
-                onSecondary = Color(mdc.onSecondary().getArgb(this)),
-                secondaryContainer = Color(mdc.secondaryContainer().getArgb(this)),
-                onSecondaryContainer = Color(mdc.onSecondaryContainer().getArgb(this)),
-                tertiary = Color(mdc.tertiary().getArgb(this)),
-                onTertiary = Color(mdc.onTertiary().getArgb(this)),
-                tertiaryContainer = Color(mdc.tertiaryContainer().getArgb(this)),
-                onTertiaryContainer = Color(mdc.onTertiaryContainer().getArgb(this)),
+                primary = CrimsonPrimary,
+                onPrimary = CrimsonOnPrimary,
+                primaryContainer = CrimsonPrimaryContainer,
+                onPrimaryContainer = CrimsonOnPrimaryContainer,
+                inversePrimary = CrimsonPrimaryContainer,
+                secondary = RubySecondary,
+                onSecondary = RubyOnSecondary,
+                secondaryContainer = RubySecondaryContainer,
+                onSecondaryContainer = RubyOnSecondaryContainer,
+                tertiary = CoralTertiary,
+                onTertiary = CoralOnTertiary,
+                tertiaryContainer = CoralTertiaryContainer,
+                onTertiaryContainer = CoralOnTertiaryContainer,
                 background = bg,
-                onBackground = Color(mdc.onBackground().getArgb(this)),
+                onBackground = Color.White,
                 surface = surf,
-                onSurface = Color(mdc.onSurface().getArgb(this)),
+                onSurface = Color.White,
                 surfaceVariant = surfVariant,
-                onSurfaceVariant = Color(mdc.onSurfaceVariant().getArgb(this)),
-                surfaceTint = Color(mdc.primary().getArgb(this)),
-                inverseSurface = Color(mdc.inverseSurface().getArgb(this)),
-                inverseOnSurface = Color(mdc.inverseOnSurface().getArgb(this)),
-                error = Color(mdc.error().getArgb(this)),
-                onError = Color(mdc.onError().getArgb(this)),
-                errorContainer = Color(mdc.errorContainer().getArgb(this)),
-                onErrorContainer = Color(mdc.onErrorContainer().getArgb(this)),
-                outline = Color(mdc.outline().getArgb(this)),
-                outlineVariant = Color(mdc.outlineVariant().getArgb(this)),
+                onSurfaceVariant = Color(0xFFFFB3BD),
+                surfaceTint = CrimsonPrimary,
+                inverseSurface = Color.White,
+                inverseOnSurface = DarkBackground,
+                error = Color(0xFFFFB4AB),
+                onError = Color(0xFF690005),
+                errorContainer = Color(0xFF93000A),
+                onErrorContainer = Color(0xFFFFDAD6),
+                outline = Color(0xFF8B2A35),
+                outlineVariant = Color(0xFF5C1A20),
                 scrim = Color.Black,
                 surfaceBright = surfBright,
                 surfaceContainer = surfContainer,
@@ -138,42 +156,42 @@ object Md3SchemeBuilder {
             )
         } else {
             ColorScheme(
-                primary = Color(mdc.primary().getArgb(this)),
-                onPrimary = Color(mdc.onPrimary().getArgb(this)),
-                primaryContainer = Color(mdc.primaryContainer().getArgb(this)),
-                onPrimaryContainer = Color(mdc.onPrimaryContainer().getArgb(this)),
-                inversePrimary = Color(mdc.inversePrimary().getArgb(this)),
-                secondary = Color(mdc.secondary().getArgb(this)),
-                onSecondary = Color(mdc.onSecondary().getArgb(this)),
-                secondaryContainer = Color(mdc.secondaryContainer().getArgb(this)),
-                onSecondaryContainer = Color(mdc.onSecondaryContainer().getArgb(this)),
-                tertiary = Color(mdc.tertiary().getArgb(this)),
-                onTertiary = Color(mdc.onTertiary().getArgb(this)),
-                tertiaryContainer = Color(mdc.tertiaryContainer().getArgb(this)),
-                onTertiaryContainer = Color(mdc.onTertiaryContainer().getArgb(this)),
-                background = Color(mdc.background().getArgb(this)),
-                onBackground = Color(mdc.onBackground().getArgb(this)),
-                surface = Color(mdc.surface().getArgb(this)),
-                onSurface = Color(mdc.onSurface().getArgb(this)),
-                surfaceVariant = Color(mdc.surfaceVariant().getArgb(this)),
-                onSurfaceVariant = Color(mdc.onSurfaceVariant().getArgb(this)),
-                surfaceTint = Color(mdc.primary().getArgb(this)),
-                inverseSurface = Color(mdc.inverseSurface().getArgb(this)),
-                inverseOnSurface = Color(mdc.inverseOnSurface().getArgb(this)),
-                error = Color(mdc.error().getArgb(this)),
-                onError = Color(mdc.onError().getArgb(this)),
-                errorContainer = Color(mdc.errorContainer().getArgb(this)),
-                onErrorContainer = Color(mdc.onErrorContainer().getArgb(this)),
-                outline = Color(mdc.outline().getArgb(this)),
-                outlineVariant = Color(mdc.outlineVariant().getArgb(this)),
+                primary = Color(0xFFC0001F),
+                onPrimary = Color.White,
+                primaryContainer = Color(0xFFFFDADF),
+                onPrimaryContainer = Color(0xFF3D060C),
+                inversePrimary = CrimsonPrimary,
+                secondary = Color(0xFFB80028),
+                onSecondary = Color.White,
+                secondaryContainer = Color(0xFFFFE0E4),
+                onSecondaryContainer = Color(0xFF2D0005),
+                tertiary = Color(0xFFD4405A),
+                onTertiary = Color.White,
+                tertiaryContainer = Color(0xFFFFE8EC),
+                onTertiaryContainer = Color(0xFF2D0005),
+                background = Color(0xFFFFF0F1),
+                onBackground = Color(0xFF1A0306),
+                surface = Color(0xFFFFF0F1),
+                onSurface = Color(0xFF1A0306),
+                surfaceVariant = Color(0xFFFFDDE0),
+                onSurfaceVariant = Color(0xFF5C1A20),
+                surfaceTint = Color(0xFFC0001F),
+                inverseSurface = Color(0xFF1A0306),
+                inverseOnSurface = Color(0xFFFFF0F1),
+                error = Color(0xFFBA1A1A),
+                onError = Color.White,
+                errorContainer = Color(0xFFFFDAD6),
+                onErrorContainer = Color(0xFF410002),
+                outline = Color(0xFF8B2A35),
+                outlineVariant = Color(0xFFC8A0A4),
                 scrim = Color.Black,
-                surfaceBright = Color(mdc.surfaceBright().getArgb(this)),
-                surfaceContainer = Color(mdc.surfaceContainer().getArgb(this)),
-                surfaceContainerHigh = Color(mdc.surfaceContainerHigh().getArgb(this)),
-                surfaceContainerHighest = Color(mdc.surfaceContainerHighest().getArgb(this)),
-                surfaceContainerLow = Color(mdc.surfaceContainerLow().getArgb(this)),
-                surfaceContainerLowest = Color(mdc.surfaceContainerLowest().getArgb(this)),
-                surfaceDim = Color(mdc.surfaceDim().getArgb(this)),
+                surfaceBright = Color(0xFFFFF8F8),
+                surfaceContainer = Color(0xFFFFE8EA),
+                surfaceContainerHigh = Color(0xFFFFDDE0),
+                surfaceContainerHighest = Color(0xFFFFD2D6),
+                surfaceContainerLow = Color(0xFFFFF4F5),
+                surfaceContainerLowest = Color.White,
+                surfaceDim = Color(0xFFFFE0E4),
             )
         }
     }
@@ -223,6 +241,18 @@ object Md3SchemeBuilder {
         surfaceContainerHighest = DarkSurfaceContainerHighest,
         surfaceVariant = DarkSurfaceVariant,
         surfaceBright = DarkSurfaceBright,
+        primary = CrimsonPrimary,
+        onPrimary = CrimsonOnPrimary,
+        primaryContainer = CrimsonPrimaryContainer,
+        onPrimaryContainer = CrimsonOnPrimaryContainer,
+        secondary = RubySecondary,
+        onSecondary = RubyOnSecondary,
+        secondaryContainer = RubySecondaryContainer,
+        onSecondaryContainer = RubyOnSecondaryContainer,
+        tertiary = CoralTertiary,
+        onTertiary = CoralOnTertiary,
+        tertiaryContainer = CoralTertiaryContainer,
+        onTertiaryContainer = CoralOnTertiaryContainer,
     )
 
     fun applyAmoledTheme(scheme: ColorScheme): ColorScheme = scheme.copy(
@@ -236,6 +266,18 @@ object Md3SchemeBuilder {
         surfaceContainerHighest = lerp(scheme.surfaceContainerHighest, AmoledBlack, 0.25f),
         surfaceVariant = lerp(scheme.surfaceVariant, AmoledBlack, 0.50f),
         surfaceBright = lerp(scheme.surfaceBright, AmoledBlack, 0.40f),
+        primary = CrimsonPrimary,
+        onPrimary = CrimsonOnPrimary,
+        primaryContainer = CrimsonPrimaryContainer,
+        onPrimaryContainer = CrimsonOnPrimaryContainer,
+        secondary = RubySecondary,
+        onSecondary = RubyOnSecondary,
+        secondaryContainer = RubySecondaryContainer,
+        onSecondaryContainer = RubyOnSecondaryContainer,
+        tertiary = CoralTertiary,
+        onTertiary = CoralOnTertiary,
+        tertiaryContainer = CoralTertiaryContainer,
+        onTertiaryContainer = CoralOnTertiaryContainer,
     )
 
     /**
@@ -287,37 +329,33 @@ object Md3SchemeBuilder {
         buildLightScheme("#777777", liquidGlass)
 
     /**
-     * LastWave Signature Dark Scheme built specifically around the official app logo colors.
+     * Spitify Signature Dark Scheme built around a Crimson/Ruby red palette.
      */
     fun buildLastWaveDarkScheme(
         amoled: Boolean,
         @Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false,
         useLegacyColors: Boolean = false,
     ): ColorScheme {
-        val brandLime = Color(0xFFC9FB00)
-        val darkTeal = Color(0xFF012226)
-        val deepTeal = Color(0xFF01181B)
-
-        val backgroundCol = if (amoled) Color.Black else deepTeal
-        val surfaceCol = if (amoled) Color.Black else darkTeal
-        val surfaceLowCol = if (amoled) Color.Black else Color(0xFF011E22)
-        val surfaceLowestCol = if (amoled) Color.Black else Color(0xFF001214)
+        val backgroundCol = if (amoled) AmoledBlack else DarkBackground
+        val surfaceCol = if (amoled) AmoledBlack else DarkSurface
+        val surfaceLowCol = if (amoled) AmoledSurfaceContainerLow else DarkSurfaceContainerLow
+        val surfaceLowestCol = if (amoled) AmoledBlack else DarkSurfaceContainerLowest
 
         return darkColorScheme(
-            primary = brandLime,
-            onPrimary = darkTeal,
-            primaryContainer = Color(0xFF063E45),
-            onPrimaryContainer = Color(0xFFD6FF38),
+            primary = CrimsonPrimary,
+            onPrimary = CrimsonOnPrimary,
+            primaryContainer = CrimsonPrimaryContainer,
+            onPrimaryContainer = CrimsonOnPrimaryContainer,
 
-            secondary = Color(0xFF38E5B7),
-            onSecondary = darkTeal,
-            secondaryContainer = Color(0xFF06474F),
-            onSecondaryContainer = Color(0xFF67F8D8),
+            secondary = RubySecondary,
+            onSecondary = RubyOnSecondary,
+            secondaryContainer = RubySecondaryContainer,
+            onSecondaryContainer = RubyOnSecondaryContainer,
 
-            tertiary = Color(0xFFA6FF38),
-            onTertiary = Color(0xFF1B3800),
-            tertiaryContainer = Color(0xFF0C464C),
-            onTertiaryContainer = brandLime,
+            tertiary = CoralTertiary,
+            onTertiary = CoralOnTertiary,
+            tertiaryContainer = CoralTertiaryContainer,
+            onTertiaryContainer = CoralOnTertiaryContainer,
 
             error = Color(0xFFFFB4AB),
             errorContainer = Color(0xFF93000A),
@@ -325,73 +363,70 @@ object Md3SchemeBuilder {
             onError = Color(0xFF690005),
 
             background = backgroundCol,
-            onBackground = Color(0xFFE4F8F8),
+            onBackground = Color.White,
             surface = surfaceCol,
-            onSurface = Color(0xFFE4F8F8),
-            surfaceContainer = if (amoled) AmoledSurfaceContainer else Color(0xFF02272C),
-            surfaceContainerHigh = if (amoled) AmoledSurfaceContainerHigh else Color(0xFF04333A),
-            surfaceContainerHighest = if (amoled) AmoledSurfaceContainerHighest else Color(0xFF073F47),
+            onSurface = Color.White,
+            surfaceContainer = if (amoled) AmoledSurfaceContainer else DarkSurfaceContainer,
+            surfaceContainerHigh = if (amoled) AmoledSurfaceContainerHigh else DarkSurfaceContainerHigh,
+            surfaceContainerHighest = if (amoled) AmoledSurfaceContainerHighest else DarkSurfaceContainerHighest,
             surfaceContainerLow = surfaceLowCol,
             surfaceContainerLowest = surfaceLowestCol,
-            surfaceVariant = if (amoled) AmoledSurfaceVariant else Color(0xFF063B42),
-            onSurfaceVariant = Color(0xFFA1CACE),
+            surfaceVariant = if (amoled) AmoledSurfaceVariant else DarkSurfaceVariant,
+            onSurfaceVariant = Color(0xFFFFB3BD),
 
-            outline = Color(0xFF23656E),
-            outlineVariant = Color(0xFF0A444C),
+            outline = Color(0xFF8B2A35),
+            outlineVariant = Color(0xFF5C1A20),
 
-            inverseSurface = Color(0xFFE4F8F8),
-            inverseOnSurface = darkTeal,
-            inversePrimary = Color(0xFF486300),
+            inverseSurface = Color.White,
+            inverseOnSurface = DarkBackground,
+            inversePrimary = CrimsonPrimaryContainer,
             scrim = Color.Black,
         )
     }
 
     /**
-     * LastWave Signature Light Scheme built around the official app logo colors.
+     * Spitify Signature Light Scheme built around a Crimson/Ruby red palette.
      */
     fun buildLastWaveLightScheme(@Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false): ColorScheme {
-        val brandLime = Color(0xFFC9FB00)
-        val darkTeal = Color(0xFF012226)
-
         return lightColorScheme(
-            primary = Color(0xFF486300),
+            primary = Color(0xFFC0001F),
             onPrimary = Color.White,
-            primaryContainer = Color(0xFFE0FE5B),
-            onPrimaryContainer = darkTeal,
+            primaryContainer = Color(0xFFFFDADF),
+            onPrimaryContainer = Color(0xFF3D060C),
 
-            secondary = Color(0xFF014D56),
+            secondary = Color(0xFFB80028),
             onSecondary = Color.White,
-            secondaryContainer = Color(0xFF9FF2E2),
-            onSecondaryContainer = darkTeal,
+            secondaryContainer = Color(0xFFFFE0E4),
+            onSecondaryContainer = Color(0xFF2D0005),
 
-            tertiary = Color(0xFF2C6855),
+            tertiary = Color(0xFFD4405A),
             onTertiary = Color.White,
-            tertiaryContainer = Color(0xFFB8F9A5),
-            onTertiaryContainer = Color(0xFF0E3800),
+            tertiaryContainer = Color(0xFFFFE8EC),
+            onTertiaryContainer = Color(0xFF2D0005),
 
             error = Color(0xFFBA1A1A),
             errorContainer = Color(0xFFFFDAD6),
             onErrorContainer = Color(0xFF410002),
             onError = Color.White,
 
-            background = Color(0xFFF2FBF7),
-            onBackground = darkTeal,
-            surface = Color(0xFFF2FBF7),
-            onSurface = darkTeal,
-            surfaceContainer = Color(0xFFE0F1EC),
-            surfaceContainerHigh = Color(0xFFD6EAE5),
-            surfaceContainerHighest = Color(0xFFCCE4DE),
-            surfaceContainerLow = Color(0xFFEAF6F2),
+            background = Color(0xFFFFF0F1),
+            onBackground = Color(0xFF1A0306),
+            surface = Color(0xFFFFF0F1),
+            onSurface = Color(0xFF1A0306),
+            surfaceContainer = Color(0xFFE8E0E1),
+            surfaceContainerHigh = Color(0xFFDCD0D2),
+            surfaceContainerHighest = Color(0xFFD0C4C6),
+            surfaceContainerLow = Color(0xFFF0E8E9),
             surfaceContainerLowest = Color.White,
-            surfaceVariant = Color(0xFFD6ECE8),
-            onSurfaceVariant = Color(0xFF1E464B),
+            surfaceVariant = Color(0xFFE8DCE0),
+            onSurfaceVariant = Color(0xFF5C1A20),
 
-            outline = Color(0xFF5A8E89),
-            outlineVariant = Color(0xFFB0D5D0),
+            outline = Color(0xFF8B2A35),
+            outlineVariant = Color(0xFFB8A0A4),
 
-            inverseSurface = darkTeal,
-            inverseOnSurface = Color(0xFFE4F8F8),
-            inversePrimary = brandLime,
+            inverseSurface = Color(0xFF1A0306),
+            inverseOnSurface = Color(0xFFFFF0F1),
+            inversePrimary = CrimsonPrimary,
             scrim = Color.Black,
         )
     }

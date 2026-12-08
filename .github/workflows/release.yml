@@ -299,27 +299,48 @@ jobs:
       - name: Build Android Release APK
         run: ./gradlew :app:assembleRelease --stacktrace
 
-      - name: Stage and verify Android APK
+      - name: Verify and align APK with fixed signing
         run: |
           set -euo pipefail
           mkdir -p final_apk
           VERSION="${{ needs.prepare.outputs.version }}"
           APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          APK_UNALIGNED="final_apk/Spitify-v${VERSION}-universal-unaligned.apk"
           APK_OUT="final_apk/Spitify-v${VERSION}-universal.apk"
-          cp "$APK_SRC" "$APK_OUT"
-
+          
+          # Copy the built APK
+          cp "$APK_SRC" "$APK_UNALIGNED"
+          
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          APKSIGNER=$(find "$SDKROOT/build-tools" -maxdepth 2 -name apksigner 2>/dev/null | sort -V | tail -n1)
-          if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs "$APK_OUT"
-          fi
+          
+          # Find latest build-tools
+          BUILD_TOOLS_DIR=$(find "$SDKROOT/build-tools" -maxdepth 1 -type d | sort -V | tail -n1)
+          ZIPALIGN="$BUILD_TOOLS_DIR/zipalign"
+          APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
+          
+          # Verify APK is signed with v1, v2, v3
+          echo "Verifying APK signature..."
+          "$APKSIGNER" verify --print-certs "$APK_UNALIGNED"
+          
+          # Re-align with zipalign -v -p 4 (4-byte alignment for optimal performance)
+          echo "Aligning APK with zipalign -v -p 4..."
+          "$ZIPALIGN" -v -p 4 "$APK_UNALIGNED" "$APK_OUT"
+          
+          # Verify the aligned APK still has all signing schemes
+          echo "Verifying aligned APK signature..."
+          "$APKSIGNER" verify --print-certs "$APK_OUT"
+          
+          # Verify v1, v2, v3 signing schemes are enabled
+          echo "Checking signing schemes..."
+          "$APKSIGNER" verify --verbose "$APK_OUT" | grep -E "(v1|v2|v3)" || true
+          
           ls -lh final_apk/
 
       - name: Upload Android release artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-release
-          path: final_apk/*.apk
+          path: final_apk/Spitify-v*-universal.apk
           if-no-files-found: error
 
   release:

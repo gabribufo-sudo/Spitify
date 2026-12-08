@@ -3,6 +3,7 @@ package com.lastwave.app.ui.auth
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -19,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Button
@@ -27,7 +27,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,6 +67,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.foundation.layout.Spacer
@@ -76,15 +76,19 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.runtime.derivedStateOf
+import kotlin.math.abs
 
 /**
- * Spitify Red & Liquid Glass Onboarding Screen.
+ * Spitify Login Screen — Original structure restored with Crimson/Ruby red palette.
  *
- * First launch shows a stunning welcome with:
- *  - Deep crimson/ruby gradient background (#0D0406 → #2B080E → #4A0D16) with animated radial glows
- *  - Official Spitify icon with soft red aura and spring physics entrance
- *  - Liquid Glass translucent buttons with thin red-white luminous borders
- *  - Material 3 Expressive typography and spacing
+ * Classic login layout:
+ *  - Deep crimson gradient background
+ *  - App logo with subtle red glow
+ *  - App title and tagline
+ *  - Primary: Login with YouTube Music
+ *  - Secondary: Continue as Guest
+ *  - Tertiary: Restore backup (optional)
+ *  - Link: Open Offline Downloads
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -100,27 +104,21 @@ fun LoginScreen(
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
 
-    // ── Red Liquid Glass backdrop source ──
+    // ── Crimson Liquid Glass backdrop source ──
     val redGlassBackdrop = rememberLayerBackdrop {
-        // Deep crimson background with animated radial glows
-        drawRedLiquidGlassBackground()
+        drawCrimsonBackground()
         drawContent()
     }
 
-    // ── Entrance animations ──
+    // ── Simple entrance animations ──
     val logoScale by animateFloatAsState(
         targetValue = 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 200f),
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = 200f),
         label = "logoScale"
-    )
-    val logoGlowAlpha by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 150f),
-        label = "logoGlowAlpha"
     )
     val contentFade by animateFloatAsState(
         targetValue = 1f,
-        animationSpec = tween(800, 300),
+        animationSpec = tween(600, 200),
         label = "contentFade"
     )
     val contentSlide by animateFloatAsState(
@@ -128,13 +126,15 @@ fun LoginScreen(
         animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
         label = "contentSlide"
     )
-    // Staggered button animations using delayed spring
     val buttonStagger = (0..2).map { index ->
-        animateFloatAsState(
-            targetValue = 1f,
-            animationSpec = spring(dampingRatio = 0.75f, stiffness = 250f),
-            label = "buttonStagger$index"
-        )
+        remember { Animatable(0f) }
+    }
+    // Apply staggered delays via LaunchedEffect
+    LaunchedEffect(Unit) {
+        buttonStagger.forEachIndexed { idx, anim ->
+            delay(idx * 100L)
+            anim.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 250f))
+        }
     }
 
     // ── Error handling ──
@@ -163,7 +163,6 @@ fun LoginScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         content = { padding ->
-            // Provide the red liquid glass backdrop for this screen
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalLiquidGlassBackdrop provides redGlassBackdrop,
             ) {
@@ -181,7 +180,7 @@ fun LoginScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        // ── Spitify Logo with Red Aura ──
+                        // ── Spitify Logo with Crimson Glow ──
                         Box(
                             modifier = Modifier
                                 .graphicsLayer {
@@ -192,19 +191,17 @@ fun LoginScreen(
                                 .padding(bottom = 16.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // Soft red radial glow behind logo
+                            // Soft crimson radial glow behind logo
                             Box(
                                 modifier = Modifier
                                     .size(120.dp)
-                                    .graphicsLayer {
-                                        alpha = logoGlowAlpha * 0.35f
-                                    }
+                                    .graphicsLayer { alpha = 0.3f }
                                     .drawBehind {
                                         val radius = size.minDimension / 2f
                                         drawRect(
                                             brush = Brush.radialGradient(
                                                 colors = listOf(
-                                                    Color.Red.copy(alpha = 0.25f),
+                                                    Color(0xFFFF3B5C).copy(alpha = 0.25f),
                                                     Color(0xFF8B0000).copy(alpha = 0.12f),
                                                     Color.Transparent,
                                                 ),
@@ -261,7 +258,7 @@ fun LoginScreen(
                         )
 
                         // ── Primary Button: Login with YouTube Music ──
-                        RedLiquidGlassButton(
+                        CrimsonLiquidGlassButton(
                             onClick = onLoginWithYouTube,
                             enabled = !isBusy,
                             modifier = Modifier
@@ -280,7 +277,7 @@ fun LoginScreen(
                         )
 
                         // ── Secondary Button: Continue as Guest ──
-                        RedLiquidGlassButton(
+                        CrimsonLiquidGlassButton(
                             onClick = onContinueAsGuest,
                             enabled = !isBusy,
                             modifier = Modifier
@@ -312,7 +309,7 @@ fun LoginScreen(
 
                         // ── Restore Backup Button ──
                         if (onRestoreBackupAndSignIn != null) {
-                            RedLiquidGlassButton(
+                            CrimsonLiquidGlassButton(
                                 onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                                 enabled = !isBusy,
                                 modifier = Modifier
@@ -384,14 +381,14 @@ fun LoginScreen(
 }
 
 /**
- * Custom button with Red Liquid Glass aesthetic.
+ * Custom button with Crimson Liquid Glass aesthetic.
  * - Primary: Filled crimson with luminous red-white border
  * - Secondary: Outlined with red-white border and frosted glass fill
  * - Tonal: Subtle filled variant for tertiary actions
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun RedLiquidGlassButton(
+fun CrimsonLiquidGlassButton(
     onClick: () -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
@@ -411,7 +408,7 @@ fun RedLiquidGlassButton(
                 backdrop = backdrop,
                 luminanceAnimation = if (isPrimary) 0.8f else 0.4f,
                 shape = RoundedCornerShape(16.dp),
-                interaction = null, // Simplified - no press animation for now
+                interaction = null,
                 highlight = Highlight(width = 1.5.dp),
                 blurScale = if (isPrimary) 0.85f else 1.1f,
                 minScrim = if (isPrimary) 0.25f else 0.15f,
@@ -481,64 +478,64 @@ fun RedLiquidGlassButton(
 }
 
 /**
- * Draws the deep crimson background with animated radial red glows.
+ * Draws the deep crimson background with subtle radial red glows.
  */
-fun ContentDrawScope.drawRedLiquidGlassBackground() {
+fun ContentDrawScope.drawCrimsonBackground() {
     val width = size.width
     val height = size.height
 
-    // Base deep dark crimson gradient (#0D0406 → #2B080E → #4A0D16)
+    // Base deep dark crimson gradient
     drawRect(
         brush = Brush.verticalGradient(
-            0f to Color(0xFF0D0406),      // Deepest crimson black
-            0.35f to Color(0xFF2B080E),   // Dark ruby
-            0.7f to Color(0xFF4A0D16),    // Deep crimson
-            1f to Color(0xFF2B080E),      // Back to dark ruby
+            0f to Color(0xFF1A0306),      // Deepest crimson black
+            0.35f to Color(0xFF2D0408),   // Dark ruby
+            0.7f to Color(0xFF3D060C),    // Deep crimson
+            1f to Color(0xFF2D0408),      // Back to dark ruby
         ),
     )
 
-    // Animated radial glow 1 - top left
-    val time1 = (android.os.SystemClock.elapsedRealtime() % 8000) / 8000f
-    val glow1Radius = lerp(width * 0.35f, width * 0.55f, (1f + kotlin.math.cos(time1 * 6.28f)) / 2f)
+    // Subtle radial glow 1 - top left
+    val time1 = (android.os.SystemClock.elapsedRealtime() % 10000) / 10000f
+    val glow1Radius = width * 0.4f + abs(width * 0.15f * kotlin.math.cos(time1 * 6.28f))
     drawRect(
         brush = Brush.radialGradient(
             center = Offset(width * 0.15f, height * 0.2f),
             radius = glow1Radius,
             colors = listOf(
-                Color(0xFF8B0000).copy(alpha = 0.18f),
-                Color(0xFFB22222).copy(alpha = 0.08f),
+                Color(0xFF8B0000).copy(alpha = 0.12f),
+                Color(0xFFB22222).copy(alpha = 0.05f),
                 Color.Transparent,
             ),
         ),
         blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
     )
 
-    // Animated radial glow 2 - center right
-    val time2 = ((android.os.SystemClock.elapsedRealtime() + 3000) % 10000) / 10000f
-    val glow2Radius = lerp(width * 0.3f, width * 0.5f, (1f + kotlin.math.sin(time2 * 6.28f)) / 2f)
+    // Subtle radial glow 2 - center right
+    val time2 = ((android.os.SystemClock.elapsedRealtime() + 4000) % 12000) / 12000f
+    val glow2Radius = width * 0.35f + abs(width * 0.12f * kotlin.math.sin(time2 * 6.28f))
     drawRect(
         brush = Brush.radialGradient(
             center = Offset(width * 0.85f, height * 0.55f),
             radius = glow2Radius,
             colors = listOf(
-                Color(0xFFDC143C).copy(alpha = 0.15f),
-                Color(0xFF8B0000).copy(alpha = 0.06f),
+                Color(0xFFDC143C).copy(alpha = 0.1f),
+                Color(0xFF8B0000).copy(alpha = 0.04f),
                 Color.Transparent,
             ),
         ),
         blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
     )
 
-    // Animated radial glow 3 - bottom center
-    val time3 = ((android.os.SystemClock.elapsedRealtime() + 5000) % 12000) / 12000f
-    val glow3Radius = lerp(width * 0.4f, width * 0.6f, (1f + kotlin.math.cos(time3 * 6.28f * 0.7f)) / 2f)
+    // Subtle radial glow 3 - bottom center
+    val time3 = ((android.os.SystemClock.elapsedRealtime() + 6000) % 14000) / 14000f
+    val glow3Radius = width * 0.4f + abs(width * 0.15f * kotlin.math.cos(time3 * 6.28f * 0.7f))
     drawRect(
         brush = Brush.radialGradient(
             center = Offset(width * 0.5f, height * 0.9f),
             radius = glow3Radius,
             colors = listOf(
-                Color(0xFFFF2400).copy(alpha = 0.1f),
-                Color(0xFF8B0000).copy(alpha = 0.04f),
+                Color(0xFFFF2400).copy(alpha = 0.08f),
+                Color(0xFF8B0000).copy(alpha = 0.03f),
                 Color.Transparent,
             ),
         ),
@@ -552,11 +549,9 @@ fun ContentDrawScope.drawRedLiquidGlassBackground() {
             radius = kotlin.math.max(width, height) * 0.75f,
             colors = listOf(
                 Color.Transparent,
-                Color.Black.copy(alpha = 0.25f),
-                Color.Black.copy(alpha = 0.45f),
+                Color.Black.copy(alpha = 0.2f),
+                Color.Black.copy(alpha = 0.4f),
             ),
         ),
     )
 }
-
-private fun lerp(start: Float, end: Float, fraction: Float): Float = start + (end - start) * fraction
