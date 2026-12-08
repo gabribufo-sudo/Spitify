@@ -1611,4 +1611,46 @@
     <string name="dl_open_control_cd">Downloads</string>
     <string name="set_cat_wear">Wear OS</string>
     <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
+
+    <!-- App Updates -->
+    <string name="updates_channel_name">App Updates</string>
+    <string name="updates_channel_desc">Notifications about new Spitify releases and update progress</string>
+    <string name="update_available_title">Update Available: %1$s</string>
+    <string name="update_available_text">A new version of Spitify is ready to install</string>
+    <string name="update_available_big_text">Spitify %1$s is now available. Tap to download and install the latest version with new features and improvements.</string>
+    <string name="update_notification_update">Update Now</string>
+    <string name="update_notification_dismiss">Dismiss</string>
+    <string name="update_downloading_title">Downloading Update</string>
+    <string name="update_downloading_text">Downloading Spitify %1$d%%…</string>
+    <string name="update_install_permission_title">Allow Install</string>
+    <string name="update_install_permission_message">To install the update, Spitify needs permission to install apps. Tap to open settings and enable this permission.</string>
+    <string name="update_install_failed">Installation failed: %1$s</string>
+    <string name="update_check_failed">Could not check for updates: %1$s</string>
+    <string name="update_already_latest">You are on the latest version (%1$s)</string>
+
+    <!-- Settings / Update UI -->
+    <string name="set_update_title">App Updates</string>
+    <string name="set_update_sub">Check for new versions and manage auto-updates</string>
+    <string name="set_update_check">Check for Updates</string>
+    <string name="set_update_auto">Auto-check for updates</string>
+    <string name="set_update_auto_sub">Automatically check for new versions in background</string>
+    <string name="set_update_notifications">Show update notifications</string>
+    <string name="set_update_notifications_sub">Display a system notification when a new version is available</string>
+    <string name="set_update_variant">Preferred build variant</string>
+    <string name="set_update_variant_sub">Choose which APK variant to download (Universal, Android 7, or Uncompressed)</string>
+    <string name="set_update_variant_universal">Universal (Recommended)</string>
+    <string name="set_update_variant_android7">Android 7+ (Legacy)</string>
+    <string name="set_update_variant_uncompressed">Uncompressed (Raw)</string>
+
+    <!-- Update Banner/Dialog -->
+    <string name="update_banner_title">Update Ready</string>
+    <string name="update_banner_subtitle">Version %1$s is available</string>
+    <string name="update_banner_changelog">What\'s new</string>
+    <string name="update_banner_update_now">Update Now</string>
+    <string name="update_banner_later">Later</string>
+    <string name="update_dialog_checking">Checking for updates…</string>
+    <string name="update_dialog_downloading">Downloading %1$d%%…</string>
+    <string name="update_dialog_installing">Installing…</string>
+    <string name="update_dialog_ready">Ready to Install</string>
+    <string name="update_dialog_error">Error: %1$s</string>
 </resources>

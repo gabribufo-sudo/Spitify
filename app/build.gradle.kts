@@ -240,8 +240,8 @@ android {
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 35
-        versionCode = 35
-        versionName = "5.3.7"
+        versionCode = 36
+        versionName = "5.3.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -479,6 +479,8 @@ dependencies {
 
     implementation(libs.datastore.preferences)
     implementation(libs.coil.compose)
+    // WorkManager for periodic update checks
+    implementation(libs.androidx.work.runtime.ktx)
     // Lyrics sync uses the in-house reference implementation
     // (mirrors Metrolist/SimpMusic start-based active-index + per-frame
     // position, no external karaoke canvas). No gradle lyrics library.

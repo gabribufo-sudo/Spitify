@@ -18,6 +18,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Target audio playback and known music players without requiring QUERY_ALL_PACKAGES -->
     <queries>
         <intent>
@@ -396,6 +397,11 @@
                 <action android:name="com.lastwave.app.ACTION_RECONNECT_DOWNLOAD" />
             </intent-filter>
         </receiver>
+
+        <!-- Receiver for dismissing update notifications from the system tray -->
+        <receiver
+            android:name=".data.update.UpdateDismissReceiver"
+            android:exported="false" />
 
         <!-- Retained for the Playlist module's M3U export (SAF/legacy write) -->
         <provider
