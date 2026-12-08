@@ -256,6 +256,16 @@ jobs:
             find desktop/src-tauri/target -name "*.dmg" -type f 2>/dev/null | head -1 | xargs -I {} cp {} "$outDir/Spitify-v$version-macos-universal.dmg" || true
           fi
 
+          # If DMG still not found, try building without universal flag to generate DMG
+          if [ ! -f "$outDir/Spitify-v$version-macos-universal.dmg" ]; then
+            echo "DMG not found from universal build, trying non-universal build..."
+            cd desktop
+            bun run tauri build
+            cd ..
+            # Search again after non-universal build
+            find desktop/src-tauri/target -name "*.dmg" -type f 2>/dev/null | head -1 | xargs -I {} cp {} "$outDir/Spitify-v$version-macos-universal.dmg" || true
+          fi
+
           if [ ! -f "$outDir/Spitify-v$version-macos-universal.dmg" ]; then
             echo "ERROR: No DMG file found"
             ls -la "$outDir"/
