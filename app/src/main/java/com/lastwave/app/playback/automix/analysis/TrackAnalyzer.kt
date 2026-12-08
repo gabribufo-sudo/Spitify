@@ -50,6 +50,22 @@ enum class EndingStyle {
 
 enum class IntroStyle { COLD, BUILD }
 
+/** Real-time spectrum frame for visualization (3 bands: low/mid/high). */
+@Serializable
+data class SpectrumFrame(
+    val timestampMs: Long,
+    val low: Float,   // 0..1
+    val mid: Float,   // 0..1
+    val high: Float,  // 0..1
+)
+
+/** Real-time waveform frame for visualization. */
+@Serializable
+data class WaveformFrame(
+    val timestampMs: Long,
+    val samples: FloatArray, // Normalized -1..1
+)
+
 /** What the planner may rely on about one analysed stretch of a track. */
 @Serializable
 data class WindowAnalysis(
@@ -71,6 +87,10 @@ data class WindowAnalysis(
      * low << 16 | mid << 8 | high, 0..255 relative to the window's loudest band.
      */
     val bands: List<Int> = emptyList(),
+    /** Real-time spectrum frames for visualization (decimated to ~20Hz). */
+    val spectrumFrames: List<SpectrumFrame> = emptyList(),
+    /** Real-time waveform frames for visualization (decimated to ~30Hz). */
+    val waveformFrames: List<WaveformFrame> = emptyList(),
 )
 
 @Serializable
@@ -83,6 +103,7 @@ const val BAND_COLUMN_MS = 100
  * Tempo, beat phase, bar phase, key and level contour from decoded mono PCM.
  * Pure Kotlin on purpose: every number the planner trusts can be checked in a
  * JVM test against synthetic audio with a known answer.
+ * Also provides real-time spectrum/waveform data for visualization.
  */
 object TrackAnalyzer {
     private const val ONSET_FFT = 512
@@ -97,6 +118,10 @@ object TrackAnalyzer {
     private const val PHRASE_SPAN = 4
     private const val PHRASE_MIN_DB = 2.0
     private const val BAND_RANGE_DB = 48.0
+    // Visualization: output spectrum every ~50ms, waveform every ~33ms
+    private const val SPECTRUM_HOP_MS = 50
+    private const val WAVEFORM_HOP_MS = 33
+    private const val WAVEFORM_FRAME_SIZE = 256
 
     fun analyze(pcm: FloatArray, sampleRate: Int, startMs: Double): WindowAnalysis {
         val endMs = startMs + pcm.size * 1000.0 / sampleRate
@@ -122,6 +147,11 @@ object TrackAnalyzer {
         }
         val key = if (enough) estimateKey(pcm, sampleRate) else null
         val fadeStartFrame = level.fadeOutStart()
+
+        // Generate visualization data
+        val spectrumFrames = generateSpectrumFrames(pcm, sampleRate, startMs)
+        val waveformFrames = generateWaveformFrames(pcm, sampleRate, startMs)
+
         return WindowAnalysis(
             startMs = startMs.toLong(),
             endMs = endMs.toLong(),
@@ -139,6 +169,8 @@ object TrackAnalyzer {
             intro = if (level.startsCold()) IntroStyle.COLD else IntroStyle.BUILD,
             phrases = grid?.let { phraseMarks(it, onsets.rmsDb, frameCenterMs) }.orEmpty(),
             bands = bandColumns(onsets.bandEnergy, frameMs),
+            spectrumFrames = spectrumFrames,
+            waveformFrames = waveformFrames,
         )
     }
 
@@ -392,6 +424,8 @@ object TrackAnalyzer {
     // Krumhansl-Kessler key profiles, index = interval above the tonic.
     private val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
     private val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
+    private val CAMELOT_MAJOR = arrayOf("8B", "3B", "10B", "5B", "12B", "7B", "2B", "9B", "4B", "11B", "6B", "1B")
+    private val CAMELOT_MINOR = arrayOf("5A", "12A", "7A", "2A", "9A", "4A", "11A", "6A", "1A", "8A", "3A", "10A")
 
     /** Camelot code and 0..1 confidence from a per-frame-normalised chromagram. */
     private fun estimateKey(pcm: FloatArray, sampleRate: Int): Pair<String, Float>? {
@@ -492,13 +526,84 @@ object TrackAnalyzer {
                     re[a] += tRe
                     im[a] += tIm
                     val nextRe = curRe * wRe - curIm * wIm
-                    curIm = curRe * wIm + curIm * wRe
+                    val nextIm = curRe * wIm + curIm * wRe
                     curRe = nextRe
+                    curIm = nextIm
                 }
                 start += length
             }
             length = length shl 1
         }
+    }
+
+    /** Generate spectrum frames for real-time visualization (~20Hz). */
+    private fun generateSpectrumFrames(pcm: FloatArray, sampleRate: Int, startMs: Double): List<SpectrumFrame> {
+        val hopSize = (sampleRate * SPECTRUM_HOP_MS / 1000).toInt().coerceAtLeast(256)
+        val fftSize = 512
+        val window = hann(fftSize)
+        val re = DoubleArray(fftSize)
+        val im = DoubleArray(fftSize)
+        val lowBin = (200.0 * fftSize / sampleRate).toInt().coerceAtLeast(1)
+        val midBin = (2000.0 * fftSize / sampleRate).toInt().coerceAtLeast(lowBin + 1)
+        val frames = ArrayList<SpectrumFrame>()
+
+        var offset = 0
+        while (offset + fftSize <= pcm.size) {
+            for (i in 0 until fftSize) {
+                re[i] = pcm[offset + i] * window[i]
+                im[i] = 0.0
+            }
+            fft(re, im)
+
+            var lowEnergy = 0.0
+            var midEnergy = 0.0
+            var highEnergy = 0.0
+            for (bin in 1 until fftSize / 2) {
+                val mag = hypot(re[bin], im[bin])
+                if (bin <= lowBin) lowEnergy += mag * mag
+                else if (bin <= midBin) midEnergy += mag * mag
+                else highEnergy += mag * mag
+            }
+
+            // Normalize to 0..1 using a running max estimate
+            val total = lowEnergy + midEnergy + highEnergy
+            val timestamp = (startMs + offset * 1000.0 / sampleRate).toLong()
+            frames += SpectrumFrame(
+                timestampMs = timestamp,
+                low = if (total > 0) (lowEnergy / total).toFloat() else 0f,
+                mid = if (total > 0) (midEnergy / total).toFloat() else 0f,
+                high = if (total > 0) (highEnergy / total).toFloat() else 0f,
+            )
+            offset += hopSize
+        }
+        return frames
+    }
+
+    /** Generate waveform frames for real-time visualization (~30Hz). */
+    private fun generateWaveformFrames(pcm: FloatArray, sampleRate: Int, startMs: Double): List<WaveformFrame> {
+        val hopSize = (sampleRate * WAVEFORM_HOP_MS / 1000).toInt().coerceAtLeast(WAVEFORM_FRAME_SIZE)
+        val frames = ArrayList<WaveformFrame>()
+
+        var offset = 0
+        while (offset + WAVEFORM_FRAME_SIZE <= pcm.size) {
+            val frameSamples = FloatArray(WAVEFORM_FRAME_SIZE)
+            var maxAbs = 0f
+            for (i in 0 until WAVEFORM_FRAME_SIZE) {
+                val sample = pcm[offset + i]
+                frameSamples[i] = sample
+                if (abs(sample) > maxAbs) maxAbs = abs(sample)
+            }
+            // Normalize to -1..1
+            if (maxAbs > 0) {
+                for (i in 0 until WAVEFORM_FRAME_SIZE) {
+                    frameSamples[i] /= maxAbs
+                }
+            }
+            val timestamp = (startMs + offset * 1000.0 / sampleRate).toLong()
+            frames += WaveformFrame(timestampMs = timestamp, samples = frameSamples)
+            offset += hopSize
+        }
+        return frames
     }
 
     /** Smoothed level per onset frame, for silence trimming and ending shape. */

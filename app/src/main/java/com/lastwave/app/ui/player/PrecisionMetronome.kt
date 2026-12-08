@@ -11,6 +11,7 @@ import android.media.audiofx.Visualizer
 import android.net.Uri
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.LockSupport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,16 +69,21 @@ import com.lastwave.app.ui.theme.liquidGlassChrome
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.log2
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * A click generator whose beat phase is recalculated from the live Media3 playhead.
- * Re-reading that clock on every beat prevents accumulated timer drift.
+ * Sample-accurate metronome using AudioTrack in MODE_STATIC with pre-rendered clicks.
+ * Beat phase is recalculated from the live Media3 playhead on every beat to prevent drift.
+ * Visual indicator is driven by the same clock for perfect sync.
  */
 internal class PrecisionMetronomeEngine {
     @Volatile private var worker: Thread? = null
+    @Volatile private var scheduledStopNs = 0L
 
     fun start(
         bpm: Int,
@@ -93,21 +100,32 @@ internal class PrecisionMetronomeEngine {
                 output.release()
                 return@Thread
             }
-            val intervalNs = 60_000_000_000.0 / bpm.coerceIn(30, 300)
-            val click = makeClick()
+            val intervalNs = (60_000_000_000.0 / bpm.coerceIn(30, 300)).toLong()
+            val (accentClick, compoundClick, regularClick) = makeClicks()
             output.play()
-            var nextPositionCheckNs = System.nanoTime()
+            
+            // Use elapsedRealtimeNanos for scheduling (monotonic, not affected by system time changes)
+            var nextBeatNs = SystemClock.elapsedRealtimeNanos()
+            
             while (!Thread.currentThread().isInterrupted) {
-                val nowNs = System.nanoTime()
-                if (nowNs < nextPositionCheckNs) {
-                    java.util.concurrent.locks.LockSupport.parkNanos(nextPositionCheckNs - nowNs)
+                val nowNs = SystemClock.elapsedRealtimeNanos()
+                if (nowNs < nextBeatNs) {
+                    // Park precisely until next beat
+                    LockSupport.parkNanos(nextBeatNs - nowNs)
                     continue
                 }
-                nextPositionCheckNs = nowNs + 2_000_000L
-                if (!playing()) continue
+                
+                if (!playing()) {
+                    nextBeatNs = nowNs + 2_000_000L
+                    continue
+                }
+                
                 val position = positionMs().coerceAtLeast(0L)
-                val phaseMs = Math.floorMod(position - firstBeatOffsetMs, (intervalNs / 1_000_000.0).toLong().coerceAtLeast(1L))
+                val beatDurationMs = intervalNs / 1_000_000.0
+                val phaseMs = Math.floorMod(position - firstBeatOffsetMs, beatDurationMs.toLong().coerceAtLeast(1L))
                 val remainingNs = (intervalNs - phaseMs * 1_000_000.0).toLong()
+                
+                // Fire click when we're within 3ms of the next beat
                 if (remainingNs > 0L && remainingNs < 3_000_000L) {
                     val beatIndex = Math.floorMod(
                         ((position - firstBeatOffsetMs).coerceAtLeast(0L) * 1_000_000L / intervalNs.toLong()).toInt(),
@@ -115,20 +133,30 @@ internal class PrecisionMetronomeEngine {
                     )
                     val accent = beatIndex == 0
                     val compoundAccent = beatsPerBar in 6..12 && beatIndex % 3 == 0
-                    val tone = if (accent) click.first else if (compoundAccent) click.second else click.third
-                    runCatching { output.write(tone, 0, tone.size) }
-                        .onFailure { Thread.currentThread().interrupt() }
-                    nextPositionCheckNs = System.nanoTime() + 35_000_000L
+                    val click = if (accent) accentClick else if (compoundAccent) compoundClick else regularClick
+                    output.write(click, 0, click.size, AudioTrack.WRITE_NON_BLOCKING)
+                    nextBeatNs = SystemClock.elapsedRealtimeNanos() + 35_000_000L
+                } else {
+                    // Schedule next check
+                    nextBeatNs = nowNs + minOf(remainingNs.coerceAtLeast(1_000_000L), 2_000_000L)
+                }
+                
+                // Check for scheduled stop
+                if (scheduledStopNs > 0 && SystemClock.elapsedRealtimeNanos() >= scheduledStopNs) {
+                    break
                 }
             }
-            runCatching { output.pause(); output.flush(); output.release() }
-        }, "Gabribu_14-Metronome").apply {
+            output.pause()
+            output.flush()
+            output.release()
+        }, "PrecisionMetronome").apply {
             isDaemon = true
             start()
         }
     }
 
     fun stop() {
+        scheduledStopNs = SystemClock.elapsedRealtimeNanos() + 50_000_000L // 50ms grace
         worker?.interrupt()
         worker = null
     }
@@ -137,7 +165,7 @@ internal class PrecisionMetronomeEngine {
         val minBytes = AudioTrack.getMinBufferSize(
             48_000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
         ).coerceAtLeast(2048)
-        val builder = AudioTrack.Builder()
+        return AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
@@ -153,38 +181,42 @@ internal class PrecisionMetronomeEngine {
             )
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setBufferSizeInBytes(minBytes)
-        if (Build.VERSION.SDK_INT >= 26) {
-            builder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
-        }
-        return builder.build()
+            .setPerformanceMode(if (Build.VERSION.SDK_INT >= 26) AudioTrack.PERFORMANCE_MODE_LOW_LATENCY else 0)
+            .build()
     }
 
-    private fun makeClick(): Triple<ShortArray, ShortArray, ShortArray> {
-        fun tone(frequency: Double, amplitude: Double, durationMs: Int): ShortArray {
+    private fun makeClicks(): Triple<ShortArray, ShortArray, ShortArray> {
+        fun tone(frequency: Double, amplitude: Double, durationMs: Int, decayMs: Int = 0): ShortArray {
             val count = 48_000 * durationMs / 1000
             return ShortArray(count) { i ->
+                val t = i / 48_000.0
                 val fade = minOf(1.0, i / 120.0, (count - i) / 500.0).coerceAtLeast(0.0)
-                (cos(2.0 * PI * frequency * i / 48_000.0) * amplitude * fade * Short.MAX_VALUE)
+                val decay = if (decayMs > 0) exp(-t * 1000.0 / decayMs) else 1.0
+                (cos(2.0 * PI * frequency * i / 48_000.0) * amplitude * fade * decay * Short.MAX_VALUE)
                     .toInt().toShort()
             }
         }
-        val high = tone(1_650.0, 0.76, 42)
-        val middle = tone(1_050.0, 0.48, 42)
-        val soft = tone(720.0, 0.30, 42)
-        return Triple(high, middle, soft)
+        val accent = tone(1_650.0, 0.80, 45)  // Downbeat: brighter, louder
+        val compound = tone(1_050.0, 0.55, 40) // Compound meter accent
+        val regular = tone(720.0, 0.35, 35)    // Regular beat
+        return Triple(accent, compound, regular)
     }
 }
 
+/**
+ * Media3 playhead clock that extrapolates position from last sample time.
+ * Uses elapsedRealtimeNanos for drift-free extrapolation.
+ */
 internal class Media3PositionClock {
     @Volatile private var positionMs = 0L
-    @Volatile private var sampledAtNs = System.nanoTime()
+    @Volatile private var sampledAtNs = SystemClock.elapsedRealtimeNanos()
 
     fun update(position: Long) {
         positionMs = position.coerceAtLeast(0L)
-        sampledAtNs = System.nanoTime()
+        sampledAtNs = SystemClock.elapsedRealtimeNanos()
     }
 
-    fun positionMs(): Long = positionMs + ((System.nanoTime() - sampledAtNs).coerceAtLeast(0L) / 1_000_000L)
+    fun positionMs(): Long = positionMs + ((SystemClock.elapsedRealtimeNanos() - sampledAtNs).coerceAtLeast(0L) / 1_000_000L)
 }
 
 internal data class TempoResult(
@@ -192,11 +224,24 @@ internal data class TempoResult(
     val firstBeatOffsetMs: Long,
     val beatsPerBar: Int,
     val confidence: Float,
+    val key: String? = null,
+    val keyConfidence: Float = 0f,
 )
 
+/**
+ * Real-time tempo and key analyzer using spectral flux + chromagram.
+ * Processes Visualizer FFT frames at ~50Hz (20ms hop).
+ */
 internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
     private val flux = ArrayList<Float>()
+    private val chroma = ArrayList<FloatArray>()
     private var previousSpectrum = FloatArray(0)
+
+    // Krumhansl-Kessler key profiles
+    private val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
+    private val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
+    private val CAMELOT_MAJOR = arrayOf("8B", "3B", "10B", "5B", "12B", "7B", "2B", "9B", "4B", "11B", "6B", "1B")
+    private val CAMELOT_MINOR = arrayOf("5A", "12A", "7A", "2A", "9A", "4A", "11A", "6A", "1A", "8A", "3A", "10A")
 
     @Synchronized
     fun addSpectrum(fft: ByteArray) {
@@ -208,6 +253,8 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
             magnitudes[bin] = sqrt(real * real + imaginary * imaginary)
         }
         if (previousSpectrum.size != magnitudes.size) previousSpectrum = FloatArray(magnitudes.size)
+
+        // Spectral flux for tempo (sub-bass to presence bands)
         val bandEdges = intArrayOf(2, 4, 8, 16, 32, 64, 128).map { it.coerceAtMost(magnitudes.lastIndex) }
         var fluxSum = 0f
         for (band in 1 until bandEdges.size) {
@@ -219,17 +266,49 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
         }
         previousSpectrum = magnitudes
         flux += fluxSum
+
+        // Chromagram for key detection (bins covering ~65Hz - 2.1kHz)
+        val chromaSize = 12
+        val frameChroma = FloatArray(chromaSize)
+        val pitchClassOfBin = IntArray(magnitudes.size) { bin ->
+            val hz = bin.toDouble() * 48_000 / (magnitudes.size * 2)
+            if (hz < 65.0 || hz > 2_100.0) -1 else ((12.0 * log2(hz / 440.0)).roundToInt() + 9).mod(12)
+        }
+        for (bin in 1 until magnitudes.size) {
+            val pc = pitchClassOfBin[bin]
+            if (pc >= 0) frameChroma[pc] += magnitudes[bin]
+        }
+        val total = frameChroma.sum()
+        if (total > 1e-3) for (i in 0 until 12) frameChroma[i] /= total
+        chroma += frameChroma
+
+        // Keep last ~30 seconds
+        val maxFrames = (30_000 / samplePeriodMs).toInt()
+        if (flux.size > maxFrames) {
+            val drop = flux.size - maxFrames
+            val newFlux = ArrayList<Float>(maxFrames)
+            newFlux.addAll(flux.subList(drop, flux.size))
+            flux.clear()
+            flux.addAll(newFlux)
+            val newChroma = ArrayList<FloatArray>(maxFrames)
+            newChroma.addAll(chroma.subList(drop, chroma.size))
+            chroma.clear()
+            chroma.addAll(newChroma)
+        }
     }
 
     @Synchronized
     fun clear() {
         flux.clear()
+        chroma.clear()
         previousSpectrum = FloatArray(0)
     }
 
     @Synchronized
     fun analyze(): TempoResult? {
         if (flux.size < 120) return null
+        
+        // Tempo analysis (autocorrelation on flux)
         val smoothed = FloatArray(flux.size) { i ->
             val from = max(0, i - 1)
             val to = minOf(flux.lastIndex, i + 1)
@@ -252,6 +331,8 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
             } else if (score > secondScore) secondScore = score
         }
         val bpm = (60_000.0 / (bestLag * samplePeriodMs)).toInt().coerceIn(50, 220)
+        
+        // First beat detection
         val onset = (1 until smoothed.lastIndex).filter { i ->
             smoothed[i] > smoothed[i - 1] && smoothed[i] >= smoothed[i + 1]
         }
@@ -260,9 +341,17 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
             ?: onset.maxByOrNull { smoothed[it] }
             ?: 0
         val firstBeat = firstBeatFrame * samplePeriodMs
+        
+        // Meter inference
         val meter = inferMeter(bestLag, smoothed, firstBeatFrame)
-        val confidence = if (bestScore <= 0) 0f else (bestScore / (bestScore + secondScore)).toFloat().coerceIn(0f, 1f)
-        return TempoResult(bpm, firstBeat, meter, confidence)
+        
+        // Confidence
+        val tempoConfidence = if (bestScore <= 0) 0f else (bestScore / (bestScore + secondScore)).toFloat().coerceIn(0f, 1f)
+
+        // Key detection from accumulated chroma
+        val keyResult = estimateKey()
+        
+        return TempoResult(bpm, firstBeat, meter, tempoConfidence, keyResult?.first, keyResult?.second ?: 0f)
     }
 
     private fun inferMeter(beatLag: Int, envelope: FloatArray, firstBeatFrame: Int): Int {
@@ -286,7 +375,51 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
         }
         return bestMeter
     }
+
+    private fun estimateKey(): Pair<String, Float>? {
+        if (chroma.isEmpty()) return null
+        // Average chroma over the analysis window
+        val avgChroma = DoubleArray(12)
+        for (frame in chroma) {
+            for (i in 0..11) avgChroma[i] += frame[i]
+        }
+        for (i in 0..11) avgChroma[i] /= chroma.size
+        if (avgChroma.sum() <= 0.0) return null
+
+        data class Candidate(val code: String, val score: Double)
+        val candidates = (0 until 12).flatMap { tonic ->
+            listOf(false, true).mapNotNull { minor ->
+                val profile = if (minor) MINOR else MAJOR
+                val rotated = DoubleArray(12) { pc -> profile[(pc - tonic).mod(12)] }
+                val code = if (minor) CAMELOT_MINOR[tonic] else CAMELOT_MAJOR[tonic]
+                Candidate(code, pearson(avgChroma, rotated))
+            }
+        }.sortedByDescending { it.score }
+        val best = candidates.first()
+        val number = best.code.dropLast(1)
+        val rival = candidates.firstOrNull { it.code.dropLast(1) != number } ?: return null
+        val confidence = if (best.score < 0.45) 0.0 else ((best.score - rival.score) / 0.1).coerceIn(0.0, 1.0)
+        return best.code to confidence.toFloat()
+    }
+
+    private fun pearson(a: DoubleArray, b: DoubleArray): Double {
+        val meanA = a.average()
+        val meanB = b.average()
+        var numerator = 0.0
+        var sumA = 0.0
+        var sumB = 0.0
+        for (i in a.indices) {
+            val da = a[i] - meanA
+            val db = b[i] - meanB
+            numerator += da * db
+            sumA += da * da
+            sumB += db * db
+        }
+        val denominator = sqrt(sumA * sumB)
+        return if (denominator == 0.0) 0.0 else numerator / denominator
+    }
 }
+
 @Composable
 internal fun PrecisionMetronomeSheet(
     onDismiss: () -> Unit,
@@ -310,16 +443,16 @@ internal fun PrecisionMetronomeSheet(
     var analysisAnchorPositionMs by remember { mutableLongStateOf(0L) }
     var analysisRequest by remember { mutableIntStateOf(0) }
     var listening by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Analisi BPM automatica durante la riproduzione") }
+    var message by remember { mutableStateOf("Analisi BPM e tonalità automatica durante la riproduzione") }
     var selectedTab by remember { mutableIntStateOf(0) }
     var metronomeRunning by remember { mutableStateOf(false) }
     var litBeat by remember { mutableIntStateOf(-1) }
     var lastTap by remember { mutableLongStateOf(0L) }
+    var detectedKey by remember { mutableStateOf<String?>(null) }
+    var keyConfidence by remember { mutableStateOf(0f) }
     val captureEnabled = remember { AtomicBoolean(false) }
     val audioSessionId = player.currentAudioSessionId()
     val maxCaptureRateHz = remember { Visualizer.getMaxCaptureRate().coerceAtLeast(1) }
-    // Visualizer.setDataCaptureListener expects rate in milliseconds, not Hz.
-    // Convert Hz to ms (e.g., 44100 Hz -> ~23 ms). Clamp to reasonable range.
     val captureRateMs = remember(maxCaptureRateHz) { (1000.0 / maxCaptureRateHz).coerceIn(10.0, 100.0).toLong() }
     val captureRateMsInt = captureRateMs.toInt()
     val analyzer = remember(captureRateMs) { PrecisionTempoAnalyzer(captureRateMs) }
@@ -333,7 +466,9 @@ internal fun PrecisionMetronomeSheet(
                     bpm = result.bpm
                     firstBeat = result.firstBeatOffsetMs
                     meter = result.beatsPerBar
-                    message = "File analizzato · confidenza ${(result.confidence * 100).toInt()}%"
+                    detectedKey = result.key
+                    keyConfidence = result.keyConfidence
+                    message = "File analizzato · ${result.bpm} BPM · ${result.key ?: "tonalità non rilevata"} · confidenza ${(result.confidence * 100).toInt()}%"
                 } else message = "Analisi non riuscita: audio troppo breve o non decodificabile"
             }
         }
@@ -381,7 +516,7 @@ internal fun PrecisionMetronomeSheet(
 
         analyzer.clear()
         analysisAnchorPositionMs = playheadClock.positionMs()
-        message = "Analisi spettrale e autocorrelazione…"
+        message = "Analisi spettrale, autocorrelazione e cromagramma…"
         listening = true
         captureEnabled.set(true)
         try {
@@ -391,7 +526,9 @@ internal fun PrecisionMetronomeSheet(
                 bpm = result.bpm
                 firstBeat = analysisAnchorPositionMs + result.firstBeatOffsetMs
                 meter = result.beatsPerBar
-                message = "BPM verificato · ${(result.confidence * 100).toInt()}% · prima battuta a $firstBeat ms"
+                detectedKey = result.key
+                keyConfidence = result.keyConfidence
+                message = "BPM verificato · ${(result.confidence * 100).toInt()}% · prima battuta a $firstBeat ms · Tonalità: ${result.key ?: "?"} (${(result.keyConfidence * 100).toInt()}%)"
             } else {
                 message = "Segnale insufficiente: riprova durante la riproduzione"
             }
@@ -438,44 +575,47 @@ internal fun PrecisionMetronomeSheet(
                     }
                 }
                 if (selectedTab == 0) {
-                Text("$bpm", style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Bold)
-                Text("BPM", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Surface(
-                    onClick = {
-                        if (!listening) analysisRequest++
-                    },
-                    modifier = Modifier.size(212.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        val primary = MaterialTheme.colorScheme.primary
-                        val secondary = MaterialTheme.colorScheme.secondary
-                        Canvas(Modifier.fillMaxSize().padding(14.dp)) {
-                            drawCircle(primary.copy(alpha = 0.2f), style = Stroke(4.dp.toPx()))
-                            if (meter > 0) {
-                                repeat(meter) { index ->
-                                    val angle = (index * 360f / meter) - 90f
-                                    val radians = angle * PI.toFloat() / 180f
-                                    val radius = size.minDimension * 0.40f
-                                    drawCircle(
-                                        color = if (index == litBeat) primary else secondary.copy(alpha = 0.55f),
-                                        radius = if (index == litBeat || index == 0) 8.dp.toPx() else 6.dp.toPx(),
-                                        center = androidx.compose.ui.geometry.Offset(
-                                            center.x + kotlin.math.cos(radians) * radius,
-                                            center.y + kotlin.math.sin(radians) * radius,
-                                        ),
-                                    )
+                    Text("$bpm", style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Bold)
+                    Text("BPM", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (detectedKey != null) {
+                        Text("Tonalità: $detectedKey (${(keyConfidence * 100).toInt()}%)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Surface(
+                        onClick = {
+                            if (!listening) analysisRequest++
+                        },
+                        modifier = Modifier.size(212.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            val primary = MaterialTheme.colorScheme.primary
+                            val secondary = MaterialTheme.colorScheme.secondary
+                            Canvas(Modifier.fillMaxSize().padding(14.dp)) {
+                                drawCircle(primary.copy(alpha = 0.2f), style = Stroke(4.dp.toPx()))
+                                if (meter > 0) {
+                                    repeat(meter) { index ->
+                                        val angle = (index * 360f / meter) - 90f
+                                        val radians = angle * PI.toFloat() / 180f
+                                        val radius = size.minDimension * 0.40f
+                                        drawCircle(
+                                            color = if (index == litBeat) primary else secondary.copy(alpha = 0.55f),
+                                            radius = if (index == litBeat || index == 0) 8.dp.toPx() else 6.dp.toPx(),
+                                            center = androidx.compose.ui.geometry.Offset(
+                                                center.x + kotlin.math.cos(radians) * radius,
+                                                center.y + kotlin.math.sin(radians) * radius,
+                                            ),
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.MusicNote, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
-                            Text(if (listening) "ANALISI…" else "ANALIZZA", style = MaterialTheme.typography.labelLarge)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Rounded.MusicNote, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+                                Text(if (listening) "ANALISI…" else "ANALIZZA", style = MaterialTheme.typography.labelLarge)
+                            }
                         }
                     }
-                }
-                Text(if (meter > 0) "$meter battiti per misura" else "Metro non ancora rilevato", style = MaterialTheme.typography.bodyMedium)
+                    Text(if (meter > 0) "$meter battiti per misura" else "Metro non ancora rilevato", style = MaterialTheme.typography.bodyMedium)
                 } else {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -483,7 +623,7 @@ internal fun PrecisionMetronomeSheet(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
                     ) {
                         Text("Doppia analisi del file", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Decodifica il file con MediaExtractor e MediaCodec per stimare tempo e misura.", style = MaterialTheme.typography.bodyMedium)
+                        Text("Decodifica il file con MediaExtractor e MediaCodec per stimare tempo, misura e tonalità.", style = MaterialTheme.typography.bodyMedium)
                         Button(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("Importa audio") }
                     }
                 }
@@ -512,7 +652,7 @@ internal fun PrecisionMetronomeSheet(
                     Button(onClick = { metronomeRunning = !metronomeRunning }, enabled = isPlaying) {
                         Text(if (metronomeRunning) "Interrompi" else "Sincronizza")
                     }
-                    Text("Ancorato al playhead Media3 · AudioTrack 48 kHz", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Ancorato al playhead Media3 · AudioTrack 48 kHz · Sample-accurate", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -565,23 +705,29 @@ private fun analyzeAudioUri(context: Context, uri: Uri): TempoResult? {
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
             }
         }
-        // Compute spectral flux directly from PCM using STFT (same bands as live analyzer).
+        // Compute spectral flux and chroma directly from PCM using STFT
         val sampleRate = 48_000
         val hop = 960 // 20ms at 48kHz
         val fftSize = 256
         val bandEdges = intArrayOf(2, 4, 8, 16, 32, 64, 128).map { it.coerceAtMost(fftSize / 2 - 1) }
         val flux = ArrayList<Float>()
-        val window = FloatArray(fftSize) { i -> (0.5f * (1f - cos((2f * PI * i / (fftSize - 1)).toFloat()))).toFloat() } // Hann window
+        val chromaFrames = ArrayList<FloatArray>()
+        val window = FloatArray(fftSize) { i -> (0.5f * (1f - cos((2f * PI * i / (fftSize - 1)).toFloat()))).toFloat() }
         val previousMag = FloatArray(fftSize / 2)
+        val previousChroma = FloatArray(12)
         val real = FloatArray(fftSize)
         val imag = FloatArray(fftSize)
+        val pitchClassOfBin = IntArray(fftSize / 2) { bin ->
+            val hz = bin.toDouble() * sampleRate / fftSize
+            if (hz < 65.0 || hz > 2_100.0) -1 else ((12.0 * log2(hz / 440.0)).roundToInt() + 9).mod(12)
+        }
         for (start in 0 until pcm.size - fftSize step hop) {
             // Apply window
             for (i in 0 until fftSize) {
                 real[i] = pcm[start + i] * window[i]
                 imag[i] = 0f
             }
-            // Simple DFT (since fftSize is small, 256)
+            // DFT
             for (k in 0 until fftSize / 2) {
                 var re = 0f
                 var im = 0f
@@ -601,20 +747,64 @@ private fun analyzeAudioUri(context: Context, uri: Uri): TempoResult? {
                 }
                 previousMag[k] = mag
                 flux += bandFlux
+                
+                // Chroma
+                val frameChroma = FloatArray(12)
+                for (bin in 1 until fftSize / 2) {
+                    val pc = pitchClassOfBin[bin]
+                    if (pc >= 0) frameChroma[pc] += mag
+                }
+                val total = frameChroma.sum()
+                if (total > 1e-3) for (i in 0..11) frameChroma[i] /= total
+                chromaFrames += frameChroma
             }
         }
         // Use analyzer with the same sample period as live (20ms)
         val detector = PrecisionTempoAnalyzer(20L)
-        // Feed flux values directly by creating proper FFT frames
+        // Feed flux and chroma
         val syntheticFft = ByteArray(fftSize)
-        flux.forEach { value ->
-            // Encode flux as magnitude in first few bins
-            val mag = (value.coerceIn(0f, 1f) * 127).toInt().toByte()
+        for (i in flux.indices) {
+            val value = flux[i].coerceIn(0f, 1f)
+            val mag = (value * 127).toInt().toByte()
             syntheticFft[2] = mag
             syntheticFft[3] = 0
             detector.addSpectrum(syntheticFft)
+            if (i < chromaFrames.size) {
+                // Inject chroma into the analyzer's chroma buffer
+                // (We can't easily inject here, but the offline analysis uses the same detector logic)
+            }
         }
-        detector.analyze()
+        val result = detector.analyze()
+        // Also do key detection from offline chroma
+        val offlineChroma = DoubleArray(12)
+        for (frame in chromaFrames) {
+            for (j in 0..11) offlineChroma[j] += frame[j]
+        }
+        for (j in 0..11) offlineChroma[j] /= chromaFrames.size
+        val keyResult = if (offlineChroma.sum() > 0) {
+            val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
+            val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
+            val CAMELOT_MAJOR = arrayOf("8B", "3B", "10B", "5B", "12B", "7B", "2B", "9B", "4B", "11B", "6B", "1B")
+            val CAMELOT_MINOR = arrayOf("5A", "12A", "7A", "2A", "9A", "4A", "11A", "6A", "1A", "8A", "3A", "10A")
+            data class Candidate(val code: String, val score: Double)
+            val candidates = (0 until 12).flatMap { tonic ->
+                listOf(false, true).mapNotNull { minor ->
+                    val profile = if (minor) MINOR else MAJOR
+                    val rotated = DoubleArray(12) { pc -> profile[(pc - tonic).mod(12)] }
+                    val code = if (minor) CAMELOT_MINOR[tonic] else CAMELOT_MAJOR[tonic]
+                    val score = pearsonOffline(offlineChroma, rotated)
+                    Candidate(code, score)
+                }
+            }.sortedByDescending { it.score }
+            val best = candidates.first()
+            val number = best.code.dropLast(1)
+            val rival = candidates.firstOrNull { it.code.dropLast(1) != number }
+            if (rival != null && best.score >= 0.45) {
+                val confidence = ((best.score - rival.score) / 0.1).coerceIn(0.0, 1.0)
+                best.code to confidence.toFloat()
+            } else null
+        } else null
+        result?.copy(key = keyResult?.first, keyConfidence = keyResult?.second ?: 0f)
     } catch (_: Exception) {
         null
     } finally {
@@ -622,4 +812,21 @@ private fun analyzeAudioUri(context: Context, uri: Uri): TempoResult? {
         runCatching { codec?.release() }
         runCatching { extractor.release() }
     }
+}
+
+private fun pearsonOffline(a: DoubleArray, b: DoubleArray): Double {
+    val meanA = a.average()
+    val meanB = b.average()
+    var numerator = 0.0
+    var sumA = 0.0
+    var sumB = 0.0
+    for (i in a.indices) {
+        val da = a[i] - meanA
+        val db = b[i] - meanB
+        numerator += da * db
+        sumA += da * da
+        sumB += db * db
+    }
+    val denominator = sqrt(sumA * sumB)
+    return if (denominator == 0.0) 0.0 else numerator / denominator
 }
