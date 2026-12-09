@@ -299,41 +299,29 @@ jobs:
       - name: Build Android Release APK
         run: ./gradlew :app:assembleRelease --stacktrace
 
-      - name: Verify and align APK with fixed signing
+      - name: Verify APK alignment and signing
         run: |
           set -euo pipefail
           mkdir -p final_apk
           VERSION="${{ needs.prepare.outputs.version }}"
           APK_SRC="app/build/outputs/apk/release/app-release.apk"
-          APK_UNALIGNED="final_apk/Spitify-v${VERSION}-universal-unaligned.apk"
           APK_OUT="final_apk/Spitify-v${VERSION}-universal.apk"
-          
-          # Copy the built APK
-          cp "$APK_SRC" "$APK_UNALIGNED"
-          
+
+          # Gradle already aligns before signing; never run zipalign in write mode
+          # after signing or it strips the APK Signature Scheme v2/v3 blocks.
+          cp "$APK_SRC" "$APK_OUT"
+
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          
-          # Find latest build-tools
           BUILD_TOOLS_DIR=$(find "$SDKROOT/build-tools" -maxdepth 1 -type d | sort -V | tail -n1)
           ZIPALIGN="$BUILD_TOOLS_DIR/zipalign"
           APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
-          
-          # Verify APK is signed with v1, v2, v3
-          echo "Verifying APK signature..."
-          "$APKSIGNER" verify --print-certs "$APK_UNALIGNED"
-          
-          # Re-align with zipalign -v -p 4 (4-byte alignment for optimal performance)
-          echo "Aligning APK with zipalign -v -p 4..."
-          "$ZIPALIGN" -v -p 4 "$APK_UNALIGNED" "$APK_OUT"
-          
-          # Verify the aligned APK still has all signing schemes
-          echo "Verifying aligned APK signature..."
-          "$APKSIGNER" verify --print-certs "$APK_OUT"
-          
-          # Verify v1, v2, v3 signing schemes are enabled
-          echo "Checking signing schemes..."
-          "$APKSIGNER" verify --verbose "$APK_OUT" | grep -E "(v1|v2|v3)" || true
-          
+
+          echo "Checking APK alignment..."
+          "$ZIPALIGN" -c -p 4 "$APK_OUT"
+
+          echo "Verifying APK signature (v1/v2/v3)..."
+          "$APKSIGNER" verify --print-certs --verbose "$APK_OUT"
+
           ls -lh final_apk/
 
       - name: Upload Android release artifact
