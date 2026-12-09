@@ -340,6 +340,7 @@ jobs:
     env:
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_TO: ${{ secrets.TELEGRAM_TO }}
+      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
     steps:
       - name: Checkout repository history
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -459,3 +460,66 @@ jobs:
 
           echo "Telegram API response: $RESPONSE"
           echo "$RESPONSE" | jq -e '.ok == true' > /dev/null
+
+      - name: Send Discord Rich Embed announcement
+        if: env.DISCORD_WEBHOOK != ''
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.prepare.outputs.version }}"
+          TAG="${{ needs.prepare.outputs.tag }}"
+          RELEASE_URL="https://github.com/gabribufo-sudo/Spitify/releases/tag/${TAG}"
+          SITE_URL="https://spitify-website.vercel.app"
+          DISCORD_INVITE="https://discord.gg/4YvYPa5DRX"
+          TELEGRAM_URL="https://t.me/SpitifyMusic"
+          ICON_URL="https://raw.githubusercontent.com/gabribufo-sudo/Spitify/main/assets/lastwave_logo.png"
+          
+          # Read the full changelog for the embed description
+          CHANGELOG=$(cat release_notes.md)
+          
+          python3 -c '
+import json
+import os
+
+version = os.environ["VERSION"]
+tag = os.environ["TAG"]
+release_url = os.environ["RELEASE_URL"]
+site_url = os.environ["SITE_URL"]
+discord_invite = os.environ["DISCORD_INVITE"]
+telegram_url = os.environ["TELEGRAM_URL"]
+icon_url = os.environ["ICON_URL"]
+changelog = os.environ["CHANGELOG"]
+
+# Truncate changelog to fit Discord embed limits (4096 chars for description)
+# Keep the formatted markdown from release_notes.md
+desc = changelog[:4000]
+if len(changelog) > 4000:
+    desc = desc[:3997] + "..."
+
+payload = {
+    "username": "Spitify Releases",
+    "avatar_url": icon_url,
+    "embeds": [{
+        "title": f"🚀 Nuova versione di Spitify disponibile! ({tag})",
+        "url": release_url,
+        "color": 15022389,  # Crimson Red #E53935
+        "description": desc,
+        "fields": [
+            {"name": "📥 Download diretto", "value": f"[GitHub Release]({release_url})", "inline": True},
+            {"name": "🌐 Sito ufficiale", "value": f"[spitify-website.vercel.app]({site_url})", "inline": True},
+            {"name": "💬 Community", "value": f"[Discord]({discord_invite}) • [Telegram]({telegram_url})", "inline": False},
+            {"name": "📱 Piattaforme", "value": "Android, Windows, Linux, macOS", "inline": True}
+        ],
+        "thumbnail": {"url": icon_url},
+        "footer": {"text": "Spitify • Auto-release via GitHub Actions"},
+        "timestamp": __import__("datetime").datetime.utcnow().isoformat() + "Z"
+    }]
+}
+
+print(json.dumps(payload, ensure_ascii=False))
+' > discord_payload.json
+
+          curl -sS -X POST "${{ secrets.DISCORD_WEBHOOK }}" \
+            -H "Content-Type: application/json" \
+            -d @discord_payload.json
+
+          echo "Discord webhook sent successfully"
