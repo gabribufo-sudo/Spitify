@@ -64,50 +64,50 @@ class ShazamWidgetReceiver : AppWidgetProvider() {
             views: android.widget.RemoteViews,
             snapshot: ShazamWidgetSnapshot,
         ) {
-        val hasRecognizedSong = snapshot.lastRecognizedTitle.isNotBlank()
-        
-        if (!hasRecognizedSong) {
-            // Empty state: show recognition button
-            views.setViewVisibility(android.R.id.empty, android.view.View.VISIBLE)
-            views.setViewVisibility(android.R.id.content, android.view.View.GONE)
+            val hasRecognizedSong = snapshot.lastRecognizedTitle.isNotBlank()
             
-            // The button click launches WidgetRecognitionActivity with autoStart=true
-            views.setOnClickPendingIntent(
-                R.id.widget_shazam_button,
-                WidgetActions.recognitionPending(context)
-            )
-            views.setOnClickPendingIntent(
-                R.id.widget_shazam_button_active,
-                WidgetActions.recognitionPending(context)
-            )
-        } else {
-            // Active state: show recognized song
-            views.setViewVisibility(android.R.id.empty, android.view.View.GONE)
-            views.setViewVisibility(android.R.id.content, android.view.View.VISIBLE)
-            
-            // Set song info
-            views.setTextViewText(R.id.widget_recognized_title, snapshot.lastRecognizedTitle)
-            views.setTextViewText(R.id.widget_recognized_artist, snapshot.lastRecognizedArtist)
-            
-            // Recognition button still works for new recognition
-            views.setOnClickPendingIntent(
-                R.id.widget_shazam_button_active,
-                WidgetActions.recognitionPending(context)
-            )
-            
-            // Play button for the recognized song
-            views.setViewVisibility(R.id.widget_play_container, android.view.View.VISIBLE)
-            views.setOnClickPendingIntent(
-                R.id.widget_play_container,
-                WidgetActions.shazamPlayPending(context)
-            )
-            
-            // Recognition button still works for new recognition
-            views.setOnClickPendingIntent(
-                R.id.widget_shazam_button_active,
-                WidgetActions.recognitionPending(context)
-            )
-        }
+            if (!hasRecognizedSong) {
+                // Empty state: show recognition button
+                views.setViewVisibility(R.id.widget_empty_group, android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.widget_content_group, android.view.View.GONE)
+                
+                // The button click launches WidgetRecognitionActivity with autoStart=true
+                views.setOnClickPendingIntent(
+                    R.id.widget_shazam_button,
+                    WidgetActions.recognitionPending(context)
+                )
+                views.setOnClickPendingIntent(
+                    R.id.widget_shazam_button_active,
+                    WidgetActions.recognitionPending(context)
+                )
+            } else {
+                // Active state: show recognized song
+                views.setViewVisibility(R.id.widget_empty_group, android.view.View.GONE)
+                views.setViewVisibility(R.id.widget_content_group, android.view.View.VISIBLE)
+                
+                // Set song info
+                views.setTextViewText(R.id.widget_recognized_title, snapshot.lastRecognizedTitle)
+                views.setTextViewText(R.id.widget_recognized_artist, snapshot.lastRecognizedArtist)
+                
+                // Recognition button still works for new recognition
+                views.setOnClickPendingIntent(
+                    R.id.widget_shazam_button_active,
+                    WidgetActions.recognitionPending(context)
+                )
+                
+                // Play button for the recognized song
+                views.setViewVisibility(R.id.widget_play_container, android.view.View.VISIBLE)
+                views.setOnClickPendingIntent(
+                    R.id.widget_play_container,
+                    WidgetActions.shazamPlayPending(context)
+                )
+                
+                // Recognition button still works for new recognition
+                views.setOnClickPendingIntent(
+                    R.id.widget_shazam_button_active,
+                    WidgetActions.recognitionPending(context)
+                )
+            }
         
         // Root click opens app
         views.setOnClickPendingIntent(
