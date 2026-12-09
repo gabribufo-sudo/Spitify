@@ -341,6 +341,70 @@ jobs:
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_TO: ${{ secrets.TELEGRAM_TO }}
     steps:
+      - name: Checkout repository history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+          fetch-depth: 0
+
+      - name: Generate dynamic changelog
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.prepare.outputs.tag }}"
+          VERSION="${{ needs.prepare.outputs.version }}"
+          PREV_TAG=$(git tag --merged HEAD --sort=-v:refname | grep -vxF "$TAG" | head -n1 || true)
+
+          if [ -n "$PREV_TAG" ]; then
+            RAW_LOG=$(git log "${PREV_TAG}..HEAD" --pretty=format:"• %s" --no-merges || true)
+          else
+            RAW_LOG=$(git log -n 15 --pretty=format:"• %s" --no-merges || true)
+          fi
+
+          FILTER_REGEX='^• (Merge |Revert "Merge )|(\bre-?tag\b|\bCI\b|CI/CD|GitHub Actions|workflow|release step|announcement step|exact job failure|exact CI error|trigger v[0-9]|Include dynamic changelog notes)'
+          CHANGELOG=$(printf '%s\n' "$RAW_LOG" | grep -viE "$FILTER_REGEX" | awk '!seen[$0]++' || true)
+
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG=$(printf '%s\n' "$RAW_LOG" | head -n 15 | awk '!seen[$0]++' || true)
+          fi
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG="• Miglioramenti generali, ottimizzazioni e correzioni di stabilità."
+          fi
+
+          {
+            echo "## 🚀 Novità di Spitify v${VERSION}"
+            echo ""
+            printf '%s\n' "$CHANGELOG"
+            if [ -n "$PREV_TAG" ]; then
+              echo ""
+              echo "**Confronto completo:** https://github.com/gabribufo-sudo/Spitify/compare/${PREV_TAG}...${TAG}"
+            fi
+            echo ""
+            echo "---"
+            echo "🌐 **Sito ufficiale:** https://spitify-website.vercel.app"
+            echo "💬 **Discord:** https://discord.gg/4YvYPa5DRX"
+            echo "📣 **Telegram:** https://t.me/SpitifyMusic"
+          } > release_notes.md
+
+          python3 -c '
+          import html, sys
+          lines = [l for l in sys.stdin.read().splitlines() if l.strip()]
+          out, total = [], 0
+          for line in lines[:20]:
+              esc = html.escape(line, quote=False)
+              if total + len(esc) + 1 > 2400:
+                  out.append("• ...e altre novità nella GitHub Release")
+                  break
+              out.append(esc)
+              total += len(esc) + 1
+          else:
+              if len(lines) > 20:
+                  out.append("• ...e altre novità nella GitHub Release")
+          sys.stdout.write("\n".join(out))
+          ' <<< "$CHANGELOG" > telegram_changelog.txt
+
+          echo "=== Previous tag: ${PREV_TAG:-none} ==="
+          cat release_notes.md
+
       - name: Download build artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -359,7 +423,8 @@ jobs:
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: Spitify v${{ needs.prepare.outputs.version }}
-          generate_release_notes: true
+          body_path: release_notes.md
+          generate_release_notes: false
           files: release_assets/*
           draft: false
           prerelease: false
@@ -375,10 +440,13 @@ jobs:
           RELEASE_URL="https://github.com/gabribufo-sudo/Spitify/releases/tag/${TAG}"
           SITE_URL="https://spitify-website.vercel.app"
           DISCORD_URL="https://discord.gg/4YvYPa5DRX"
+          CHANGELOG=$(cat telegram_changelog.txt)
 
           MESSAGE=$'<b>🚀 Nuova versione di Spitify disponibile!</b>\n\n'
           MESSAGE+="<b>Versione:</b> ${VERSION} (${TAG})"$'\n'
           MESSAGE+=$'<b>Piattaforme:</b> Android, Windows, Linux, macOS\n\n'
+          MESSAGE+="<b>✨ Novità dell'aggiornamento:</b>"$'\n'
+          MESSAGE+="${CHANGELOG}"$'\n\n'
           MESSAGE+="<b>📥 Download diretto:</b> <a href=\"${RELEASE_URL}\">GitHub Release</a>"$'\n'
           MESSAGE+="<b>🌐 Sito ufficiale:</b> <a href=\"${SITE_URL}\">spitify-website.vercel.app</a>"$'\n'
           MESSAGE+="<b>💬 Community:</b> <a href=\"${DISCORD_URL}\">Discord</a> | <a href=\"https://t.me/SpitifyMusic\">Telegram</a>"
