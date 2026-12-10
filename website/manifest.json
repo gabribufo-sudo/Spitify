@@ -1,7 +1,7 @@
 {
   "name": "Spitify Music",
   "short_name": "Spitify",
-  "description": "Spitify Music v5.4.0 — L'app ufficiale Spitify per Android, Windows, Linux e macOS. Client YouTube Music con design Liquid Glass e Material 3 Expressive, audio Bit-Perfect USB DAC, equalizzatore parametrico a 15 bande, AutoEQ, Automix, testi sincronizzati.",
+  "description": "Spitify Music v5.4.2 — L'app ufficiale Spitify per Android, Windows, Linux e macOS. Client YouTube Music con design Liquid Glass e Material 3 Expressive, audio Bit-Perfect USB DAC, equalizzatore parametrico a 15 bande, AutoEQ, Automix, testi sincronizzati.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#101211",
