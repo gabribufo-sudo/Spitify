@@ -516,7 +516,7 @@ payload = {
 }
 
 print(json.dumps(payload, ensure_ascii=False))
-PYEOF
+           PYEOF
 
           curl -sS -X POST "${{ secrets.DISCORD_WEBHOOK }}" \
             -H "Content-Type: application/json" \
