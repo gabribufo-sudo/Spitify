@@ -449,7 +449,7 @@ jobs:
           MESSAGE+="<b>✨ Novità dell'aggiornamento:</b>"$'\n'
           MESSAGE+="${CHANGELOG}"$'\n\n'
           MESSAGE+="<b>📥 Download diretto:</b> <a href=\"${RELEASE_URL}\">GitHub Release</a>"$'\n'
-          MESSAGE+="<b>🌐 Sito ufficiale:</b> <a href=\"${SITE_URL}\">vercel.app</a>"$'\n'
+          MESSAGE+="<b>🌐 Sito ufficiale:</b> <a href=\"${SITE_URL}\">${SITE_URL}</a>"$'\n'
           MESSAGE+="<b>💬 Community:</b> <a href=\"${DISCORD_URL}\">Discord</a> | <a href=\"https://t.me/SpitifyMusic\">Telegram</a>"
 
           RESPONSE=$(curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
@@ -476,7 +476,7 @@ jobs:
           # Read the full changelog for the embed description
           CHANGELOG=$(cat release_notes.md)
           
-          python3 -c '
+          python3 << 'PYEOF' > discord_payload.json
 import json
 import os
 
@@ -505,7 +505,7 @@ payload = {
         "description": desc,
         "fields": [
             {"name": "📥 Download diretto", "value": f"[GitHub Release]({release_url})", "inline": True},
-            {"name": "🌐 Sito ufficiale", "value": f"[vercel.app]({site_url})", "inline": True},
+            {"name": "🌐 Sito ufficiale", "value": f"[{site_url}]({site_url})", "inline": True},
             {"name": "💬 Community", "value": f"[Discord]({discord_invite}) • [Telegram]({telegram_url})", "inline": False},
             {"name": "📱 Piattaforme", "value": "Android, Windows, Linux, macOS", "inline": True}
         ],
@@ -516,7 +516,7 @@ payload = {
 }
 
 print(json.dumps(payload, ensure_ascii=False))
-' > discord_payload.json
+PYEOF
 
           curl -sS -X POST "${{ secrets.DISCORD_WEBHOOK }}" \
             -H "Content-Type: application/json" \
