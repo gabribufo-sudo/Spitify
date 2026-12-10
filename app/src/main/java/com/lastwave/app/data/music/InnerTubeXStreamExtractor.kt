@@ -59,17 +59,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
             setProperty(stack.innerTube, "Cookie", ytAuth.cookieHeaderValue())
             setProperty(stack.innerTube, "UseLoginForBrowse", connection.isConnected)
 
-            val hints = newInstance("com.metrolist.innertubex.extraction.ContentHints")
-            val withCapabilities = hints.javaClass.methods.firstOrNull {
-                it.name == "withStreamCapabilities" && it.parameterCount == 3
-            } ?: return@withContext null
-            // (allowHls, allowSabr, allowBoundedRange). The Media3 graph consumes
-            // HTTP/HLS URLs, so SABR stays off. Bounded ranges are ON, as in
-            // Metrolist: ChunkedRangeDataSource fetches every googlevideo URL in
-            // <=512 KB ranges, which is exactly what the token-free ANDROID_VR
-            // clients need to play a whole song. With it off, InnerTubeX
-            // skipped those clients entirely.
-            val constrainedHints = withCapabilities.invoke(hints, true, false, true)
+            val constrainedHints = innerTubeXContentHints(premium = false) ?: return@withContext null
             // AUTO ranks Opus (webm) first, then the best of it; HIGH is a plain
             // max-by-listed-bitrate that kept landing on AAC 128 (itag 140) when
             // YouTube listed it a few kbps above Opus. HIGH only matters for
@@ -675,5 +665,27 @@ class InnerTubeXStreamExtractor @Inject constructor(
         const val PLAYER_CONFIG_PREFS = "innertubex_player_config"
         const val PLAYER_CONFIG_URL =
             "https://raw.githubusercontent.com/MetrolistGroup/faraday/master/registry/player_configs.json"
+
+        /**
+         * InnerTubeX's ContentHints for audio playback, built by reflection.
+         * withStreamCapabilities(allowHls, allowSabr, allowBoundedRange, allowProgressive,
+         * allowWebmVideo) as of 0.14.0; a changed arity returns null, which disables InnerTubeX.
+         * The Media3 graph consumes HTTP/HLS URLs, so SABR stays off. Bounded ranges are ON, as in
+         * Metrolist: ChunkedRangeDataSource fetches every googlevideo URL in <=512 KB ranges, which
+         * is exactly what the token-free ANDROID_VR clients need to play a whole song. Progressive
+         * is InnerTubeX's muxed last resort (IOS_PRODUCER); Apple clients are excluded anyway.
+         */
+        internal fun innerTubeXContentHints(premium: Boolean): Any? {
+            val hints = Class.forName("com.metrolist.innertubex.extraction.ContentHints")
+                .getDeclaredConstructor().newInstance()
+            val withCapabilities = hints.javaClass.methods.firstOrNull {
+                it.name == "withStreamCapabilities" && it.parameterCount == 5
+            } ?: return null
+            val capabilityHints = withCapabilities.invoke(hints, true, false, true, false, true)
+            if (!premium) return capabilityHints
+            return capabilityHints.javaClass.methods.firstOrNull {
+                it.name == "withPremium" && it.parameterCount == 1
+            }?.invoke(capabilityHints, true)
+        }
     }
 }
