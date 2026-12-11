@@ -440,8 +440,8 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
           TAG_NAME: ${{ needs.prepare.outputs.tag }}
           RELEASE_URL: https://github.com/gabribufo-sudo/Spitify/releases/tag/${{ needs.prepare.outputs.tag }}
-          SITE_URL: https://spitify-website.vercel.app
-          DISCORD_URL: https://discord.gg/4YvYPa5DRX
+          SITE_URL: https://spitify-website.vercel.app/
+          DISCORD_INVITE: https://discord.gg/4YvYPa5DRX
         run: |
           set -euo pipefail
           python3 << 'PYEOF'
@@ -455,7 +455,7 @@ jobs:
             tag = os.environ["TAG_NAME"]
             release_url = os.environ["RELEASE_URL"]
             site_url = os.environ["SITE_URL"]
-            discord_url = os.environ["DISCORD_URL"]
+            discord_invite = os.environ["DISCORD_INVITE"]
 
             with open("telegram_changelog.txt", "r", encoding="utf-8") as f:
                 changelog = f.read()
@@ -468,7 +468,7 @@ jobs:
                 f"{changelog}\n\n"
                 f"<b>📥 Download diretto:</b> <a href=\"{release_url}\">GitHub Release</a>\n"
                 f"<b>🌐 Sito ufficiale:</b> <a href=\"{site_url}\">{site_url}</a>\n"
-                f"<b>💬 Community:</b> <a href=\"{discord_url}\">Discord</a> | <a href=\"https://t.me/SpitifyMusic\">Telegram</a>"
+                f"<b>💬 Community:</b> <a href=\"{discord_invite}\">Discord</a> | <a href=\"https://t.me/SpitifyMusic\">Telegram</a>"
             )
 
             url = f"https://api.telegram.org/bot{token}/sendMessage"
@@ -491,10 +491,10 @@ jobs:
           TAG_NAME: ${{ needs.prepare.outputs.tag }}
           VERSION: ${{ needs.prepare.outputs.version }}
           RELEASE_URL: https://github.com/gabribufo-sudo/Spitify/releases/tag/${{ needs.prepare.outputs.tag }}
-          SITE_URL: https://spitify-website.vercel.app
+          SITE_URL: https://spitify-website.vercel.app/
           DISCORD_INVITE: https://discord.gg/4YvYPa5DRX
           TELEGRAM_URL: https://t.me/SpitifyMusic
-          ICON_URL: https://raw.githubusercontent.com/gabribufo-sudo/Spitify/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          ICON_URL: https://raw.githubusercontent.com/gabribufo-sudo/Spitify/main/website/spitify-icon-512.png
         run: |
           set -euo pipefail
           python3 << 'PYEOF'

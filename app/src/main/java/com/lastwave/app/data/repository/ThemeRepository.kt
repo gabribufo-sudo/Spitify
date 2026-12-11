@@ -60,12 +60,12 @@ data class ThemeUiState(
     /** Haptic feedback on taps, buttons, toggles and gestures (Settings toggle). */
     val uiHaptics: Boolean = true,
     /** True when the "Dynamic Now Playing" artwork override is currently
-     *  driving the schemes. LastWaveTheme uses this so S+ system dynamic
+     *  driving the schemes. SpitifyTheme uses this so S+ system dynamic
      *  (wallpaper) only takes over when no now-playing color is active:
      *  now-playing wins, wallpaper-dynamic is next, manual/mono last. */
     val isNowPlayingThemed: Boolean = false,
-    /** Dedicated LastWave Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
-    val isLastWaveTheme: Boolean = false,
+    /** Dedicated Spitify Signature Theme inspired by the app logo icon (#E53935). */
+    val isSpitifyTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
 )
@@ -248,16 +248,16 @@ class ThemeRepository @Inject constructor(
     ) { prefs: ThemePrefs, dynamic: String?, nowPlaying: ArtworkAccent?, misc: MiscSettings ->
         val isAmoled = prefs.amoled
         val isGlass = prefs.liquidGlass
-        val isLastWave = prefs.lastWaveTheme
+        val isSpitifyTheme = prefs.spitifyTheme
         val useLegacy = true
-        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
-        // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
+        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isSpitifyTheme
+        // Real wallpaper Monet on S+. Built here (not only in SpitifyTheme)
         // so widgets and the media notification use the same colors as the UI.
-        val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) systemDynamicSchemes(isAmoled, useLegacy) else null
+        val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isSpitifyTheme) systemDynamicSchemes(isAmoled, useLegacy) else null
         val (baseDark, baseLight) = when {
-            isLastWave -> {
-                val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLastWaveLightScheme(isGlass)
+            isSpitifyTheme -> {
+                val dark = Md3SchemeBuilder.buildSpitifyDarkScheme(isAmoled, isGlass, useLegacy)
+                val light = Md3SchemeBuilder.buildSpitifyLightScheme(isGlass)
                 dark to light
             }
             systemDynamic != null -> systemDynamic
@@ -297,7 +297,7 @@ class ThemeRepository @Inject constructor(
             colorScheme = darkScheme,
             amoled = isAmoled,
             mode = prefs.accentMode,
-            accentColorHex = if (isLastWave) "#C9FB00" else prefs.accentColor,
+            accentColorHex = if (isSpitifyTheme) "#E53935" else prefs.accentColor,
             useCustomFont = misc.useCustomFont,
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,
@@ -305,7 +305,7 @@ class ThemeRepository @Inject constructor(
             hideNavTabs = prefs.hideNavTabs,
             uiHaptics = prefs.uiHaptics,
             isNowPlayingThemed = nowPlayingActive,
-            isLastWaveTheme = isLastWave,
+            isSpitifyTheme = isSpitifyTheme,
             useLegacyColors = useLegacy,
             appIcon = prefs.appIcon,
         )
@@ -324,7 +324,7 @@ class ThemeRepository @Inject constructor(
             liquidGlass = true,
             md3NavBar = false,
             hideNavTabs = false,
-            isLastWaveTheme = false,
+            isSpitifyTheme = false,
             useLegacyColors = true,
             appIcon = AppIcon.DEFAULT,
         ),
@@ -334,7 +334,7 @@ class ThemeRepository @Inject constructor(
         themePreferences.setThemeMode(mode)
     }
 
-    suspend fun setLastWaveTheme(enabled: Boolean) = themePreferences.setLastWaveTheme(enabled)
+    suspend fun setSpitifyTheme(enabled: Boolean) = themePreferences.setSpitifyTheme(enabled)
 
     suspend fun setLegacyColors(enabled: Boolean) = themePreferences.setLegacyColors(enabled)
 

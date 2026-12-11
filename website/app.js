@@ -1,6 +1,6 @@
 (() => {
   const REPO = "gabribufo-sudo/Spitify";
-  const DEFAULT_VERSION = "5.4.2";
+  const DEFAULT_VERSION = "5.5.0";
   const RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
   // ============================================================
@@ -235,7 +235,7 @@
         el.setAttribute("data-version", cleanVersion);
       });
     } catch (err) {
-      // Fallback silently to the static v5.3.7 links
+      // Fallback silently to the static v5.5.0 links
       console.debug("Release sync fallback:", err);
     }
   }

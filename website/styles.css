@@ -1,37 +1,37 @@
 /* ==========================================================================
-   SPITIFY — Liquid Glass & Material 3 Expressive Design System
+   SPITIFY — Water Liquid Glass Red Crimson (#E53935) + Material 3 Expressive
    ========================================================================== */
 
 :root {
   /* === Core Colors (Dark Theme - AMOLED Friendly) === */
-  --bg: #0a0c0b;
-  --bg-elevated: #0f1210;
-  --surface: #141816;
-  --surface-high: #1a1f1d;
-  --surface-glass: rgba(28, 34, 31, 0.65);
-  --surface-glass-strong: rgba(28, 34, 31, 0.82);
-  --surface-glass-subtle: rgba(28, 34, 31, 0.4);
+  --bg: #0a0a0a;
+  --bg-elevated: #0f0f0f;
+  --surface: #141414;
+  --surface-high: #1a1a1a;
+  --surface-glass: rgba(28, 20, 22, 0.65);
+  --surface-glass-strong: rgba(28, 20, 22, 0.82);
+  --surface-glass-subtle: rgba(28, 20, 22, 0.4);
   --border: rgba(255, 255, 255, 0.06);
   --border-bright: rgba(255, 255, 255, 0.1);
-  --border-accent: rgba(46, 210, 118, 0.28);
-  --border-accent-strong: rgba(46, 210, 118, 0.45);
+  --border-accent: rgba(229, 57, 53, 0.28);
+  --border-accent-strong: rgba(229, 57, 53, 0.45);
 
-  --text: #f1f4f2;
+  --text: #f1f1f1;
   --text-high: #ffffff;
-  --text-muted: #8a948e;
-  --text-subtle: #6b756f;
-  --text-on-accent: #061a0f;
+  --text-muted: #8a8a8a;
+  --text-subtle: #6b6b6b;
+  --text-on-accent: #ffffff;
 
-  --accent: #2ed276;
-  --accent-hover: #4ae08e;
-  --accent-press: #1eb862;
-  --accent-glow: rgba(46, 210, 118, 0.35);
-  --accent-glow-strong: rgba(46, 210, 118, 0.55);
-  --accent-soft: rgba(46, 210, 118, 0.1);
-  --accent-soft-hover: rgba(46, 210, 118, 0.18);
+  --accent: #E53935;
+  --accent-hover: #EF5350;
+  --accent-press: #C62828;
+  --accent-glow: rgba(229, 57, 53, 0.35);
+  --accent-glow-strong: rgba(229, 57, 53, 0.55);
+  --accent-soft: rgba(229, 57, 53, 0.1);
+  --accent-soft-hover: rgba(229, 57, 53, 0.18);
 
-  /* Platform Accent Colors */
-  --android: #3ddc84;
+  /* Platform Accent Colors (kept for platform badges) */
+  --android: #E53935;
   --windows: #0078d4;
   --linux: #f25522;
   --macos: #9aa0a6;
@@ -68,6 +68,11 @@
   --shadow-glass-hover: 0 16px 48px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
   --shadow-accent: 0 0 0 1px var(--border-accent), 0 8px 32px var(--accent-glow);
 
+  /* === Water Liquid Glass Effects === */
+  --glass-refraction: blur(24px) saturate(180%);
+  --glass-reflection: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.02) 50%, rgba(255,255,255,0) 100%);
+  --water-caustics: radial-gradient(ellipse at 50% 0%, rgba(229,57,53,0.15) 0%, transparent 70%);
+
   /* === Transitions === */
   --ease-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -96,19 +101,19 @@
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f7f9f8;
+    --bg: #fafafa;
     --bg-elevated: #ffffff;
     --surface: #ffffff;
-    --surface-high: #f0f3f1;
-    --surface-glass: rgba(255, 255, 255, 0.75);
-    --surface-glass-strong: rgba(255, 255, 255, 0.9);
-    --surface-glass-subtle: rgba(255, 255, 255, 0.5);
+    --surface-high: #f5f5f5;
+    --surface-glass: rgba(255, 250, 250, 0.75);
+    --surface-glass-strong: rgba(255, 250, 250, 0.9);
+    --surface-glass-subtle: rgba(255, 250, 250, 0.5);
     --border: rgba(0, 0, 0, 0.06);
     --border-bright: rgba(0, 0, 0, 0.1);
-    --text: #141816;
-    --text-high: #0a0c0b;
-    --text-muted: #5a655f;
-    --text-subtle: #7a857f;
+    --text: #141414;
+    --text-high: #0a0a0a;
+    --text-muted: #5a5a5a;
+    --text-subtle: #7a7a7a;
     --text-on-accent: #ffffff;
     --shadow-glass: 0 8px 32px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.5);
     --shadow-glass-hover: 0 16px 48px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.6);
@@ -184,7 +189,7 @@ code:not(pre code) {
 }
 
 /* ==========================================================================
-   AMBIENT BACKGROUND & PARTICLES
+   AMBIENT BACKGROUND & WATER PARTICLES
    ========================================================================== */
 .ambient-bg {
   position: fixed;
@@ -205,14 +210,14 @@ code:not(pre code) {
 .glow-primary {
   width: 600px; height: 600px;
   top: -200px; left: 50%; transform: translateX(-50%);
-  background: radial-gradient(circle, var(--accent) 0%, #16492d 45%, transparent 75%);
+  background: radial-gradient(circle, var(--accent) 0%, #4a1210 45%, transparent 75%);
   animation-delay: 100ms;
 }
 
 .glow-secondary {
   width: 480px; height: 480px;
   bottom: -180px; right: -100px;
-  background: radial-gradient(circle, #1a4a2e 0%, transparent 70%);
+  background: radial-gradient(circle, #2d0a0a 0%, transparent 70%);
   animation-delay: 200ms;
 }
 
@@ -248,6 +253,20 @@ code:not(pre code) {
   100% { transform: translateY(-100px) scale(1); opacity: 0; }
 }
 
+/* Water caustics overlay */
+.ambient-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--water-caustics);
+  pointer-events: none;
+  animation: caustics-drift 30s ease-in-out infinite alternate;
+}
+@keyframes caustics-drift {
+  0% { transform: translateX(-5%) translateY(-5%) scale(1); opacity: 0.3; }
+  100% { transform: translateX(5%) translateY(5%) scale(1.05); opacity: 0.5; }
+}
+
 /* ==========================================================================
    LIQUID GLASS NAVIGATION
    ========================================================================== */
@@ -272,8 +291,8 @@ code:not(pre code) {
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
   border-radius: var(--radius-pill);
   background: var(--surface-glass);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: var(--glass-refraction);
+  -webkit-backdrop-filter: var(--glass-refraction);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-glass);
   transition: box-shadow var(--duration-normal) var(--ease-smooth), border-color var(--duration-normal) var(--ease-smooth);
@@ -284,6 +303,16 @@ code:not(pre code) {
   border-color: var(--border-bright);
 }
 
+.glass-nav::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: var(--glass-reflection);
+  pointer-events: none;
+  z-index: 1;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -292,19 +321,15 @@ code:not(pre code) {
   font-size: var(--text-lg);
   letter-spacing: -0.02em;
   color: var(--text-high);
+  position: relative;
+  z-index: 2;
 }
 
-.brand-mark { display: inline-flex; align-items: end; gap: 2px; height: 24px; }
-.brand-mark .bar {
-  width: 3px;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(180deg, var(--accent) 0%, #1e8a49 100%);
-  height: var(--h);
-  transition: height var(--duration-normal) var(--ease-spring);
+.brand-icon {
+  filter: drop-shadow(0 2px 8px rgba(229,57,53,0.4));
 }
-.brand:hover .brand-mark .bar { height: 24px !important; }
 
-.nav-links { display: flex; align-items: center; gap: var(--space-2); }
+.nav-links { display: flex; align-items: center; gap: var(--space-2); position: relative; z-index: 2; }
 .nav-link {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
@@ -332,6 +357,8 @@ code:not(pre code) {
   color: var(--text);
   transition: all var(--duration-normal) var(--ease-smooth);
   white-space: nowrap;
+  position: relative;
+  z-index: 2;
 }
 .nav-pill:hover {
   background: var(--accent);
@@ -343,16 +370,26 @@ code:not(pre code) {
 .nav-pill .material-symbols-rounded { font-size: 18px; }
 
 /* ==========================================================================
-   GLASS SURFACE UTILITIES
+   GLASS SURFACE UTILITIES - Water Liquid Glass Red
    ========================================================================== */
 .glass-surface {
-  background: linear-gradient(160deg, rgba(36, 44, 40, 0.88), rgba(20, 26, 23, 0.92));
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  position: relative;
+  background: linear-gradient(160deg, rgba(36, 28, 30, 0.88), rgba(20, 16, 18, 0.92));
+  backdrop-filter: var(--glass-refraction);
+  -webkit-backdrop-filter: var(--glass-refraction);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-glass);
   transition: border-color var(--duration-normal) var(--ease-smooth), box-shadow var(--duration-normal) var(--ease-smooth), transform var(--duration-normal) var(--ease-spring);
+  overflow: hidden;
+}
+.glass-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--glass-reflection);
+  pointer-events: none;
+  z-index: 1;
 }
 .glass-surface:hover {
   border-color: var(--border-bright);
@@ -504,7 +541,7 @@ code:not(pre code) {
 .download-grid.single-card { grid-template-columns: 1fr; max-width: 680px; margin: 0 auto; }
 
 /* ==========================================================================
-   DOWNLOAD CARD — LIQUID GLASS
+   DOWNLOAD CARD — WATER LIQUID GLASS RED
    ========================================================================== */
 .download-card {
   position: relative;
@@ -562,7 +599,7 @@ code:not(pre code) {
 .platform-icon .material-symbols-rounded { font-size: 28px; font-variation-settings: 'FILL' 1; }
 .download-card.featured .platform-icon.large .material-symbols-rounded { font-size: 36px; }
 
-.platform-icon.android-icon { background: rgba(61, 220, 132, 0.14); color: var(--android); border-color: rgba(61, 220, 132, 0.3); }
+.platform-icon.android-icon { background: rgba(229, 57, 53, 0.14); color: var(--accent); border-color: rgba(229, 57, 53, 0.3); }
 .platform-icon.windows-icon { background: rgba(0, 120, 212, 0.14); color: var(--windows); border-color: rgba(0, 120, 212, 0.3); }
 .platform-icon.linux-icon { background: rgba(242, 85, 34, 0.14); color: var(--linux); border-color: rgba(242, 85, 34, 0.3); }
 .platform-icon.macos-icon { background: rgba(154, 160, 166, 0.14); color: var(--macos); border-color: rgba(154, 160, 166, 0.3); }
@@ -923,7 +960,7 @@ code:not(pre code) {
   font-weight: 700;
   width: fit-content;
 }
-.android-chip { background: rgba(61,220,132,0.14); color: var(--android); border: 1px solid rgba(61,220,132,0.3); }
+.android-chip { background: rgba(229,57,53,0.14); color: var(--accent); border: 1px solid rgba(229,57,53,0.3); }
 .windows-chip { background: rgba(0,120,212,0.14); color: var(--windows); border: 1px solid rgba(0,120,212,0.3); }
 .linux-chip { background: rgba(242,85,34,0.14); color: var(--linux); border: 1px solid rgba(242,85,34,0.3); }
 .macos-chip { background: rgba(154,160,166,0.14); color: var(--macos); border: 1px solid rgba(154,160,166,0.3); }
@@ -1136,7 +1173,7 @@ code:not(pre code) {
 ::-moz-selection { background: var(--accent); color: var(--text-on-accent); }
 
 /* ==========================================================================
-   FOOTER COMMUNITY BUTTONS (Liquid Glass)
+   FOOTER COMMUNITY BUTTONS (Water Liquid Glass Red)
    ========================================================================== */
 .footer-community {
   display: inline-flex;
@@ -1217,4 +1254,62 @@ code:not(pre code) {
   .community-btn .material-symbols-rounded {
     font-size: 16px;
   }
+}
+
+/* ==========================================================================
+   WATER LIQUID GLASS RED - ADDITIONAL EFFECTS
+   ========================================================================== */
+
+/* Subtle water ripple on card hover */
+.download-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 50%, rgba(229,57,53,0.08) 0%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-slow) var(--ease-smooth);
+}
+.download-card:hover::after { opacity: 1; }
+
+/* Glass surface water shimmer */
+.glass-surface::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+}
+.glass-surface:hover::after {
+  animation: shimmer 1.2s var(--ease-smooth) forwards;
+}
+@keyframes shimmer {
+  0% { left: -100%; }
+  100% { left: 200%; }
+}
+
+/* Red accent focus ring for accessibility */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Water droplet loading animation for buttons */
+.btn-primary:active::before,
+.btn-secondary:active::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at center, rgba(255,255,255,0.2) 0%, transparent 70%);
+  animation: droplet 0.3s var(--ease-smooth);
+}
+@keyframes droplet {
+  0% { transform: scale(0); opacity: 0.5; }
+  100% { transform: scale(2.5); opacity: 0; }
 }

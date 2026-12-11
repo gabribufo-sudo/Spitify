@@ -90,7 +90,7 @@ private fun animateColorScheme(target: ColorScheme): ColorScheme {
  * (nav bar, player, headers).
  */
 @Composable
-fun LastWaveTheme(
+fun SpitifyTheme(
     themeState: ThemeUiState,
     content: @Composable () -> Unit,
 ) {
@@ -129,10 +129,10 @@ fun LastWaveTheme(
         motionScheme = MotionScheme.expressive(),
         typography = when {
             !themeState.useCustomFont -> if (themeState.useBoldFont) SystemBoldTypography else SystemTypography
-            themeState.useBoldFont -> LastWaveBoldTypography
-            else -> LastWaveTypography
+            themeState.useBoldFont -> SpitifyBoldTypography
+            else -> SpitifyTypography
         },
-        shapes = LastWaveShapes,
+        shapes = SpitifyShapes,
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),

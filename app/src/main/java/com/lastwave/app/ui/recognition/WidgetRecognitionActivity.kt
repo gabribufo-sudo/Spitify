@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModelProvider
-import com.lastwave.app.ui.theme.LastWaveTheme
+import com.lastwave.app.ui.theme.SpitifyTheme
 import com.lastwave.app.ui.theme.ThemeViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -41,7 +41,7 @@ class WidgetRecognitionActivity : ComponentActivity() {
         setContent {
             val themeViewModel: ThemeViewModel = hiltViewModel()
             val theme by themeViewModel.uiState.collectAsStateWithLifecycle()
-            LastWaveTheme(theme) {
+            SpitifyTheme(theme) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     Column(
                         Modifier.fillMaxSize().padding(24.dp),

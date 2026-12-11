@@ -46,8 +46,8 @@ data class ThemePrefs(
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures across the app. */
     val uiHaptics: Boolean = true,
-    /** Dedicated LastWave Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
-    val lastWaveTheme: Boolean = false,
+    /** Dedicated Spitify Signature Theme inspired by the app logo icon (#E53935). */
+    val spitifyTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
 )
@@ -57,18 +57,18 @@ class ThemePreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) {
     private object Keys {
-        val THEME_MODE = stringPreferencesKey("lw_themeMode")
-        val ACCENT_COLOR = stringPreferencesKey("lw_accent")
-        val ACCENT_LIGHT = stringPreferencesKey("lw_accentLight")
-        val ACCENT_MODE = stringPreferencesKey("lw_accentMode")
-        val AMOLED = booleanPreferencesKey("lw_amoled")
-        val LIQUID_GLASS = booleanPreferencesKey("lw_liquidGlass")
-        val MD3_NAV_BAR = booleanPreferencesKey("lw_md3NavBar")
-        val HIDE_NAV_TABS = booleanPreferencesKey("lw_hideNavTabs")
-        val UI_HAPTICS = booleanPreferencesKey("lw_ui_haptics")
-        val LASTWAVE_THEME = booleanPreferencesKey("lw_lastwave_theme")
-        val USE_LEGACY_COLORS = booleanPreferencesKey("lw_useLegacyColors")
-        val APP_ICON = stringPreferencesKey("lw_app_icon")
+        val THEME_MODE = stringPreferencesKey("sp_themeMode")
+        val ACCENT_COLOR = stringPreferencesKey("sp_accent")
+        val ACCENT_LIGHT = stringPreferencesKey("sp_accentLight")
+        val ACCENT_MODE = stringPreferencesKey("sp_accentMode")
+        val AMOLED = booleanPreferencesKey("sp_amoled")
+        val LIQUID_GLASS = booleanPreferencesKey("sp_liquidGlass")
+        val MD3_NAV_BAR = booleanPreferencesKey("sp_md3NavBar")
+        val HIDE_NAV_TABS = booleanPreferencesKey("sp_hideNavTabs")
+        val UI_HAPTICS = booleanPreferencesKey("sp_ui_haptics")
+        val SPITIFY_THEME = booleanPreferencesKey("sp_spitify_theme")
+        val USE_LEGACY_COLORS = booleanPreferencesKey("sp_useLegacyColors")
+        val APP_ICON = stringPreferencesKey("sp_app_icon")
     }
 
     val prefs: Flow<ThemePrefs> = dataStore.data
@@ -84,7 +84,7 @@ class ThemePreferences @Inject constructor(
                 md3NavBar = p.readSafely(Keys.MD3_NAV_BAR) ?: false,
                 hideNavTabs = p.readSafely(Keys.HIDE_NAV_TABS) ?: false,
                 uiHaptics = p.readSafely(Keys.UI_HAPTICS) ?: true,
-                lastWaveTheme = p.readSafely(Keys.LASTWAVE_THEME) ?: false,
+                spitifyTheme = p.readSafely(Keys.SPITIFY_THEME) ?: false,
                 useLegacyColors = true,
                 appIcon = AppIcon.fromId(p.readSafely(Keys.APP_ICON)),
             )
@@ -99,7 +99,7 @@ class ThemePreferences @Inject constructor(
             it[Keys.ACCENT_COLOR] = color
             it[Keys.ACCENT_LIGHT] = light
             it[Keys.ACCENT_MODE] = AccentMode.MANUAL.storageValue
-            it[Keys.LASTWAVE_THEME] = false
+            it[Keys.SPITIFY_THEME] = false
         }
     }
 
@@ -107,7 +107,7 @@ class ThemePreferences @Inject constructor(
         dataStore.edit {
             it[Keys.ACCENT_MODE] = mode.storageValue
             if (mode == AccentMode.DYNAMIC || mode == AccentMode.MONOCHROME) {
-                it[Keys.LASTWAVE_THEME] = false
+                it[Keys.SPITIFY_THEME] = false
             }
         }
     }
@@ -136,12 +136,12 @@ class ThemePreferences @Inject constructor(
         dataStore.edit { it[Keys.USE_LEGACY_COLORS] = enabled }
     }
 
-    suspend fun setLastWaveTheme(enabled: Boolean) {
+    suspend fun setSpitifyTheme(enabled: Boolean) {
         dataStore.edit {
-            it[Keys.LASTWAVE_THEME] = enabled
+            it[Keys.SPITIFY_THEME] = enabled
             if (enabled) {
-                it[Keys.ACCENT_COLOR] = "#C9FB00"
-                it[Keys.ACCENT_LIGHT] = "#C9FB00"
+                it[Keys.ACCENT_COLOR] = "#E53935"
+                it[Keys.ACCENT_LIGHT] = "#EF5350"
                 it[Keys.ACCENT_MODE] = AccentMode.MANUAL.storageValue
             }
         }

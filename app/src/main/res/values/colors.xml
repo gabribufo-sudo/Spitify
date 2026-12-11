@@ -3,11 +3,23 @@
     <!-- hsl(0, 5%, 6%): the same formula Md3SchemeBuilder uses for the md
          background token, evaluated at the default hue so the splash screen
          never flashes a mismatched color. -->
-    <color name="splash_background">#FF100F0F</color>
+    <color name="splash_background">#FF0A0A0A</color>
 
-    <!-- Spitify adaptive icon dark background (#121212) paired with emerald equalizer bars. -->
+    <!-- Spitify adaptive icon dark background (#121212) paired with crimson equalizer bars. -->
     <color name="ic_launcher_background">#FF121212</color>
-    <color name="ic_launcher_background_desktop">#FFBFF30C</color>
+    <color name="ic_launcher_background_desktop">#FFE53935</color>
     <color name="ic_launcher_background_white">#FFFFFFFF</color>
     <color name="ic_launcher_background_black">#FF000000</color>
+
+    <!-- Water Liquid Glass Red Crimson Theme Colors -->
+    <color name="spitify_red_crimson">#FFE53935</color>
+    <color name="spitify_red_crimson_light">#FFEF5350</color>
+    <color name="spitify_red_crimson_dark">#FFC62828</color>
+    <color name="spitify_red_crimson_glow">#5CE53935</color>
+    <color name="spitify_red_crimson_soft">#1AE53935</color>
+
+    <!-- Surface colors for Water Liquid Glass effect -->
+    <color name="surface_glass">#A61C1416</color>
+    <color name="surface_glass_strong">#D11C1416</color>
+    <color name="surface_glass_subtle">#661C1416</color>
 </resources>

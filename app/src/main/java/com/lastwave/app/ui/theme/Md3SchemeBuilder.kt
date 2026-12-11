@@ -45,25 +45,25 @@ object Md3SchemeBuilder {
     private val AmoledSurfaceVariant = Color(0xFF1E0306)
     private val AmoledSurfaceBright = Color(0xFF33050A)
 
-    // Crimson/Ruby primary palette
-    private val CrimsonPrimary = Color(0xFFFF3B5C)
+    // Crimson/Ruby primary palette - Spitify Red Crimson (#E53935)
+    private val CrimsonPrimary = Color(0xFFE53935)
     private val CrimsonOnPrimary = Color(0xFF1A0002)
     private val CrimsonPrimaryContainer = Color(0xFF5C0A14)
     private val CrimsonOnPrimaryContainer = Color(0xFFFFDADF)
 
     // Secondary red tones
-    private val RubySecondary = Color(0xFFFF6B8A)
+    private val RubySecondary = Color(0xFFFF5A56)
     private val RubyOnSecondary = Color(0xFF1A0003)
     private val RubySecondaryContainer = Color(0xFF4A0810)
     private val RubyOnSecondaryContainer = Color(0xFFFFC8D0)
 
     // Tertiary coral accent
-    private val CoralTertiary = Color(0xFFFF8FA3)
+    private val CoralTertiary = Color(0xFFFF8A80)
     private val CoralOnTertiary = Color(0xFF2D0005)
     private val CoralTertiaryContainer = Color(0xFF3D060C)
     private val CoralOnTertiaryContainer = Color(0xFFFFE8EC)
 
-    private fun parseColor(hex: String, fallback: Int = 0xFFE03030.toInt()): Int {
+    private fun parseColor(hex: String, fallback: Int = 0xFFE53935.toInt()): Int {
         val clean = hex.trim()
         val formatted = if (clean.startsWith("#")) clean else "#$clean"
         return runCatching { android.graphics.Color.parseColor(formatted) }.getOrDefault(fallback)
@@ -156,12 +156,12 @@ object Md3SchemeBuilder {
             )
         } else {
             ColorScheme(
-                primary = Color(0xFFC0001F),
+                primary = Color(0xFFC62828),
                 onPrimary = Color.White,
                 primaryContainer = Color(0xFFFFDADF),
                 onPrimaryContainer = Color(0xFF3D060C),
                 inversePrimary = CrimsonPrimary,
-                secondary = Color(0xFFB80028),
+                secondary = Color(0xFFB71C1C),
                 onSecondary = Color.White,
                 secondaryContainer = Color(0xFFFFE0E4),
                 onSecondaryContainer = Color(0xFF2D0005),
@@ -175,7 +175,7 @@ object Md3SchemeBuilder {
                 onSurface = Color(0xFF1A0306),
                 surfaceVariant = Color(0xFFFFDDE0),
                 onSurfaceVariant = Color(0xFF5C1A20),
-                surfaceTint = Color(0xFFC0001F),
+                surfaceTint = Color(0xFFC62828),
                 inverseSurface = Color(0xFF1A0306),
                 inverseOnSurface = Color(0xFFFFF0F1),
                 error = Color(0xFFBA1A1A),
@@ -329,9 +329,9 @@ object Md3SchemeBuilder {
         buildLightScheme("#777777", liquidGlass)
 
     /**
-     * Spitify Signature Dark Scheme built around a Crimson/Ruby red palette.
+     * Spitify Signature Dark Scheme built around a Crimson/Ruby red palette (#E53935).
      */
-    fun buildLastWaveDarkScheme(
+    fun buildSpitifyDarkScheme(
         amoled: Boolean,
         @Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false,
         useLegacyColors: Boolean = false,
@@ -385,16 +385,16 @@ object Md3SchemeBuilder {
     }
 
     /**
-     * Spitify Signature Light Scheme built around a Crimson/Ruby red palette.
+     * Spitify Signature Light Scheme built around a Crimson/Ruby red palette (#E53935).
      */
-    fun buildLastWaveLightScheme(@Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false): ColorScheme {
+    fun buildSpitifyLightScheme(@Suppress("UNUSED_PARAMETER") liquidGlass: Boolean = false): ColorScheme {
         return lightColorScheme(
-            primary = Color(0xFFC0001F),
+            primary = Color(0xFFC62828),
             onPrimary = Color.White,
             primaryContainer = Color(0xFFFFDADF),
             onPrimaryContainer = Color(0xFF3D060C),
 
-            secondary = Color(0xFFB80028),
+            secondary = Color(0xFFB71C1C),
             onSecondary = Color.White,
             secondaryContainer = Color(0xFFFFE0E4),
             onSecondaryContainer = Color(0xFF2D0005),

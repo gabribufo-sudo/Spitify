@@ -1359,12 +1359,12 @@ fun SettingsScreen(
                                 icon = Icons.Rounded.AutoAwesome,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_lastwave_theme),
-                                subtitle = stringResource(R.string.settings_lastwave_theme_sub),
-                                checked = theme?.isLastWaveTheme ?: false,
-                                onCheckedChange = viewModel::setLastWaveTheme,
+                                title = stringResource(R.string.settings_spitify_theme),
+                                subtitle = stringResource(R.string.settings_spitify_theme_sub),
+                                checked = theme?.isSpitifyTheme ?: false,
+                                onCheckedChange = viewModel::setSpitifyTheme,
                                 position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.lastwave_theme"),
+                                isHighlighted = (highlightedSettingId == "appearance.spitify_theme"),
                             )
                             3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Contrast,
@@ -1384,10 +1384,10 @@ fun SettingsScreen(
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_dynamic_color),
                                 subtitle = stringResource(R.string.settings_dynamic_color_sub),
-                                checked = theme?.mode == AccentMode.DYNAMIC && !(theme?.isLastWaveTheme ?: false),
+                                checked = theme?.mode == AccentMode.DYNAMIC && !(theme?.isSpitifyTheme ?: false),
                                 onCheckedChange = { enabled ->
-                                    if (enabled && (theme?.isLastWaveTheme == true)) {
-                                        viewModel.setLastWaveTheme(false)
+                                    if (enabled && (theme?.isSpitifyTheme == true)) {
+                                        viewModel.setSpitifyTheme(false)
                                     }
                                     viewModel.setAccentMode(if (enabled) AccentMode.DYNAMIC else AccentMode.MANUAL)
                                 },
@@ -1476,14 +1476,14 @@ fun SettingsScreen(
                                 currentMode = theme?.mode ?: AccentMode.MANUAL,
                                 selectedHex = theme?.accentColorHex,
                                 onPickPreset = { hex ->
-                                    if (theme?.isLastWaveTheme == true) {
-                                        viewModel.setLastWaveTheme(false)
+                                    if (theme?.isSpitifyTheme == true) {
+                                        viewModel.setSpitifyTheme(false)
                                     }
                                     viewModel.setManualAccent(Color(android.graphics.Color.parseColor(hex)))
                                 },
                                 onPickMono = {
-                                    if (theme?.isLastWaveTheme == true) {
-                                        viewModel.setLastWaveTheme(false)
+                                    if (theme?.isSpitifyTheme == true) {
+                                        viewModel.setSpitifyTheme(false)
                                     }
                                     viewModel.setAccentMode(AccentMode.MONOCHROME)
                                 },
