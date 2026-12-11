@@ -434,6 +434,7 @@ jobs:
 
       - name: Send Telegram release notification
         if: env.TELEGRAM_TOKEN != '' && env.TELEGRAM_TO != ''
+        continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_TO: ${{ secrets.TELEGRAM_TO }}
@@ -442,50 +443,49 @@ jobs:
           RELEASE_URL: https://github.com/gabribufo-sudo/Spitify/releases/tag/${{ needs.prepare.outputs.tag }}
           SITE_URL: https://spitify-website.vercel.app/
           DISCORD_INVITE: https://discord.gg/4YvYPa5DRX
+        shell: python
         run: |
-          set -euo pipefail
-          python3 << 'PYEOF'
-            import os
-            import urllib.parse
-            import urllib.request
+          import os
+          import urllib.parse
+          import urllib.request
 
-            token = os.environ["TELEGRAM_TOKEN"]
-            chat_id = os.environ["TELEGRAM_TO"]
-            version = os.environ["VERSION"]
-            tag = os.environ["TAG_NAME"]
-            release_url = os.environ["RELEASE_URL"]
-            site_url = os.environ["SITE_URL"]
-            discord_invite = os.environ["DISCORD_INVITE"]
+          token = os.environ["TELEGRAM_TOKEN"]
+          chat_id = os.environ["TELEGRAM_TO"]
+          version = os.environ["VERSION"]
+          tag = os.environ["TAG_NAME"]
+          release_url = os.environ["RELEASE_URL"]
+          site_url = os.environ["SITE_URL"]
+          discord_invite = os.environ["DISCORD_INVITE"]
 
-            with open("telegram_changelog.txt", "r", encoding="utf-8") as f:
-                changelog = f.read()
+          with open("telegram_changelog.txt", "r", encoding="utf-8") as f:
+              changelog = f.read()
 
-            message = (
-                "<b>🚀 Nuova versione di Spitify disponibile!</b>\n\n"
-                f"<b>Versione:</b> {version} ({tag})\n"
-                "<b>Piattaforme:</b> Android, Windows, Linux, macOS\n\n"
-                "<b>✨ Novità dell'aggiornamento:</b>\n"
-                f"{changelog}\n\n"
-                f"<b>📥 Download diretto:</b> <a href=\"{release_url}\">GitHub Release</a>\n"
-                f"<b>🌐 Sito ufficiale:</b> <a href=\"{site_url}\">{site_url}</a>\n"
-                f"<b>💬 Community:</b> <a href=\"{discord_invite}\">Discord</a> | <a href=\"https://t.me/SpitifyMusic\">Telegram</a>"
-            )
+          message = (
+              "<b>🚀 Nuova versione di Spitify disponibile!</b>\n\n"
+              f"<b>Versione:</b> {version} ({tag})\n"
+              "<b>Piattaforme:</b> Android, Windows, Linux, macOS\n\n"
+              "<b>✨ Novità dell'aggiornamento:</b>\n"
+              f"{changelog}\n\n"
+              f"<b>📥 Download diretto:</b> <a href=\"{release_url}\">GitHub Release</a>\n"
+              f"<b>🌐 Sito ufficiale:</b> <a href=\"{site_url}\">{site_url}</a>\n"
+              f"<b>💬 Community:</b> <a href=\"{discord_invite}\">Discord</a> | <a href=\"https://t.me/SpitifyMusic\">Telegram</a>"
+          )
 
-            url = f"https://api.telegram.org/bot{token}/sendMessage"
-            data = urllib.parse.urlencode({
-                "chat_id": chat_id,
-                "text": message,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": "false"
-            }).encode("utf-8")
+          url = f"https://api.telegram.org/bot{token}/sendMessage"
+          data = urllib.parse.urlencode({
+              "chat_id": chat_id,
+              "text": message,
+              "parse_mode": "HTML",
+              "disable_web_page_preview": "false"
+          }).encode("utf-8")
 
-            req = urllib.request.Request(url, data=data, method="POST")
-            with urllib.request.urlopen(req, timeout=15) as response:
-                print(f"Telegram API response: {response.status} - {response.read().decode()}")
-            PYEOF
+          req = urllib.request.Request(url, data=data, method="POST")
+          with urllib.request.urlopen(req, timeout=15) as response:
+              print(f"Telegram API response: {response.status} - {response.read().decode()}")
 
       - name: Send Discord Rich Embed announcement
         if: env.DISCORD_WEBHOOK != ''
+        continue-on-error: true
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK }}
           TAG_NAME: ${{ needs.prepare.outputs.tag }}
@@ -495,57 +495,55 @@ jobs:
           DISCORD_INVITE: https://discord.gg/4YvYPa5DRX
           TELEGRAM_URL: https://t.me/SpitifyMusic
           ICON_URL: https://raw.githubusercontent.com/gabribufo-sudo/Spitify/main/website/spitify-icon-512.png
+        shell: python
         run: |
-          set -euo pipefail
-          python3 << 'PYEOF'
-            import json
-            import os
-            import urllib.request
+          import json
+          import os
+          import urllib.request
 
-            webhook_url = os.environ["DISCORD_WEBHOOK_URL"]
-            tag = os.environ["TAG_NAME"]
-            version = os.environ["VERSION"]
-            release_url = os.environ["RELEASE_URL"]
-            site_url = os.environ["SITE_URL"]
-            discord_invite = os.environ["DISCORD_INVITE"]
-            telegram_url = os.environ["TELEGRAM_URL"]
-            icon_url = os.environ["ICON_URL"]
+          webhook_url = os.environ["DISCORD_WEBHOOK_URL"]
+          tag = os.environ["TAG_NAME"]
+          version = os.environ["VERSION"]
+          release_url = os.environ["RELEASE_URL"]
+          site_url = os.environ["SITE_URL"]
+          discord_invite = os.environ["DISCORD_INVITE"]
+          telegram_url = os.environ["TELEGRAM_URL"]
+          icon_url = os.environ["ICON_URL"]
 
-            with open("release_notes.md", "r", encoding="utf-8") as f:
-                changelog = f.read()
+          with open("release_notes.md", "r", encoding="utf-8") as f:
+              changelog = f.read()
 
-            # Truncate changelog to fit Discord embed limits (4096 chars for description)
-            desc = changelog[:4000]
-            if len(changelog) > 4000:
-                desc = desc[:3997] + "..."
+          # Truncate changelog to fit Discord embed limits (4096 chars for description)
+          desc = changelog[:4000]
+          if len(changelog) > 4000:
+              desc = desc[:3997] + "..."
 
-            payload = {
-                "username": "Spitify Releases",
-                "avatar_url": icon_url,
-                "embeds": [{
-                    "title": f"🚀 Nuova versione di Spitify disponibile! ({tag})",
-                    "url": release_url,
-                    "color": 15022389,
-                    "description": desc,
-                    "fields": [
-                        {"name": "📥 Download diretto", "value": f"[GitHub Release]({release_url})", "inline": True},
-                        {"name": "🌐 Sito ufficiale", "value": f"[{site_url}]({site_url})", "inline": True},
-                        {"name": "💬 Community", "value": f"[Discord]({discord_invite}) • [Telegram]({telegram_url})", "inline": False},
-                        {"name": "📱 Piattaforme", "value": "Android, Windows, Linux, macOS", "inline": True}
-                    ],
-                    "thumbnail": {"url": icon_url},
-                    "footer": {"text": "Spitify • Auto-release via GitHub Actions"},
-                    "timestamp": __import__("datetime").datetime.utcnow().isoformat() + "Z"
-                }]
-            }
+          payload = {
+              "username": "Spitify Releases",
+              "avatar_url": icon_url,
+              "embeds": [{
+                  "title": f"🚀 Nuova versione di Spitify disponibile! ({tag})",
+                  "url": release_url,
+                  "color": 15022389,
+                  "description": desc,
+                  "fields": [
+                      {"name": "📥 Download diretto", "value": f"[GitHub Release]({release_url})", "inline": True},
+                      {"name": "🌐 Sito ufficiale", "value": f"[{site_url}]({site_url})", "inline": True},
+                      {"name": "💬 Community", "value": f"[Discord]({discord_invite}) • [Telegram]({telegram_url})", "inline": False},
+                      {"name": "📱 Piattaforme", "value": "Android, Windows, Linux, macOS", "inline": True}
+                  ],
+                  "thumbnail": {"url": icon_url},
+                  "footer": {"text": "Spitify • Auto-release via GitHub Actions"},
+                  "timestamp": __import__("datetime").datetime.utcnow().isoformat() + "Z"
+              }]
+          }
 
-            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            req = urllib.request.Request(
-                webhook_url,
-                data=data,
-                headers={"Content-Type": "application/json"},
-                method="POST"
-            )
-            with urllib.request.urlopen(req, timeout=15) as response:
-                print(f"Discord webhook response: {response.status}")
-            PYEOF
+          data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+          req = urllib.request.Request(
+              webhook_url,
+              data=data,
+              headers={"Content-Type": "application/json"},
+              method="POST"
+          )
+          with urllib.request.urlopen(req, timeout=15) as response:
+              print(f"Discord webhook response: {response.status}")
