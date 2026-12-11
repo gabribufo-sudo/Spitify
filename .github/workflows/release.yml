@@ -502,6 +502,8 @@ jobs:
           import urllib.request
 
           webhook_url = os.environ["DISCORD_WEBHOOK_URL"]
+          # Discord/Cloudflare blocks default Python User-Agent; strip optional /github suffix
+          webhook_url = webhook_url.removesuffix("/github")
           tag = os.environ["TAG_NAME"]
           version = os.environ["VERSION"]
           release_url = os.environ["RELEASE_URL"]
@@ -542,8 +544,12 @@ jobs:
           req = urllib.request.Request(
               webhook_url,
               data=data,
-              headers={"Content-Type": "application/json"},
+              headers={
+                  "Content-Type": "application/json",
+                  "User-Agent": "Spitify-Release-Bot/1.0"
+              },
               method="POST"
           )
           with urllib.request.urlopen(req, timeout=15) as response:
-              print(f"Discord webhook response: {response.status}")
+              body = response.read().decode()
+              print(f"Discord webhook response: {response.status} - {body}")
