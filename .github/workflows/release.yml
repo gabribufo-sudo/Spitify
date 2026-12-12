@@ -381,7 +381,7 @@ jobs:
             fi
             echo ""
             echo "---"
-            echo "🌐 **Sito ufficiale:** https://vercel.app"
+            echo "🌐 **Sito ufficiale:** https://spitify-website.vercel.app"
             echo "💬 **Discord:** https://discord.gg/4YvYPa5DRX"
             echo "📣 **Telegram:** https://t.me/SpitifyMusic"
           } > release_notes.md
@@ -441,7 +441,7 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
           TAG_NAME: ${{ needs.prepare.outputs.tag }}
           RELEASE_URL: https://github.com/gabribufo-sudo/Spitify/releases/tag/${{ needs.prepare.outputs.tag }}
-          SITE_URL: https://vercel.app/
+          SITE_URL: https://spitify-website.vercel.app/
           DISCORD_INVITE: https://discord.gg/4YvYPa5DRX
         shell: python
         run: |
@@ -491,7 +491,7 @@ jobs:
           TAG_NAME: ${{ needs.prepare.outputs.tag }}
           VERSION: ${{ needs.prepare.outputs.version }}
           RELEASE_URL: https://github.com/gabribufo-sudo/Spitify/releases/tag/${{ needs.prepare.outputs.tag }}
-          SITE_URL: https://vercel.app/
+          SITE_URL: https://spitify-website.vercel.app/
           DISCORD_INVITE: https://discord.gg/4YvYPa5DRX
           TELEGRAM_URL: https://t.me/SpitifyMusic
           ICON_URL: https://raw.githubusercontent.com/gabribufo-sudo/Spitify/main/website/spitify-icon-512.png
