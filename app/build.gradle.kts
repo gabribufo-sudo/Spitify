@@ -304,10 +304,9 @@ android {
             enableV3Signing = true
         }
         create("release") {
-            // Fixed deterministic keystore configuration
-            // Uses SIGNING_KEY (base64-encoded PKCS12 keystore) from GitHub secrets
-            // Falls back to file-based keystore if SIGNING_KEY not provided
-            // For local builds without secrets, falls back to debug keystore (allows building)
+            // Release keystore configuration - reads from local.properties (gitignored)
+            // Required properties: RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
+            // Or alternatively: SIGNING_KEY (base64-encoded PKCS12 keystore)
             val storeFilePath = resolveSecret("RELEASE_STORE_FILE")
             val storePassword = resolveSecret("RELEASE_STORE_PASSWORD")
             val keyAlias = resolveSecret("RELEASE_KEY_ALIAS")
@@ -315,7 +314,8 @@ android {
             val signingKey = resolveSecret("SIGNING_KEY")
 
             // Support both base64-encoded keystore (SIGNING_KEY) and file-based keystore
-            var storeFile: File? = storeFilePath?.let { File(it) }
+            // Resolve store file relative to project root
+            var storeFile: File? = storeFilePath?.let { rootProject.file(it) }
             if (signingKey.isNotBlank()) {
                 // Decode base64 keystore to temporary file (deterministic - same key every build)
                 val decoded = Base64.getDecoder().decode(signingKey)
@@ -326,18 +326,24 @@ android {
             }
 
             val hasReleaseSecrets = storeFile != null && storeFile.isFile && storePassword.isNotBlank() && keyAlias.isNotBlank() && keyPassword.isNotBlank()
-            if (hasReleaseSecrets) {
-                this.storeFile = storeFile!!
-                this.storePassword = storePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
-                enableV1Signing = true
-                enableV2Signing = true
-                enableV3Signing = true
-            } else {
-                println("WARNING: Release signing secrets not configured. Using debug keystore for local build.")
-                println("For CI/release builds, configure SIGNING_KEY (base64 PKCS12) or RELEASE_STORE_FILE + passwords in secrets.")
+            if (!hasReleaseSecrets) {
+                throw GradleException("""
+                    Release signing configuration is missing. Configure in local.properties or environment:
+                    RELEASE_STORE_FILE=path/to/spitify-release.jks
+                    RELEASE_STORE_PASSWORD=your_store_password
+                    RELEASE_KEY_ALIAS=your_key_alias
+                    RELEASE_KEY_PASSWORD=your_key_password
+                    Or set SIGNING_KEY (base64-encoded PKCS12 keystore).
+                """.trimIndent())
             }
+
+            this.storeFile = storeFile!!
+            this.storePassword = storePassword
+            this.keyAlias = keyAlias
+            this.keyPassword = keyPassword
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
@@ -358,21 +364,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Use release signing config if properly configured, otherwise fall back to debug
-            val releaseSigningConfig = signingConfigs.findByName("release")
-            if (releaseSigningConfig != null) {
-                val storeFile = releaseSigningConfig.storeFile
-                val storePassword = releaseSigningConfig.storePassword
-                val keyAlias = releaseSigningConfig.keyAlias
-                val keyPassword = releaseSigningConfig.keyPassword
-                if (storeFile != null && storeFile.isFile && storePassword?.isNotBlank() == true && keyAlias?.isNotBlank() == true && keyPassword?.isNotBlank() == true) {
-                    signingConfig = releaseSigningConfig
-                } else {
-                    signingConfig = signingConfigs.getByName("debug")
-                }
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         create("rawRelease") {
