@@ -1,6 +1,6 @@
 (() => {
   const REPO = "gabribufo-sudo/Spitify";
-  const DEFAULT_VERSION = "5.5.2";
+  const DEFAULT_VERSION = "5.5.3";
   const RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
   // ============================================================

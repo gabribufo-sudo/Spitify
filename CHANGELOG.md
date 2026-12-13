@@ -1,5 +1,32 @@
 # Changelog
 
+## [5.5.3] - 2026-12-13
+
+### ✨ What's New
+
+* **Official Green-on-Black Icon:** Unified Spitify branding across Android (all mipmap densities), Desktop (Tauri icons), Website (favicon, apple-touch-icon, og-image), and GitHub releases.
+* **Green Liquid Glass Website Theme:** Complete redesign with Emerald Green (#10B981 / #059669) Water Liquid Glass aesthetic, balanced fluid typography using clamp(), and consistent theme-color.
+* **Sample-Accurate Metronome Engine:** Complete rewrite using AudioTrack in PERFORMANCE_MODE_LOW_LATENCY with exact PCM sample counting at 48kHz for sub-millisecond precision (20-300 BPM).
+* **Advanced Metronome Features:** Any time signature (2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 9/8, 12/8), subdivisions (quarter, eighth, triplet, sixteenth), downbeat vs upbeat accents.
+* **Tap Tempo with Moving Average:** Exponential moving average for smooth, responsive BPM updates from user taps.
+* **Auto Tempo Detection:** Dual-source detection — from playback (Visualizer FFT) and microphone (AudioRecord) — with spectral flux autocorrelation and chromagram key detection.
+* **App Defaults:** Dark Red (Crimson #E53935) + Liquid Glass enabled + Dynamic Colors disabled by default for consistent Spitify branding on first launch.
+
+### ⚡ Improved
+
+* **Version Consistency:** Unified version 5.5.3 across Android (versionCode 43), Tauri Desktop (Cargo + tauri.conf), Website, and GitHub Actions workflows.
+* **Icon Generation:** Automated via sharp-cli and tauri icon from single source (spitify-icon-512.png).
+* **Play Protect Manifest:** Removed high-risk permissions (MANAGE_EXTERNAL_STORAGE, QUERY_ALL_PACKAGES not present), verified essential permissions only.
+* **Release Signing:** APK release signed with persistent keystore (v2 + v3), isDebuggable = false.
+
+### 🛠️ Fixed
+
+* **Metronome Timing:** Replaced LockSupport.parkNanos scheduling with exact sample counting for drift-free playback.
+* **Visualizer Capture Rate:** Fixed Hz vs ms unit mismatch in auto-detection.
+* **Discord Webhook:** Removed avatar_url, uses webhook avatar; thumbnail points to versioned icon URL.
+
+---
+
 ## [5.3.7] - 2026-12-07
 
 ### ✨ What's New

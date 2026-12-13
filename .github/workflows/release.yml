@@ -443,6 +443,7 @@ jobs:
           RELEASE_URL: https://github.com/gabribufo-sudo/Spitify/releases/tag/${{ needs.prepare.outputs.tag }}
           SITE_URL: https://spitify-website.vercel.app/
           DISCORD_INVITE: https://discord.gg/4YvYPa5DRX
+          ICON_URL: https://raw.githubusercontent.com/gabribufo-sudo/Spitify/main/website/spitify-icon-512.png?v=553
         shell: python
         run: |
           import os
@@ -456,6 +457,7 @@ jobs:
           release_url = os.environ["RELEASE_URL"]
           site_url = os.environ["SITE_URL"]
           discord_invite = os.environ["DISCORD_INVITE"]
+          icon_url = os.environ["ICON_URL"]
 
           with open("telegram_changelog.txt", "r", encoding="utf-8") as f:
               changelog = f.read()
@@ -494,7 +496,7 @@ jobs:
           SITE_URL: https://spitify-website.vercel.app/
           DISCORD_INVITE: https://discord.gg/4YvYPa5DRX
           TELEGRAM_URL: https://t.me/SpitifyMusic
-          ICON_URL: https://raw.githubusercontent.com/gabribufo-sudo/Spitify/main/website/spitify-icon-512.png
+          ICON_URL: https://raw.githubusercontent.com/gabribufo-sudo/Spitify/main/website/spitify-icon-512.png?v=553
         shell: python
         run: |
           import json
@@ -522,7 +524,6 @@ jobs:
 
           payload = {
               "username": "Spitify Releases",
-              "avatar_url": icon_url,
               "embeds": [{
                   "title": f"🚀 Nuova versione di Spitify disponibile! ({tag})",
                   "url": release_url,
@@ -534,7 +535,7 @@ jobs:
                       {"name": "💬 Community", "value": f"[Discord]({discord_invite}) • [Telegram]({telegram_url})", "inline": False},
                       {"name": "📱 Piattaforme", "value": "Android, Windows, Linux, macOS", "inline": True}
                   ],
-                  "thumbnail": {"url": icon_url},
+                  "thumbnail": {"url": "https://raw.githubusercontent.com/gabribufo-sudo/Spitify/main/website/spitify-icon-512.png?v=553"},
                   "footer": {"text": "Spitify • Auto-release via GitHub Actions"},
                   "timestamp": __import__("datetime").datetime.utcnow().isoformat() + "Z"
               }]

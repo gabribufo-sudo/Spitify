@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SPITIFY — Water Liquid Glass Red Crimson (#E53935) + Material 3 Expressive
+   SPITIFY — Water Liquid Glass GREEN Emerald (#10B981) + Material 3 Expressive
    ========================================================================== */
 
 :root {
@@ -8,30 +8,30 @@
   --bg-elevated: #0f0f0f;
   --surface: #141414;
   --surface-high: #1a1a1a;
-  --surface-glass: rgba(28, 20, 22, 0.65);
-  --surface-glass-strong: rgba(28, 20, 22, 0.82);
-  --surface-glass-subtle: rgba(28, 20, 22, 0.4);
+  --surface-glass: rgba(16, 28, 20, 0.65);
+  --surface-glass-strong: rgba(16, 28, 20, 0.82);
+  --surface-glass-subtle: rgba(16, 28, 20, 0.4);
   --border: rgba(255, 255, 255, 0.06);
   --border-bright: rgba(255, 255, 255, 0.1);
-  --border-accent: rgba(229, 57, 53, 0.28);
-  --border-accent-strong: rgba(229, 57, 53, 0.45);
+  --border-accent: rgba(16, 185, 129, 0.28);
+  --border-accent-strong: rgba(16, 185, 129, 0.45);
 
   --text: #f1f1f1;
   --text-high: #ffffff;
   --text-muted: #8a8a8a;
   --text-subtle: #6b6b6b;
-  --text-on-accent: #ffffff;
+  --text-on-accent: #0a0a0a;
 
-  --accent: #E53935;
-  --accent-hover: #EF5350;
-  --accent-press: #C62828;
-  --accent-glow: rgba(229, 57, 53, 0.35);
-  --accent-glow-strong: rgba(229, 57, 53, 0.55);
-  --accent-soft: rgba(229, 57, 53, 0.1);
-  --accent-soft-hover: rgba(229, 57, 53, 0.18);
+  --accent: #10B981;
+  --accent-hover: #34D399;
+  --accent-press: #059669;
+  --accent-glow: rgba(16, 185, 129, 0.35);
+  --accent-glow-strong: rgba(16, 185, 129, 0.55);
+  --accent-soft: rgba(16, 185, 129, 0.1);
+  --accent-soft-hover: rgba(16, 185, 129, 0.18);
 
   /* Platform Accent Colors (kept for platform badges) */
-  --android: #E53935;
+  --android: #10B981;
   --windows: #0078d4;
   --linux: #f25522;
   --macos: #9aa0a6;
@@ -71,7 +71,7 @@
   /* === Water Liquid Glass Effects === */
   --glass-refraction: blur(24px) saturate(180%);
   --glass-reflection: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.02) 50%, rgba(255,255,255,0) 100%);
-  --water-caustics: radial-gradient(ellipse at 50% 0%, rgba(229,57,53,0.15) 0%, transparent 70%);
+  --water-caustics: radial-gradient(ellipse at 50% 0%, rgba(16,185,129,0.15) 0%, transparent 70%);
 
   /* === Transitions === */
   --ease-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
@@ -82,21 +82,24 @@
   --duration-slow: 320ms;
   --duration-slower: 480ms;
 
-  /* === Typography === */
+  /* === Typography - Balanced Fluid Scale === */
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
   --font-icons: "Material Symbols Rounded";
 
-  --text-xs: 0.72rem;
-  --text-sm: 0.84rem;
-  --text-base: 0.96rem;
-  --text-lg: 1.08rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 2rem;
-  --text-4xl: 2.75rem;
-  --text-5xl: 3.75rem;
-  --text-6xl: clamp(3.5rem, 8vw, 5.5rem);
+  /* Fluid typography using clamp() - balanced scale, no extreme contrasts */
+  /* Per requirements: main title clamp(1.85rem, 4vw, 2.75rem), section titles clamp(1.35rem, 2.5vw, 1.8rem) */
+  /* Body text 1rem/16px, badges/subtitles never below 0.875rem (14px) */
+  --text-xs: clamp(0.875rem, 0.875rem, 0.875rem);          /* 14px fixed - badges never below 14px */
+  --text-sm: clamp(0.875rem, 0.85rem + 0.15vw, 1rem);      /* 14-16px */
+  --text-base: 1rem;                                        /* 16px fixed - readable body */
+  --text-lg: clamp(1rem, 1rem + 0.15vw, 1.125rem);         /* 16-18px */
+  --text-xl: clamp(1.125rem, 1.1rem + 0.25vw, 1.375rem);   /* 18-22px */
+  --text-2xl: clamp(1.35rem, 1.35rem + 2.5vw, 1.8rem);     /* Section titles: 21.6-28.8px */
+  --text-3xl: clamp(1.5rem, 1.5rem + 1.5vw, 2rem);         /* 24-32px */
+  --text-4xl: clamp(1.85rem, 1.85rem + 4vw, 2.75rem);      /* Main title: 29.6-44px */
+  --text-5xl: clamp(2.25rem, 2.25rem + 2.5vw, 3.5rem);     /* 36-56px */
+  --text-6xl: clamp(2.5rem, 2.5rem + 3vw, 4rem);           /* 40-64px */
 }
 
 @media (prefers-color-scheme: light) {
@@ -105,16 +108,16 @@
     --bg-elevated: #ffffff;
     --surface: #ffffff;
     --surface-high: #f5f5f5;
-    --surface-glass: rgba(255, 250, 250, 0.75);
-    --surface-glass-strong: rgba(255, 250, 250, 0.9);
-    --surface-glass-subtle: rgba(255, 250, 250, 0.5);
+    --surface-glass: rgba(240, 250, 245, 0.75);
+    --surface-glass-strong: rgba(240, 250, 245, 0.9);
+    --surface-glass-subtle: rgba(240, 250, 245, 0.5);
     --border: rgba(0, 0, 0, 0.06);
     --border-bright: rgba(0, 0, 0, 0.1);
     --text: #141414;
     --text-high: #0a0a0a;
     --text-muted: #5a5a5a;
     --text-subtle: #7a7a7a;
-    --text-on-accent: #ffffff;
+    --text-on-accent: #0a0a0a;
     --shadow-glass: 0 8px 32px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.5);
     --shadow-glass-hover: 0 16px 48px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.6);
   }
@@ -210,14 +213,14 @@ code:not(pre code) {
 .glow-primary {
   width: 600px; height: 600px;
   top: -200px; left: 50%; transform: translateX(-50%);
-  background: radial-gradient(circle, var(--accent) 0%, #4a1210 45%, transparent 75%);
+  background: radial-gradient(circle, var(--accent) 0%, #0a2a1a 45%, transparent 75%);
   animation-delay: 100ms;
 }
 
 .glow-secondary {
   width: 480px; height: 480px;
   bottom: -180px; right: -100px;
-  background: radial-gradient(circle, #2d0a0a 0%, transparent 70%);
+  background: radial-gradient(circle, #0a1a0f 0%, transparent 70%);
   animation-delay: 200ms;
 }
 
@@ -326,7 +329,7 @@ code:not(pre code) {
 }
 
 .brand-icon {
-  filter: drop-shadow(0 2px 8px rgba(229,57,53,0.4));
+  filter: drop-shadow(0 2px 8px rgba(16,185,129,0.4));
 }
 
 .nav-links { display: flex; align-items: center; gap: var(--space-2); position: relative; z-index: 2; }
@@ -370,11 +373,11 @@ code:not(pre code) {
 .nav-pill .material-symbols-rounded { font-size: 18px; }
 
 /* ==========================================================================
-   GLASS SURFACE UTILITIES - Water Liquid Glass Red
+   GLASS SURFACE UTILITIES - Water Liquid Glass Green
    ========================================================================== */
 .glass-surface {
   position: relative;
-  background: linear-gradient(160deg, rgba(36, 28, 30, 0.88), rgba(20, 16, 18, 0.92));
+  background: linear-gradient(160deg, rgba(20, 36, 28, 0.88), rgba(16, 28, 20, 0.92));
   backdrop-filter: var(--glass-refraction);
   -webkit-backdrop-filter: var(--glass-refraction);
   border: 1px solid var(--border);
@@ -446,8 +449,8 @@ code:not(pre code) {
 
 .hero h1 {
   margin: 0 0 var(--space-4);
-  font-size: var(--text-6xl);
-  line-height: 1.0;
+  font-size: var(--text-4xl);
+  line-height: 1.05;
   letter-spacing: -0.04em;
   font-weight: 800;
   background: linear-gradient(135deg, var(--text-high) 0%, var(--text) 50%, var(--accent) 100%);
@@ -541,7 +544,7 @@ code:not(pre code) {
 .download-grid.single-card { grid-template-columns: 1fr; max-width: 680px; margin: 0 auto; }
 
 /* ==========================================================================
-   DOWNLOAD CARD — WATER LIQUID GLASS RED
+   DOWNLOAD CARD — WATER LIQUID GLASS GREEN
    ========================================================================== */
 .download-card {
   position: relative;
@@ -599,7 +602,7 @@ code:not(pre code) {
 .platform-icon .material-symbols-rounded { font-size: 28px; font-variation-settings: 'FILL' 1; }
 .download-card.featured .platform-icon.large .material-symbols-rounded { font-size: 36px; }
 
-.platform-icon.android-icon { background: rgba(229, 57, 53, 0.14); color: var(--accent); border-color: rgba(229, 57, 53, 0.3); }
+.platform-icon.android-icon { background: rgba(16, 185, 129, 0.14); color: var(--accent); border-color: rgba(16, 185, 129, 0.3); }
 .platform-icon.windows-icon { background: rgba(0, 120, 212, 0.14); color: var(--windows); border-color: rgba(0, 120, 212, 0.3); }
 .platform-icon.linux-icon { background: rgba(242, 85, 34, 0.14); color: var(--linux); border-color: rgba(242, 85, 34, 0.3); }
 .platform-icon.macos-icon { background: rgba(154, 160, 166, 0.14); color: var(--macos); border-color: rgba(154, 160, 166, 0.3); }
@@ -901,7 +904,7 @@ code:not(pre code) {
 }
 .section-header h2, .changelog-head h2 {
   margin: 0;
-  font-size: clamp(var(--text-2xl), 4vw, var(--text-4xl));
+  font-size: clamp(var(--text-2xl), 3vw, var(--text-4xl));
   letter-spacing: -0.03em;
   font-weight: 800;
   color: var(--text-high);
@@ -960,7 +963,7 @@ code:not(pre code) {
   font-weight: 700;
   width: fit-content;
 }
-.android-chip { background: rgba(229,57,53,0.14); color: var(--accent); border: 1px solid rgba(229,57,53,0.3); }
+.android-chip { background: rgba(16,185,129,0.14); color: var(--accent); border: 1px solid rgba(16,185,129,0.3); }
 .windows-chip { background: rgba(0,120,212,0.14); color: var(--windows); border: 1px solid rgba(0,120,212,0.3); }
 .linux-chip { background: rgba(242,85,34,0.14); color: var(--linux); border: 1px solid rgba(242,85,34,0.3); }
 .macos-chip { background: rgba(154,160,166,0.14); color: var(--macos); border: 1px solid rgba(154,160,166,0.3); }
@@ -1173,7 +1176,7 @@ code:not(pre code) {
 ::-moz-selection { background: var(--accent); color: var(--text-on-accent); }
 
 /* ==========================================================================
-   FOOTER COMMUNITY BUTTONS (Water Liquid Glass Red)
+   FOOTER COMMUNITY BUTTONS (Water Liquid Glass Green)
    ========================================================================== */
 .footer-community {
   display: inline-flex;
@@ -1257,7 +1260,7 @@ code:not(pre code) {
 }
 
 /* ==========================================================================
-   WATER LIQUID GLASS RED - ADDITIONAL EFFECTS
+   WATER LIQUID GLASS GREEN - ADDITIONAL EFFECTS
    ========================================================================== */
 
 /* Subtle water ripple on card hover */
@@ -1266,7 +1269,7 @@ code:not(pre code) {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(circle at 50% 50%, rgba(229,57,53,0.08) 0%, transparent 70%);
+  background: radial-gradient(circle at 50% 50%, rgba(16,185,129,0.08) 0%, transparent 70%);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--duration-slow) var(--ease-smooth);
@@ -1293,7 +1296,7 @@ code:not(pre code) {
   100% { left: 200%; }
 }
 
-/* Red accent focus ring for accessibility */
+/* Green accent focus ring for accessibility */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
