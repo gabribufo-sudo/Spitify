@@ -240,9 +240,9 @@ android {
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
-        targetSdk = 35
-        versionCode = 46
-        versionName = "5.5.6"
+        targetSdk = 36
+        versionCode = 47
+        versionName = "5.5.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
