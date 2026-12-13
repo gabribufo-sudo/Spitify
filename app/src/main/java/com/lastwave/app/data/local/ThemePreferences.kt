@@ -17,7 +17,7 @@ enum class AccentMode(val storageValue: String) {
 
     companion object {
         fun fromStorage(value: String?): AccentMode =
-            entries.firstOrNull { it.storageValue == value } ?: DYNAMIC
+            entries.firstOrNull { it.storageValue == value } ?: MANUAL
     }
 }
 
