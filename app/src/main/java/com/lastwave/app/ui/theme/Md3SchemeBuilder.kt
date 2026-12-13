@@ -63,7 +63,7 @@ object Md3SchemeBuilder {
     private val MutedRedTertiaryContainer = Color(0xFF3A2425)
     private val MutedRedOnTertiaryContainer = Color(0xFFF2D6D6)
 
-    private fun parseColor(hex: String, fallback: Int = 0xFFE53935.toInt()): Int {
+    private fun parseColor(hex: String, fallback: Int = 0xFF9E4747.toInt()): Int {
         val clean = hex.trim()
         val formatted = if (clean.startsWith("#")) clean else "#$clean"
         return runCatching { android.graphics.Color.parseColor(formatted) }.getOrDefault(fallback)
