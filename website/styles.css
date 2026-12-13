@@ -186,6 +186,18 @@ code:not(pre code) {
   justify-content: center;
 }
 
+/* Inline SVG icons - fixed size, no font loading issues */
+.icon-svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  color: inherit;
+}
+
 .container {
   width: min(1200px, calc(100% - 32px));
   margin-inline: auto;
@@ -1085,6 +1097,35 @@ code:not(pre code) {
   .footer { flex-direction: column; align-items: flex-start; text-align: left; }
 }
 
+/* Prevent text overflow in feature highlights on all screen sizes */
+.featured-highlights {
+  display: grid;
+  gap: var(--space-3);
+}
+.featured-highlights .highlight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  color: var(--text);
+  transition: all var(--duration-fast) var(--ease-smooth);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.featured-highlights .highlight:hover {
+  border-color: var(--border-accent);
+  background: var(--accent-soft);
+}
+.featured-highlights .highlight > span:last-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
 /* ==========================================================================
    MOBILE PORTRAIT FIXES (< 480px)
    ========================================================================== */
@@ -1135,6 +1176,21 @@ code:not(pre code) {
   .feature-icon { width: 40px; height: 40px; font-size: 20px; }
   .changelog-list li { padding: var(--space-3); font-size: var(--text-sm); }
   .changelog-icon { width: 32px; height: 32px; font-size: 16px; }
+}
+
+/* Ensure feature highlights never overflow on any screen */
+@media (max-width: 480px) {
+  .featured-highlights .highlight {
+    font-size: var(--text-xs);
+    padding: var(--space-1) var(--space-2);
+    flex-wrap: wrap;
+  }
+  .featured-highlights .highlight > span:last-child {
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+}
   .platform-tabs { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding: var(--space-1); }
   .tab-btn { flex: 0 0 auto; padding: var(--space-1) var(--space-2); font-size: var(--text-xs); }
   .guide-grid { grid-template-columns: 1fr; }
