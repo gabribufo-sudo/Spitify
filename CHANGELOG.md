@@ -1,5 +1,26 @@
 # Changelog
 
+## [5.5.5] - 2026-12-13
+
+### ✨ What's New
+
+* **Dark Muted Grayish-Red Default Theme:** Complete redesign of the default color palette to a sophisticated Dark Muted Grayish-Red (#9E4747) — elegant, desaturated, zero pure red or blue/cyan. Primary: #9E4747, OnPrimary: #F5ECEC, PrimaryContainer: #4A2526, OnPrimaryContainer: #F2D6D6, Secondary: #8A5A5B, SecondaryContainer: #3A2425. Background/Surface dark: #141111 / #1E1819 (near-black with subtle warm tint).
+* **Liquid Glass ON + Dynamic Colors OFF by Default:** Liquid Glass enabled (true), Material You Dynamic Colors disabled (false), and Dark Muted Grayish-Red theme selected by default — consistent Spitify branding from first launch without any blue/cyan leaks.
+* **Clean Manifest for Play Protect:** Verified zero high-risk permissions — no REQUEST_INSTALL_PACKAGES, QUERY_ALL_PACKAGES, MANAGE_EXTERNAL_STORAGE, or SYSTEM_ALERT_WINDOW. Only essential permissions remain.
+
+### ⚡ Improved
+
+* **Version Consistency:** Unified version 5.5.5 across Android (versionCode 45), Tauri Desktop (Cargo + tauri.conf), Website, and GitHub Actions workflows.
+* **Theme Defaults:** ThemePreferences now defaults to Dark Muted Grayish-Red (#9E4747), Liquid Glass = true, Dynamic Colors = false (AccentMode.MANUAL).
+* **Md3SchemeBuilder:** Complete rewrite of default color palette to Dark Muted Grayish-Red with proper dark/light schemes, AMOLED support, and Liquid Glass surfaces.
+
+### 🛠️ Fixed
+
+* **Blue/Cyan Login Buttons:** Eliminated all hardcoded blue/cyan from login/welcome screens — "Accedi con YouTube Music", "Continua come ospite", "Ripristina backup" now render in Dark Muted Grayish-Red from first launch.
+* **Play Protect Manifest:** Verified zero REQUEST_INSTALL_PACKAGES, QUERY_ALL_PACKAGES, MANAGE_EXTERNAL_STORAGE — minimal essential permissions only.
+
+---
+
 ## [5.5.4] - 2026-12-13
 
 ### ✨ What's New

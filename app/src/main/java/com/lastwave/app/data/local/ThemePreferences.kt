@@ -34,11 +34,11 @@ enum class ThemeMode(val storageValue: String) {
 
 data class ThemePrefs(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentColor: String = "#E53935",
-    val accentLight: String = "#FF5252",
+    val accentColor: String = "#9E4747",
+    val accentLight: String = "#B86B6B",
     val accentMode: AccentMode = AccentMode.MANUAL,
     val amoled: Boolean = false,
-    /** Optional translucent glass chrome. On by default for Red Liquid Glass Material 3 Expressive. */
+    /** Optional translucent glass chrome. On by default for Dark Muted Grayish-Red Liquid Glass Material 3 Expressive. */
     val liquidGlass: Boolean = true,
     /** Optional compact Material 3 floating dock instead of the standard bottom tabs. */
     val md3NavBar: Boolean = false,
@@ -46,7 +46,7 @@ data class ThemePrefs(
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures across the app. */
     val uiHaptics: Boolean = true,
-    /** Dedicated Spitify Signature Theme inspired by the app logo icon (#E53935). */
+    /** Dedicated Spitify Signature Theme inspired by the app logo icon (#9E4747). */
     val spitifyTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
@@ -76,8 +76,8 @@ class ThemePreferences @Inject constructor(
         .map { p ->
             ThemePrefs(
                 themeMode = ThemeMode.fromStorage(p.readSafely(Keys.THEME_MODE)),
-                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#E53935",
-                accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#FF5252",
+                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#9E4747",
+                accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#B86B6B",
                 accentMode = AccentMode.fromStorage(p.readSafely(Keys.ACCENT_MODE)),
                 amoled = p.readSafely(Keys.AMOLED) ?: false,
                 liquidGlass = p.readSafely(Keys.LIQUID_GLASS) ?: true,
@@ -140,8 +140,8 @@ class ThemePreferences @Inject constructor(
         dataStore.edit {
             it[Keys.SPITIFY_THEME] = enabled
             if (enabled) {
-                it[Keys.ACCENT_COLOR] = "#E53935"
-                it[Keys.ACCENT_LIGHT] = "#EF5350"
+                it[Keys.ACCENT_COLOR] = "#9E4747"
+                it[Keys.ACCENT_LIGHT] = "#B86B6B"
                 it[Keys.ACCENT_MODE] = AccentMode.MANUAL.storageValue
             }
         }
