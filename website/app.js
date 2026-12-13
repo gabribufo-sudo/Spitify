@@ -127,7 +127,7 @@
       try {
         await navigator.clipboard.writeText(target.textContent || "");
         const prev = btn.innerHTML;
-        btn.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">check</span> Copiato!`;
+        btn.innerHTML = `<svg class="icon-svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg> Copiato!`;
         btn.style.color = "var(--accent)";
         setTimeout(() => {
           btn.innerHTML = prev;
@@ -227,7 +227,7 @@
       const shaLink = document.getElementById("sha-link");
       if (shaAsset && shaLink) {
         shaLink.setAttribute("href", shaAsset.browser_download_url);
-        shaLink.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">verified</span> Scarica SHA256SUMS.txt (v${cleanVersion})`;
+        shaLink.innerHTML = `<svg class="icon-svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-4-4 1.41-1.41L11 14.17l6.59-6.59L18 9l-8 8z"/></svg> Scarica SHA256SUMS.txt (v${cleanVersion})`;
       }
 
       // Update all version references in page

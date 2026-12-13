@@ -1372,3 +1372,63 @@ code:not(pre code) {
   0% { transform: scale(0); opacity: 0.5; }
   100% { transform: scale(2.5); opacity: 0; }
 }
+
+/* ==========================================================================
+   TEXT WRAPPING - Prevent overflow on mobile for long filenames/URLs
+   ========================================================================== */
+/* Apply to all links, paragraphs, badges, cards, and code elements */
+a,
+p,
+.badge,
+.card-badges .badge,
+.download-card,
+.guide-card,
+.changelog-card,
+.feature-card,
+.asset-meta,
+.asset-meta code,
+.integrity-actions code,
+#verify-cmd,
+.step-list p,
+.step-list code,
+.changelog-list code,
+.hero-lead,
+.card-desc,
+.featured-desc,
+.section-sub {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+/* Ensure flex/grid containers allow children to shrink */
+.featured-highlights,
+.card-badges,
+.asset-meta,
+.download-options,
+.integrity-bar,
+.footer-links,
+.community-btn,
+.step-list li,
+.changelog-list li {
+  min-width: 0;
+}
+
+/* Specific fix for long installer filenames in links */
+.btn-download,
+.btn-secondary,
+.btn-ghost {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Code elements */
+code,
+pre {
+  overflow-wrap: break-word;
+  word-break: break-word;
+  max-width: 100%;
+  white-space: pre-wrap;
+}
