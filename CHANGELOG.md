@@ -1,5 +1,25 @@
 # Changelog
 
+## [5.5.4] - 2026-12-13
+
+### ✨ What's New
+
+* **Play Protect Friendly:** Removed `REQUEST_INSTALL_PACKAGES` permission from AndroidManifest.xml — eliminates the red "harmful app" block on Google Play Protect for sideloaded APKs. The in-app auto-updater now opens the Spitify website (https://spitify-website.vercel.app/) in the browser for updates instead of downloading/installing APKs directly.
+* **Zero Blue Colors:** Complete removal of all hardcoded blue/indigo/cyan colors from the codebase — including the `ic_logo_lyricify.xml` gradient (now Crimson/Red) and any Material theme fallbacks. The app now uses Dark Crimson Red (#B71C1C / #8E0000) with Liquid Glass surfaces exclusively, with `dynamicColor = false` and `liquidGlass = true` active by default from first launch.
+* **Browser-Based Updates:** Auto-updater check remains (via GitHub Releases API), but tapping "Update" opens https://spitify-website.vercel.app/ in the system browser — same UX as LastWave, zero install permissions needed.
+
+### ⚡ Improved
+
+* **Version Consistency:** Unified version 5.5.4 across Android (versionCode 44), Tauri Desktop (Cargo + tauri.conf), Website, and GitHub Actions workflows.
+* **Icon Assets:** Updated `ic_logo_lyricify.xml` gradient from blue/indigo to Crimson/Red (#FFE53935 → #FFB71C1C → #FF9A1616 → #FFD32F2F).
+
+### 🛠️ Fixed
+
+* **Google Play Protect Block:** Removed `REQUEST_INSTALL_PACKAGES` (and verified no `MANAGE_EXTERNAL_STORAGE`, `QUERY_ALL_PACKAGES`, `SYSTEM_ALERT_WINDOW`) — APK now passes Play Protect without red warnings.
+* **Blue Color Leaks:** Replaced last remaining indigo gradient in `ic_logo_lyricify.xml` with Spitify Crimson palette.
+
+---
+
 ## [5.5.3] - 2026-12-13
 
 ### ✨ What's New

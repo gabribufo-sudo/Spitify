@@ -171,7 +171,7 @@ class SettingsViewModel @Inject constructor(
     val updateInfo = appUpdateManager.updateInfo
 
     fun checkForUpdates() = appUpdateManager.checkForUpdate(isSilent = false)
-    fun openUpdate(context: android.content.Context) = appUpdateManager.openUpdate(context)
+    fun openUpdate(context: android.content.Context) = appUpdateManager.openUpdateInBrowser(context)
 
     val spotifyConnected: StateFlow<Boolean> = spotifyPreferences.isConnected
         .withSettingsFallback("Spotify connection", false)

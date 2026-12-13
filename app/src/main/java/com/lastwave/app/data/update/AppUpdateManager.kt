@@ -261,175 +261,11 @@ class AppUpdateManager @Inject constructor(
         } catch (_: Exception) { }
     }
 
-    @Volatile private var autoDialogShown = false
-
-    /** Download and install the APK in-app with progress tracking. */
-    fun startUpdate(context: Context) {
-        downloadJob?.cancel()
-        val downloadUrl = _updateInfo.value.downloadUrl
-        val digest = _updateInfo.value.downloadDigest
-        val fileName = _updateInfo.value.downloadFileName ?: "Spitify_update.apk"
-        
-        if (downloadUrl?.isNullOrBlank() != false) {
-            _updateInfo.update { it.copy(installError = "No download URL available") }
-            return
+    /** Opens the Spitify website (or release page) in the browser for update. */
+    fun openUpdateInBrowser(context: Context) {
+        val targetUrl = _updateInfo.value.releaseUrl.ifBlank {
+            "https://spitify-website.vercel.app/"
         }
-
-        _updateInfo.update {
-            it.copy(
-                downloadProgress = 0,
-                readyToInstall = false,
-                isInstalling = false,
-                installError = null,
-            )
-        }
-
-        downloadJob = scope.launch {
-            try {
-                val apkFile = downloadApk(downloadUrl!!, fileName)
-                
-                // Verify digest if provided
-                if (digest?.isNotBlank() == true) {
-                    val verified = digestMatches(apkFile, digest!!)
-                    if (!verified) {
-                        _updateInfo.update { it.copy(
-                            downloadProgress = null,
-                            installError = "Checksum verification failed. Download may be corrupted."
-                        ) }
-                        return@launch
-                    }
-                }
-                
-                _updateInfo.update { it.copy(downloadProgress = 100, readyToInstall = true) }
-            } catch (e: Exception) {
-                _updateInfo.update { it.copy(
-                    downloadProgress = null,
-                    installError = "Download failed: ${e.message}"
-                ) }
-            }
-        }
-    }
-
-    fun cancelDownload() {
-        downloadJob?.cancel()
-        downloadJob = null
-        _updateInfo.update { it.copy(downloadProgress = null, isInstalling = false) }
-    }
-
-    /** Downloads the APK to cache directory with progress updates. */
-    private suspend fun downloadApk(url: String, fileName: String): File = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
-            .url(url)
-            .header("Accept", "application/vnd.android.package-archive")
-            .header("User-Agent", "Spitify-Android")
-            .build()
-
-        val response = okHttpClient.newCall(request).execute()
-        if (!response.isSuccessful) {
-            throw RuntimeException("HTTP ${response.code}")
-        }
-
-        val body = response.body ?: throw RuntimeException("Empty response body")
-        val totalBytes = body.contentLength()
-        val updateDir = File(context.cacheDir, "updates")
-        updateDir.mkdirs()
-        val apkFile = File(updateDir, fileName)
-
-        val input = body.byteStream()
-        val output = FileOutputStream(apkFile)
-        val buffer = ByteArray(8192)
-        var downloaded = 0L
-        var lastProgressUpdate = 0L
-
-        try {
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val read = input.read(buffer)
-                if (read == -1) break
-                output.write(buffer, 0, read)
-                downloaded += read
-
-                // Update progress every ~100KB or at completion
-                if (totalBytes > 0 && (downloaded - lastProgressUpdate >= 100_000 || downloaded == totalBytes)) {
-                    lastProgressUpdate = downloaded
-                    val progress = ((downloaded * 100L) / totalBytes).toInt()
-                    _updateInfo.update { it.copy(downloadProgress = progress) }
-                }
-            }
-            output.flush()
-        } finally {
-            input.close()
-            output.close()
-        }
-
-        apkFile
-    }
-
-    /** Install the downloaded APK using PackageInstaller. */
-    fun installApk(context: Context) {
-        val apkFile = File(context.cacheDir, "updates/${_updateInfo.value.downloadFileName ?: "Spitify_update.apk"}")
-        if (!apkFile.exists()) {
-            _updateInfo.update { it.copy(installError = "APK file not found") }
-            return
-        }
-
-        _updateInfo.update { it.copy(isInstalling = true, installError = null) }
-
-        scope.launch {
-            try {
-                // Check if we can request package installs
-                val canRequestInstall = context.packageManager.canRequestPackageInstalls()
-                if (!canRequestInstall) {
-                    _updateInfo.update { it.copy(
-                        isInstalling = false,
-                        installError = "Install permission required. Enable 'Install unknown apps' for this app."
-                    ) }
-                    return@launch
-                }
-
-                val packageInstaller = context.packageManager.packageInstaller
-                val sessionParams = PackageInstaller.SessionParams(
-                    PackageInstaller.SessionParams.MODE_FULL_INSTALL
-                ).apply {
-                    setAppPackageName(context.packageName)
-                }
-                val sessionId = packageInstaller.createSession(sessionParams)
-                val session = packageInstaller.openSession(sessionId)
-
-                val out = session.openWrite("COSU", 0, -1)
-                apkFile.inputStream().use { input ->
-                    input.copyTo(out)
-                }
-                out.close()
-
-                // fsync requires the output stream, but we already closed it
-                // The session will handle sync on commit
-                session.commit(createIntentSender(context))
-                
-                _updateInfo.update { it.copy(isInstalling = false) }
-            } catch (e: Exception) {
-                _updateInfo.update { it.copy(
-                    isInstalling = false,
-                    installError = "Install failed: ${e.message}"
-                ) }
-            }
-        }
-    }
-
-    private fun createIntentSender(context: Context): android.content.IntentSender {
-        val intent = Intent(context, MainShellActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        return android.app.PendingIntent.getActivity(
-            context, 0, intent, android.app.PendingIntent.FLAG_IMMUTABLE
-        ).intentSender
-    }
-
-    /** Opens this build's APK download in the browser; used when the in-app install can't run. */
-    fun openDownload(context: Context) {
-        val targetUrl = _updateInfo.value.downloadUrl?.takeIf { it.isNotBlank() }
-            ?: return openReleasePage(context)
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -437,6 +273,8 @@ class AppUpdateManager @Inject constructor(
             context.startActivity(intent)
         } catch (_: Exception) { }
     }
+
+    @Volatile private var autoDialogShown = false
 
     fun isNewerVersion(remote: String, local: String): Boolean {
         if (remote.isBlank() || local.isBlank()) return false
