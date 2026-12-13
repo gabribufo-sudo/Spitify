@@ -238,10 +238,11 @@ android {
     defaultConfig {
         applicationId = "com.gabriele.spitify.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
+        buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 35
-        versionCode = 45
-        versionName = "5.5.5"
+        versionCode = 46
+        versionName = "5.5.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -271,6 +272,22 @@ android {
                 cFlags += "-Wl,-z,max-page-size=16384"
                 cppFlags += "-Wl,-z,max-page-size=16384"
             }
+        }
+    }
+
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            applicationId = "com.gabriele.spitify.app"
+            buildConfigField("boolean", "IS_PLAY_STORE", "false")
+        }
+        create("playStore") {
+            dimension = "store"
+            applicationId = "com.gabribu.spitify"
+            buildConfigField("boolean", "IS_PLAY_STORE", "true")
+            // Disable YouTube download and self-updater for Play Store compliance
+            manifestPlaceholders["playStoreDisabled"] = "true"
         }
     }
 

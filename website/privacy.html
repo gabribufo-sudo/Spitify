@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10B981">
+    <title>Privacy Policy — Spitify Music</title>
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="glow glow-primary"></div>
+        <div class="glow glow-secondary"></div>
+        <div class="glow glow-accent"></div>
+        <div class="particles" id="particles"></div>
+    </div>
+
+    <header class="glass-nav-wrap">
+        <nav class="glass-nav container" aria-label="Navigazione principale">
+            <a class="brand" href="index.html" aria-label="Spitify Home">
+                <img class="brand-icon" src="icon-32.png" alt="" aria-hidden="true" width="28" height="28" />
+                <span class="brand-name">Spitify</span>
+            </a>
+            <a class="nav-pill" href="index.html">
+                <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+                Torna al sito
+            </a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero container" style="padding: var(--space-12) 0;">
+            <h1 style="font-size: var(--text-4xl); margin-bottom: var(--space-6);">Informativa sulla Privacy</h1>
+            <p class="hero-lead" style="max-width: 800px; margin: 0 auto var(--space-8);">
+                <strong>Ultimo aggiornamento:</strong> 13 Dicembre 2026 | <strong>Versione:</strong> 1.0
+            </p>
+        </section>
+
+        <section class="section container">
+            <div class="glass-surface" style="padding: var(--space-8); max-width: 900px; margin: 0 auto;">
+                <h2 style="font-size: var(--text-2xl); margin-bottom: var(--space-4); color: var(--text-high);">1. Chi siamo</h2>
+                <p style="margin-bottom: var(--space-4); color: var(--text-muted); line-height: 1.7;">
+                    <strong>Spitify Music</strong> ("noi", "nostro", "l'app") è un lettore musicale open source sviluppato da <strong>Gabribu_14</strong>. 
+                    Questa informativa sulla privacy descrive come l'app gestisce i tuoi dati quando utilizzi Spitify Music su Android.
+                </p>
+
+                <h2 style="font-size: var(--text-2xl); margin: var(--space-6) 0 var(--space-4); color: var(--text-high);">2. Dati che raccogliamo</h2>
+                <p style="margin-bottom: var(--space-3); color: var(--text-muted); line-height: 1.7;">
+                    <strong>Non raccogliamo dati personali.</strong> Spitify Music è progettata per rispettare la tua privacy:
+                </p>
+                <ul style="margin-bottom: var(--space-4); padding-left: var(--space-6); color: var(--text-muted); line-height: 1.8;">
+                    <li>Nessun account richiesto per l'uso base dell'app</li>
+                    <li>Nessun tracciamento analytics, crash reporting o telemetria</li>
+                    <li>Nessuna pubblicità, nessun tracker di terze parti</li>
+                    <li>Nessuna vendita di dati a terze parti</li>
+                </ul>
+
+                <h3 style="font-size: var(--text-xl); margin: var(--space-4) 0 var(--space-2); color: var(--text-high);">Dati tecnici (solo locali)</h3>
+                <p style="margin-bottom: var(--space-3); color: var(--text-muted); line-height: 1.7;">
+                    L'app memorizza localmente sul tuo dispositivo:
+                </p>
+                <ul style="margin-bottom: var(--space-4); padding-left: var(--space-6); color: var(--text-muted); line-height: 1.8;">
+                    <li>Preferenze dell'app (tema, equalizzatore, impostazioni di riproduzione)</li>
+                    <li>Cronologia di riproduzione locale (solo sul dispositivo)</li>
+                    <li>Brani scaricati per ascolto offline (solo se scegli di scaricarli)</li>
+                    <li>Cookie di sessione per YouTube Music / Spotify (solo se accedi volontariamente)</li>
+                </ul>
+
+                <h2 style="font-size: var(--text-2xl); margin: var(--space-6) 0 var(--space-4); color: var(--text-high);">3. Permessi richiesti</h2>
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: var(--space-6); font-size: var(--text-sm);">
+                    <thead>
+                        <tr style="border-bottom: 2px solid var(--border);">
+                            <th style="padding: var(--space-3); text-align: left; color: var(--text-high);">Permesso</th>
+                            <th style="padding: var(--space-3); text-align: left; color: var(--text-high);">Motivo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: var(--space-3); color: var(--text);"><code>INTERNET</code></td>
+                            <td style="padding: var(--space-3); color: var(--text-muted);">Streaming audio, ricerca brani, aggiornamenti app</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: var(--space-3); color: var(--text);"><code>RECORD_AUDIO</code></td>
+                            <td style="padding: var(--space-3); color: var(--text-muted);">Riconoscimento brani (Shazam) via microfono</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: var(--space-3); color: var(--text);"><code>POST_NOTIFICATIONS</code></td>
+                            <td style="padding: var(--space-3); color: var(--text-muted);">Controlli riproduzione, notifiche download</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: var(--space-3); color: var(--text);"><code>FOREGROUND_SERVICE*</code></td>
+                            <td style="padding: var(--space-3); color: var(--text-muted);">Riproduzione in background, download</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: var(--space-3); color: var(--text);"><code>READ_MEDIA_AUDIO</code></td>
+                            <td style="padding: var(--space-3); color: var(--text-muted);">Accesso file audio locali, import libreria</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: var(--space-3); color: var(--text);"><code>MODIFY_AUDIO_SETTINGS</code></td>
+                            <td style="padding: var(--space-3); color: var(--text-muted);">Controllo volume, routing audio USB DAC</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h2 style="font-size: var(--text-2xl); margin: var(--space-6) 0 var(--space-4); color: var(--text-high);">4. Servizi di terze parti</h2>
+                <p style="margin-bottom: var(--space-3); color: var(--text-muted); line-height: 1.7;">
+                    L'app si connette ai seguenti servizi solo quando li usi attivamente:
+                </p>
+                <ul style="margin-bottom: var(--space-4); padding-left: var(--space-6); color: var(--text-muted); line-height: 1.8;">
+                    <li><strong>YouTube Music / YouTube:</strong> Streaming audio, ricerca, login opzionale (tramite WebView)</li>
+                    <li><strong>Spotify:</strong> Login opzionale per Canvas, import playlist, liked songs (tramite WebView)</li>
+                    <li><strong>Last.fm:</strong> Scrobbling opzionale, statistiche di ascolto</li>
+                    <li><strong>AudD / Shazam:</strong> Riconoscimento brani via microfono (solo se attivi)</li>
+                    <li><strong>LRCLIB:</strong> Testi sincronizzati (download automatico)</li>
+                    <li><strong>GitHub Releases:</strong> Controllo aggiornamenti app (disabilitato su Play Store)</li>
+                </ul>
+                <p style="margin-bottom: var(--space-4); color: var(--text-muted); line-height: 1.7;">
+                    Ogni servizio ha la propria informativa sulla privacy. L'app non condivide dati tra questi servizi.
+                </p>
+
+                <h2 style="font-size: var(--text-2xl); margin: var(--space-6) 0 var(--space-4); color: var(--text-high);">5. Archiviazione e sicurezza</h2>
+                <ul style="margin-bottom: var(--space-4); padding-left: var(--space-6); color: var(--text-muted); line-height: 1.8;">
+                    <li>Tutti i dati rimangono <strong>sul tuo dispositivo</strong></li>
+                    <li>Nessun server centrale, nessun cloud sync obbligatorio</li>
+                    <li>I file scaricati sono criptati dal filesystem Android</li>
+                    <li>Puoi eliminare tutti i dati dall'app in qualsiasi momento (Impostazioni → Cancella tutto)</li>
+                </ul>
+
+                <h2 style="font-size: var(--text-2xl); margin: var(--space-6) 0 var(--space-4); color: var(--text-high);">6. I tuoi diritti</h2>
+                <p style="margin-bottom: var(--space-3); color: var(--text-muted); line-height: 1.7;">
+                    Ai sensi del GDPR (Regolamento UE 2016/679) e normative equivalenti:
+                </p>
+                <ul style="margin-bottom: var(--space-4); padding-left: var(--space-6); color: var(--text-muted); line-height: 1.8;">
+                    <li><strong>Accesso:</strong> Tutti i tuoi dati sono visibili nell'app</li>
+                    <li><strong>Cancellazione:</strong> Impostazioni → "Cancella tutti i dati" rimuove tutto</li>
+                    <li><strong>Portabilità:</strong> Esporta backup JSON dalle Impostazioni</li>
+                    <li><strong>Revoca consenso:</strong> Disconnetti account esterni in qualsiasi momento</li>
+                </ul>
+
+                <h2 style="font-size: var(--text-2xl); margin: var(--space-6) 0 var(--space-4); color: var(--text-high);">7. Minori</h2>
+                <p style="margin-bottom: var(--space-3); color: var(--text-muted); line-height: 1.7;">
+                    L'app non è diretta a minori di 13 anni. Non raccogliamo consapevolmente dati da minori.
+                </p>
+
+                <h2 style="font-size: var(--text-2xl); margin: var(--space-6) 0 var(--space-4); color: var(--text-high);">8. Modifiche a questa informativa</h2>
+                <p style="margin-bottom: var(--space-3); color: var(--text-muted); line-height: 1.7;">
+                    Eventuali aggiornamenti saranno pubblicati su questa pagina con la nuova data. L'uso continuato dell'app implica l'accettazione.
+                </p>
+
+                <h2 style="font-size: var(--text-2xl); margin: var(--space-6) 0 var(--space-4); color: var(--text-high);">9. Contatti</h2>
+                <p style="margin-bottom: var(--space-3); color: var(--text-muted); line-height: 1.7;">
+                    Per domande sulla privacy:
+                </p>
+                <ul style="margin-bottom: var(--space-4); padding-left: var(--space-6); color: var(--text-muted); line-height: 1.8;">
+                    <li>GitHub: <a href="https://github.com/gabribufo-sudo/Spitify" style="color: var(--accent);" target="_blank">github.com/gabribufo-sudo/Spitify</a></li>
+                    <li>Email: <a href="mailto:privacy@spitify.app" style="color: var(--accent);">privacy@spitify.app</a></li>
+                    <li>Discord: <a href="https://discord.gg/4YvYPa5DRX" style="color: var(--accent);" target="_blank">discord.gg/4YvYPa5DRX</a></li>
+                </ul>
+
+                <div style="margin-top: var(--space-8); padding: var(--space-4); background: var(--surface-glass); border-radius: var(--radius-lg); border: 1px solid var(--border-accent);">
+                    <p style="color: var(--text-high); font-weight: 600; margin-bottom: var(--space-2);">Versione per Google Play Store</p>
+                    <p style="color: var(--text-muted); font-size: var(--text-sm);">
+                        La versione su Google Play Store (<code>com.gabribu.spitify</code>) ha il download YouTube e l'auto-updater APK disabilitati per conformità alle norme Google Play. 
+                        Tutte le altre funzionalità (riproduzione locale, Shazam, Metronomo, EQ, tema) rimangono invariate.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-left">
+            <strong>Spitify Music</strong>
+            <span>v5.5.6 • Open Source</span>
+        </div>
+        <div class="footer-links">
+            <a href="index.html">Home</a>
+            <a href="privacy.html">Privacy</a>
+            <a href="https://github.com/gabribufo-sudo/Spitify" target="_blank">GitHub</a>
+        </div>
+    </footer>
+
+    <script src="./app.js"></script>
+</body>
+</html>

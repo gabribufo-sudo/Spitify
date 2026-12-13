@@ -124,6 +124,11 @@ class AppUpdateManager @Inject constructor(
     }
 
     fun checkForUpdate(isSilent: Boolean = false) {
+        // Disable self-updater on Play Store build for policy compliance
+        if (BuildConfig.IS_PLAY_STORE) {
+            return
+        }
+        
         scope.launch {
             _updateInfo.update {
                 it.copy(

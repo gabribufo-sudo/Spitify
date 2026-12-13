@@ -1,5 +1,7 @@
 package com.lastwave.app.data.download
 
+import android.os.Build as AndroidBuild
+import com.lastwave.app.BuildConfig
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -549,6 +551,12 @@ class TrackDownloadManager @Inject constructor(
         durationMs: Long? = null,
         qualityOverride: Int? = null,
     ) {
+        // Disable YouTube downloads on Play Store build for policy compliance
+        if (BuildConfig.IS_PLAY_STORE) {
+            android.util.Log.w("TrackDownloadManager", "YouTube download disabled on Play Store build")
+            return
+        }
+        
         val key = makeDownloadKey(title, artist)
         // Admission and job registration share [admissionLock] with the wipe so a
         // worker cannot start, or publish its handle, after the wipe has snapshotted.
