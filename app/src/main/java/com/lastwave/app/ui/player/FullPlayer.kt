@@ -154,6 +154,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
+import com.lastwave.app.ui.common.MetronomeIcons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -1273,7 +1274,7 @@ internal fun FullPlayer(
                                         ),
                                         modifier = Modifier.size(44.dp),
                                     ) {
-                                        Icon(Icons.Rounded.GraphicEq, "Metronomo di precisione", modifier = Modifier.size(22.dp))
+                                        Icon(MetronomeIcons.Metronome, "Metronomo di precisione", modifier = Modifier.size(22.dp))
                                     }
                                 }
                                 LiquidGlassSurface(

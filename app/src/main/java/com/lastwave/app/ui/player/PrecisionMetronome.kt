@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
+import com.lastwave.app.ui.common.MetronomeIcons
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -56,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -528,12 +530,22 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
 
 /**
  * Tap Tempo detector using exponential moving average for smooth, responsive BPM updates.
+ * Includes precision analysis: real-time deviation in ms, stability score, and consistency metrics.
  */
 internal class TapTempoDetector {
     private var lastTapNs = 0L
     private var intervals = mutableListOf<Long>()
+    private var instantBpms = mutableListOf<Double>()
     private var emaBpm: Double = 120.0
     private val alpha = 0.3 // EMA smoothing factor (0.3 = responsive but stable)
+
+    data class PrecisionMetrics(
+        val currentBpm: Int,
+        val averageDeviationMs: Float, // Average deviation from median interval in ms
+        val stability: Float, // 0-1, higher = more consistent tapping
+        val tapCount: Int,
+        val lastDeviationMs: Float, // Deviation of last tap from expected
+    )
 
     fun tap(): Int {
         val nowNs = SystemClock.elapsedRealtimeNanos()
@@ -541,7 +553,7 @@ internal class TapTempoDetector {
             val intervalMs = (nowNs - lastTapNs) / 1_000_000L
             if (intervalMs in 200L..3000L) { // 20-300 BPM range
                 intervals.add(intervalMs)
-                if (intervals.size > 8) intervals.removeAt(0)
+                if (intervals.size > 16) intervals.removeAt(0)
                 // Calculate BPM from median of recent intervals for robustness
                 val sorted = intervals.sorted()
                 val medianInterval = if (sorted.size % 2 == 0) {
@@ -550,6 +562,8 @@ internal class TapTempoDetector {
                     sorted[sorted.size / 2].toDouble()
                 }
                 val instantBpm = 60_000.0 / medianInterval
+                instantBpms.add(instantBpm)
+                if (instantBpms.size > 16) instantBpms.removeAt(0)
                 emaBpm = alpha * instantBpm + (1 - alpha) * emaBpm
             }
         }
@@ -557,9 +571,42 @@ internal class TapTempoDetector {
         return emaBpm.roundToInt().coerceIn(20, 300)
     }
 
+    fun getPrecisionMetrics(): PrecisionMetrics {
+        if (intervals.size < 2) {
+            return PrecisionMetrics(
+                currentBpm = currentBpm(),
+                averageDeviationMs = 0f,
+                stability = 0f,
+                tapCount = intervals.size + 1,
+                lastDeviationMs = 0f,
+            )
+        }
+        val sorted = intervals.sorted()
+        val medianInterval = if (sorted.size % 2 == 0) {
+            (sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2.0
+        } else {
+            sorted[sorted.size / 2].toDouble()
+        }
+        // Calculate deviations from median
+        val deviations = intervals.map { abs(it - medianInterval).toFloat() }
+        val avgDeviation = deviations.average().toFloat()
+        val lastDeviation = if (intervals.isNotEmpty()) abs(intervals.last() - medianInterval).toFloat() else 0f
+        // Stability: inverse of coefficient of variation
+        val cv = if (medianInterval > 0) (deviations.average() / medianInterval).toFloat() else 1f
+        val stability = (1.0f - cv.coerceIn(0f, 1f)).coerceIn(0f, 1f)
+        return PrecisionMetrics(
+            currentBpm = emaBpm.roundToInt().coerceIn(20, 300),
+            averageDeviationMs = avgDeviation,
+            stability = stability,
+            tapCount = intervals.size + 1,
+            lastDeviationMs = lastDeviation,
+        )
+    }
+
     fun reset() {
         lastTapNs = 0L
         intervals.clear()
+        instantBpms.clear()
         emaBpm = 120.0
     }
 
@@ -636,6 +683,332 @@ internal class MicrophoneTempoDetector(
     }
 }
 
+/**
+ * Internal track analyzer for offline analysis of the currently playing track.
+ * Decodes local audio files (downloaded tracks) to extract precise onset/beat positions,
+ * BPM curve over time, and rhythm stability metrics.
+ */
+internal class InternalTrackAnalyzer(
+    private val context: Context,
+    private val musicPlayer: com.lastwave.app.playback.MusicPlayer,
+    private val downloadedTrackDao: com.lastwave.app.data.local.db.DownloadedTrackDao,
+) {
+
+    data class TrackAnalysisResult(
+        val bpm: Int,
+        val firstBeatOffsetMs: Long,
+        val beatsPerBar: Int,
+        val confidence: Float,
+        val key: String? = null,
+        val keyConfidence: Float = 0f,
+        val onsetPositionsMs: List<Long> = emptyList(),
+        val bpmCurve: List<Pair<Long, Float>> = emptyList(), // (positionMs, bpm)
+        val rhythmStability: Float = 0f, // 0-1, higher = more stable
+        val averageDeviationMs: Float = 0f, // Average deviation from grid in ms
+    )
+
+    /**
+     * Analyzes the currently playing track if it's a downloaded local file.
+     * Returns null if the track is not downloaded or analysis fails.
+     */
+    suspend fun analyzeCurrentTrack(): TrackAnalysisResult? {
+        val currentTrack = musicPlayer.state.value.current
+            ?: return null
+
+        // Check if this track is downloaded locally
+        val downloadKey = makeDownloadKey(currentTrack.artist, currentTrack.title)
+        val downloadedTrack = downloadedTrackDao.findByTrackKey(downloadKey)
+            ?: return null
+
+        val filePath = downloadedTrack.filePath
+        if (filePath.isBlank()) return null
+
+        val file = java.io.File(filePath)
+        if (!file.exists() || !file.canRead()) return null
+
+        return withContext(Dispatchers.IO) {
+            analyzeAudioFile(file)
+        }
+    }
+
+    /**
+     * Analyzes a local audio file and extracts detailed rhythm information.
+     */
+    private fun analyzeAudioFile(file: java.io.File): TrackAnalysisResult? {
+        val extractor = android.media.MediaExtractor()
+        var codec: android.media.MediaCodec? = null
+        val pcm = ArrayList<Float>(48_000 * 60) // Up to 60 seconds at 48kHz
+        return try {
+            extractor.setDataSource(file.absolutePath)
+            val trackIndex = (0 until extractor.trackCount).firstOrNull { index ->
+                extractor.getTrackFormat(index).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            } ?: return null
+            extractor.selectTrack(trackIndex)
+            val inputFormat = extractor.getTrackFormat(trackIndex)
+            val mime = inputFormat.getString(android.media.MediaFormat.KEY_MIME) ?: return null
+            codec = android.media.MediaCodec.createDecoderByType(mime).also { it.configure(inputFormat, null, null, 0); it.start() }
+            val info = android.media.MediaCodec.BufferInfo()
+            var inputDone = false
+            var outputDone = false
+            var sampleCount = 0
+            val maxSamples = 48_000 * 60 // 60 seconds max for analysis
+            while (!outputDone && sampleCount < maxSamples) {
+                if (!inputDone) {
+                    val inputIndex = codec.dequeueInputBuffer(10_000)
+                    if (inputIndex >= 0) {
+                        val buffer = codec.getInputBuffer(inputIndex)!!
+                        val size = extractor.readSampleData(buffer, 0)
+                        if (size < 0) {
+                            codec.queueInputBuffer(inputIndex, 0, 0, 0, android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else {
+                            codec.queueInputBuffer(inputIndex, 0, size, extractor.sampleTime, 0)
+                            extractor.advance()
+                        }
+                    }
+                }
+                val outputIndex = codec.dequeueOutputBuffer(info, 10_000)
+                if (outputIndex >= 0) {
+                    val buffer = codec.getOutputBuffer(outputIndex)!!
+                    buffer.position(info.offset)
+                    buffer.limit(info.offset + info.size)
+                    while (buffer.remaining() >= 2) {
+                        val value = buffer.short.toInt() / 32768f
+                        pcm.add(value)
+                        sampleCount++
+                    }
+                    codec.releaseOutputBuffer(outputIndex, false)
+                    if (info.flags and android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
+                }
+            }
+
+            if (pcm.size < 48_000 * 5) return null // Need at least 5 seconds
+
+            // Compute STFT-based spectral flux for precise onset detection
+            val sampleRate = 48_000
+            val hop = 960 // 20ms at 48kHz
+            val fftSize = 512
+            val bandEdges = intArrayOf(2, 4, 8, 16, 32, 64, 128).map { it.coerceAtMost(fftSize / 2 - 1) }
+            val flux = ArrayList<Float>()
+            val chromaFrames = ArrayList<FloatArray>()
+            val window = FloatArray(fftSize) { i -> (0.5f * (1f - cos((2f * PI * i / (fftSize - 1)).toFloat()))).toFloat() }
+            val previousMag = FloatArray(fftSize / 2)
+            val real = FloatArray(fftSize)
+            val imag = FloatArray(fftSize)
+            val pitchClassOfBin = IntArray(fftSize / 2) { bin ->
+                val hz = bin.toDouble() * sampleRate / fftSize
+                if (hz < 65.0 || hz > 2_100.0) -1 else ((12.0 * log2(hz / 440.0)).roundToInt() + 9).mod(12)
+            }
+            val onsets = ArrayList<Long>()
+
+            for (start in 0 until pcm.size - fftSize step hop) {
+                // Apply window
+                for (i in 0 until fftSize) {
+                    real[i] = pcm[start + i] * window[i]
+                    imag[i] = 0f
+                }
+                // DFT
+                for (k in 0 until fftSize / 2) {
+                    var re = 0f
+                    var im = 0f
+                    for (n in 0 until fftSize) {
+                        val angle = (-2f * PI * k * n / fftSize).toFloat()
+                        re += real[n] * cos(angle).toFloat()
+                        im -= real[n] * sin(angle).toFloat()
+                    }
+                    val mag = sqrt(re * re + im * im)
+                    var bandFlux = 0f
+                    for (band in 1 until bandEdges.size) {
+                        for (bin in bandEdges[band - 1] until bandEdges[band]) {
+                            if (bin < previousMag.size) {
+                                bandFlux += max(0f, mag - previousMag[bin])
+                            }
+                        }
+                    }
+                    previousMag[k] = mag
+                    if (k == 0) flux += bandFlux // Store total flux per frame
+
+                    // Chroma
+                    val frameChroma = FloatArray(12)
+                    for (bin in 1 until fftSize / 2) {
+                        val pc = pitchClassOfBin[bin]
+                        if (pc >= 0) frameChroma[pc] += mag
+                    }
+                    val total = frameChroma.sum()
+                    if (total > 1e-3) for (i in 0..11) frameChroma[i] /= total
+                    chromaFrames += frameChroma
+                }
+            }
+
+            // Detect onsets from flux peaks
+            val fluxArray = flux.toFloatArray()
+            val smoothedFlux = smoothFlux(fluxArray)
+            val peakFrames = findPeaks(smoothedFlux, minDistance = 25) // ~500ms minimum
+            val onsetPositions = peakFrames.map { it.toLong() * hop * 1000 / sampleRate } // Convert to ms
+
+            // Compute BPM curve over time using sliding window autocorrelation
+            val bpmCurve = computeBpmCurve(smoothedFlux, hop, sampleRate)
+
+            // Analyze rhythm stability
+            val (rhythmStability, avgDeviation) = analyzeRhythmStability(onsetPositions, bpmCurve.firstOrNull()?.second ?: 120f)
+
+            // Use existing analyzer for overall BPM/meter/key
+            val detector = PrecisionTempoAnalyzer(20L)
+            val syntheticFft = ByteArray(fftSize)
+            for (i in flux.indices) {
+                val value = flux[i].coerceIn(0f, 1f)
+                val mag = (value * 127).toInt().toByte()
+                syntheticFft[2] = mag
+                syntheticFft[3] = 0
+                detector.addSpectrum(syntheticFft)
+            }
+            val result = detector.analyze()
+
+            // Offline key detection from chroma
+            val offlineChroma = DoubleArray(12)
+            for (frame in chromaFrames) {
+                for (j in 0..11) offlineChroma[j] += frame[j]
+            }
+            for (j in 0..11) offlineChroma[j] /= chromaFrames.size
+            val keyResult = if (offlineChroma.sum() > 0) {
+                val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
+                val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
+                val CAMELOT_MAJOR = arrayOf("8B", "3B", "10B", "5B", "12B", "7B", "2B", "9B", "4B", "11B", "6B", "1B")
+                val CAMELOT_MINOR = arrayOf("5A", "12A", "7A", "2A", "9A", "4A", "11A", "6A", "1A", "8A", "3A", "10A")
+                data class Candidate(val code: String, val score: Double)
+                val candidates = (0 until 12).flatMap { tonic ->
+                    listOf(false, true).mapNotNull { minor ->
+                        val profile = if (minor) MINOR else MAJOR
+                        val rotated = DoubleArray(12) { pc -> profile[(pc - tonic).mod(12)] }
+                        val code = if (minor) CAMELOT_MINOR[tonic] else CAMELOT_MAJOR[tonic]
+                        val score = pearsonOffline(offlineChroma, rotated)
+                        Candidate(code, score)
+                    }
+                }.sortedByDescending { it.score }
+                val best = candidates.first()
+                val number = best.code.dropLast(1)
+                val rival = candidates.firstOrNull { it.code.dropLast(1) != number }
+                if (rival != null && best.score >= 0.45) {
+                    val confidence = ((best.score - rival.score) / 0.1).coerceIn(0.0, 1.0)
+                    best.code to confidence.toFloat()
+                } else null
+            } else null
+
+            result?.copy(
+                key = keyResult?.first,
+                keyConfidence = keyResult?.second ?: 0f
+            )?.let { tempoResult ->
+                TrackAnalysisResult(
+                    bpm = tempoResult.bpm,
+                    firstBeatOffsetMs = tempoResult.firstBeatOffsetMs,
+                    beatsPerBar = tempoResult.beatsPerBar,
+                    confidence = tempoResult.confidence,
+                    key = tempoResult.key,
+                    keyConfidence = tempoResult.keyConfidence,
+                    onsetPositionsMs = onsetPositions,
+                    bpmCurve = bpmCurve,
+                    rhythmStability = rhythmStability,
+                    averageDeviationMs = avgDeviation,
+                )
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { codec?.stop() }
+            runCatching { codec?.release() }
+            runCatching { extractor.release() }
+        }
+    }
+
+    private fun smoothFlux(flux: FloatArray): FloatArray {
+        val smoothed = FloatArray(flux.size)
+        for (i in flux.indices) {
+            val from = max(0, i - 2)
+            val to = min(flux.lastIndex, i + 2)
+            var sum = 0f
+            for (j in from..to) sum += flux[j]
+            smoothed[i] = sum / (to - from + 1)
+        }
+        // Subtract mean for autocorrelation
+        val mean = smoothed.average().toFloat()
+        for (i in smoothed.indices) smoothed[i] = max(0f, smoothed[i] - mean)
+        return smoothed
+    }
+
+    private fun findPeaks(signal: FloatArray, minDistance: Int): List<Int> {
+        val peaks = ArrayList<Int>()
+        var lastPeak = -minDistance
+        for (i in 1 until signal.lastIndex) {
+            if (signal[i] > signal[i - 1] && signal[i] >= signal[i + 1] && signal[i] > signal.average() * 1.5) {
+                if (i - lastPeak >= minDistance) {
+                    peaks.add(i)
+                    lastPeak = i
+                }
+            }
+        }
+        return peaks
+    }
+
+    private fun computeBpmCurve(flux: FloatArray, hop: Int, sampleRate: Int): List<Pair<Long, Float>> {
+        val windowFrames = 250 // ~5 seconds at 20ms hop
+        val stepFrames = 50 // ~1 second step
+        val curve = ArrayList<Pair<Long, Float>>()
+        val minLag = (60_000.0 / (220 * 20.0)).toInt().coerceAtLeast(1)
+        val maxLag = (60_000.0 / (50 * 20.0)).toInt().coerceAtMost(flux.size / 2)
+        for (start in 0 until flux.size - windowFrames step stepFrames) {
+            val window = flux.copyOfRange(start, start + windowFrames)
+            if (window.size < windowFrames / 2) break
+            var bestLag = minLag
+            var bestScore = 0.0
+            for (lag in minLag..maxLag) {
+                var score = 0.0
+                for (i in 0 until window.size - lag) score += window[i] * window[i + lag]
+                if (score > bestScore) {
+                    bestScore = score
+                    bestLag = lag
+                }
+            }
+            val bpm = (60_000.0 / (bestLag * 20.0)).coerceIn(50.0, 220.0).toFloat()
+            val positionMs = (start.toLong() * hop * 1000 / sampleRate)
+            curve.add(positionMs to bpm)
+        }
+        return curve
+    }
+
+    private fun analyzeRhythmStability(onsets: List<Long>, globalBpm: Float): Pair<Float, Float> {
+        if (onsets.size < 4) return 0f to 0f
+        val beatIntervalMs = 60_000.0 / globalBpm
+        val deviations = mutableListOf<Float>()
+        var prevOnset: Long? = null
+        for (onset in onsets) {
+            if (prevOnset != null) {
+                val interval = onset - prevOnset!!
+                val expectedBeats = (interval / beatIntervalMs).roundToInt().coerceAtLeast(1)
+                val expectedInterval = expectedBeats * beatIntervalMs
+                val deviation = abs(interval - expectedInterval).toFloat()
+                deviations.add(deviation)
+            }
+            prevOnset = onset
+        }
+        if (deviations.isEmpty()) return 0f to 0f
+        val avgDeviation = deviations.average().toFloat()
+        val stability = (1.0 - (avgDeviation / beatIntervalMs).coerceIn(0.0, 1.0)).toFloat()
+        return stability to avgDeviation
+    }
+
+    companion object {
+        fun makeDownloadKey(artist: String, title: String): String {
+            return "${normalize(artist)}_${normalize(title)}"
+        }
+
+        private fun normalize(s: String): String {
+            return s.lowercase()
+                .replace(Regex("[^a-z0-9]+"), "_")
+                .trim('_')
+        }
+    }
+}
+
 @Composable
 internal fun PrecisionMetronomeSheet(
     onDismiss: () -> Unit,
@@ -649,6 +1022,8 @@ internal fun PrecisionMetronomeSheet(
     val playheadClock = remember { Media3PositionClock() }
     val tapDetector = remember { TapTempoDetector() }
     val micDetector = remember { MicrophoneTempoDetector() }
+    val downloadedTrackDao = remember { player.downloadedTrackDao.get() }
+    val internalAnalyzer = remember { InternalTrackAnalyzer(context, player, downloadedTrackDao) }
 
     LaunchedEffect(player, isPlaying) {
         while (isPlaying) {
@@ -665,12 +1040,14 @@ internal fun PrecisionMetronomeSheet(
     var analysisRequest by remember { mutableIntStateOf(0) }
     var listening by remember { mutableStateOf(false) }
     var micListening by remember { mutableStateOf(false) }
+    var internalAnalyzing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Analisi BPM e tonalità automatica durante la riproduzione") }
     var selectedTab by remember { mutableIntStateOf(0) }
     var metronomeRunning by remember { mutableStateOf(false) }
     var litBeat by remember { mutableIntStateOf(-1) }
     var detectedKey by remember { mutableStateOf<String?>(null) }
     var keyConfidence by remember { mutableStateOf(0f) }
+    var internalResult by remember { mutableStateOf<InternalTrackAnalyzer.TrackAnalysisResult?>(null) }
     val captureEnabled = remember { AtomicBoolean(false) }
     val audioSessionId = player.currentAudioSessionId()
     val maxCaptureRateHz = remember { Visualizer.getMaxCaptureRate().coerceAtLeast(1) }
@@ -825,7 +1202,7 @@ internal fun PrecisionMetronomeSheet(
                     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    listOf("Brano", "File audio", "Microfono").forEachIndexed { index, label ->
+                    listOf("Brano", "File audio", "Microfono", "Analisi Interna").forEachIndexed { index, label ->
                         Surface(
                             onClick = { selectedTab = index },
                             modifier = Modifier.weight(1f),
@@ -908,18 +1285,20 @@ internal fun PrecisionMetronomeSheet(
                                     }
                                 }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Rounded.MusicNote, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+                                    Icon(MetronomeIcons.Metronome, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
                                     Text(if (listening) "ANALISI…" else "ANALIZZA BRANO", style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
 
-                        // Tap Tempo
+                        // Tap Tempo with precision analysis
+                        val tapMetrics = remember { mutableStateOf(tapDetector.getPrecisionMetrics()) }
                         Surface(
                             onClick = {
                                 val detected = tapDetector.tap()
                                 bpm = detected
-                                message = "Tap Tempo: $detected BPM (media mobile)"
+                                tapMetrics.value = tapDetector.getPrecisionMetrics()
+                                message = "Tap Tempo: $detected BPM · Deviazione: ${tapMetrics.value.lastDeviationMs.toInt()}ms · Stabilità: ${(tapMetrics.value.stability * 100).toInt()}%"
                             },
                             shape = RoundedCornerShape(24.dp),
                             color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -930,10 +1309,41 @@ internal fun PrecisionMetronomeSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                             ) {
-                                Icon(Icons.Rounded.MusicNote, "Tap", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                                Icon(MetronomeIcons.MetronomeCompact, "Tap", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
                                 Text("Tap Tempo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
                                 Spacer(Modifier.width(12.dp))
-                                Text("(media: ${tapDetector.currentBpm()} BPM)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f))
+                                Text("(media: ${tapMetrics.value.currentBpm} BPM)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f))
+                            }
+                        }
+                        // Precision metrics display
+                        if (tapMetrics.value.tapCount >= 3) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                            ) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("${tapMetrics.value.averageDeviationMs.toInt()}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                        Text("Dev. media (ms)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("${(tapMetrics.value.stability * 100).toInt()}%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                                        Text("Stabilità", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("${tapMetrics.value.tapCount}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                        Text("Tap", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("${tapMetrics.value.lastDeviationMs.toInt()}ms", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                                        Text("Ultima dev.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
                             }
                         }
 
@@ -960,7 +1370,7 @@ internal fun PrecisionMetronomeSheet(
                         Text("Decodifica il file con MediaExtractor e MediaCodec per stimare tempo, misura e tonalità.", style = MaterialTheme.typography.bodyMedium)
                         Button(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("Importa audio") }
                     }
-                } else {
+                } else if (selectedTab == 2) {
                     // Microphone analysis
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -996,6 +1406,125 @@ internal fun PrecisionMetronomeSheet(
                                 Text(if (micListening) "ASCOLTO…" else "AVVIA RILEVAMENTO MICROFONO", style = MaterialTheme.typography.labelLarge, color = if (micListening) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
                             }
                         }
+                        Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    // Internal track analysis (Analisi Interna)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    ) {
+                        Text("Analisi Interna del Ritmo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        Text("Decodifica il file audio scaricato del brano in riproduzione per estrarre onset precisi, curva BPM e stabilità ritmica.", style = MaterialTheme.typography.bodyMedium)
+
+                        Surface(
+                            onClick = {
+                                if (!internalAnalyzing) {
+                                    internalAnalyzing = true
+                                    scope.launch {
+                                        message = "Analisi file scaricato in corso…"
+                                        val result = internalAnalyzer.analyzeCurrentTrack()
+                                        internalAnalyzing = false
+                                        if (result != null) {
+                                            internalResult = result
+                                            bpm = result.bpm
+                                            firstBeat = result.firstBeatOffsetMs
+                                            beatsPerBar = result.beatsPerBar
+                                            detectedKey = result.key
+                                            keyConfidence = result.keyConfidence
+                                            message = "Analisi completata: ${result.bpm} BPM · ${result.beatsPerBar}/4 · Stabilità ${(result.rhythmStability * 100).toInt()}% · Deviazione media ${result.averageDeviationMs.toInt()}ms · Onset rilevati: ${result.onsetPositionsMs.size}"
+                                        } else {
+                                            message = "Brano non scaricato localmente o analisi non riuscita. Scarica il brano per l'analisi interna."
+                                        }
+                                    }
+                                }
+                            },
+                            shape = RoundedCornerShape(24.dp),
+                            color = if (internalAnalyzing) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.padding(vertical = 8.dp).fillMaxWidth(),
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
+                            ) {
+                                if (internalAnalyzing) {
+                                    androidx.compose.foundation.layout.Box(
+                                        modifier = Modifier.size(20.dp),
+                                    ) {
+                                        androidx.compose.material3.CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                        )
+                                    }
+                                } else {
+                                    Icon(MetronomeIcons.Metronome, "Analizza", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Text(if (internalAnalyzing) "ANALISI…" else "ANALIZZA BRANO SCARICATO", style = MaterialTheme.typography.labelLarge, color = if (internalAnalyzing) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
+                        }
+
+                        // Display results if available
+                        internalResult?.let { result ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            ) {
+                                Text("Risultati Analisi Interna", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("${result.bpm}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                        Text("BPM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("${(result.rhythmStability * 100).toInt()}%", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                                        Text("Stabilità", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("${result.averageDeviationMs.toInt()}ms", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                                        Text("Deviazione", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("${result.onsetPositionsMs.size}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                        Text("Onset", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+
+                                result.key?.let {
+                                    Text("Tonalità: $it (${(result.keyConfidence * 100).toInt()}%)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+
+                                // BPM Curve visualization (simplified)
+                                if (result.bpmCurve.isNotEmpty()) {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth().height(120.dp).padding(vertical = 8.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text("Curva BPM disponibile (${result.bpmCurve.size} punti)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text("BPM min: ${result.bpmCurve.minByOrNull { it.second }?.second?.toInt() ?: 0} · BPM max: ${result.bpmCurve.maxByOrNull { it.second }?.second?.toInt() ?: 0}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+
+                                // Onset positions
+                                if (result.onsetPositionsMs.isNotEmpty()) {
+                                    Text("Onset rilevati: ${result.onsetPositionsMs.take(20).joinToString(", ") { "${it}ms" }}${if (result.onsetPositionsMs.size > 20) "…" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+
                         Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
