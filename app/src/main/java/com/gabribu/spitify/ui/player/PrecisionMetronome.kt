@@ -80,6 +80,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -727,17 +728,24 @@ internal class InternalTrackAnalyzer(
         if (!file.exists() || !file.canRead()) return null
 
         return withContext(Dispatchers.IO) {
-            analyzeAudioFile(file)
+            // Add 30-second timeout for the entire analysis
+            withTimeoutOrNull(30_000) {
+                analyzeAudioFile(file)
+            } ?: run {
+                // Timeout occurred
+                null
+            }
         }
     }
 
     /**
      * Analyzes a local audio file and extracts detailed rhythm information.
+     * Limits analysis to first 30 seconds for performance.
      */
     private fun analyzeAudioFile(file: java.io.File): TrackAnalysisResult? {
         val extractor = android.media.MediaExtractor()
         var codec: android.media.MediaCodec? = null
-        val pcm = ArrayList<Float>(48_000 * 60) // Up to 60 seconds at 48kHz
+        val pcm = ArrayList<Float>(48_000 * 30) // Up to 30 seconds at 48kHz (reduced from 60s)
         return try {
             extractor.setDataSource(file.absolutePath)
             val trackIndex = (0 until extractor.trackCount).firstOrNull { index ->
@@ -751,7 +759,7 @@ internal class InternalTrackAnalyzer(
             var inputDone = false
             var outputDone = false
             var sampleCount = 0
-            val maxSamples = 48_000 * 60 // 60 seconds max for analysis
+            val maxSamples = 48_000 * 30 // 30 seconds max for analysis (reduced from 60s)
             while (!outputDone && sampleCount < maxSamples) {
                 if (!inputDone) {
                     val inputIndex = codec.dequeueInputBuffer(10_000)
@@ -800,8 +808,16 @@ internal class InternalTrackAnalyzer(
                 if (hz < 65.0 || hz > 2_100.0) -1 else ((12.0 * log2(hz / 440.0)).roundToInt() + 9).mod(12)
             }
             val onsets = ArrayList<Long>()
+            val analysisStartTime = System.currentTimeMillis()
+            val maxFrames = minOf((pcm.size - fftSize) / hop, 1500) // Limit to ~30s worth of frames
 
-            for (start in 0 until pcm.size - fftSize step hop) {
+            for ((frameIdx, start) in (0 until pcm.size - fftSize step hop).withIndex()) {
+                // Timeout check every 100 frames (~200ms of audio)
+                if (frameIdx % 100 == 0 && System.currentTimeMillis() - analysisStartTime > 25_000) {
+                    break // Timeout after 25 seconds
+                }
+                if (frameIdx >= maxFrames) break
+
                 // Apply window
                 for (i in 0 until fftSize) {
                     real[i] = pcm[start + i] * window[i]
@@ -1423,8 +1439,10 @@ internal fun PrecisionMetronomeSheet(
                                 if (!internalAnalyzing) {
                                     internalAnalyzing = true
                                     scope.launch {
-                                        message = "Analisi file scaricato in corsoâ€¦"
-                                        val result = internalAnalyzer.analyzeCurrentTrack()
+                                        message = "Analisi file scaricato in corso (max 30s)..."
+                                        val result: InternalTrackAnalyzer.TrackAnalysisResult? = withTimeoutOrNull(30_000) {
+                                            internalAnalyzer.analyzeCurrentTrack()
+                                        }
                                         internalAnalyzing = false
                                         if (result != null) {
                                             internalResult = result
@@ -1435,7 +1453,7 @@ internal fun PrecisionMetronomeSheet(
                                             keyConfidence = result.keyConfidence
                                             message = "Analisi completata: ${result.bpm} BPM Â· ${result.beatsPerBar}/4 Â· StabilitÃ  ${(result.rhythmStability * 100).toInt()}% Â· Deviazione media ${result.averageDeviationMs.toInt()}ms Â· Onset rilevati: ${result.onsetPositionsMs.size}"
                                         } else {
-                                            message = "Brano non scaricato localmente o analisi non riuscita. Scarica il brano per l'analisi interna."
+                                            message = "Analisi non completata (timeout o brano non scaricato). Verifica che il brano sia scaricato localmente."
                                         }
                                     }
                                 }
