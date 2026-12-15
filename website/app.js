@@ -1,6 +1,6 @@
 (() => {
   const REPO = "gabribufo-sudo/Spitify";
-  const DEFAULT_VERSION = "5.5.5";
+  const DEFAULT_VERSION = "5.6.3";
   const RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
   // ============================================================
@@ -185,10 +185,10 @@
         String(a.name || "").toLowerCase().endsWith("-universal.apk"),
       );
       const zipAsset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-windows-x64.zip"),
+        String(a.name || "").toLowerCase().endsWith("-windows-x64-portable.zip"),
       );
       const exeAsset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-setup.exe"),
+        String(a.name || "").toLowerCase().endsWith("-windows-x64-setup.exe"),
       );
       const shaAsset = assets.find((a) => String(a.name || "") === "SHA256SUMS.txt");
       const appImageAsset = assets.find((a) =>
@@ -197,8 +197,14 @@
       const debAsset = assets.find((a) =>
         String(a.name || "").toLowerCase().endsWith("-linux-x86_64.deb"),
       );
-      const dmgAsset = assets.find((a) =>
+      const dmgUniversalAsset = assets.find((a) =>
         String(a.name || "").toLowerCase().endsWith("-macos-universal.dmg"),
+      );
+      const dmgArmAsset = assets.find((a) =>
+        String(a.name || "").toLowerCase().endsWith("-macos-arm64.dmg"),
+      );
+      const dmgX64Asset = assets.find((a) =>
+        String(a.name || "").toLowerCase().endsWith("-macos-x64.dmg"),
       );
 
       // Update all download buttons with latest URLs
@@ -210,11 +216,15 @@
       };
 
       updateBtn("btn-download-android", apkAsset);
-      updateBtn("btn-download-windows", zipAsset);
-      updateBtn("btn-download-windows-exe", exeAsset);
+      updateBtn("btn-download-windows-portable", zipAsset);
+      updateBtn("btn-download-windows-installer", exeAsset);
       updateBtn("btn-download-linux-appimage", appImageAsset);
       updateBtn("btn-download-linux-deb", debAsset);
-      updateBtn("btn-download-macos", dmgAsset);
+      updateBtn("btn-download-macos-universal", dmgUniversalAsset);
+      updateBtn("btn-download-macos-arm", dmgArmAsset);
+      updateBtn("btn-download-macos-intel", dmgX64Asset);
+      // Also update legacy single macOS button if present
+      updateBtn("btn-download-macos", dmgUniversalAsset);
 
       // Update Android size
       const androidSize = document.getElementById("android-size");
@@ -235,7 +245,7 @@
         el.setAttribute("data-version", cleanVersion);
       });
     } catch (err) {
-      // Fallback silently to the static v5.5.0 links
+      // Fallback silently to the static v5.6.3 links
       console.debug("Release sync fallback:", err);
     }
   }

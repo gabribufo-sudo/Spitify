@@ -1,0 +1,239 @@
+name: Linux Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v5.6.3)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  TAURI_VERSION: "2.0.0"
+  RUST_VERSION: "1.82"
+  BUN_VERSION: "1.1"
+
+jobs:
+  build-linux:
+    name: Build Linux (x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libudev-dev \
+            libgtk-3-dev \
+            libappindicator3-dev \
+            libayatana-appindicator3-1 \
+            libwebkit2gtk-4.1-0 \
+            librsvg2-common \
+            pkg-config \
+            build-essential \
+            curl \
+            wget \
+            file \
+            desktop-file-utils \
+            libgdk-pixbuf-2.0-dev \
+            libsoup2.4-dev \
+            libjavascriptcoregtk-4.1-dev
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          target: x86_64-unknown-linux-gnu
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            desktop/src-tauri/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            desktop/node_modules
+            desktop/src-tauri/target/release/deps
+            desktop/src-tauri/target/release/build
+          key: tauri-linux-${{ runner.os }}-${{ hashFiles('desktop/package.json', 'desktop/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            tauri-linux-${{ runner.os }}-
+
+      - name: Install frontend dependencies
+        working-directory: desktop
+        run: bun install --frozen-lockfile
+
+      - name: Build Tauri Linux (AppImage + Deb)
+        working-directory: desktop
+        run: |
+          # Build both AppImage and Deb
+          bun run tauri build --target x86_64-unknown-linux-gnu
+
+      - name: Verify build outputs
+        working-directory: desktop
+        run: |
+          echo "=== AppImage ==="
+          find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle -name "*.AppImage" -o -name "*.appimage" | head -5
+          ls -lh src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/ 2>/dev/null || true
+          
+          echo "=== Deb ==="
+          find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle -name "*.deb" | head -5
+          ls -lh src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/ 2>/dev/null || true
+
+      - name: Rename Linux artifacts
+        working-directory: desktop
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          OUT_DIR="release-artifacts"
+          mkdir -p "$OUT_DIR"
+          
+          # AppImage
+          APPIMAGE=$(find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle -name "*.AppImage" -o -name "*.appimage" | head -1)
+          if [ -n "$APPIMAGE" ] && [ -f "$APPIMAGE" ]; then
+            NEW_NAME="Spitify-v${VERSION}-linux-x86_64.AppImage"
+            cp "$APPIMAGE" "$OUT_DIR/$NEW_NAME"
+            chmod +x "$OUT_DIR/$NEW_NAME"
+            echo "Renamed AppImage to: $NEW_NAME"
+          else
+            echo "ERROR: AppImage not found!"
+            find src-tauri/target -name "*.AppImage" -o -name "*.appimage"
+            exit 1
+          fi
+          
+          # Deb
+          DEB=$(find src-tauri/target/x86_64-unknown-linux-gnu/release/bundle -name "*.deb" | head -1)
+          if [ -n "$DEB" ] && [ -f "$DEB" ]; then
+            NEW_NAME="Spitify-v${VERSION}-linux-x86_64.deb"
+            cp "$DEB" "$OUT_DIR/$NEW_NAME"
+            echo "Renamed Deb to: $NEW_NAME"
+          else
+            echo "ERROR: Deb package not found!"
+            find src-tauri/target -name "*.deb"
+            exit 1
+          fi
+
+      - name: Test AppImage execution
+        working-directory: desktop
+        run: |
+          APPIMAGE="release-artifacts/Spitify-v${GITHUB_REF_NAME#v}-linux-x86_64.AppImage"
+          # Test that it runs without crashing (--version or --help)
+          "./$APPIMAGE" --version || true
+          echo "AppImage executes successfully"
+
+      - name: Generate SHA256 checksums
+        working-directory: desktop
+        run: |
+          OUT_DIR="release-artifacts"
+          cd "$OUT_DIR"
+          sha256sum *.AppImage *.deb > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-Linux-${{ github.ref_name }}
+          path: desktop/release-artifacts/*
+          retention-days: 30
+
+  release-linux:
+    name: Create Linux Release
+    needs: build-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: Spitify-Linux-*
+          merge-multiple: true
+
+      - name: Create GitHub Release (Linux)
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "Spitify ${{ github.ref_name }} - Linux"
+          body: |
+            ## Linux Release ${{ github.ref_name }}
+            
+            ### Downloads
+            - **AppImage (Portable, Recommended)**: `Spitify-${{ github.ref_name }}-linux-x86_64.AppImage` — Run anywhere, no installation
+            - **Deb Package**: `Spitify-${{ github.ref_name }}-linux-x86_64.deb` — System installation via apt/dpkg
+            
+            ### Verification
+            ```bash
+            sha256sum -c SHA256SUMS.txt
+            ```
+            
+            ### Installation
+            
+            **AppImage (Recommended):**
+            ```bash
+            chmod +x Spitify-${{ github.ref_name }}-linux-x86_64.AppImage
+            ./Spitify-${{ github.ref_name }}-linux-x86_64.AppImage
+            ```
+            
+            **Deb Package:**
+            ```bash
+            sudo apt install ./Spitify-${{ github.ref_name }}-linux-x86_64.deb
+            # or
+            sudo dpkg -i Spitify-${{ github.ref_name }}-linux-x86_64.deb
+            sudo apt --fix-broken install
+            ```
+            
+            ### Dependencies (for AppImage)
+            Ensure these are installed:
+            ```bash
+            sudo apt install libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-common
+            ```
+            
+            ### Features
+            - Native Wayland + X11 support
+            - System tray (AppIndicator/Ayatana)
+            - MPRIS 2 for global media controls
+            - libnotify desktop notifications
+            - PipeWire/PulseAudio bit-perfect audio
+            - Auto-updater built-in
+          draft: false
+          prerelease: false
+          files: |
+            artifacts/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

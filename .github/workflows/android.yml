@@ -1,0 +1,201 @@
+name: Android Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v5.6.3)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dkotlin.daemon.jvm.options=-Xmx2g"
+  JAVA_VERSION: "17"
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          ndk-version: r27c
+          build-tools-version: 35.0.0
+          cmdline-tools-version: latest
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build Universal APK
+        run: |
+          ./gradlew :app:assembleRelease \
+            -PversionName=${{ github.ref_name }} \
+            -PversionCode=${{ github.run_number }}
+        env:
+          ORG_GRADLE_PROJECT_signingKeyAlias: ${{ secrets.SIGNING_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_signingKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingStorePassword: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingStoreFile: ${{ secrets.SIGNING_STORE_FILE }}
+
+      - name: Verify APK
+        run: |
+          APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
+          echo "APK found at: $APK_PATH"
+          ls -lh "$APK_PATH"
+          unzip -l "$APK_PATH" | head -20
+
+      - name: Generate SHA256 for APK
+        run: |
+          APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
+          sha256sum "$APK_PATH" > "Spitify-${{ github.ref_name }}-universal.apk.sha256"
+          cat "Spitify-${{ github.ref_name }}-universal.apk.sha256"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-Android-${{ github.ref_name }}
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Upload SHA256 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-Android-SHA256-${{ github.ref_name }}
+          path: "*.sha256"
+          retention-days: 30
+
+  build-wear:
+    name: Build Wear OS Module
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          build-tools-version: 35.0.0
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build Wear Module
+        run: ./gradlew :wear:assembleRelease
+
+      - name: Upload Wear artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-Wear-${{ github.ref_name }}
+          path: wear/build/outputs/aar/*.aar
+          retention-days: 30
+
+  release-android:
+    name: Create Android Release
+    needs: [build-android, build-wear]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download Android artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: Spitify-Android-*
+          merge-multiple: true
+
+      - name: Download SHA256
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: Spitify-Android-SHA256-*
+          merge-multiple: true
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release-assets
+          cp artifacts/*.apk release-assets/
+          cp artifacts/*.sha256 release-assets/
+          ls -la release-assets/
+
+      - name: Create GitHub Release (Android)
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "Spitify ${{ github.ref_name }} - Android"
+          body: |
+            ## Android Release ${{ github.ref_name }}
+            
+            ### Download
+            - **Universal APK**: `Spitify-${{ github.ref_name }}-universal.apk` (arm64-v8a, armeabi-v7a, x86, x86_64)
+            
+            ### Verification
+            ```bash
+            sha256sum -c Spitify-${{ github.ref_name }}-universal.apk.sha256
+            ```
+            
+            ### Installation
+            1. Download the APK
+            2. Open from browser or file manager
+            3. Allow "Install from unknown sources" when prompted
+            4. Tap Install
+            
+            Future updates will be delivered via the in-app auto-updater.
+          draft: false
+          prerelease: false
+          files: |
+            release-assets/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

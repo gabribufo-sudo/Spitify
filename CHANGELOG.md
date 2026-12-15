@@ -1,5 +1,37 @@
 # Changelog
 
+## [5.6.3] - 2026-12-15
+
+### ✨ What's New
+
+* **Spitify Wrapped 2026 — Interactive Stories:** Your year in music as beautiful, shareable stories with animated stats, top artists, genres, and listening patterns.
+* **Metronomo Sample-Accurate + Analisi Interna:** Professional-grade metronome with sub-millisecond precision. Internal BPM/Tonalità analysis (first 30s, 30s timeout, STFT-limited) with visual "Analisi in corso..." feedback.
+* **Shazam Integrato + Widget Home:** Song recognition powered by ShazamKit with a dedicated Home Screen widget for instant identification.
+* **AutoEQ per 300+ Cuffie:** Parametric EQ (15 bands) with AutoEQ profiles from autoeq.app — automatic correction for 300+ headphone models.
+* **Smart Automix:** Harmonic crossfade transitions with BPM/key matching, silence trimming, beat-aligned crossfades, and intelligent preloading.
+* **LAN Companion con QR Code + Unione Librerie:** Companion app for local network sync — scan QR to pair, merge libraries across devices, offline-first.
+* **Audio Bit-Perfect 32-bit/384kHz:** Native C++/Oboe audio engine with USB DAC exclusive output (ASIO/WASAPI/Core Audio/PipeWire), DSD support, lossless FLAC/WavPack/AIFF.
+
+### 🖥️ Desktop & Website Overhaul
+
+* **macOS Universal Binary + Deep Codesign:** Native ARM64 + x86_64 universal builds with deep ad-hoc codesigning (xattr -cr, codesign --force --deep --options runtime), verified DMG with Applications symlink — eliminates "app danneggiata" Gatekeeper errors.
+* **Windows Portable + Installer:** NSIS installer (.exe) and portable ZIP (.zip) — both x64, verified SHA-256, SmartScreen guidance included.
+* **Linux AppImage + Deb:** Native Wayland/X11 support, MPRIS 2, system tray (Ayatana), libnotify, PipeWire/PulseAudio bit-perfect.
+* **Website v5.6.3:** Auto-detect OS download cards, interactive macOS Gatekeeper fix button (copies `xattr -cr`), Windows SmartScreen visual guide, dynamic GitHub Releases API fetch with fallback, SEO/OpenGraph updated.
+
+### ⚡ Improved
+
+* **Version Consistency:** Unified version 5.6.3 across Android (versionCode 51), Tauri Desktop (Cargo + tauri.conf), Website, and GitHub Actions workflows.
+* **GitHub Actions:** Complete CI/CD pipeline — parallel builds for Android, Windows, Linux, macOS (ARM64 + x64 + Universal), automated release creation with all artifacts and SHA256SUMS.txt.
+* **First-Launch Experience:** Visual unlock guides for Windows (SmartScreen) and macOS (Gatekeeper) on website and in-app.
+
+### 🛠️ Fixed
+
+* **Metronome Crash/ANR:** Moved internal BPM analysis (audio decode + STFT) to Dispatchers.IO with 30s timeout, 30s audio limit, STFT frame limit, timeout check every 100 frames, visual feedback.
+* **macOS Gatekeeper:** Deep codesigning from inside out on all nested binaries, extended attribute stripping, universal binary creation verified.
+
+---
+
 ## [5.5.5] - 2026-12-13
 
 ### ✨ What's New

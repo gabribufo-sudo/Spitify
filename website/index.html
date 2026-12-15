@@ -137,7 +137,7 @@
 
         <a
           class="nav-pill"
-          href="https://github.com/gabribufo-sudo/Spitify/releases/tag/v5.5.5"
+          href="https://github.com/gabribufo-sudo/Spitify/releases/tag/v5.6.3"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -192,7 +192,7 @@
           <!-- ALL PLATFORMS PANEL -->
           <div class="download-panel active" id="panel-all" role="tabpanel" aria-labelledby="tab-all">
             <div class="download-grid">
-              <article class="download-card glass-surface" data-platform="android" data-version="5.5.3">
+              <article class="download-card glass-surface" data-platform="android" data-version="5.6.3">
                 <div class="card-glow" aria-hidden="true"></div>
                 <div class="card-top">
                   <div class="platform-icon android-icon" aria-hidden="true">
@@ -220,7 +220,7 @@
                 </div>
               </article>
 
-              <article class="download-card glass-surface" data-platform="windows" data-version="5.5.3">
+              <article class="download-card glass-surface" data-platform="windows" data-version="5.6.3">
                 <div class="card-glow" aria-hidden="true"></div>
                 <div class="card-top">
                   <div class="platform-icon windows-icon" aria-hidden="true">
@@ -251,7 +251,7 @@
                 </div>
               </article>
 
-              <article class="download-card glass-surface" data-platform="linux" data-version="5.5.3">
+              <article class="download-card glass-surface" data-platform="linux" data-version="5.6.3">
                 <div class="card-glow" aria-hidden="true"></div>
                 <div class="card-top">
                   <div class="platform-icon linux-icon" aria-hidden="true">
@@ -286,7 +286,7 @@
                 </div>
               </article>
 
-              <article class="download-card glass-surface" data-platform="macos" data-version="5.5.3">
+              <article class="download-card glass-surface" data-platform="macos" data-version="5.6.3">
                 <div class="card-glow" aria-hidden="true"></div>
                 <div class="card-top">
                   <div class="platform-icon macos-icon" aria-hidden="true">
@@ -487,11 +487,23 @@
                   <div class="highlight"><svg class="icon-svg" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-5c0-2.48 1.51-4.5 3.5-5.45V10c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V5h4v3z"/></svg><span>Notifiche native UserNotifications</span></div>
                 </div>
                 <div class="download-options">
-                  <a id="btn-download-macos" class="btn-primary btn-download btn-lg" href="https://github.com/gabribufo-sudo/Spitify/releases/download/v5.6.3/Spitify-v5.6.3-macos-universal.dmg" rel="noopener noreferrer" download>
-                    <span class="material-symbols-rounded" aria-hidden="true">download</span>
-                    <span>Scarica macOS (.dmg)</span>
-                    <span class="btn-arrow material-symbols-rounded" aria-hidden="true">arrow_forward</span>
-                  </a>
+                  <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+                    <a id="btn-download-macos-arm" class="btn-primary btn-download btn-lg" href="https://github.com/gabribufo-sudo/Spitify/releases/download/v5.6.3/Spitify-v5.6.3-macos-arm64.dmg" rel="noopener noreferrer" download>
+                      <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                      <span>Apple Silicon (M1/M2/M3/M4)</span>
+                      <span class="btn-arrow material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                    </a>
+                    <a id="btn-download-macos-intel" class="btn-primary btn-download btn-lg" href="https://github.com/gabribufo-sudo/Spitify/releases/download/v5.6.3/Spitify-v5.6.3-macos-x64.dmg" rel="noopener noreferrer" download>
+                      <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                      <span>Mac Intel (x86_64)</span>
+                      <span class="btn-arrow material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                    </a>
+                    <a id="btn-download-macos-universal" class="btn-primary btn-download btn-lg" href="https://github.com/gabribufo-sudo/Spitify/releases/download/v5.6.3/Spitify-v5.6.3-macos-universal.dmg" rel="noopener noreferrer" download>
+                      <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                      <span>Universal (ARM64 + x86_64)</span>
+                      <span class="btn-arrow material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                    </a>
+                  </div>
                   <p class="download-guide">Apri il .dmg, trascina Spitify in Applicazioni e avvialo da Launchpad</p>
                   <button type="button" class="btn-ghost btn-copy btn-lg" data-copy-target="macos-gatekeeper-cmd" aria-label="Copia comando fix Gatekeeper" title="Copia comando per fix 'app danneggiata'">
                     <span class="material-symbols-rounded" aria-hidden="true">content_copy</span>
@@ -499,8 +511,8 @@
                   </button>
                 </div>
                 <div class="asset-meta">
-                  <code>Spitify-v5.6.3-macos-universal.dmg</code>
-                  <span>~50 MB Universal Binary</span>
+                  <code>Spitify-v5.6.3-macos-*.dmg</code>
+                  <span>~50 MB per architettura</span>
                 </div>
                 <div class="card-badges">
                   <span class="badge badge-verified"><span class="material-symbols-rounded" aria-hidden="true">verified</span> SHA-256 verificato</span>
@@ -663,7 +675,7 @@
                 <span class="step-num">1</span>
                 <div>
                   <strong>Scarica l'APK ufficiale</strong>
-                  <p>Tocca <em>Scarica Android (.apk)</em> per ottenere <code>Spitify-v5.5.5-universal.apk</code>.</p>
+                  <p>Tocca <em>Scarica Android (.apk)</em> per ottenere <code>Spitify-v5.6.3-universal.apk</code>.</p>
                 </div>
               </li>
               <li>
@@ -693,7 +705,7 @@
                 <span class="step-num">1</span>
                 <div>
                   <strong>Estrai l'archivio .zip</strong>
-                  <p>Fai clic destro su <code>Spitify-v5.5.5-windows-x64.zip</code> e scegli <strong>Estrai tutto…</strong> in una cartella (es. <code>C:\Spitify</code>).</p>
+                  <p>Fai clic destro su <code>Spitify-v5.6.3-windows-x64-portable.zip</code> e scegli <strong>Estrai tutto…</strong> in una cartella (es. <code>C:\Spitify</code>).</p>
                 </div>
               </li>
               <li>
@@ -723,19 +735,19 @@
                 <span class="step-num">1</span>
                 <div>
                   <strong>Opzione A — AppImage (portatile, consigliato)</strong>
-                  <p>Scarica <code>Spitify-v5.5.5-linux-x86_64.AppImage</code>, rendilo eseguibile e avvialo:</p>
-                  <pre><code>chmod +x Spitify-v5.5.5-linux-x86_64.AppImage
-./Spitify-v5.5.5-linux-x86_64.AppImage</code></pre>
+                  <p>Scarica <code>Spitify-v5.6.3-linux-x86_64.AppImage</code>, rendilo eseguibile e avvialo:</p>
+                  <pre><code>chmod +x Spitify-v5.6.3-linux-x86_64.AppImage
+./Spitify-v5.6.3-linux-x86_64.AppImage</code></pre>
                 </div>
               </li>
               <li>
                 <span class="step-num">2</span>
                 <div>
                   <strong>Opzione B — Pacchetto .deb (installazione sistema)</strong>
-                  <p>Scarica <code>Spitify-v5.5.5-linux-x86_64.deb</code> e installalo:</p>
-                  <pre><code>sudo apt install ./Spitify-v5.5.5-linux-x86_64.deb
+                  <p>Scarica <code>Spitify-v5.6.3-linux-x86_64.deb</code> e installalo:</p>
+                  <pre><code>sudo apt install ./Spitify-v5.6.3-linux-x86_64.deb
 # oppure
-sudo dpkg -i Spitify-v5.5.5-linux-x86_64.deb
+sudo dpkg -i Spitify-v5.6.3-linux-x86_64.deb
 sudo apt --fix-broken install</code></pre>
                 </div>
               </li>
@@ -760,7 +772,7 @@ sudo apt --fix-broken install</code></pre>
                 <span class="step-num">1</span>
                 <div>
                   <strong>Apri il file .dmg</strong>
-                  <p>Scarica <code>Spitify-v5.5.5-macos-universal.dmg</code> e fai doppio clic per montarlo.</p>
+                  <p>Scarica <code>Spitify-v5.6.3-macos-universal.dmg</code> e fai doppio clic per montarlo.</p>
                 </div>
               </li>
               <li>
