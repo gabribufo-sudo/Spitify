@@ -1,21 +1,21 @@
-/*
- * Copyright (C) 2026 LastWave Authors (https://github.com/Clash-Projects/LastWave-Native)
+﻿/*
+ * Copyright (C) 2026 Spitify Authors (https://github.com/Gabribu/Spitify)
  *
  * SPDX-License-Identifier: GPL-3.0-only
  *
- * This file is part of LastWave.
+ * This file is part of Spitify.
  *
- * LastWave is free software: you can redistribute it and/or modify
+ * Spitify is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, version 3 of the License.
  *
- * LastWave is distributed in the hope that it will be useful,
+ * Spitify is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with LastWave. If not, see <https://www.gnu.org/licenses/>.
+ * along with Spitify. If not, see <https://www.gnu.org/licenses/>.
  */
 
 #include "AudioEngine.h"
@@ -116,7 +116,7 @@ bool AudioEngine::startLocked(std::int32_t preferredOutputSampleRate) {
 
     const auto framesPerBurst = std::max(openedStream->getFramesPerBurst(), 1);
     // A medium device buffer (~60 ms when capacity allows) absorbs OEM CPU
-    // governor spikes â€” the primary source of One UI crackle. The ring
+    // governor spikes Ã¢â‚¬â€ the primary source of One UI crackle. The ring
     // buffer in front of the device already provides gapless continuity, so
     // this costs no perceptible latency for a streaming music player.
     const auto targetDeviceBufferFrames = std::min(
@@ -633,7 +633,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
 
     const bool playingNow = playbackEnabled_.load(std::memory_order_acquire);
     // While paused, keep draining any queued tail under the 5 ms output
-    // volume ramp instead of hard-cutting to silence â€” a mid-sample gate is
+    // volume ramp instead of hard-cutting to silence Ã¢â‚¬â€ a mid-sample gate is
     // audible as a click on every device class.
     const bool drainingPauseTail =
         !playingNow && currentOutputVolume_ > 0.0F &&
@@ -688,7 +688,7 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
             }
             const std::size_t offset = frame * kOutputChannels;
             // Pausing fades toward zero through the same ramp; resuming fades
-            // back up â€” both click-free.
+            // back up Ã¢â‚¬â€ both click-free.
             const float volumeTarget = playingNow
                 ? targetOutputVolume_.load(std::memory_order_relaxed)
                 : 0.0F;
@@ -878,3 +878,4 @@ void AudioEngine::buildFadeCurve(std::int32_t sampleRate) {
 }
 
 }  // namespace lastwave::audio
+

@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.lastwave.core"
+    namespace = "com.gabribu.core"
     compileSdk = 37
 
     defaultConfig {

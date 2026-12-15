@@ -1,4 +1,4 @@
-package com.decent.usbaudio
+﻿package com.gabribu.usbaudio
 
 /**
  * Exceptions thrown by the USB audio driver.
@@ -10,3 +10,4 @@ sealed class UsbAudioException(message: String, cause: Throwable? = null) : Exce
     class StreamCreationFailedException(reason: String) : UsbAudioException("Failed to create audio stream: $reason")
     class InterfaceClaimFailedException(interfaceId: Int) : UsbAudioException("Failed to claim USB interface $interfaceId")
 }
+

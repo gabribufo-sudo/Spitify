@@ -1,4 +1,4 @@
-$path = 'C:\Users\gabri\StudioProjects\Spitify\app\src\main\java\com\lastwave\app\data\download\TrackDownloadManager.kt'
+$path = 'C:\Users\gabri\StudioProjects\Spitify\app\src\main\java\com\gabribu\spitify\data\download\TrackDownloadManager.kt'
 $content = [IO.File]::ReadAllText($path)
 
 $old = @"

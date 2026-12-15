@@ -1,4 +1,4 @@
-package com.decent.usbaudio
+﻿package com.gabribu.usbaudio
 
 import android.hardware.usb.UsbDeviceConnection
 
@@ -23,3 +23,4 @@ data class UsbAudioDeviceInfo(
     /** USB Audio Class version from bcdADC; this does not identify USB bus speed. */
     val uacVersion: Int = 0,
 )
+

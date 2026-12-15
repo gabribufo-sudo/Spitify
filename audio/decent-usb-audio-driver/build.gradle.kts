@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.decent.usbaudio"
+    namespace = "com.gabribu.usbaudio"
     compileSdk = 37
 
     defaultConfig {
-        minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
+        minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         (project.findProperty("targetAbis") as? String)?.let { prop ->
             ndk {
                 abiFilters.addAll(prop.split(",").map { it.trim() }.filter { it.isNotEmpty() })

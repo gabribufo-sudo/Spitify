@@ -3,8 +3,8 @@
 -keepclassmembers class * {
     @kotlinx.serialization.Serializable <fields>;
 }
--keep class com.lastwave.core.sync.** { *; }
--keep class com.lastwave.wear.** { *; }
+-keep class com.gabribu.core.sync.** { *; }
+-keep class com.gabribu.wear.** { *; }
 
 # Keep Wearable Listener Services
 -keep class * extends com.google.android.gms.wearable.WearableListenerService { <init>(...); }

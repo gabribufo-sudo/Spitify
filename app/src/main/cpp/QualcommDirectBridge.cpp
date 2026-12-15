@@ -6,7 +6,7 @@
 // symbols in libaudioclient.so, framework-permission-aidl-cpp.so, and libutils.so
 // directly from our own process's ELF tables (via /proc/self/maps), instantiate an
 // android::AudioTrack with AUDIO_OUTPUT_FLAG_DIRECT, verify track->isDirect(), and
-// fail closed so LastWave falls back cleanly to DirectTrackStream / AAudio MMAP / mixer.
+// fail closed so Spitify falls back cleanly to DirectTrackStream / AAudio MMAP / mixer.
 //
 // Supported ABI: arm64-v8a, Android 10+ (API 29+):
 //  - API 34+ (Android 14+): AttributionSourceState (deviceId at +0x10, sizeof == 0x98).

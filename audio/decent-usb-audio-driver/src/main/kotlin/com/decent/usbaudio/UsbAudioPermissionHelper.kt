@@ -1,4 +1,4 @@
-package com.decent.usbaudio
+﻿package com.gabribu.usbaudio
 
 import android.content.Context
 import android.content.Intent
@@ -58,3 +58,4 @@ object UsbAudioPermissionHelper {
         return null
     }
 }
+

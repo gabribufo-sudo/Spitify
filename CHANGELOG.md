@@ -27,7 +27,7 @@
 
 * **Play Protect Friendly:** Removed `REQUEST_INSTALL_PACKAGES` permission from AndroidManifest.xml — eliminates the red "harmful app" block on Google Play Protect for sideloaded APKs. The in-app auto-updater now opens the Spitify website (https://spitify-website.vercel.app/) in the browser for updates instead of downloading/installing APKs directly.
 * **Zero Blue Colors:** Complete removal of all hardcoded blue/indigo/cyan colors from the codebase — including the `ic_logo_lyricify.xml` gradient (now Crimson/Red) and any Material theme fallbacks. The app now uses Dark Crimson Red (#B71C1C / #8E0000) with Liquid Glass surfaces exclusively, with `dynamicColor = false` and `liquidGlass = true` active by default from first launch.
-* **Browser-Based Updates:** Auto-updater check remains (via GitHub Releases API), but tapping "Update" opens https://spitify-website.vercel.app/ in the system browser — same UX as LastWave, zero install permissions needed.
+* **Browser-Based Updates:** Auto-updater check remains (via GitHub Releases API), but tapping "Update" opens https://spitify-website.vercel.app/ in the system browser — same UX as Spitify, zero install permissions needed.
 
 ### ⚡ Improved
 
@@ -269,7 +269,7 @@
 - **True Bit-Perfect Playback:** Improved bit-perfect playback with untouched DAC routing, preserving the audio output path without unnecessary modification or processing.
 - **YouTube Recommendation Algorithm:** The entire recommendation system has been shifted from Last.fm to YouTube, providing a new recommendation backend while making Last.fm completely optional.
 - **Guest Login:** Added Guest Login, allowing users to use Gabribu_14 without creating or connecting an account.
-- **Native Spotify & Apple Music Playlist Import:** Added native playlist importing from Spotify and Apple Music, allowing users to bring their existing playlists directly into LastWave.
+- **Native Spotify & Apple Music Playlist Import:** Added native playlist importing from Spotify and Apple Music, allowing users to bring their existing playlists directly into Spitify.
 
 ### Changed & Improved
 - **Playback & Audio Improvements:** Improved playback reliability, audio handling, DAC behavior, and various edge cases across the playback pipeline.
@@ -361,7 +361,7 @@
   the same failure. Continuation failures now keep the collected prefix and
   return it with `isComplete = false` (null is kept only when zero tracks
   loaded, preserving every caller's existing contract); failures are logged
-  to logcat under `LastWavePlaylist` with browseId + stage for diagnosis.
+  to logcat under `SpitifyPlaylist` with browseId + stage for diagnosis.
   `FeedPlaylistDetailViewModel` shows truncated results with an inline
   "Some tracks couldn't load. Retry." affordance instead of the dead error,
   and `YtMusicLibraryManager` no longer poisons the disk cache / track

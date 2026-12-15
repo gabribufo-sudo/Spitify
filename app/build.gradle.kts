@@ -188,7 +188,7 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
 }
 
 android {
-    namespace = "com.lastwave.app"
+    namespace = "com.gabribu.spitify"
     compileSdk = 37
 
     val localProps = Properties().apply {
@@ -239,10 +239,10 @@ android {
         applicationId = "com.gabriele.spitify.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
-        minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
+        minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
-        versionCode = 48
-        versionName = "5.5.8"
+        versionCode = 51
+        versionName = "5.6.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -252,11 +252,11 @@ android {
             }
         }
 
-        val lastWaveLyricsToken = resolveSecret("LASTWAVE_LYRICS_TOKEN")
-        val lastWaveLyricsUrl = resolveSecret("LASTWAVE_LYRICS_URL")
+        val spitifyLyricsToken = resolveSecret("SPITIFY_LYRICS_TOKEN")
+        val spitifyLyricsUrl = resolveSecret("SPITIFY_LYRICS_URL")
         val auddApiToken = resolveSecret("AUDD_API_TOKEN")
-        buildConfigField("String", "LASTWAVE_LYRICS_TOKEN", "\"$lastWaveLyricsToken\"")
-        buildConfigField("String", "LASTWAVE_LYRICS_URL", "\"$lastWaveLyricsUrl\"")
+        buildConfigField("String", "SPITIFY_LYRICS_TOKEN", "\"$spitifyLyricsToken\"")
+        buildConfigField("String", "SPITIFY_LYRICS_URL", "\"$spitifyLyricsUrl\"")
         buildConfigField("String", "AUDD_API_TOKEN", "\"$auddApiToken\"")
 
         externalNativeBuild {
@@ -516,7 +516,7 @@ dependencies {
     // Pinned to the same 1.9.0 line as exoplayer/hls to match 16 KB FFmpeg.
     implementation("androidx.media3:media3-exoplayer-dash:1.9.0")
     // MediaBrowserServiceCompat/MediaSessionCompat bridge used by Android
-    // Auto to browse the LastWave library and control the same player.
+    // Auto to browse the Spitify library and control the same player.
     implementation("androidx.media:media:1.7.0")
 
     // GPLv3 Media3-matched 16 KB-aligned FFmpeg software decoder (distribution must comply).

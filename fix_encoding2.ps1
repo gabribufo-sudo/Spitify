@@ -1,0 +1,31 @@
+$files = Get-ChildItem -Recurse -File -Path "C:\Users\gabri\StudioProjects\Spitify\app\src" -Include "*.kt" | Where-Object { $_.FullName -notmatch "\\build\\" }
+
+$replacements = @{
+    [char]0xE2 + [char]0x80 + [char]0xA6 = [char]0x2026  # … 
+    [char]0xE2 + [char]0x80 + [char]0x9C = '"'          # "
+    [char]0xE2 + [char]0x80 + [char]0x9D = '"'          # "
+    [char]0xE2 + [char]0x80 + [char]0x93 = [char]0x2013  # –
+    [char]0xE2 + [char]0x80 + [char]0x94 = [char]0x2014  # —
+    [char]0xE2 + [char]0x80 + [char]0xA2 = [char]0x2022  # •
+    [char]0xE2 + [char]0x80 + [char]0x99 = [char]0x2019  # '
+    [char]0xE2 + [char]0x80 + [char]0x98 = [char]0x2018  # '
+    [char]0xE2 + [char]0x80 + [char]0xBA = [char]0x203A  # ›
+    [char]0xE2 + [char]0x80 + [char]0x99 = [char]0x2122  # ™
+    [char]0xE2 + [char]0x80 + [char]0x98 = [char]0x2018  # '
+    [char]0xE2 + [char]0x80 + [char]0x9C = '"'          # "
+    [char]0xC2 + [char]0xAB = [char]0x00AB              # «
+    [char]0xC2 + [char]0xBB = [char]0x00BB              # »
+    [char]0xC2 + [char]0xB7 = [char]0x00B7              # ·
+}
+
+foreach ($file in $files) {
+    $content = Get-Content $file.FullName -Raw
+    $newContent = $content
+    foreach ($kvp in $replacements.GetEnumerator()) {
+        $newContent = $newContent.Replace($kvp.Key, $kvp.Value)
+    }
+    if ($content -ne $newContent) {
+        Set-Content -Path $file.FullName -Value $newContent -Encoding UTF8
+        Write-Host "Updated: $($file.FullName)"
+    }
+}

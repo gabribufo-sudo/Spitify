@@ -42,7 +42,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <!-- WorkManager (pulled in by Glance widgets) adds a boot receiver. LastWave
+    <!-- WorkManager (pulled in by Glance widgets) adds a boot receiver. Spitify
          schedules no persistent work and must never start at boot, so drop it:
          auto-start-at-boot is a key signal antivirus "dropper" heuristics use. -->
     <uses-permission
@@ -57,7 +57,7 @@
         android:required="false" />
 
     <application
-        android:name=".LastWaveApplication"
+        android:name=".SpitifyApplication"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -80,7 +80,7 @@
 
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.lastwave.app.playback.cast.LastWaveCastOptionsProvider" />
+            android:value="com.gabribu.spitify.playback.cast.SpitifyCastOptionsProvider" />
         <meta-data
             android:name="com.google.android.gms.wearable.WEARABLE_CAPABILITY_RESOURCE"
             android:resource="@array/android_wear_capabilities" />
@@ -117,19 +117,19 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="lastwave" android:host="auth-callback" />
+                <data android:scheme="spitify" android:host="auth-callback" />
             </intent-filter>
 
-            <!-- LastWave Jam deep links (lastwave://jam?code=... and lastwave://sync?code=...) -->
+            <!-- Spitify Jam deep links (spitify://jam?code=... and spitify://sync?code=...) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="lastwave" android:host="jam" />
-                <data android:scheme="lastwave" android:host="sync" />
+                <data android:scheme="spitify" android:host="jam" />
+                <data android:scheme="spitify" android:host="sync" />
             </intent-filter>
 
-            <!-- LastWave Jam web invite deep links (https://jam.clashgram.org/?code=...) -->
+            <!-- Spitify Jam web invite deep links (https://jam.clashgram.org/?code=...) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -297,7 +297,7 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
-                <data android:scheme="wear" android:host="*" android:pathPrefix="/lastwave" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/spitify" />
             </intent-filter>
         </service>
 
@@ -405,8 +405,8 @@
             android:name=".data.download.DownloadCancelReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.lastwave.app.ACTION_CANCEL_DOWNLOAD" />
-                <action android:name="com.lastwave.app.ACTION_RECONNECT_DOWNLOAD" />
+                <action android:name="com.gabribu.spitify.ACTION_CANCEL_DOWNLOAD" />
+                <action android:name="com.gabribu.spitify.ACTION_RECONNECT_DOWNLOAD" />
             </intent-filter>
         </receiver>
 
