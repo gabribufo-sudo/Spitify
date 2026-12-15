@@ -134,6 +134,8 @@ import com.gabribu.spitify.data.local.RecommendationSource
 import com.gabribu.spitify.ui.player.LyricsOffsetDialog
 import com.gabribu.spitify.ui.player.LyricsSizeDialog
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.QrCode
 import kotlin.math.roundToInt
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Translate
@@ -403,6 +405,13 @@ enum class SettingsTab(
         title = "Now Playing",
         subtitle = "Background, Monet colors, seekbar and canvas",
         icon = Icons.Rounded.PlayCircle,
+    ),
+    LAN_REMOTE(
+        titleRes = R.string.settings_lan_remote_title,
+        subtitleRes = R.string.settings_lan_remote_sub,
+        title = "LAN Remote Control",
+        subtitle = "QR pairing, library merge & remote playback",
+        icon = Icons.Rounded.SmartDisplay,
     ),
 }
 
@@ -942,6 +951,72 @@ fun SettingsScreen(
                                             position = position,
                                             isHighlighted = highlightedSettingId == "discord.paused",
                                         )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    SettingsTab.LAN_REMOTE -> {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel(stringResource(R.string.settings_lan_remote_title))
+                                val lanRemote = viewModel.lanRemoteServer
+                                val isRunning = lanRemote.isRunning.value
+                                val address = lanRemote.serverAddress.value
+                                val rowCount = if (isRunning) 3 else 2
+                                SettingsGroup(rowCount = rowCount) { index, position ->
+                                    when (index) {
+                                        0 -> SettingsToggleCard(
+                                            icon = Icons.Rounded.SmartDisplay,
+                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = stringResource(R.string.settings_lan_remote_enable),
+                                            subtitle = stringResource(R.string.settings_lan_remote_enable_sub),
+                                            checked = isRunning,
+                                            onCheckedChange = { enabled ->
+                                                if (enabled) lanRemote.start() else lanRemote.stop()
+                                            },
+                                            position = position,
+                                            isHighlighted = (highlightedSettingId == "lan_remote.enable"),
+                                        )
+                                        1 -> {
+                                            if (isRunning) {
+                                                SettingsActionCard(
+                                                    icon = Icons.Rounded.QrCode,
+                                                    iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                                    iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                    title = "QR Code Pairing",
+                                                    subtitle = "Generate a QR code to pair another device",
+                                                    onClick = { /* TODO */ },
+                                                    position = position,
+                                                    isHighlighted = (highlightedSettingId == "lan_remote.qr_pairing"),
+                                                )
+                                            } else {
+                                                SettingsActionCard(
+                                                    icon = Icons.Rounded.Info,
+                                                    iconContainer = MaterialTheme.colorScheme.surfaceVariant,
+                                                    iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    title = stringResource(R.string.settings_lan_remote_port),
+                                                    subtitle = stringResource(R.string.settings_lan_remote_port_sub),
+                                                    onClick = {},
+                                                    position = position,
+                                                )
+                                            }
+                                        }
+                                        2 -> {
+                                            if (isRunning) {
+                                                SettingsActionCard(
+                                                    icon = Icons.Rounded.Link,
+                                                    iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    title = stringResource(R.string.settings_lan_remote_address),
+                                                    subtitle = address ?: "Detecting IP...",
+                                                    onClick = {},
+                                                    position = position,
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

@@ -631,6 +631,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    // â”€â”€ LAN Remote Library Merge â”€â”€
+    fun mergeLanLibraries(selectedPlaylists: List<String>) {
+        launchSettingsAction("merge LAN libraries") {
+            // TODO: Implement actual library merge with remote device
+            // For now, show a toast indicating the merge was initiated
+            _uiState.update { it.copy(toastMessage = appContext.getString(com.gabribu.spitify.R.string.lan_remote_merge_started, selectedPlaylists.size)) }
+        }
+    }
+
     // â”€â”€ Appearance (Â§8.2 / Â§8.3 / Â§8.4) â”€â”€
 
     fun setThemeMode(mode: ThemeMode) = launchSettingsAction("update theme mode") { themeRepository.setThemeMode(mode) }

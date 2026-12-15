@@ -70,6 +70,18 @@ enum class ApkVariant {
     UNIVERSAL,
     /** vivo Origin Island build (separate package); never mixed with the others. */
     VIVO_ORIGIN,
+    /** Desktop Windows x64 build */
+    DESKTOP_WINDOWS_X64,
+    /** Desktop Windows ARM64 build */
+    DESKTOP_WINDOWS_ARM64,
+    /** Desktop Linux x64 build */
+    DESKTOP_LINUX_X64,
+    /** Desktop Linux ARM64 build */
+    DESKTOP_LINUX_ARM64,
+    /** Desktop macOS x64 build */
+    DESKTOP_MACOS_X64,
+    /** Desktop macOS ARM64 build */
+    DESKTOP_MACOS_ARM64,
 }
 
 @Singleton
@@ -323,6 +335,12 @@ class AppUpdateManager @Inject constructor(
                 lower.contains("vivo") -> ApkVariant.VIVO_ORIGIN
                 lower.contains("uncompressed") || lower.contains("-raw") || lower.contains("_raw") -> ApkVariant.UNCOMPRESSED
                 lower.contains("android7") || lower.contains("legacy") -> ApkVariant.ANDROID7
+                lower.contains("windows-x64") || lower.contains("win-x64") || lower.contains("windows_x64") -> ApkVariant.DESKTOP_WINDOWS_X64
+                lower.contains("windows-arm64") || lower.contains("win-arm64") || lower.contains("windows_arm64") -> ApkVariant.DESKTOP_WINDOWS_ARM64
+                lower.contains("linux-x64") || lower.contains("linux_x64") -> ApkVariant.DESKTOP_LINUX_X64
+                lower.contains("linux-arm64") || lower.contains("linux_arm64") -> ApkVariant.DESKTOP_LINUX_ARM64
+                lower.contains("macos-x64") || lower.contains("mac-x64") || lower.contains("darwin-x64") -> ApkVariant.DESKTOP_MACOS_X64
+                lower.contains("macos-arm64") || lower.contains("mac-arm64") || lower.contains("darwin-arm64") -> ApkVariant.DESKTOP_MACOS_ARM64
                 else -> ApkVariant.UNIVERSAL
             }
         }
@@ -339,10 +357,21 @@ class AppUpdateManager @Inject constructor(
             // ever picks from its own pool.
             fun isTvAsset(asset: ReleaseAsset): Boolean =
                 Regex("(?:^|[-_])tv(?:[-_.]|$)", RegexOption.IGNORE_CASE).containsMatchIn(asset.name)
+            fun isDesktopAsset(asset: ReleaseAsset): Boolean {
+                val variant = classifyAsset(asset.name)
+                return variant in setOf(
+                    ApkVariant.DESKTOP_WINDOWS_X64,
+                    ApkVariant.DESKTOP_WINDOWS_ARM64,
+                    ApkVariant.DESKTOP_LINUX_X64,
+                    ApkVariant.DESKTOP_LINUX_ARM64,
+                    ApkVariant.DESKTOP_MACOS_X64,
+                    ApkVariant.DESKTOP_MACOS_ARM64
+                )
+            }
             val tvAssets = assets.filter { isTvAsset(it) && it.name.endsWith(".apk", true) && it.downloadUrl.isNotBlank() }
             // A TV update must never replace the remote UI with a phone APK (or vice versa).
             if (isTv) return tvAssets.firstOrNull()
-            val apkAssets = assets.filter { !isTvAsset(it) &&
+            val apkAssets = assets.filter { !isTvAsset(it) && !isDesktopAsset(it) &&
                 it.name.endsWith(".apk", ignoreCase = true) && it.downloadUrl.isNotBlank() &&
                     (classifyAsset(it.name) == ApkVariant.VIVO_ORIGIN) == isVivoOrigin
             }
@@ -358,13 +387,14 @@ class AppUpdateManager @Inject constructor(
             // Direct match for target variant, preferring "universal" naming if present
             val matches = apkAssets.filter { classifyAsset(it.name) == target }
             if (matches.isNotEmpty()) {
-                return matches.maxByOrNull { asset ->
+                return matches.maxByOrNull<ReleaseAsset, Int> { asset ->
                     val lower = asset.name.lowercase()
                     when (target) {
                         ApkVariant.UNIVERSAL -> if (lower.contains("universal")) 2 else 1
                         ApkVariant.UNCOMPRESSED -> if (lower.contains("universal")) 2 else 1
                         ApkVariant.ANDROID7 -> if (lower.contains("android7")) 2 else 1
                         ApkVariant.VIVO_ORIGIN -> 1
+                        else -> 1
                     }
                 }
             }
@@ -386,6 +416,36 @@ class AppUpdateManager @Inject constructor(
                         ?: apkAssets.firstOrNull()
                 }
                 ApkVariant.VIVO_ORIGIN -> apkAssets.firstOrNull()
+                ApkVariant.DESKTOP_WINDOWS_X64 -> apkAssets.firstOrNull()
+                ApkVariant.DESKTOP_WINDOWS_ARM64 -> apkAssets.firstOrNull()
+                ApkVariant.DESKTOP_LINUX_X64 -> apkAssets.firstOrNull()
+                ApkVariant.DESKTOP_LINUX_ARM64 -> apkAssets.firstOrNull()
+                ApkVariant.DESKTOP_MACOS_X64 -> apkAssets.firstOrNull()
+                ApkVariant.DESKTOP_MACOS_ARM64 -> apkAssets.firstOrNull()
+            }
+        }
+
+        /** Selects the best desktop asset for the current platform/architecture.
+         * Used by the desktop app's self-updater. */
+        fun selectBestDesktopAsset(
+            assets: List<ReleaseAsset>,
+            os: String = System.getProperty("os.name").lowercase(),
+            arch: String = System.getProperty("os.arch").lowercase(),
+        ): ReleaseAsset? {
+            val targetVariant = when {
+                os.contains("windows") && arch.matches(Regex("amd64|x86_64|x64")) -> ApkVariant.DESKTOP_WINDOWS_X64
+                os.contains("windows") && arch.matches(Regex("aarch64|arm64")) -> ApkVariant.DESKTOP_WINDOWS_ARM64
+                os.contains("linux") && arch.matches(Regex("amd64|x86_64|x64")) -> ApkVariant.DESKTOP_LINUX_X64
+                os.contains("linux") && arch.matches(Regex("aarch64|arm64")) -> ApkVariant.DESKTOP_LINUX_ARM64
+                os.contains("mac") && arch.matches(Regex("amd64|x86_64|x64")) -> ApkVariant.DESKTOP_MACOS_X64
+                os.contains("mac") && arch.matches(Regex("aarch64|arm64")) -> ApkVariant.DESKTOP_MACOS_ARM64
+                else -> null
+            } ?: return null
+
+            val desktopAssets = assets.filter { it.downloadUrl.isNotBlank() && classifyAsset(it.name) == targetVariant }
+            return desktopAssets.maxByOrNull<ReleaseAsset, Int> { asset ->
+                val lower = asset.name.lowercase()
+                if (lower.contains("universal") || lower.contains("portable")) 2 else 1
             }
         }
     }

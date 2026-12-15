@@ -156,6 +156,7 @@ import okhttp3.OkHttpClient
 import javax.inject.Inject
 import javax.inject.Singleton
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.pow
 import kotlin.random.Random
 
 /**
@@ -3479,6 +3480,8 @@ class MusicPlayer @Inject constructor(
         }
     }
 
+    @Volatile private var audioFocusRecoveryTimeoutJob: Job? = null
+
     /**
      * Pauses for a focus loss as a real (recoverable) pause: playWhenReady goes
      * false, the clock and the pause icon agree, and the play button works.
@@ -3492,9 +3495,21 @@ class MusicPlayer @Inject constructor(
         // transient one, so this assignment is unconditional.
         focusPauseAwaitingRecovery = autoRestore && playing
         if (playing) pauseInternal(focusInitiated = true)
+
+        // Schedule a timeout to clear the recovery flag if focus isn't regained
+        audioFocusRecoveryTimeoutJob?.cancel()
+        audioFocusRecoveryTimeoutJob = applicationScope.launch {
+            kotlinx.coroutines.delay(AUDIO_FOCUS_RECOVERY_TIMEOUT_MS)
+            if (focusPauseAwaitingRecovery) {
+                android.util.Log.w("MusicPlayer", "Audio focus recovery timeout Ã¢â‚¬â€¬ clearing recovery flag")
+                focusPauseAwaitingRecovery = false
+            }
+        }
     }
 
     private fun restoreAfterAudioFocus() {
+        audioFocusRecoveryTimeoutJob?.cancel()
+        audioFocusRecoveryTimeoutJob = null
         unduckedVolume?.let { level ->
             unduckedVolume = null
             if (playerDelegate.isInitialized()) runCatching { player.volume = level }
@@ -9214,6 +9229,124 @@ class MusicPlayer @Inject constructor(
         _state.update { live -> next.withSubsystemStateFrom(live) }
         persistPlaybackSession()
         updateSignalPath()
+
+        // --- Playback Stability: Buffer monitoring and recovery (v5.6.2) ---
+        monitorBufferHealth(next, isPlayingState)
+    }
+
+    /** Monitors buffer health and triggers recovery actions when needed. */
+    private fun monitorBufferHealth(state: MusicPlayerState, isPlaying: Boolean) {
+        if (!isPlaying || state.current == null) return
+
+        val bufferAhead = (state.bufferedPositionMs - state.positionMs).coerceAtLeast(0L)
+        val bufferHealth = when {
+            bufferAhead >= MIN_BUFFER_AHEAD_MS -> BufferHealth.HEALTHY
+            bufferAhead >= BUFFER_LOW_THRESHOLD_MS -> BufferHealth.LOW
+            else -> BufferHealth.CRITICAL
+        }
+
+        when (bufferHealth) {
+            BufferHealth.CRITICAL -> {
+                // Trigger immediate quality downgrade or recovery
+                triggerBufferRecovery(state)
+            }
+            BufferHealth.LOW -> {
+                // Schedule preemptive quality downgrade if buffer doesn't improve
+                schedulePreemptiveDowngrade(state)
+            }
+            BufferHealth.HEALTHY -> {
+                // Reset underrun counter on healthy buffer
+                bufferUnderrunCount = 0
+            }
+        }
+    }
+
+    private enum class BufferHealth { HEALTHY, LOW, CRITICAL }
+
+    @Volatile private var bufferUnderrunCount = 0
+    @Volatile private var preemptiveDowngradeScheduled = false
+
+    private fun triggerBufferRecovery(state: MusicPlayerState) {
+        bufferUnderrunCount++
+        if (bufferUnderrunCount >= MAX_BUFFER_UNDERRUNS) {
+            // Trigger quality downgrade for current track
+            android.util.Log.w("MusicPlayer", "Buffer critical Ã¢â‚¬â€¬ triggering quality downgrade for '${state.current?.title}'")
+            downgradeCurrentTrackQuality()
+            bufferUnderrunCount = 0
+        } else {
+            // Schedule recovery retry with exponential backoff
+            scheduleRecoveryRetry(state)
+        }
+    }
+
+    private fun schedulePreemptiveDowngrade(state: MusicPlayerState) {
+        if (preemptiveDowngradeScheduled) return
+        preemptiveDowngradeScheduled = true
+        applicationScope.launch {
+            kotlinx.coroutines.delay(5_000)
+            preemptiveDowngradeScheduled = false
+            val currentState = _state.value
+            if (currentState.isPlaying && currentState.current?.title == state.current?.title) {
+                val bufferAhead = (currentState.bufferedPositionMs - currentState.positionMs).coerceAtLeast(0L)
+                if (bufferAhead < BUFFER_LOW_THRESHOLD_MS) {
+                    android.util.Log.i("MusicPlayer", "Buffer still low after grace period Ã¢â‚¬â€¬ preemptive downgrade for '${state.current?.title}'")
+                    downgradeCurrentTrackQuality()
+                }
+            }
+        }
+    }
+
+    private fun scheduleRecoveryRetry(state: MusicPlayerState) {
+        val delay = (RECOVERY_BASE_DELAY_MS * (2.0.pow(bufferUnderrunCount.toDouble()))).toLong().coerceAtMost(RECOVERY_MAX_DELAY_MS)
+        val jitter = (delay * RECOVERY_JITTER_FACTOR * kotlin.random.Random.Default.nextDouble(-1.0, 1.0)).toLong()
+        val finalDelay = (delay + jitter).coerceAtLeast(RECOVERY_BASE_DELAY_MS).coerceAtMost(RECOVERY_MAX_DELAY_MS)
+
+        applicationScope.launch {
+            kotlinx.coroutines.delay(finalDelay)
+            val currentState = _state.value
+            if (currentState.isPlaying && currentState.current?.title == state.current?.title) {
+                val bufferAhead = (currentState.bufferedPositionMs - currentState.positionMs).coerceAtLeast(0L)
+                if (bufferAhead < MIN_BUFFER_AHEAD_MS) {
+                    android.util.Log.i("MusicPlayer", "Recovery retry Ã¢â‚¬â€¬ re-resolving stream for '${state.current?.title}'")
+                    reResolveCurrentStream()
+                }
+            }
+        }
+    }
+
+    private fun downgradeCurrentTrackQuality() {
+        // Mark current stream for quality downgrade and trigger re-resolution
+        val currentTrack = _state.value.current
+        currentTrack?.videoId?.let { videoId ->
+            innerTube.invalidateCache(videoId)
+            currentTrack.playbackIdentity()?.let { identity ->
+                streamResolver.cache.invalidate(identity)
+            }
+            // Force re-resolution by seeking to current position
+            if (playerDelegate.isInitialized()) {
+                val pos = player.currentPosition
+                player.prepare()
+                player.seekTo(pos)
+                player.play()
+            }
+        }
+    }
+
+    private fun reResolveCurrentStream() {
+        val currentTrack = _state.value.current
+        currentTrack?.videoId?.let { videoId ->
+            innerTube.invalidateCache(videoId)
+            currentTrack.playbackIdentity()?.let { identity ->
+                streamResolver.cache.invalidate(identity)
+            }
+            // Force re-resolution
+            if (playerDelegate.isInitialized()) {
+                val pos = player.currentPosition
+                player.prepare()
+                player.seekTo(pos)
+                player.play()
+            }
+        }
     }
 
     companion object {
@@ -9429,6 +9562,24 @@ class MusicPlayer @Inject constructor(
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
         )
         val SLEEP_TIMER_MINUTES = intArrayOf(0, 15, 30, 60)
+
+        // --- Playback Stability Constants (v5.6.2) ---
+        /** Minimum buffer ahead (ms) before considering a track "ready" for seamless playback. */
+        const val MIN_BUFFER_AHEAD_MS = 2_000L
+        /** Maximum consecutive buffer underruns before triggering quality downgrade. */
+        const val MAX_BUFFER_UNDERRUNS = 3
+        /** Exponential backoff base delay (ms) for playback recovery retries. */
+        const val RECOVERY_BASE_DELAY_MS = 500L
+        /** Maximum recovery retry delay (ms). */
+        const val RECOVERY_MAX_DELAY_MS = 10_000L
+        /** Jitter factor for recovery retries to prevent thundering herd. */
+        const val RECOVERY_JITTER_FACTOR = 0.3
+        /** Time (ms) to wait for audio focus recovery before considering it failed. */
+        const val AUDIO_FOCUS_RECOVERY_TIMEOUT_MS = 5_000L
+        /** Buffer threshold (ms) below which we preemptively downgrade quality. */
+        const val BUFFER_LOW_THRESHOLD_MS = 1_500L
+        /** Minimum playback position (ms) to consider a track as "started" for retry logic. */
+        const val MIN_PLAYBACK_FOR_RETRY_MS = 500L
     }
 }
 

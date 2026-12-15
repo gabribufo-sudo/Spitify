@@ -190,6 +190,14 @@
     <string name="settings_lan_remote_address_sub">Use this address from another device on the same Wi-Fi (e.g. http://192.168.x.x:8765)</string>
     <string name="settings_lan_remote_restart">Restart Server</string>
     <string name="settings_lan_remote_restart_sub">Restart the LAN remote control server if the IP address changed</string>
+    <string name="settings_lan_remote_qr_pairing">QR Code Pairing</string>
+    <string name="settings_lan_remote_qr_pairing_sub">Generate a QR code to pair another device instantly</string>
+    <string name="settings_lan_remote_scan_qr">Scan QR Code</string>
+    <string name="settings_lan_remote_scan_qr_sub">Scan a host device QR code to join the session</string>
+    <string name="settings_lan_remote_merge_libraries">Merge Libraries</string>
+    <string name="settings_lan_remote_merge_libraries_sub">Sync selected playlists with the paired device</string>
+    <string name="lan_remote_pair_first">Pair a device first to merge libraries</string>
+    <string name="lan_remote_merge_started">Merging %d playlists from paired device...</string>
     <string name="settings_lyrics_provider_desc">Tried first for every song. If it returns nothing, the app automatically falls through to the other providers.</string>
     <string name="settings_equalizer">Equalizer</string>
     <string name="settings_equalizer_sub">Shape your sound across 15 frequencies</string>
