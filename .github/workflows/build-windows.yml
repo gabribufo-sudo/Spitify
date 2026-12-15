@@ -1,0 +1,122 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v5.6.3)'
+        required: true
+        type: string
+
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: '20'
+  RUST_VERSION: 'stable'
+  TAURI_VERSION: '2'
+
+jobs:
+  build-windows-x64:
+    name: Build Windows x64 (Portable + Installer)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      portable-zip: ${{ steps.upload-portable.outputs.asset-url }}
+      setup-exe: ${{ steps.upload-installer.outputs.asset-url }}
+      sha256sums: ${{ steps.upload-sha256.outputs.asset-url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'bun'
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install Tauri CLI
+        run: bun add -g @tauri-apps/cli@2
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+
+      - name: Build Windows x64 (NSIS Installer + Portable)
+        working-directory: ./desktop
+        env:
+          TAURI_SIGNING_IDENTITY: ""
+        run: |
+          bun run tauri build --target x86_64-pc-windows-msvc
+
+      - name: Collect Windows artifacts
+        id: collect-windows
+        run: |
+          $VERSION = "${{ github.ref_name }}"
+          $VERSION = $VERSION.TrimStart('v')
+          $ARTIFACT_DIR = ".\artifacts-windows"
+          New-Item -ItemType Directory -Force -Path $ARTIFACT_DIR | Out-Null
+
+          # Portable ZIP
+          $PORTABLE_ZIP = Get-ChildItem -Path ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\*" -Filter "*-portable.zip" -Recurse | Select-Object -First 1
+          if ($PORTABLE_ZIP) {
+            Copy-Item $PORTABLE_ZIP.FullName "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip"
+            echo "portable-zip=$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip" >> $env:GITHUB_OUTPUT
+          }
+
+          # NSIS Installer
+          $SETUP_EXE = Get-ChildItem -Path ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\*" -Filter "*-setup.exe" -Recurse | Select-Object -First 1
+          if ($SETUP_EXE) {
+            Copy-Item $SETUP_EXE.FullName "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-setup.exe"
+            echo "setup-exe=$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-setup.exe" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Generate SHA256SUMS.txt
+        id: gen-sha256
+        run: |
+          $VERSION = "${{ github.ref_name }}"
+          $VERSION = $VERSION.TrimStart('v')
+          cd .\artifacts-windows
+          Get-FileHash -Algorithm SHA256 *.zip, *.exe | ForEach-Object {
+            "{0}  {1}" -f $_.Hash.ToLower(), $_.Path.Split('\')[-1]
+          } > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          echo "sha256file=.\artifacts-windows\SHA256SUMS.txt" >> $env:GITHUB_OUTPUT
+
+      - name: Upload Portable ZIP
+        id: upload-portable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-windows-portable
+          path: ${{ steps.collect-windows.outputs.portable-zip }}
+          retention-days: 30
+
+      - name: Upload Installer EXE
+        id: upload-installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-windows-installer
+          path: ${{ steps.collect-windows.outputs.setup-exe }}
+          retention-days: 30
+
+      - name: Upload SHA256SUMS
+        id: upload-sha256
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-windows-sha256
+          path: ${{ steps.gen-sha256.outputs.sha256file }}
+          retention-days: 30

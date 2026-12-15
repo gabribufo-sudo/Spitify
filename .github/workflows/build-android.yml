@@ -1,0 +1,114 @@
+name: Build Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v5.6.3)'
+        required: true
+        type: string
+
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  JAVA_VERSION: '17'
+  GRADLE_VERSION: '8.10'
+  ANDROID_SDK_VERSION: '37'
+  BUILD_FLAVOR: 'github'
+  BUILD_TYPE: 'release'
+
+jobs:
+  build-android-universal:
+    name: Build Android Universal APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      apk: ${{ steps.upload-apk.outputs.asset-url }}
+      sha256sums: ${{ steps.upload-sha256.outputs.asset-url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: ${{ env.ANDROID_SDK_VERSION }}
+          ndk-version: 'r27c'
+          build-tools-version: '36.0.0'
+          cmake-version: '3.22.1'
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      - name: Build Android Universal APK (release)
+        run: |
+          ./gradlew :app:assembleGithubRelease \
+            -PminSdk=26 \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            --no-daemon \
+            --stacktrace
+
+      - name: Collect Android artifacts
+        id: collect-android
+        run: |
+          VERSION="${{ github.ref_name }}"
+          VERSION="${VERSION#v}"
+          mkdir -p ./artifacts-android
+
+          # Universal APK
+          APK=$(find ./app/build/outputs/apk/github/release -name "*-universal.apk" -o -name "*-github-release.apk" | head -1)
+          if [ -f "$APK" ]; then
+            cp "$APK" "./artifacts-android/Spitify-v${VERSION}-universal.apk"
+            echo "apk=./artifacts-android/Spitify-v${VERSION}-universal.apk" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Generate SHA256SUMS.txt
+        id: gen-sha256
+        run: |
+          VERSION="${{ github.ref_name }}"
+          VERSION="${VERSION#v}"
+          cd ./artifacts-android
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          echo "sha256file=./artifacts-android/SHA256SUMS.txt" >> $GITHUB_OUTPUT
+
+      - name: Upload Universal APK
+        id: upload-apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-android-apk
+          path: ${{ steps.collect-android.outputs.apk }}
+          retention-days: 30
+
+      - name: Upload SHA256SUMS
+        id: upload-sha256
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-android-sha256
+          path: ${{ steps.gen-sha256.outputs.sha256file }}
+          retention-days: 30

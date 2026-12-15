@@ -1,0 +1,208 @@
+name: Build macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v5.6.3)'
+        required: true
+        type: string
+
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: '20'
+  RUST_VERSION: 'stable'
+  TAURI_VERSION: '2'
+
+jobs:
+  build-macos-universal:
+    name: Build macOS Universal Binary
+    runs-on: macos-14
+    timeout-minutes: 60
+    outputs:
+      dmg-universal: ${{ steps.upload-dmg-universal.outputs.asset-url }}
+      dmg-arm64: ${{ steps.upload-dmg-arm64.outputs.asset-url }}
+      dmg-x64: ${{ steps.upload-dmg-x64.outputs.asset-url }}
+      sha256sums: ${{ steps.upload-sha256.outputs.asset-url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'bun'
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Install system dependencies (macOS)
+        run: |
+          brew install bun
+          brew install create-dmg
+
+      - name: Install Tauri CLI
+        run: bun add -g @tauri-apps/cli@2
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+
+      - name: Build macOS Universal Binary (ARM64 + x86_64)
+        working-directory: ./desktop
+        env:
+          TAURI_SIGNING_IDENTITY: "-"
+        run: |
+          # Build for both architectures
+          bun run tauri build --target universal-apple-darwin
+
+      - name: Deep ad-hoc codesign & xattr cleanup
+        working-directory: ./desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg
+        run: |
+          # Find the .app bundle
+          APP_PATH=$(find . -name "Spitify.app" -type d | head -1)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: Spitify.app not found!"
+            exit 1
+          fi
+          echo "Found app at: $APP_PATH"
+
+          # Remove all extended attributes recursively
+          echo "Removing extended attributes..."
+          xattr -cr "$APP_PATH"
+
+          # Deep ad-hoc codesign from inside out
+          echo "Deep ad-hoc codesigning..."
+          # Sign all dylibs and frameworks inside
+          find "$APP_PATH/Contents" -name "*.dylib" -o -name "*.so" -o -name "*.framework" | while read lib; do
+            codesign --force --options runtime --sign - "$lib" 2>/dev/null || true
+          done
+
+          # Sign all executables inside
+          find "$APP_PATH/Contents" -type f -perm +111 | while read exe; do
+            codesign --force --options runtime --sign - "$exe" 2>/dev/null || true
+          done
+
+          # Sign the main app bundle
+          codesign --force --deep --options runtime --sign - "$APP_PATH"
+
+          # Verify the signature
+          echo "Verifying codesign..."
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+
+          # Verify Gatekeeper acceptance
+          spctl --assess --type execute --verbose "$APP_PATH" || true
+
+      - name: Create separate ARM64 DMG
+        working-directory: ./desktop
+        run: |
+          bun run tauri build --target aarch64-apple-darwin
+          APP_PATH=$(find ./src-tauri/target/aarch64-apple-darwin/release/bundle/dmg -name "Spitify.app" -type d | head -1)
+          xattr -cr "$APP_PATH"
+          find "$APP_PATH/Contents" -name "*.dylib" -o -name "*.so" -o -name "*.framework" | while read lib; do
+            codesign --force --options runtime --sign - "$lib" 2>/dev/null || true
+          done
+          find "$APP_PATH/Contents" -type f -perm +111 | while read exe; do
+            codesign --force --options runtime --sign - "$exe" 2>/dev/null || true
+          done
+          codesign --force --deep --options runtime --sign - "$APP_PATH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+
+      - name: Create separate x86_64 DMG
+        working-directory: ./desktop
+        run: |
+          bun run tauri build --target x86_64-apple-darwin
+          APP_PATH=$(find ./src-tauri/target/x86_64-apple-darwin/release/bundle/dmg -name "Spitify.app" -type d | head -1)
+          xattr -cr "$APP_PATH"
+          find "$APP_PATH/Contents" -name "*.dylib" -o -name "*.so" -o -name "*.framework" | while read lib; do
+            codesign --force --options runtime --sign - "$lib" 2>/dev/null || true
+          done
+          find "$APP_PATH/Contents" -type f -perm +111 | while read exe; do
+            codesign --force --options runtime --sign - "$exe" 2>/dev/null || true
+          done
+          codesign --force --deep --options runtime --sign - "$APP_PATH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+
+      - name: Collect all DMG artifacts
+        id: collect-dmgs
+        run: |
+          VERSION="${{ github.ref_name }}"
+          VERSION="${VERSION#v}"
+          mkdir -p ./artifacts-macos
+
+          # Universal DMG
+          UNIVERSAL_DMG=$(find ./desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg -name "*.dmg" | head -1)
+          if [ -f "$UNIVERSAL_DMG" ]; then
+            cp "$UNIVERSAL_DMG" "./artifacts-macos/Spitify-v${VERSION}-macos-universal.dmg"
+            echo "universal-dmg=./artifacts-macos/Spitify-v${VERSION}-macos-universal.dmg" >> $GITHUB_OUTPUT
+          fi
+
+          # ARM64 DMG
+          ARM_DMG=$(find ./desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg -name "*.dmg" | head -1)
+          if [ -f "$ARM_DMG" ]; then
+            cp "$ARM_DMG" "./artifacts-macos/Spitify-v${VERSION}-macos-arm64.dmg"
+            echo "arm64-dmg=./artifacts-macos/Spitify-v${VERSION}-macos-arm64.dmg" >> $GITHUB_OUTPUT
+          fi
+
+          # x64 DMG
+          X64_DMG=$(find ./desktop/src-tauri/target/x86_64-apple-darwin/release/bundle/dmg -name "*.dmg" | head -1)
+          if [ -f "$X64_DMG" ]; then
+            cp "$X64_DMG" "./artifacts-macos/Spitify-v${VERSION}-macos-x64.dmg"
+            echo "x64-dmg=./artifacts-macos/Spitify-v${VERSION}-macos-x64.dmg" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Generate SHA256SUMS.txt
+        id: gen-sha256
+        run: |
+          VERSION="${{ github.ref_name }}"
+          VERSION="${VERSION#v}"
+          cd ./artifacts-macos
+          sha256sum *.dmg > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          echo "sha256file=./artifacts-macos/SHA256SUMS.txt" >> $GITHUB_OUTPUT
+
+      - name: Upload Universal DMG
+        id: upload-dmg-universal
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-macos-universal
+          path: ${{ steps.collect-dmgs.outputs.universal-dmg }}
+          retention-days: 30
+
+      - name: Upload ARM64 DMG
+        id: upload-dmg-arm64
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-macos-arm64
+          path: ${{ steps.collect-dmgs.outputs.arm64-dmg }}
+          retention-days: 30
+
+      - name: Upload x64 DMG
+        id: upload-dmg-x64
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-macos-x64
+          path: ${{ steps.collect-dmgs.outputs.x64-dmg }}
+          retention-days: 30
+
+      - name: Upload SHA256SUMS
+        id: upload-sha256
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-macos-sha256
+          path: ${{ steps.gen-sha256.outputs.sha256file }}
+          retention-days: 30
