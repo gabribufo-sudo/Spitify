@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Spitify Light: Forest Green/Black S on Light Satin -->
+    <path
+        android:pathData="M30,30 L30,78 L78,78"
+        android:strokeWidth="10"
+        android:strokeColor="#14532D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M78,30 L30,30 L78,78"
+        android:strokeWidth="10"
+        android:strokeColor="#14532D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

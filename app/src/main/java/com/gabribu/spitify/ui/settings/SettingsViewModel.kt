@@ -18,6 +18,7 @@ import com.gabribu.spitify.playback.haptics.MusicHapticsConfig
 import com.gabribu.spitify.playback.haptics.MusicHapticsEngineMode
 import com.gabribu.spitify.playback.haptics.MusicHapticsIntensity
 import com.gabribu.spitify.playback.haptics.MusicHapticsMode
+import com.gabribu.spitify.playback.remote.LanRemoteServer
 import com.gabribu.spitify.data.local.ScrobblerPreferences
 import com.gabribu.spitify.data.local.ScrobblerSettings
 import com.gabribu.spitify.data.local.SessionData
@@ -135,10 +136,13 @@ class SettingsViewModel @Inject constructor(
     private val phoneWearableBridge: dagger.Lazy<com.gabribu.spitify.sync.PhoneWearableBridge>,
     private val spotifyPreferences: com.gabribu.spitify.data.spotify.SpotifyPreferences,
     private val autoMixPreferences: com.gabribu.spitify.playback.automix.api.AutoMixPreferences,
+    private val lanRemoteServerProvider: com.gabribu.spitify.playback.remote.LanRemoteServer,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
     private val appContext: android.content.Context get() = context
+
+    val lanRemoteServer: LanRemoteServer = lanRemoteServerProvider
 
     val connectedWatches get() = phoneWearableBridge.get().connectedWatches
     val watchSyncedPlaylistIds by lazy {

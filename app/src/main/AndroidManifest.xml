@@ -195,13 +195,13 @@
         </activity>
 
         <!-- Dynamic App Icon Launcher Aliases -->
-        <!-- Legacy launcher alias (.MainActivity): 100% matches existing home screen shortcuts so they never open App Info! -->
+        <!-- Spitify Original (Default): Neon Green S on Absolute Black -->
         <activity-alias
-            android:name=".MainActivity"
+            android:name=".MainActivityOriginal"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_original"
+            android:roundIcon="@mipmap/ic_launcher_round_original"
             android:label="@string/app_name"
             android:targetActivity=".MainShellActivity">
             <intent-filter>
@@ -210,12 +210,13 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Spitify Liquid Glass: Emerald S with Glass Reflection on Dark -->
         <activity-alias
-            android:name=".MainActivityDefault"
+            android:name=".MainActivityLiquidGlass"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_liquid_glass"
+            android:roundIcon="@mipmap/ic_launcher_round_liquid_glass"
             android:label="@string/app_name"
             android:targetActivity=".MainShellActivity">
             <intent-filter>
@@ -224,12 +225,13 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Spitify Crimson: Silver S on Dark Crimson (#9E4747) -->
         <activity-alias
-            android:name=".MainActivityDesktop"
+            android:name=".MainActivityCrimson"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_desktop"
-            android:roundIcon="@mipmap/ic_launcher_round_desktop"
+            android:icon="@mipmap/ic_launcher_crimson"
+            android:roundIcon="@mipmap/ic_launcher_round_crimson"
             android:label="@string/app_name"
             android:targetActivity=".MainShellActivity">
             <intent-filter>
@@ -238,12 +240,13 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Spitify Light: Forest Green S on Light Satin -->
         <activity-alias
-            android:name=".MainActivityWhite"
+            android:name=".MainActivityLight"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_white"
-            android:roundIcon="@mipmap/ic_launcher_round_white"
+            android:icon="@mipmap/ic_launcher_light"
+            android:roundIcon="@mipmap/ic_launcher_round_light"
             android:label="@string/app_name"
             android:targetActivity=".MainShellActivity">
             <intent-filter>
@@ -252,12 +255,13 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Legacy alias for backward compatibility -->
         <activity-alias
-            android:name=".MainActivityBlack"
+            android:name=".MainActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_black"
-            android:roundIcon="@mipmap/ic_launcher_round_black"
+            android:icon="@mipmap/ic_launcher_original"
+            android:roundIcon="@mipmap/ic_launcher_round_original"
             android:label="@string/app_name"
             android:targetActivity=".MainShellActivity">
             <intent-filter>

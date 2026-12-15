@@ -5,11 +5,20 @@
          never flashes a mismatched color. -->
     <color name="splash_background">#FF0A0A0A</color>
 
-    <!-- Spitify adaptive icon dark background (#121212) paired with crimson equalizer bars. -->
-    <color name="ic_launcher_background">#FF121212</color>
-    <color name="ic_launcher_background_desktop">#FFE53935</color>
-    <color name="ic_launcher_background_white">#FFFFFFFF</color>
+    <!-- Spitify Original: Neon Green S on Absolute Black -->
+    <color name="ic_launcher_background_original">#FF0A0A0A</color>
+    <!-- Spitify Liquid Glass: Deep Dark with Emerald Tint -->
+    <color name="ic_launcher_background_liquid_glass">#FF0D1B15</color>
+    <!-- Spitify Crimson: Dark Crimson Red (#9E4747) -->
+    <color name="ic_launcher_background_crimson">#FF9E4747</color>
+    <!-- Spitify Light: Light Satin Background -->
+    <color name="ic_launcher_background_light">#FFF5F5F0</color>
+    <!-- Monochrome Black variant -->
     <color name="ic_launcher_background_black">#FF000000</color>
+    <!-- Monochrome White variant -->
+    <color name="ic_launcher_background_white">#FFFFFFFF</color>
+    <!-- Desktop variant -->
+    <color name="ic_launcher_background_desktop">#FF1E1E1E</color>
 
     <!-- Water Liquid Glass Red Crimson Theme Colors -->
     <color name="spitify_red_crimson">#FFE53935</color>

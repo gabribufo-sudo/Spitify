@@ -49,7 +49,7 @@ data class ThemePrefs(
     /** Dedicated Spitify Signature Theme inspired by the app logo icon (#9E4747). */
     val spitifyTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
-    val appIcon: AppIcon = AppIcon.DEFAULT,
+    val appIcon: AppIcon = AppIcon.ORIGINAL,
 )
 
 @Singleton

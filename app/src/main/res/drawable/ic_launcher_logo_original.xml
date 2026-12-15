@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Spitify Original: Neon Green S on Absolute Black -->
+    <!-- Stylized S in neon green (#1ED760) centered in the safe zone -->
+    <path
+        android:pathData="M30,30 L30,78 L78,78"
+        android:strokeWidth="8"
+        android:strokeColor="#1ED760"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M78,30 L30,30 L78,78"
+        android:strokeWidth="8"
+        android:strokeColor="#1ED760"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

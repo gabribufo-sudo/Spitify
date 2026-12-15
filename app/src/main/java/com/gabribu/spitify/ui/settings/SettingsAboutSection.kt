@@ -585,7 +585,7 @@ internal fun MoreFromUsCard(
 @Composable
 internal fun AboutCard(
     versionName: String,
-    appIcon: AppIcon = AppIcon.DEFAULT,
+    appIcon: AppIcon = AppIcon.ORIGINAL,
 ) {
     val context = LocalContext.current
     Card(

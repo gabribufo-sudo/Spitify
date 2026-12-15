@@ -67,7 +67,7 @@ data class ThemeUiState(
     /** Dedicated Spitify Signature Theme inspired by the app logo icon (#E53935). */
     val isSpitifyTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
-    val appIcon: AppIcon = AppIcon.DEFAULT,
+    val appIcon: AppIcon = AppIcon.ORIGINAL,
 )
 
 @Singleton
@@ -326,7 +326,7 @@ class ThemeRepository @Inject constructor(
             hideNavTabs = false,
             isSpitifyTheme = false,
             useLegacyColors = true,
-            appIcon = AppIcon.DEFAULT,
+            appIcon = AppIcon.ORIGINAL,
         ),
     )
 

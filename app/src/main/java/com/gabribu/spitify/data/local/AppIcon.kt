@@ -13,42 +13,42 @@ enum class AppIcon(
     @DrawableRes val logoRes: Int,
     @ColorRes val backgroundRes: Int,
 ) {
-    DEFAULT(
-        id = "default",
-        titleRes = R.string.app_icon_default,
-        subtitleRes = R.string.app_icon_default_sub,
+    ORIGINAL(
+        id = "original",
+        titleRes = R.string.app_icon_original,
+        subtitleRes = R.string.app_icon_original_sub,
         componentName = "com.gabribu.spitify.MainActivity",
-        logoRes = R.drawable.ic_launcher_logo,
-        backgroundRes = R.color.ic_launcher_background,
+        logoRes = R.drawable.ic_launcher_logo_original,
+        backgroundRes = R.color.ic_launcher_background_original,
     ),
-    DESKTOP(
-        id = "desktop",
-        titleRes = R.string.app_icon_desktop,
-        subtitleRes = R.string.app_icon_desktop_sub,
-        componentName = "com.gabribu.spitify.MainActivityDesktop",
-        logoRes = R.drawable.ic_launcher_logo_desktop,
-        backgroundRes = R.color.ic_launcher_background_desktop,
+    LIQUID_GLASS(
+        id = "liquid_glass",
+        titleRes = R.string.app_icon_liquid_glass,
+        subtitleRes = R.string.app_icon_liquid_glass_sub,
+        componentName = "com.gabribu.spitify.MainActivityLiquidGlass",
+        logoRes = R.drawable.ic_launcher_logo_liquid_glass,
+        backgroundRes = R.color.ic_launcher_background_liquid_glass,
     ),
-    WHITE(
-        id = "white",
-        titleRes = R.string.app_icon_white,
-        subtitleRes = R.string.app_icon_white_sub,
-        componentName = "com.gabribu.spitify.MainActivityWhite",
-        logoRes = R.drawable.ic_launcher_logo_white,
-        backgroundRes = R.color.ic_launcher_background_white,
+    CRIMSON(
+        id = "crimson",
+        titleRes = R.string.app_icon_crimson,
+        subtitleRes = R.string.app_icon_crimson_sub,
+        componentName = "com.gabribu.spitify.MainActivityCrimson",
+        logoRes = R.drawable.ic_launcher_logo_crimson,
+        backgroundRes = R.color.ic_launcher_background_crimson,
     ),
-    BLACK(
-        id = "black",
-        titleRes = R.string.app_icon_black,
-        subtitleRes = R.string.app_icon_black_sub,
-        componentName = "com.gabribu.spitify.MainActivityBlack",
-        logoRes = R.drawable.ic_launcher_logo_black,
-        backgroundRes = R.color.ic_launcher_background_black,
+    LIGHT(
+        id = "light",
+        titleRes = R.string.app_icon_light,
+        subtitleRes = R.string.app_icon_light_sub,
+        componentName = "com.gabribu.spitify.MainActivityLight",
+        logoRes = R.drawable.ic_launcher_logo_light,
+        backgroundRes = R.color.ic_launcher_background_light,
     );
 
     companion object {
         fun fromId(id: String?): AppIcon =
-            entries.firstOrNull { it.id == id } ?: DEFAULT
+            entries.firstOrNull { it.id == id } ?: ORIGINAL
     }
 }
 
