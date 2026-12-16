@@ -16,9 +16,8 @@ permissions:
   contents: write
 
 env:
-  NODE_VERSION: '20'
   RUST_VERSION: 'stable'
-  TAURI_VERSION: '2'
+  BUN_VERSION: '1.1'
 
 jobs:
   build-windows-x64:
@@ -26,9 +25,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     outputs:
-      portable-zip: ${{ steps.upload-portable.outputs.asset-url }}
-      setup-exe: ${{ steps.upload-installer.outputs.asset-url }}
-      sha256sums: ${{ steps.upload-sha256.outputs.asset-url }}
+      portable-zip: ${{ steps.collect-windows.outputs.portable-zip }}
+      setup-exe: ${{ steps.collect-windows.outputs.setup-exe }}
+      sha256sums: ${{ steps.gen-sha256.outputs.sha256file }}
 
     steps:
       - name: Checkout repository
@@ -36,25 +35,24 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'bun'
-          cache-dependency-path: desktop/package-lock.json
+          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Install Tauri CLI
-        run: bun add -g @tauri-apps/cli@2
-
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
           key: windows-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+
+      - name: Install frontend dependencies
+        working-directory: ./desktop
+        run: bun install
 
       - name: Build Windows x64 (NSIS Installer + Portable)
         working-directory: ./desktop
@@ -71,18 +69,25 @@ jobs:
           $ARTIFACT_DIR = ".\artifacts-windows"
           New-Item -ItemType Directory -Force -Path $ARTIFACT_DIR | Out-Null
 
-          # Portable ZIP
-          $PORTABLE_ZIP = Get-ChildItem -Path ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\*" -Filter "*-portable.zip" -Recurse | Select-Object -First 1
-          if ($PORTABLE_ZIP) {
-            Copy-Item $PORTABLE_ZIP.FullName "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip"
-            echo "portable-zip=$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip" >> $env:GITHUB_OUTPUT
-          }
-
           # NSIS Installer
-          $SETUP_EXE = Get-ChildItem -Path ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\*" -Filter "*-setup.exe" -Recurse | Select-Object -First 1
+          $SETUP_EXE = Get-ChildItem -Path ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\*" -Filter "*.exe" -Recurse | Select-Object -First 1
           if ($SETUP_EXE) {
             Copy-Item $SETUP_EXE.FullName "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-setup.exe"
             echo "setup-exe=$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-setup.exe" >> $env:GITHUB_OUTPUT
+          }
+
+          # Portable ZIP
+          $PORTABLE_ZIP = Get-ChildItem -Path ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\*" -Filter "*.zip" -Recurse | Select-Object -First 1
+          if (-not $PORTABLE_ZIP) {
+            $nsisDir = ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\nsis"
+            if (Test-Path "$nsisDir\Spitify") {
+              Compress-Archive -Path "$nsisDir\Spitify\*" -DestinationPath "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip" -Force
+            }
+          } else {
+            Copy-Item $PORTABLE_ZIP.FullName "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip"
+          }
+          if (Test-Path "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip") {
+            echo "portable-zip=$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip" >> $env:GITHUB_OUTPUT
           }
 
       - name: Generate SHA256SUMS.txt

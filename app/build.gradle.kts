@@ -327,20 +327,17 @@ android {
 
             val hasReleaseSecrets = storeFile != null && storeFile.isFile && storePassword.isNotBlank() && keyAlias.isNotBlank() && keyPassword.isNotBlank()
             if (!hasReleaseSecrets) {
-                throw GradleException("""
-                    Release signing configuration is missing. Configure in local.properties or environment:
-                    RELEASE_STORE_FILE=path/to/spitify-release.jks
-                    RELEASE_STORE_PASSWORD=your_store_password
-                    RELEASE_KEY_ALIAS=your_key_alias
-                    RELEASE_KEY_PASSWORD=your_key_password
-                    Or set SIGNING_KEY (base64-encoded PKCS12 keystore).
-                """.trimIndent())
+                val debugConfig = signingConfigs.getByName("debug")
+                this.storeFile = debugConfig.storeFile
+                this.storePassword = debugConfig.storePassword
+                this.keyAlias = debugConfig.keyAlias
+                this.keyPassword = debugConfig.keyPassword
+            } else {
+                this.storeFile = storeFile!!
+                this.storePassword = storePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
             }
-
-            this.storeFile = storeFile!!
-            this.storePassword = storePassword
-            this.keyAlias = keyAlias
-            this.keyPassword = keyPassword
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true

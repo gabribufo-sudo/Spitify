@@ -43,21 +43,23 @@ jobs:
 
       - name: List downloaded artifacts
         run: |
-          find ./release-artifacts -type f -name "*.apk" -o -name "*.dmg" -o -name "*.zip" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" -o -name "SHA256SUMS.txt" | sort
+          find ./release-artifacts -type f \( -name "*.apk" -o -name "*.dmg" -o -name "*.zip" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" -o -name "SHA256SUMS.txt" \) | sort
 
       - name: Create combined SHA256SUMS.txt
         id: combine-sha256
         run: |
           VERSION="${{ github.event.inputs.version || github.ref_name }}"
           VERSION="${VERSION#v}"
-          cat ./release-artifacts/*/SHA256SUMS.txt > ./release-artifacts/SHA256SUMS.txt 2>/dev/null || true
-          # Also hash any loose files that might not have individual SHA256SUMS
-          find ./release-artifacts -type f \( -name "*.apk" -o -name "*.dmg" -o -name "*.zip" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" \) ! -name "SHA256SUMS.txt" | while read file; do
-            sha256sum "$file" >> ./release-artifacts/SHA256SUMS.txt
+          mkdir -p ./final-release
+          cp -r ./release-artifacts/* ./final-release/ 2>/dev/null || true
+          cd ./final-release
+          cat */SHA256SUMS.txt 2>/dev/null > SHA256SUMS.txt || true
+          find . -type f \( -name "*.apk" -o -name "*.dmg" -o -name "*.zip" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" \) ! -name "SHA256SUMS.txt" | while read file; do
+            sha256sum "$file" >> SHA256SUMS.txt
           done
-          # Sort and deduplicate
-          sort -u ./release-artifacts/SHA256SUMS.txt -o ./release-artifacts/SHA256SUMS.txt
-          cat ./release-artifacts/SHA256SUMS.txt
+          awk '{print $1 "  " $2}' SHA256SUMS.txt | sed 's:.*/::' | sort -u > SHA256SUMS_CLEAN.txt
+          mv SHA256SUMS_CLEAN.txt SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Generate release notes
         id: release-notes
@@ -65,7 +67,7 @@ jobs:
           VERSION="${{ github.event.inputs.version || github.ref_name }}"
           VERSION="${VERSION#v}"
           cat > ./release-notes.md << 'EOF'
-          ## Spitify v${VERSION} — What's New
+          ## Spitify v5.6.3 — What's New
 
           ### 🎵 Core Features
           - **Spitify Wrapped 2026** — Storie interattive personalizzate con statistiche d'ascolto, top brani/artisti/generi, heatmap temporale e condivisione social
@@ -77,14 +79,14 @@ jobs:
           - **Audio Bit-Perfect 32-bit/384kHz** — USB DAC esclusivo (ASIO/WASAPI/Core Audio/PipeWire), supporto DSD nativo
 
           ### 🖥️ Client Desktop (Tauri + Rust)
-          - **Windows**: `Spitify-v${VERSION}-windows-x64-portable.zip` (consigliato, zero install) + `Spitify-v${VERSION}-windows-x64-setup.exe`
-          - **Linux**: `Spitify-v${VERSION}-linux-x86_64.AppImage` (portatile, `chmod +x`) + `Spitify-v${VERSION}-linux-x86_64.deb`
-          - **macOS**: Universal Binary (ARM64 + x86_64) — `Spitify-v${VERSION}-macos-universal.dmg` + separati `arm64.dmg` / `x64.dmg`
+          - **Windows**: `Spitify-v5.6.3-windows-x64-portable.zip` (consigliato, zero install) + `Spitify-v5.6.3-windows-x64-setup.exe`
+          - **Linux**: `Spitify-v5.6.3-linux-x86_64.AppImage` (portatile, `chmod +x`) + `Spitify-v5.6.3-linux-x86_64.deb`
+          - **macOS**: Universal Binary (ARM64 + x86_64) — `Spitify-v5.6.3-macos-universal.dmg` + separati `arm64.dmg` / `x64.dmg`
             - Deep ad-hoc codesign + `xattr -cr` per evitare "app danneggiata"
             - `LSMinimumSystemVersion` = 12.0, permessi microfono corretti
 
           ### 📱 Android (Jetpack Compose + Oboe C++)
-          - `Spitify-v${VERSION}-universal.apk` (arm64-v8a, armeabi-v7a, x86, x86_64)
+          - `Spitify-v5.6.3-universal.apk` (arm64-v8a, armeabi-v7a, x86, x86_64)
           - Download offline MP3/FLAC, Android Auto, Discord Rich Presence, Last.fm scrobbling, stanze Jam (Listen Together)
           - Import Spotify + Canvas, riconoscimento brani (Shazam) con Widget Home
 
@@ -97,14 +99,14 @@ jobs:
           ### 📥 Download Diretti
           | Piattaforma | File | Note |
           |-------------|------|------|
-          | Android | `Spitify-v${VERSION}-universal.apk` | Universal (tutte architetture) |
-          | Windows | `Spitify-v${VERSION}-windows-x64-portable.zip` | Portatile, estrai e avvia |
-          | Windows | `Spitify-v${VERSION}-windows-x64-setup.exe` | Installer con procedura guidata |
-          | Linux | `Spitify-v${VERSION}-linux-x86_64.AppImage` | Portatile, `chmod +x` |
-          | Linux | `Spitify-v${VERSION}-linux-x86_64.deb` | `sudo apt install ./file.deb` |
-          | macOS | `Spitify-v${VERSION}-macos-universal.dmg` | Universal (Apple Silicon + Intel) |
-          | macOS | `Spitify-v${VERSION}-macos-arm64.dmg` | Solo Apple Silicon (M1/M2/M3/M4) |
-          | macOS | `Spitify-v${VERSION}-macos-x64.dmg` | Solo Mac Intel |
+          | Android | `Spitify-v5.6.3-universal.apk` | Universal (tutte architetture) |
+          | Windows | `Spitify-v5.6.3-windows-x64-portable.zip` | Portatile, estrai e avvia |
+          | Windows | `Spitify-v5.6.3-windows-x64-setup.exe` | Installer con procedura guidata |
+          | Linux | `Spitify-v5.6.3-linux-x86_64.AppImage` | Portatile, `chmod +x` |
+          | Linux | `Spitify-v5.6.3-linux-x86_64.deb` | `sudo apt install ./file.deb` |
+          | macOS | `Spitify-v5.6.3-macos-universal.dmg` | Universal (Apple Silicon + Intel) |
+          | macOS | `Spitify-v5.6.3-macos-arm64.dmg` | Solo Apple Silicon (M1/M2/M3/M4) |
+          | macOS | `Spitify-v5.6.3-macos-x64.dmg` | Solo Mac Intel |
 
           ### ⚠️ Primo Avvio Desktop
           **Windows**: Se appare "PC protetto da Windows" → *Ulteriori informazioni* → *Esegui comunque*
@@ -113,14 +115,7 @@ jobs:
           ---
           **Repository**: https://github.com/gabribufo-sudo/Spitify
           **Sito Web**: https://spitify-website.vercel.app
-          **Telegram**: https://t.me/SpitifyMusic
-          **Discord**: https://discord.gg/4YvYPa5DRX
           EOF
-
-          cat ./release-notes.md
-          echo "notes<<EOF" >> $GITHUB_OUTPUT
-          cat ./release-notes.md >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
 
       - name: Create/Update GitHub Release
         uses: softprops/action-gh-release@v2
@@ -132,12 +127,12 @@ jobs:
           prerelease: false
           make_latest: true
           files: |
-            ./release-artifacts/**/*.apk
-            ./release-artifacts/**/*.dmg
-            ./release-artifacts/**/*.zip
-            ./release-artifacts/**/*.exe
-            ./release-artifacts/**/*.AppImage
-            ./release-artifacts/**/*.deb
-            ./release-artifacts/SHA256SUMS.txt
+            ./final-release/**/*.apk
+            ./final-release/**/*.dmg
+            ./final-release/**/*.zip
+            ./final-release/**/*.exe
+            ./final-release/**/*.AppImage
+            ./final-release/**/*.deb
+            ./final-release/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

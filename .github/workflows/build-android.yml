@@ -17,10 +17,7 @@ permissions:
 
 env:
   JAVA_VERSION: '17'
-  GRADLE_VERSION: '8.10'
-  ANDROID_SDK_VERSION: '37'
-  BUILD_FLAVOR: 'github'
-  BUILD_TYPE: 'release'
+  ANDROID_SDK_VERSION: '35'
 
 jobs:
   build-android-universal:
@@ -28,8 +25,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
-      apk: ${{ steps.upload-apk.outputs.asset-url }}
-      sha256sums: ${{ steps.upload-sha256.outputs.asset-url }}
+      apk: ${{ steps.collect-android.outputs.apk }}
+      sha256sums: ${{ steps.gen-sha256.outputs.sha256file }}
 
     steps:
       - name: Checkout repository
@@ -49,7 +46,7 @@ jobs:
         with:
           api-level: ${{ env.ANDROID_SDK_VERSION }}
           ndk-version: 'r27c'
-          build-tools-version: '36.0.0'
+          build-tools-version: '35.0.0'
           cmake-version: '3.22.1'
 
       - name: Cache Gradle packages
@@ -81,7 +78,7 @@ jobs:
           mkdir -p ./artifacts-android
 
           # Universal APK
-          APK=$(find ./app/build/outputs/apk/github/release -name "*-universal.apk" -o -name "*-github-release.apk" | head -1)
+          APK=$(find ./app/build/outputs/apk -name "*.apk" 2>/dev/null | head -1)
           if [ -f "$APK" ]; then
             cp "$APK" "./artifacts-android/Spitify-v${VERSION}-universal.apk"
             echo "apk=./artifacts-android/Spitify-v${VERSION}-universal.apk" >> $GITHUB_OUTPUT

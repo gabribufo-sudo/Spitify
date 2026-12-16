@@ -16,9 +16,8 @@ permissions:
   contents: write
 
 env:
-  NODE_VERSION: '20'
   RUST_VERSION: 'stable'
-  TAURI_VERSION: '2'
+  BUN_VERSION: '1.1'
 
 jobs:
   build-linux-x64:
@@ -26,9 +25,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     outputs:
-      appimage: ${{ steps.upload-appimage.outputs.asset-url }}
-      deb: ${{ steps.upload-deb.outputs.asset-url }}
-      sha256sums: ${{ steps.upload-sha256.outputs.asset-url }}
+      appimage: ${{ steps.collect-linux.outputs.appimage }}
+      deb: ${{ steps.collect-linux.outputs.deb }}
+      sha256sums: ${{ steps.gen-sha256.outputs.sha256file }}
 
     steps:
       - name: Checkout repository
@@ -36,12 +35,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'bun'
-          cache-dependency-path: desktop/package-lock.json
+          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -60,17 +57,25 @@ jobs:
             libayatana-appindicator3-1 \
             libwebkit2gtk-4.1-0 \
             librsvg2-common \
-            patchelf \
+            libudev-dev \
+            pkg-config \
+            build-essential \
+            curl \
             wget \
-            file
-
-      - name: Install Tauri CLI
-        run: bun add -g @tauri-apps/cli@2
+            file \
+            desktop-file-utils \
+            libgdk-pixbuf-2.0-dev \
+            libsoup2.4-dev \
+            libjavascriptcoregtk-4.1-dev
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
           key: linux-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+
+      - name: Install frontend dependencies
+        working-directory: ./desktop
+        run: bun install
 
       - name: Build Linux x86_64 (AppImage + .deb)
         working-directory: ./desktop
@@ -87,7 +92,10 @@ jobs:
           mkdir -p ./artifacts-linux
 
           # AppImage
-          APPIMAGE=$(find ./desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage -name "*.AppImage" | head -1)
+          APPIMAGE=$(find ./desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage -name "*.AppImage" -o -name "*.appimage" 2>/dev/null | head -1)
+          if [ -z "$APPIMAGE" ]; then
+            APPIMAGE=$(find ./desktop/src-tauri/target -name "*.AppImage" -o -name "*.appimage" 2>/dev/null | head -1)
+          fi
           if [ -f "$APPIMAGE" ]; then
             chmod +x "$APPIMAGE"
             cp "$APPIMAGE" "./artifacts-linux/Spitify-v${VERSION}-linux-x86_64.AppImage"
@@ -95,7 +103,10 @@ jobs:
           fi
 
           # .deb
-          DEB=$(find ./desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb -name "*.deb" | head -1)
+          DEB=$(find ./desktop/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb -name "*.deb" 2>/dev/null | head -1)
+          if [ -z "$DEB" ]; then
+            DEB=$(find ./desktop/src-tauri/target -name "*.deb" 2>/dev/null | head -1)
+          fi
           if [ -f "$DEB" ]; then
             cp "$DEB" "./artifacts-linux/Spitify-v${VERSION}-linux-x86_64.deb"
             echo "deb=./artifacts-linux/Spitify-v${VERSION}-linux-x86_64.deb" >> $GITHUB_OUTPUT
@@ -107,7 +118,7 @@ jobs:
           VERSION="${{ github.ref_name }}"
           VERSION="${VERSION#v}"
           cd ./artifacts-linux
-          sha256sum *.AppImage *.deb > SHA256SUMS.txt
+          sha256sum *.AppImage *.deb > SHA256SUMS.txt 2>/dev/null || sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
           echo "sha256file=./artifacts-linux/SHA256SUMS.txt" >> $GITHUB_OUTPUT
 

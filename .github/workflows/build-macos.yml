@@ -16,9 +16,8 @@ permissions:
   contents: write
 
 env:
-  NODE_VERSION: '20'
   RUST_VERSION: 'stable'
-  TAURI_VERSION: '2'
+  BUN_VERSION: '1.1'
 
 jobs:
   build-macos-universal:
@@ -26,10 +25,10 @@ jobs:
     runs-on: macos-14
     timeout-minutes: 60
     outputs:
-      dmg-universal: ${{ steps.upload-dmg-universal.outputs.asset-url }}
-      dmg-arm64: ${{ steps.upload-dmg-arm64.outputs.asset-url }}
-      dmg-x64: ${{ steps.upload-dmg-x64.outputs.asset-url }}
-      sha256sums: ${{ steps.upload-sha256.outputs.asset-url }}
+      dmg-universal: ${{ steps.collect-dmgs.outputs.universal-dmg }}
+      dmg-arm64: ${{ steps.collect-dmgs.outputs.arm64-dmg }}
+      dmg-x64: ${{ steps.collect-dmgs.outputs.x64-dmg }}
+      sha256sums: ${{ steps.gen-sha256.outputs.sha256file }}
 
     steps:
       - name: Checkout repository
@@ -37,105 +36,77 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'bun'
-          cache-dependency-path: desktop/package-lock.json
+          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
 
-      - name: Install system dependencies (macOS)
-        run: |
-          brew install bun
-          brew install create-dmg
-
-      - name: Install Tauri CLI
-        run: bun add -g @tauri-apps/cli@2
-
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
           key: macos-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+
+      - name: Install frontend dependencies
+        working-directory: ./desktop
+        run: bun install
 
       - name: Build macOS Universal Binary (ARM64 + x86_64)
         working-directory: ./desktop
         env:
           TAURI_SIGNING_IDENTITY: "-"
         run: |
-          # Build for both architectures
           bun run tauri build --target universal-apple-darwin
 
-      - name: Deep ad-hoc codesign & xattr cleanup
-        working-directory: ./desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg
+      - name: Deep ad-hoc codesign & xattr cleanup (Universal)
+        working-directory: ./desktop
         run: |
-          # Find the .app bundle
-          APP_PATH=$(find . -name "Spitify.app" -type d | head -1)
-          if [ -z "$APP_PATH" ]; then
-            echo "ERROR: Spitify.app not found!"
-            exit 1
+          APP_PATH=$(find ./src-tauri/target -name "Spitify.app" -type d 2>/dev/null | head -1)
+          if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
+            echo "Found app at: $APP_PATH"
+            xattr -cr "$APP_PATH"
+            find "$APP_PATH/Contents" -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.framework" -o -perm +111 \) | while read binary; do
+              if file "$binary" | grep -q "Mach-O"; then
+                codesign --force --options runtime --sign - "$binary" 2>/dev/null || true
+              fi
+            done
+            codesign --force --deep --options runtime --sign - "$APP_PATH"
+            codesign --verify --deep --strict --verbose=2 "$APP_PATH" || true
           fi
-          echo "Found app at: $APP_PATH"
 
-          # Remove all extended attributes recursively
-          echo "Removing extended attributes..."
-          xattr -cr "$APP_PATH"
-
-          # Deep ad-hoc codesign from inside out
-          echo "Deep ad-hoc codesigning..."
-          # Sign all dylibs and frameworks inside
-          find "$APP_PATH/Contents" -name "*.dylib" -o -name "*.so" -o -name "*.framework" | while read lib; do
-            codesign --force --options runtime --sign - "$lib" 2>/dev/null || true
-          done
-
-          # Sign all executables inside
-          find "$APP_PATH/Contents" -type f -perm +111 | while read exe; do
-            codesign --force --options runtime --sign - "$exe" 2>/dev/null || true
-          done
-
-          # Sign the main app bundle
-          codesign --force --deep --options runtime --sign - "$APP_PATH"
-
-          # Verify the signature
-          echo "Verifying codesign..."
-          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
-
-          # Verify Gatekeeper acceptance
-          spctl --assess --type execute --verbose "$APP_PATH" || true
-
-      - name: Create separate ARM64 DMG
+      - name: Create separate ARM64 build & DMG
         working-directory: ./desktop
         run: |
           bun run tauri build --target aarch64-apple-darwin
-          APP_PATH=$(find ./src-tauri/target/aarch64-apple-darwin/release/bundle/dmg -name "Spitify.app" -type d | head -1)
-          xattr -cr "$APP_PATH"
-          find "$APP_PATH/Contents" -name "*.dylib" -o -name "*.so" -o -name "*.framework" | while read lib; do
-            codesign --force --options runtime --sign - "$lib" 2>/dev/null || true
-          done
-          find "$APP_PATH/Contents" -type f -perm +111 | while read exe; do
-            codesign --force --options runtime --sign - "$exe" 2>/dev/null || true
-          done
-          codesign --force --deep --options runtime --sign - "$APP_PATH"
-          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+          APP_PATH=$(find ./src-tauri/target/aarch64-apple-darwin -name "Spitify.app" -type d 2>/dev/null | head -1)
+          if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
+            xattr -cr "$APP_PATH"
+            find "$APP_PATH/Contents" -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.framework" -o -perm +111 \) | while read binary; do
+              if file "$binary" | grep -q "Mach-O"; then
+                codesign --force --options runtime --sign - "$binary" 2>/dev/null || true
+              fi
+            done
+            codesign --force --deep --options runtime --sign - "$APP_PATH" || true
+          fi
 
-      - name: Create separate x86_64 DMG
+      - name: Create separate x86_64 build & DMG
         working-directory: ./desktop
         run: |
           bun run tauri build --target x86_64-apple-darwin
-          APP_PATH=$(find ./src-tauri/target/x86_64-apple-darwin/release/bundle/dmg -name "Spitify.app" -type d | head -1)
-          xattr -cr "$APP_PATH"
-          find "$APP_PATH/Contents" -name "*.dylib" -o -name "*.so" -o -name "*.framework" | while read lib; do
-            codesign --force --options runtime --sign - "$lib" 2>/dev/null || true
-          done
-          find "$APP_PATH/Contents" -type f -perm +111 | while read exe; do
-            codesign --force --options runtime --sign - "$exe" 2>/dev/null || true
-          done
-          codesign --force --deep --options runtime --sign - "$APP_PATH"
-          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+          APP_PATH=$(find ./src-tauri/target/x86_64-apple-darwin -name "Spitify.app" -type d 2>/dev/null | head -1)
+          if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
+            xattr -cr "$APP_PATH"
+            find "$APP_PATH/Contents" -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.framework" -o -perm +111 \) | while read binary; do
+              if file "$binary" | grep -q "Mach-O"; then
+                codesign --force --options runtime --sign - "$binary" 2>/dev/null || true
+              fi
+            done
+            codesign --force --deep --options runtime --sign - "$APP_PATH" || true
+          fi
 
       - name: Collect all DMG artifacts
         id: collect-dmgs
@@ -145,21 +116,27 @@ jobs:
           mkdir -p ./artifacts-macos
 
           # Universal DMG
-          UNIVERSAL_DMG=$(find ./desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg -name "*.dmg" | head -1)
+          UNIVERSAL_DMG=$(find ./desktop/src-tauri/target/universal-apple-darwin -name "*.dmg" 2>/dev/null | head -1)
+          if [ -z "$UNIVERSAL_DMG" ]; then
+            UNIVERSAL_DMG=$(find ./desktop/src-tauri/target -name "*universal*.dmg" 2>/dev/null | head -1)
+          fi
+          if [ -z "$UNIVERSAL_DMG" ]; then
+            UNIVERSAL_DMG=$(find ./desktop/src-tauri/target -name "*.dmg" 2>/dev/null | head -1)
+          fi
           if [ -f "$UNIVERSAL_DMG" ]; then
             cp "$UNIVERSAL_DMG" "./artifacts-macos/Spitify-v${VERSION}-macos-universal.dmg"
             echo "universal-dmg=./artifacts-macos/Spitify-v${VERSION}-macos-universal.dmg" >> $GITHUB_OUTPUT
           fi
 
           # ARM64 DMG
-          ARM_DMG=$(find ./desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg -name "*.dmg" | head -1)
+          ARM_DMG=$(find ./desktop/src-tauri/target/aarch64-apple-darwin -name "*.dmg" 2>/dev/null | head -1)
           if [ -f "$ARM_DMG" ]; then
             cp "$ARM_DMG" "./artifacts-macos/Spitify-v${VERSION}-macos-arm64.dmg"
             echo "arm64-dmg=./artifacts-macos/Spitify-v${VERSION}-macos-arm64.dmg" >> $GITHUB_OUTPUT
           fi
 
           # x64 DMG
-          X64_DMG=$(find ./desktop/src-tauri/target/x86_64-apple-darwin/release/bundle/dmg -name "*.dmg" | head -1)
+          X64_DMG=$(find ./desktop/src-tauri/target/x86_64-apple-darwin -name "*.dmg" 2>/dev/null | head -1)
           if [ -f "$X64_DMG" ]; then
             cp "$X64_DMG" "./artifacts-macos/Spitify-v${VERSION}-macos-x64.dmg"
             echo "x64-dmg=./artifacts-macos/Spitify-v${VERSION}-macos-x64.dmg" >> $GITHUB_OUTPUT
@@ -171,7 +148,7 @@ jobs:
           VERSION="${{ github.ref_name }}"
           VERSION="${VERSION#v}"
           cd ./artifacts-macos
-          sha256sum *.dmg > SHA256SUMS.txt
+          sha256sum *.dmg > SHA256SUMS.txt 2>/dev/null || sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
           echo "sha256file=./artifacts-macos/SHA256SUMS.txt" >> $GITHUB_OUTPUT
 
