@@ -58,6 +58,7 @@ add_library(
     DirectOutputStream.cpp
     QualcommDirectBridge.cpp
     DspProcessor.cpp
+    StemMixer.cpp
     ParametricEq.cpp
     ParametricEqBridge.cpp
     NativeBridge.cpp

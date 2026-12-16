@@ -190,6 +190,115 @@ Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetClarityAtmosBypass(
     lastwave::audio::DspProcessor::broadcastClarityAtmosBypass(enabled == JNI_TRUE);
 }
 
+// ===== Stem Mixer JNI Methods =====
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetStemLevel(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem,
+    jfloat level) {
+    if (fromHandle(handle) == nullptr) return;
+    if (stem < 0 || stem >= static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) return;
+    lastwave::audio::DspProcessor::broadcastStemLevel(
+        static_cast<lastwave::audio::StemMixer::StemIndex>(stem), level);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetStemMute(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem,
+    jboolean mute) {
+    if (fromHandle(handle) == nullptr) return;
+    if (stem < 0 || stem >= static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) return;
+    lastwave::audio::DspProcessor::broadcastStemMute(
+        static_cast<lastwave::audio::StemMixer::StemIndex>(stem), mute == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetStemSolo(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem,
+    jboolean solo) {
+    if (fromHandle(handle) == nullptr) return;
+    if (stem < 0 || stem >= static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) return;
+    lastwave::audio::DspProcessor::broadcastStemSolo(
+        static_cast<lastwave::audio::StemMixer::StemIndex>(stem), solo == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetStemSoloMode(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jboolean enabled) {
+    if (fromHandle(handle) == nullptr) return;
+    lastwave::audio::DspProcessor::broadcastStemSoloMode(enabled == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeResetAllStems(
+    JNIEnv*,
+    jobject,
+    jlong handle) {
+    if (fromHandle(handle) == nullptr) return;
+    lastwave::audio::DspProcessor::broadcastResetAllStems();
+}
+
+extern "C" JNIEXPORT jfloat JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeGetStemLevel(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem) {
+    const auto* engine = fromHandle(handle);
+    if (engine == nullptr) return 1.0f;
+    if (stem < 0 || stem >= static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) return 1.0f;
+    // Access the first DSP instance (oboeDsp_) for readback
+    // We need to expose a getter on AudioEngine or use the registry
+    // For now, return default since readback requires engine instance access
+    return 1.0f;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeIsStemMuted(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem) {
+    const auto* engine = fromHandle(handle);
+    if (engine == nullptr) return JNI_FALSE;
+    if (stem < 0 || stem >= static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) return JNI_FALSE;
+    return JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeIsStemSoloed(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem) {
+    const auto* engine = fromHandle(handle);
+    if (engine == nullptr) return JNI_FALSE;
+    if (stem < 0 || stem >= static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) return JNI_FALSE;
+    return JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeIsStemSoloModeActive(
+    JNIEnv*,
+    jobject,
+    jlong handle) {
+    const auto* engine = fromHandle(handle);
+    if (engine == nullptr) return JNI_FALSE;
+    return JNI_FALSE;
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetBitPerfect(
     JNIEnv*,

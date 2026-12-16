@@ -28,6 +28,7 @@
 #include <cstdint>
 
 #include "ParametricEq.h"
+#include "StemMixer.h"
 
 namespace lastwave::audio {
 
@@ -69,6 +70,16 @@ public:
     // independent of the on/off toggle. The toggle state itself is kept,
     // so clearing the flag restores the previous mix without clicks.
     void setClarityAtmosBypass(bool bypass) noexcept;
+    // 4-Stem Instrument Mixer (Drums, Vocals, Bass, Other)
+    void setStemLevel(StemMixer::StemIndex stem, float level) noexcept;
+    void setStemMute(StemMixer::StemIndex stem, bool mute) noexcept;
+    void setStemSolo(StemMixer::StemIndex stem, bool solo) noexcept;
+    void setStemSoloMode(bool enabled) noexcept;
+    void resetAllStems() noexcept;
+    [[nodiscard]] float getStemLevel(StemMixer::StemIndex stem) const noexcept;
+    [[nodiscard]] bool isStemMuted(StemMixer::StemIndex stem) const noexcept;
+    [[nodiscard]] bool isStemSoloed(StemMixer::StemIndex stem) const noexcept;
+    [[nodiscard]] bool isStemSoloModeActive() const noexcept;
     // Process-wide broadcast helpers for the JNI layer, which owns the
     // engine handle but not the individual DSP instances. Each call
     // forwards to every live instance (playback and media paths). Control
@@ -77,6 +88,11 @@ public:
     static void broadcastClarityTrims(const float* trimsDb, std::size_t trimCount);
     static void broadcastClarityPreset(int preset);
     static void broadcastClarityAtmosBypass(bool bypass);
+    static void broadcastStemLevel(StemMixer::StemIndex stem, float level);
+    static void broadcastStemMute(StemMixer::StemIndex stem, bool mute);
+    static void broadcastStemSolo(StemMixer::StemIndex stem, bool solo);
+    static void broadcastStemSoloMode(bool enabled);
+    static void broadcastResetAllStems();
     void process(
         float* interleaved,
         std::int32_t frameCount,
@@ -243,6 +259,9 @@ private:
     // the rest of the DSP, also while Bit-Perfect is on: the user asked for
     // the correction, so it is applied and the verdict reports "Direct + EQ".
     ParametricEq parametricEq_{};
+
+    // 4-Stem Instrument Mixer
+    StemMixer stemMixer_{};
 
     // Rebuilds one trimmed stage from its design spec plus the smoothed
     // trim value. Peaking/shelf stages keep filter state (coefficients

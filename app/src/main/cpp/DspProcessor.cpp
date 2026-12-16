@@ -134,6 +134,7 @@ void DspProcessor::configure(double sampleRate) noexcept {
         clarityTrimLinear_[stage] = clarityTrimLinearGain(trim);
     }
     clarityExciterAmount_ = kAirExciterAmount * clarityTrimLinear_[7];
+    stemMixer_.configure(sampleRate_);
     // Studio Master Clarity Acoustic Contouring:
     // 1. Subsonic highpass: tight 24 Hz cutoff removes rumble and saves amp headroom
     subBassHighPass_ = Biquad::highPass(sampleRate_, 24.0, 0.7071067811865476);
@@ -229,6 +230,7 @@ void DspProcessor::reset() noexcept {
     monoBassFilter_.clear();
     airExciterFilter_.clear();
     crossfeed_.clear();
+    stemMixer_.reset();
     for (auto& band : equalizerBands_) band.clear();
     parametricEq_.reset();
     limiterGain_ = 1.0F;
@@ -333,6 +335,77 @@ void DspProcessor::broadcastClarityAtmosBypass(bool bypass) {
     }
 }
 
+void DspProcessor::setStemLevel(StemMixer::StemIndex stem, float level) noexcept {
+    stemMixer_.setStemLevel(stem, level);
+}
+
+void DspProcessor::setStemMute(StemMixer::StemIndex stem, bool mute) noexcept {
+    stemMixer_.setStemMute(stem, mute);
+}
+
+void DspProcessor::setStemSolo(StemMixer::StemIndex stem, bool solo) noexcept {
+    stemMixer_.setStemSolo(stem, solo);
+}
+
+void DspProcessor::setStemSoloMode(bool enabled) noexcept {
+    stemMixer_.setSoloMode(enabled);
+}
+
+void DspProcessor::resetAllStems() noexcept {
+    stemMixer_.resetAllStems();
+}
+
+float DspProcessor::getStemLevel(StemMixer::StemIndex stem) const noexcept {
+    return stemMixer_.getStemLevel(stem);
+}
+
+bool DspProcessor::isStemMuted(StemMixer::StemIndex stem) const noexcept {
+    return stemMixer_.isStemMuted(stem);
+}
+
+bool DspProcessor::isStemSoloed(StemMixer::StemIndex stem) const noexcept {
+    return stemMixer_.isStemSoloed(stem);
+}
+
+bool DspProcessor::isStemSoloModeActive() const noexcept {
+    return stemMixer_.isSoloModeActive();
+}
+
+void DspProcessor::broadcastStemLevel(StemMixer::StemIndex stem, float level) {
+    std::lock_guard<std::mutex> registryLock(clarityRegistryMutex());
+    for (auto* instance : clarityRegistry()) {
+        if (instance != nullptr) instance->setStemLevel(stem, level);
+    }
+}
+
+void DspProcessor::broadcastStemMute(StemMixer::StemIndex stem, bool mute) {
+    std::lock_guard<std::mutex> registryLock(clarityRegistryMutex());
+    for (auto* instance : clarityRegistry()) {
+        if (instance != nullptr) instance->setStemMute(stem, mute);
+    }
+}
+
+void DspProcessor::broadcastStemSolo(StemMixer::StemIndex stem, bool solo) {
+    std::lock_guard<std::mutex> registryLock(clarityRegistryMutex());
+    for (auto* instance : clarityRegistry()) {
+        if (instance != nullptr) instance->setStemSolo(stem, solo);
+    }
+}
+
+void DspProcessor::broadcastStemSoloMode(bool enabled) {
+    std::lock_guard<std::mutex> registryLock(clarityRegistryMutex());
+    for (auto* instance : clarityRegistry()) {
+        if (instance != nullptr) instance->setStemSoloMode(enabled);
+    }
+}
+
+void DspProcessor::broadcastResetAllStems() {
+    std::lock_guard<std::mutex> registryLock(clarityRegistryMutex());
+    for (auto* instance : clarityRegistry()) {
+        if (instance != nullptr) instance->resetAllStems();
+    }
+}
+
 void DspProcessor::applyClarityTrim(std::size_t stage, float trimDb) noexcept {
     const double trim = static_cast<double>(trimDb);
     switch (stage) {
@@ -382,6 +455,9 @@ void DspProcessor::process(
             samples[i] = std::isfinite(value) ? std::clamp(value, -1.0F, 1.0F) : 0.0F;
         }
     };
+    // Stem mixer runs after parametric EQ, before clarity/eq chain
+    // It applies even in bit-perfect mode since user explicitly controls stem levels
+    stemMixer_.process(samples, frameCount, channelCount);
     if (bitPerfectEnabled_.load(std::memory_order_acquire)) {
         clampParametricOutput();
         return;

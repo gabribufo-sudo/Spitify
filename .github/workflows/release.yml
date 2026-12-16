@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version tag (e.g., v5.6.3)'
+        description: 'Version tag (e.g., v5.6.4)'
         required: true
         type: string
 
@@ -22,10 +22,8 @@ permissions:
 
 jobs:
   create-release:
-    name: Create GitHub Release v5.6.3
-    if: >
-      github.event.workflow_run.conclusion == 'success' ||
-      github.event_name == 'workflow_dispatch'
+    name: Create GitHub Release
+    if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -45,8 +43,34 @@ jobs:
         run: |
           find ./release-artifacts -type f \( -name "*.apk" -o -name "*.dmg" -o -name "*.zip" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" -o -name "SHA256SUMS.txt" \) | sort
 
+      - name: Check if all required builds succeeded
+        id: check-builds
+        run: |
+          VERSION="${{ github.event.inputs.version || github.ref_name }}"
+          VERSION="${VERSION#v}"
+          # Check for at least one artifact per platform
+          ANDROID_APK=$(find ./release-artifacts -name "Spitify-v${VERSION}-universal.apk" | head -1)
+          WINDOWS_ZIP=$(find ./release-artifacts -name "Spitify-v${VERSION}-windows-x64-portable.zip" | head -1)
+          LINUX_APPIMAGE=$(find ./release-artifacts -name "Spitify-v${VERSION}-linux-x86_64.AppImage" | head -1)
+          MACOS_DMG=$(find ./release-artifacts -name "Spitify-v${VERSION}-macos-universal.dmg" | head -1)
+          
+          MISSING=""
+          [ -f "$ANDROID_APK" ] || MISSING="${MISSING} Android"
+          [ -f "$WINDOWS_ZIP" ] || MISSING="${MISSING} Windows"
+          [ -f "$LINUX_APPIMAGE" ] || MISSING="${MISSING} Linux"
+          [ -f "$MACOS_DMG" ] || MISSING="${MISSING} macOS"
+          
+          if [ -n "$MISSING" ]; then
+            echo "WARNING: Missing builds for:$MISSING"
+            echo "missing=true" >> $GITHUB_OUTPUT
+            echo "missing_platforms=$MISSING" >> $GITHUB_OUTPUT
+          else
+            echo "missing=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Create combined SHA256SUMS.txt
         id: combine-sha256
+        if: steps.check-builds.outputs.missing != 'true'
         run: |
           VERSION="${{ github.event.inputs.version || github.ref_name }}"
           VERSION="${VERSION#v}"
@@ -63,30 +87,37 @@ jobs:
 
       - name: Generate release notes
         id: release-notes
+        if: steps.check-builds.outputs.missing != 'true'
         run: |
           VERSION="${{ github.event.inputs.version || github.ref_name }}"
           VERSION="${VERSION#v}"
           cat > ./release-notes.md << 'EOF'
-          ## Spitify v5.6.3 — What's New
+          ## Spitify v5.6.4 — What's New
 
           ### 🎵 Core Features
-          - **Spitify Wrapped 2026** — Storie interattive personalizzate con statistiche d'ascolto, top brani/artisti/generi, heatmap temporale e condivisione social
-          - **Metronomo Sample-Accurate con Analisi Interna** — Analisi BPM/tonalità sui primi 30s del brano (timeout 30s), STFT limitato a 1500 frame, feedback "Analisi in corso..."
-          - **Shazam Integrato + Widget Home** — Riconoscimento brani offline con widget per schermata Home
-          - **AutoEQ per 300+ cuffie** — Profili da autoeq.app con applicazione automatica, EQ parametrico 15 bande, normalizzazione LUFS
-          - **Smart Automix** — Crossfade armonico basato su BPM/tonalità/dinamica con precaricamento intelligente
-          - **LAN Companion con QR Code + Unione Librerie** — Pairing dispositivo via QR, sincronizzazione libreria e coda
-          - **Audio Bit-Perfect 32-bit/384kHz** — USB DAC esclusivo (ASIO/WASAPI/Core Audio/PipeWire), supporto DSD nativo
+          - **Analisi Interna Unificata per Ogni Brano** — BPM reale, griglia ritmica, profilo strumentale (Batteria/Voce/Basso/Altri) in 1-2s background, cache istantanea
+          - **Studio Mixer Strumenti Live (Liquid Glass)** — 4 fader verticali (Drums, Vocals, Bass, Other) con M/S/Reset, DSP tempo reale per basi karaoke/strumentali
+          - **Equalizzatore Rapido Integrato** — 15 bande sincronizzato con Impostazioni, preset, AutoEQ Cuffie, toggle On/Off
+          - **Storia & Significato per Album e Brani** — Recupero automatico da Last.fm/MusicBrainz/Wikipedia/iTunes, pulizia "da Wikipedia", fallback con dati tecnici Spitify
+          - **Pulizia Bio Artisti** — Rimossi attributi "da Wikipedia", "From Wikipedia", "Read more on Last.fm" da tutte le biografie
+
+          ### 🎧 Audio & Playback
+          - **Metronomo Sample-Accurate** — Analisi BPM/tonalità sui primi 30s, STFT limitato 1500 frame
+          - **Shazam Integrato + Widget Home** — Riconoscimento offline con widget schermata Home
+          - **AutoEQ 300+ cuffie** — Profili autoeq.app, EQ parametrico 15 bande, normalizzazione LUFS
+          - **Smart Automix** — Crossfade armonico BPM/tonalità/dinamica con precaricamento
+          - **LAN Companion QR + Librerie** — Pairing via QR, sync libreria e coda
+          - **Audio Bit-Perfect 32-bit/384kHz** — USB DAC esclusivo (ASIO/WASAPI/Core Audio/PipeWire), DSD nativo
 
           ### 🖥️ Client Desktop (Tauri + Rust)
-          - **Windows**: `Spitify-v5.6.3-windows-x64-portable.zip` (consigliato, zero install) + `Spitify-v5.6.3-windows-x64-setup.exe`
-          - **Linux**: `Spitify-v5.6.3-linux-x86_64.AppImage` (portatile, `chmod +x`) + `Spitify-v5.6.3-linux-x86_64.deb`
-          - **macOS**: Universal Binary (ARM64 + x86_64) — `Spitify-v5.6.3-macos-universal.dmg` + separati `arm64.dmg` / `x64.dmg`
+          - **Windows**: `Spitify-v5.6.4-windows-x64-portable.zip` (consigliato, zero install) + `Spitify-v5.6.4-windows-x64-setup.exe`
+          - **Linux**: `Spitify-v5.6.4-linux-x86_64.AppImage` (portatile, `chmod +x`) + `Spitify-v5.6.4-linux-x86_64.deb`
+          - **macOS**: Universal Binary (ARM64 + x86_64) — `Spitify-v5.6.4-macos-universal.dmg` + separati `arm64.dmg` / `x64.dmg`
             - Deep ad-hoc codesign + `xattr -cr` per evitare "app danneggiata"
             - `LSMinimumSystemVersion` = 12.0, permessi microfono corretti
 
           ### 📱 Android (Jetpack Compose + Oboe C++)
-          - `Spitify-v5.6.3-universal.apk` (arm64-v8a, armeabi-v7a, x86, x86_64)
+          - `Spitify-v5.6.4-universal.apk` (arm64-v8a, armeabi-v7a, x86, x86_64)
           - Download offline MP3/FLAC, Android Auto, Discord Rich Presence, Last.fm scrobbling, stanze Jam (Listen Together)
           - Import Spotify + Canvas, riconoscimento brani (Shazam) con Widget Home
 
@@ -99,14 +130,14 @@ jobs:
           ### 📥 Download Diretti
           | Piattaforma | File | Note |
           |-------------|------|------|
-          | Android | `Spitify-v5.6.3-universal.apk` | Universal (tutte architetture) |
-          | Windows | `Spitify-v5.6.3-windows-x64-portable.zip` | Portatile, estrai e avvia |
-          | Windows | `Spitify-v5.6.3-windows-x64-setup.exe` | Installer con procedura guidata |
-          | Linux | `Spitify-v5.6.3-linux-x86_64.AppImage` | Portatile, `chmod +x` |
-          | Linux | `Spitify-v5.6.3-linux-x86_64.deb` | `sudo apt install ./file.deb` |
-          | macOS | `Spitify-v5.6.3-macos-universal.dmg` | Universal (Apple Silicon + Intel) |
-          | macOS | `Spitify-v5.6.3-macos-arm64.dmg` | Solo Apple Silicon (M1/M2/M3/M4) |
-          | macOS | `Spitify-v5.6.3-macos-x64.dmg` | Solo Mac Intel |
+          | Android | `Spitify-v5.6.4-universal.apk` | Universal (tutte architetture) |
+          | Windows | `Spitify-v5.6.4-windows-x64-portable.zip` | Portatile, estrai e avvia |
+          | Windows | `Spitify-v5.6.4-windows-x64-setup.exe` | Installer con procedura guidata |
+          | Linux | `Spitify-v5.6.4-linux-x86_64.AppImage` | Portatile, `chmod +x` |
+          | Linux | `Spitify-v5.6.4-linux-x86_64.deb` | `sudo apt install ./file.deb` |
+          | macOS | `Spitify-v5.6.4-macos-universal.dmg` | Universal (Apple Silicon + Intel) |
+          | macOS | `Spitify-v5.6.4-macos-arm64.dmg` | Solo Apple Silicon (M1/M2/M3/M4) |
+          | macOS | `Spitify-v5.6.4-macos-x64.dmg` | Solo Mac Intel |
 
           ### ⚠️ Primo Avvio Desktop
           **Windows**: Se appare "PC protetto da Windows" → *Ulteriori informazioni* → *Esegui comunque*
@@ -118,6 +149,7 @@ jobs:
           EOF
 
       - name: Create/Update GitHub Release
+        if: steps.check-builds.outputs.missing != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
@@ -136,3 +168,9 @@ jobs:
             ./final-release/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Notify missing builds
+        if: steps.check-builds.outputs.missing == 'true'
+        run: |
+          echo "::warning::Release creation skipped due to missing builds for:${{ steps.check-builds.outputs.missing_platforms }}"
+          echo "Please re-run failed build workflows and then trigger this workflow again."
