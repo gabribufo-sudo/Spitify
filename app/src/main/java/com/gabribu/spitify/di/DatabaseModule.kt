@@ -9,6 +9,8 @@ import com.gabribu.spitify.data.local.db.SavedPlaylistDao
 import com.gabribu.spitify.data.local.db.RecommendationExclusionDao
 import com.gabribu.spitify.data.local.db.RelatedGraphDao
 import com.gabribu.spitify.data.podcast.PodcastProgressDao
+import com.gabribu.spitify.data.analysis.TrackAudioAnalysisRepository
+import com.gabribu.spitify.data.story.TrackStoryRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -376,6 +378,14 @@ object DatabaseModule {
     @Singleton
     fun providePodcastProgressDao(database: AppDatabase): PodcastProgressDao =
         database.podcastProgressDao()
+
+    @Provides
+    @Singleton
+    fun provideTrackStoryRepository(
+        analysisRepository: TrackAudioAnalysisRepository,
+    ): TrackStoryRepository = TrackStoryRepository(
+        analysisRepository,
+    )
 }
 
 

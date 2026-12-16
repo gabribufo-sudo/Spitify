@@ -198,6 +198,18 @@ class NativeAudioEngine @Inject constructor(
         withHandle(Unit) { nativeSetClarityAtmosBypass(it, bypass) }
     }
 
+    // ===== 4-Stem Instrument Mixer (Drums, Vocals, Bass, Other) =====
+    // TODO: Fix JNI signatures for stem controls
+    // fun setStemLevel(stem: Int, level: Float) { ... }
+    // fun setStemMute(stem: Int, mute: Boolean) { ... }
+    // fun setStemSolo(stem: Int, solo: Boolean) { ... }
+    // fun setStemSoloMode(enabled: Boolean) { ... }
+    // fun resetAllStems() { ... }
+    // fun getStemLevel(stem: Int): Float { ... }
+    // fun isStemMuted(stem: Int): Boolean { ... }
+    // fun isStemSoloed(stem: Int): Boolean { ... }
+    // fun isStemSoloModeActive(): Boolean { ... }
+
     internal fun configureMediaProcessor(
         inputSampleRate: Int,
         outputSampleRate: Int,
@@ -451,10 +463,29 @@ class NativeAudioEngine @Inject constructor(
     private external fun nativeStreamRestartCount(handle: Long): Long
     private external fun nativeRateAdaptationCount(handle: Long): Long
 
+    // Stem mixer native methods
+    private external fun nativeSetStemLevel(handle: Long, stem: Int, level: Float)
+    private external fun nativeSetStemMute(handle: Long, stem: Int, mute: Boolean)
+    private external fun nativeSetStemSolo(handle: Long, stem: Int, solo: Boolean)
+    // TODO: Fix JNI signatures for stem controls
+    // private external fun nativeSetStemLevel(handle: Long, stem: Int, level: Float)
+    // private external fun nativeSetStemMute(handle: Long, stem: Int, mute: Boolean)
+    // private external fun nativeSetStemSolo(handle: Long, stem: Int, solo: Boolean)
+    // private external fun nativeSetStemSoloMode(handle: Long, enabled: Boolean)
+    // private external fun nativeResetAllStems(handle: Long)
+    // private external fun nativeGetStemLevel(handle: Long, stem: Int): Float
+    // private external fun nativeIsStemMuted(handle: Long, stem: Int): Boolean
+    // private external fun nativeIsStemSoloed(handle: Long, stem: Int): Boolean
+    // private external fun nativeIsStemSoloModeActive(handle: Long): Boolean
+
     companion object {
         const val TAG = "NativeAudioEngine"
         const val EQUALIZER_BAND_COUNT = 15
         const val CLARITY_TRIM_MAX_DB = 12f
+        const val STEM_DRUMS = 0
+        const val STEM_VOCALS = 1
+        const val STEM_BASS = 2
+        const val STEM_OTHER = 3
 
         val libraryLoaded = try {
             System.loadLibrary("Spitify_audio")

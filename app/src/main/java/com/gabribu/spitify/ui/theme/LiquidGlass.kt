@@ -397,6 +397,17 @@ fun liquidGlassContainerColor(
 } else color
 
 @Composable
+fun liquidGlassContainerColor(
+    colorScheme: androidx.compose.material3.ColorScheme,
+    enabled: Boolean = LocalLiquidGlass.current,
+    backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
+): Color = liquidGlassContainerColor(
+    color = colorScheme.surfaceContainerHigh,
+    enabled = enabled,
+    backdrop = backdrop,
+)
+
+@Composable
 fun isLiquidGlassEnabled(): Boolean = LocalLiquidGlass.current
 
 /**
