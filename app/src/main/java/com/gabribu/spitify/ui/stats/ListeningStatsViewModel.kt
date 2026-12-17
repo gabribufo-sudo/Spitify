@@ -586,7 +586,7 @@ private fun activityHeatmap(events: List<ListeningHistoryEntity>): List<HeatmapD
 }
 
 private fun durationLabel(ms: Long): String = when {
-    ms <= 0L -> "â€”"
+    ms <= 0L -> "—"
     ms >= 3_600_000L -> "${ms / 3_600_000L}h ${(ms % 3_600_000L) / 60_000L}m"
     else -> "${ms / 60_000L}m"
 }

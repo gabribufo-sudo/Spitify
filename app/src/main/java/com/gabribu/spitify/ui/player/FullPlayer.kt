@@ -1293,6 +1293,20 @@ internal fun FullPlayer(
                                         }
                                     }
                                     LiquidGlassSurface(
+                                        onClick = hapticClick { showInstrumentMixer = true },
+                                        shape = CircleShape,
+                                        color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                                        contentColor = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f),
+                                        glassModifier = Modifier.liquidGlassChrome(
+                                            CircleShape,
+                                            LocalLiquidGlass.current,
+                                            LiquidGlassPreset.FloatingControls,
+                                        ),
+                                        modifier = Modifier.size(44.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.Tune, "Console Mixer", modifier = Modifier.size(22.dp))
+                                    }
+                                    LiquidGlassSurface(
                                         onClick = hapticClick { showMetronome = true },
                                         shape = CircleShape,
                                         color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),

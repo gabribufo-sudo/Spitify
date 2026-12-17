@@ -45,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.gabribu.spitify.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gabribu.spitify.ui.common.ExpressiveInlineLoadingIndicator
@@ -67,10 +69,10 @@ fun ListeningStatsScreen(
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().adaptiveContentWidth(maxWidth = 860.dp).padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                    Text("Listening stats", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.stats_title)) }
+                    Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(onClick = onOpenWrapped) { Text("Wrapped") }
+                    TextButton(onClick = onOpenWrapped) { Text(stringResource(R.string.stats_wrapped)) }
                     ListeningSourceMenu(state.sources, state.selectedSource, viewModel::selectSource)
                     IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
                         if (state.isRefreshing) ExpressiveInlineLoadingIndicator(size = 24.dp)
@@ -113,23 +115,30 @@ fun ListeningStatsScreen(
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(StatsTimeRange.entries) { range ->
-                        StatsFilterChip(range.label, state.selectedRange == range, { viewModel.setTimeRange(range) })
+                        val labelRes = when (range) {
+                            StatsTimeRange.TODAY -> R.string.stats_time_range_today
+                            StatsTimeRange.WEEK -> R.string.stats_time_range_week
+                            StatsTimeRange.MONTH_TO_DATE -> R.string.stats_time_range_month_to_date
+                            StatsTimeRange.YEAR_TO_DATE -> R.string.stats_time_range_year_to_date
+                            StatsTimeRange.ALL_TIME -> R.string.stats_time_range_all_time
+                        }
+                        StatsFilterChip(stringResource(labelRes), state.selectedRange == range, { viewModel.setTimeRange(range) })
                     }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SummaryStatCard("Plays", (if (state.totalsAreLowerBounds) "â‰¥" else "") + state.totalPlays, Modifier.weight(1f),
+                    SummaryStatCard(stringResource(R.string.stats_plays), (if (state.totalsAreLowerBounds) "≥" else "") + state.totalPlays, Modifier.weight(1f),
                         MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-                    SummaryStatCard("Recorded time", state.totalListeningLabel, Modifier.weight(1f),
+                    SummaryStatCard(stringResource(R.string.stats_recorded_time), state.totalListeningLabel, Modifier.weight(1f),
                         MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
                 }
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    InsightMetric("Tracks", state.uniqueTracks.toString(), Modifier.weight(1f))
-                    InsightMetric("Artists", state.uniqueArtists.toString(), Modifier.weight(1f))
-                    InsightMetric("Active days", state.activeDays.toString(), Modifier.weight(1f))
+                    InsightMetric(stringResource(R.string.stats_tracks), state.uniqueTracks.toString(), Modifier.weight(1f))
+                    InsightMetric(stringResource(R.string.stats_artists), state.uniqueArtists.toString(), Modifier.weight(1f))
+                    InsightMetric(stringResource(R.string.stats_active_days), state.activeDays.toString(), Modifier.weight(1f))
                 }
             }
             item {
@@ -151,13 +160,13 @@ fun ListeningStatsScreen(
                             Icon(Icons.Rounded.Sync, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = if (state.isSyncingListenBrainz) "Syncing ListenBrainz history" else "ListenBrainz -> Local data",
+                                    text = if (state.isSyncingListenBrainz) stringResource(R.string.stats_syncing_listenbrainz) else stringResource(R.string.stats_sync_listenbrainz),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 )
                                 Text(
-                                    text = state.syncStatus ?: "Import your ListenBrainz listens directly into Local stats.",
+                                    text = state.syncStatus ?: stringResource(R.string.stats_sync_listenbrainz_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
                                 )
@@ -166,7 +175,7 @@ fun ListeningStatsScreen(
                                 ExpressiveInlineLoadingIndicator(size = 20.dp)
                             } else {
                                 Button(onClick = viewModel::syncListenBrainzToLocal) {
-                                    Text("Sync")
+                                    Text(stringResource(R.string.stats_sync_listenbrainz))
                                 }
                             }
                         }
@@ -178,10 +187,10 @@ fun ListeningStatsScreen(
                     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(Icons.Rounded.BarChart, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-                            Text("Your next listen starts the story", style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(R.string.stats_your_next_listen), style = MaterialTheme.typography.titleLarge)
                             Text(if (state.selectedSource == HomeStatsSource.LOCAL)
-                                "Play music in Gabribu_14, or save your ListenBrainz history from Settings â†’ Scrobblers â†’ ListenBrainz."
-                                else "There are no dated listens in this range. Try All Time or choose another source.",
+                                stringResource(R.string.stats_play_local_or_sync)
+                                else stringResource(R.string.stats_no_dated_listens),
                                 style = MaterialTheme.typography.bodyMedium)
                         }
                     }
@@ -190,16 +199,28 @@ fun ListeningStatsScreen(
             if (state.timelineBars.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Listening timeline", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.stats_listening_timeline), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(listOf(TimelineMetric.PLAY_COUNT, TimelineMetric.LISTENING_TIME)) { metric ->
-                                StatsFilterChip(metric.label, state.selectedTimelineMetric == metric,
+                                val labelRes = when (metric) {
+                                    TimelineMetric.PLAY_COUNT -> R.string.stats_play_count
+                                    TimelineMetric.LISTENING_TIME -> R.string.stats_listening_time
+                                    TimelineMetric.AVG_SESSION -> R.string.stats_avg_session
+                                }
+                                StatsFilterChip(stringResource(labelRes), state.selectedTimelineMetric == metric,
                                     { viewModel.setTimelineMetric(metric) })
                             }
                         }
                         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                             Column(Modifier.padding(20.dp)) {
-                                Text(state.selectedRange.label, style = MaterialTheme.typography.titleMedium)
+                                val rangeLabelRes = when (state.selectedRange) {
+                                    StatsTimeRange.TODAY -> R.string.stats_time_range_today
+                                    StatsTimeRange.WEEK -> R.string.stats_time_range_week
+                                    StatsTimeRange.MONTH_TO_DATE -> R.string.stats_time_range_month_to_date
+                                    StatsTimeRange.YEAR_TO_DATE -> R.string.stats_time_range_year_to_date
+                                    StatsTimeRange.ALL_TIME -> R.string.stats_time_range_all_time
+                                }
+                                Text(stringResource(rangeLabelRes), style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(12.dp))
                                 ListeningStatsBarChart(state.timelineBars)
                                 Text("Tap a bar to see its value", style = MaterialTheme.typography.labelSmall,
@@ -215,8 +236,8 @@ fun ListeningStatsScreen(
                     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
                         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("Longest recorded streak", style = MaterialTheme.typography.titleMedium)
-                                Text("Consecutive days with a dated listen", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.stats_longest_streak), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.stats_consecutive_days), style = MaterialTheme.typography.bodySmall)
                             }
                             Text("${state.longestStreak}d", style = MaterialTheme.typography.headlineMedium,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer)
@@ -226,18 +247,28 @@ fun ListeningStatsScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("On repeat", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.stats_on_repeat), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(listOf(CategoryFilter.SONG, CategoryFilter.ARTIST, CategoryFilter.ALBUM)) { category ->
-                            StatsFilterChip(category.label, state.selectedCategory == category,
+                            val labelRes = when (category) {
+                                CategoryFilter.SONG -> R.string.stats_song
+                                CategoryFilter.ARTIST -> R.string.stats_artist
+                                CategoryFilter.ALBUM -> R.string.stats_album
+                                CategoryFilter.GENRE -> R.string.stats_genre
+                            }
+                            StatsFilterChip(stringResource(labelRes), state.selectedCategory == category,
                                 { viewModel.setCategory(category) })
                         }
                     }
                 }
             }
             if (state.categoryItems.isEmpty()) {
-                item { Text("No ${state.selectedCategory.label.lowercase()} rankings available for this range.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(stringResource(when (state.selectedCategory) {
+                    CategoryFilter.SONG -> R.string.stats_no_song_rankings
+                    CategoryFilter.ARTIST -> R.string.stats_no_artist_rankings
+                    CategoryFilter.ALBUM -> R.string.stats_no_album_rankings
+                    CategoryFilter.GENRE -> R.string.stats_no_genre_rankings
+                }), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 items(state.categoryItems) { item -> RankedCategoryRow(item) }
             }

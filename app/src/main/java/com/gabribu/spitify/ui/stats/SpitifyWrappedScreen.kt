@@ -125,7 +125,7 @@ class SpitifyWrappedViewModel @Inject constructor(
                     y += 68f
                 }
                 paint.textSize = 30f
-                canvas.drawText("GENERE TOP  Â·  ${snapshot.topGenre}", 72f, 1250f, paint)
+                canvas.drawText("GENERE TOP · ${snapshot.topGenre}", 72f, 1250f, paint)
                 image
             }
             fileExport.shareImage(context, bitmap, "Spitify_Wrapped")
@@ -159,7 +159,7 @@ fun SpitifyWrappedScreen(
     ) { padding ->
         if (state.loading) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("Calcolo dei tuoi ascolti localiâ€¦")
+                Text("Calcolo dei tuoi ascolti locali…")
             }
         } else {
             LazyColumn(
@@ -177,12 +177,12 @@ fun SpitifyWrappedScreen(
                             Text(state.minutes.toString(), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Bold)
                             Text("minuti ascoltati", style = MaterialTheme.typography.titleMedium)
                             Spacer(Modifier.height(4.dp))
-                            Text("Genere top Â· ${state.topGenre}", style = MaterialTheme.typography.titleMedium)
+                            Text("Genere top · ${state.topGenre}", style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
-                item { RankBlock("Top 5 artisti", state.artists.map { "${it.first} Â· ${it.second} ascolti" }) }
-                item { RankBlock("Top 5 brani", state.tracks.map { "${it.first} â€” ${it.second}" }) }
+                item { RankBlock("Top 5 artisti", state.artists.map { "${it.first} · ${it.second} ascolti" }) }
+                item { RankBlock("Top 5 brani", state.tracks.map { "${it.first} — ${it.second}" }) }
                 item {
                     Button(onClick = { viewModel.share(context) }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Rounded.Share, null)

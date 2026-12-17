@@ -299,10 +299,10 @@ internal class PrecisionMetronomeEngine {
  * Subdivision types for metronome
  */
 enum class Subdivision(val divisions: Int, val label: String) {
-    QUARTER(1, "Â¼"),
-    EIGHTH(2, "â…›"),
-    TRIPLET(3, "â…œ"),
-    SIXTEENTH(4, "â…Ÿâ‚â‚†"),
+    QUARTER(1, "¼"),
+    EIGHTH(2, "⅛"),
+    TRIPLET(3, "⅜"),
+    SIXTEENTH(4, "⅟₁₆"),
 }
 
 /**
@@ -1097,7 +1097,7 @@ internal fun PrecisionMetronomeSheet(
         if (uri != null) {
             context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             scope.launch {
-                message = "Analisi file in corsoâ€¦"
+                message = "Analisi file in corso…"
                 val result = withContext(Dispatchers.IO) { analyzeAudioUri(context, uri) }
                 if (result != null) {
                     bpm = result.bpm
@@ -1105,7 +1105,7 @@ internal fun PrecisionMetronomeSheet(
                     beatsPerBar = result.beatsPerBar
                     detectedKey = result.key
                     keyConfidence = result.keyConfidence
-                    message = "File analizzato Â· ${result.bpm} BPM Â· ${result.key ?: "tonalitÃ  non rilevata"} Â· confidenza ${(result.confidence * 100).toInt()}%"
+                    message = "File analizzato · ${result.bpm} BPM · ${result.key ?: "tonalità non rilevata"} · confidenza ${(result.confidence * 100).toInt()}%"
                 } else message = "Analisi non riuscita: audio troppo breve o non decodificabile"
             }
         }
@@ -1118,7 +1118,7 @@ internal fun PrecisionMetronomeSheet(
             // Small delay to let playback stabilize
             kotlinx.coroutines.delay(1_500L)
             internalAnalyzing = true
-            message = "Analisi interna automatica del brano scaricatoâ€¦"
+            message = "Analisi interna automatica del brano scaricato…"
             val result: InternalTrackAnalyzer.TrackAnalysisResult? = withTimeoutOrNull(30_000) {
                 withContext(Dispatchers.IO) {
                     internalAnalyzer.analyzeCurrentTrack()
@@ -1132,7 +1132,7 @@ internal fun PrecisionMetronomeSheet(
                 beatsPerBar = result.beatsPerBar
                 detectedKey = result.key
                 keyConfidence = result.keyConfidence
-                message = "Auto-analisi completata: ${result.bpm} BPM Â· ${result.beatsPerBar}/4 Â· StabilitÃ  ${(result.rhythmStability * 100).toInt()}% Â· Deviazione ${result.averageDeviationMs.toInt()}ms Â· TonalitÃ : ${result.key ?: "?"} (${(result.keyConfidence * 100).toInt()}%)"
+                message = "Auto-analisi completata: ${result.bpm} BPM · ${result.beatsPerBar}/4 · Stabilità ${(result.rhythmStability * 100).toInt()}% · Deviazione ${result.averageDeviationMs.toInt()}ms · Tonalità: ${result.key ?: "?"} (${(result.keyConfidence * 100).toInt()}%)"
             } else {
                 message = "Auto-analisi: brano non scaricato o analisi non completata. Scarica il brano per analisi precisa."
             }
@@ -1194,7 +1194,7 @@ internal fun PrecisionMetronomeSheet(
 
         analyzer.clear()
         analysisAnchorPositionMs = playheadClock.positionMs()
-        message = "Analisi spettrale, autocorrelazione e cromagrammaâ€¦"
+        message = "Analisi spettrale, autocorrelazione e cromagramma…"
         listening = true
         captureEnabled.set(true)
         try {
@@ -1206,7 +1206,7 @@ internal fun PrecisionMetronomeSheet(
                 beatsPerBar = result.beatsPerBar
                 detectedKey = result.key
                 keyConfidence = result.keyConfidence
-                message = "BPM verificato Â· ${(result.confidence * 100).toInt()}% Â· prima battuta a $firstBeat ms Â· TonalitÃ : ${result.key ?: "?"} (${(result.keyConfidence * 100).toInt()}%)"
+                message = "BPM verificato · ${(result.confidence * 100).toInt()}% · prima battuta a $firstBeat ms · Tonalità: ${result.key ?: "?"} (${(result.keyConfidence * 100).toInt()}%)"
             } else {
                 message = "Segnale insufficiente: riprova durante la riproduzione"
             }
@@ -1221,7 +1221,7 @@ internal fun PrecisionMetronomeSheet(
         if (micListening) {
             scope.launch {
                 micDetector.start()
-                message = "Ascolto dal microfonoâ€¦ suona o canta il ritmo"
+                message = "Ascolto dal microfono… suona o canta il ritmo"
                 try {
                     kotlinx.coroutines.delay(10_000L)
                     val result = micDetector.stop()
@@ -1231,7 +1231,7 @@ internal fun PrecisionMetronomeSheet(
                         detectedKey = result.key
                         keyConfidence = result.keyConfidence
                         firstBeat = playheadClock.positionMs() + result.firstBeatOffsetMs
-                        message = "Microfono: ${result.bpm} BPM Â· ${result.beatsPerBar}/4 Â· confidenza ${(result.confidence * 100).toInt()}%"
+                        message = "Microfono: ${result.bpm} BPM · ${result.beatsPerBar}/4 · confidenza ${(result.confidence * 100).toInt()}%"
                     } else {
                         message = "Segnale microfono insufficiente"
                     }
@@ -1353,7 +1353,7 @@ internal fun PrecisionMetronomeSheet(
                                 }
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(MetronomeIcons.Metronome, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
-                                    Text(if (listening) "ANALISIâ€¦" else "ANALIZZA BRANO", style = MaterialTheme.typography.labelLarge)
+                                    Text(if (listening) "ANALISI…" else "ANALIZZA BRANO", style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -1365,7 +1365,7 @@ internal fun PrecisionMetronomeSheet(
                                 val detected = tapDetector.tap()
                                 bpm = detected
                                 tapMetrics.value = tapDetector.getPrecisionMetrics()
-                                message = "Tap Tempo: $detected BPM Â· Deviazione: ${tapMetrics.value.lastDeviationMs.toInt()}ms Â· StabilitÃ : ${(tapMetrics.value.stability * 100).toInt()}%"
+                                message = "Tap Tempo: $detected BPM · Deviazione: ${tapMetrics.value.lastDeviationMs.toInt()}ms · Stabilità: ${(tapMetrics.value.stability * 100).toInt()}%"
                             },
                             shape = RoundedCornerShape(24.dp),
                             color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -1470,7 +1470,7 @@ internal fun PrecisionMetronomeSheet(
                                     Icon(Icons.Rounded.Mic, "Mic", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                                 }
                                 Spacer(Modifier.width(12.dp))
-                                Text(if (micListening) "ASCOLTOâ€¦" else "AVVIA RILEVAMENTO MICROFONO", style = MaterialTheme.typography.labelLarge, color = if (micListening) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text(if (micListening) "ASCOLTO…" else "AVVIA RILEVAMENTO MICROFONO", style = MaterialTheme.typography.labelLarge, color = if (micListening) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
                             }
                         }
                         Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1502,7 +1502,7 @@ internal fun PrecisionMetronomeSheet(
                                             beatsPerBar = result.beatsPerBar
                                             detectedKey = result.key
                                             keyConfidence = result.keyConfidence
-                                            message = "Analisi completata: ${result.bpm} BPM Â· ${result.beatsPerBar}/4 Â· StabilitÃ  ${(result.rhythmStability * 100).toInt()}% Â· Deviazione media ${result.averageDeviationMs.toInt()}ms Â· Onset rilevati: ${result.onsetPositionsMs.size}"
+                                            message = "Analisi completata: ${result.bpm} BPM · ${result.beatsPerBar}/4 · Stabilità ${(result.rhythmStability * 100).toInt()}% · Deviazione media ${result.averageDeviationMs.toInt()}ms · Onset rilevati: ${result.onsetPositionsMs.size}"
                                         } else {
                                             message = "Analisi non completata (timeout o brano non scaricato). Verifica che il brano sia scaricato localmente."
                                         }
@@ -1531,7 +1531,7 @@ internal fun PrecisionMetronomeSheet(
                                     Icon(MetronomeIcons.Metronome, "Analizza", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                                 }
                                 Spacer(Modifier.width(12.dp))
-                                Text(if (internalAnalyzing) "ANALISIâ€¦" else "ANALIZZA BRANO SCARICATO", style = MaterialTheme.typography.labelLarge, color = if (internalAnalyzing) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text(if (internalAnalyzing) "ANALISI…" else "ANALIZZA BRANO SCARICATO", style = MaterialTheme.typography.labelLarge, color = if (internalAnalyzing) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
                             }
                         }
 
@@ -1553,7 +1553,7 @@ internal fun PrecisionMetronomeSheet(
                                     }
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text("${(result.rhythmStability * 100).toInt()}%", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
-                                        Text("StabilitÃ ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("Stabilità", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text("${result.averageDeviationMs.toInt()}ms", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
@@ -1582,14 +1582,14 @@ internal fun PrecisionMetronomeSheet(
                                             verticalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
                                             Text("Curva BPM disponibile (${result.bpmCurve.size} punti)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Text("BPM min: ${result.bpmCurve.minByOrNull { it.second }?.second?.toInt() ?: 0} Â· BPM max: ${result.bpmCurve.maxByOrNull { it.second }?.second?.toInt() ?: 0}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text("BPM min: ${result.bpmCurve.minByOrNull { it.second }?.second?.toInt() ?: 0} · BPM max: ${result.bpmCurve.maxByOrNull { it.second }?.second?.toInt() ?: 0}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
                                 }
 
                                 // Onset positions
                                 if (result.onsetPositionsMs.isNotEmpty()) {
-                                    Text("Onset rilevati: ${result.onsetPositionsMs.take(20).joinToString(", ") { "${it}ms" }}${if (result.onsetPositionsMs.size > 20) "â€¦" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("Onset rilevati: ${result.onsetPositionsMs.take(20).joinToString(", ") { "${it}ms" }}${if (result.onsetPositionsMs.size > 20) "…" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -1602,7 +1602,7 @@ internal fun PrecisionMetronomeSheet(
                     Button(onClick = { metronomeRunning = !metronomeRunning }, enabled = isPlaying) {
                         Text(if (metronomeRunning) "Interrompi" else "Sincronizza")
                     }
-                    Text("AudioTrack 48 kHz Â· Sample-accurate Â· LockSupport.parkNanos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("AudioTrack 48 kHz · Sample-accurate · LockSupport.parkNanos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
