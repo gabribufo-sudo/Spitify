@@ -128,6 +128,20 @@ public:
         return rateAdaptationCount_.load(std::memory_order_acquire);
     }
 
+    // Stem mixer readback (queries the Oboe DSP instance)
+    [[nodiscard]] float getStemLevel(std::size_t stem) const noexcept {
+        return oboeDsp_.getStemLevel(static_cast<StemMixer::StemIndex>(stem));
+    }
+    [[nodiscard]] bool isStemMuted(std::size_t stem) const noexcept {
+        return oboeDsp_.isStemMuted(static_cast<StemMixer::StemIndex>(stem));
+    }
+    [[nodiscard]] bool isStemSoloed(std::size_t stem) const noexcept {
+        return oboeDsp_.isStemSoloed(static_cast<StemMixer::StemIndex>(stem));
+    }
+    [[nodiscard]] bool isStemSoloModeActive() const noexcept {
+        return oboeDsp_.isStemSoloModeActive();
+    }
+
     oboe::DataCallbackResult onAudioReady(
         oboe::AudioStream* audioStream,
         void* audioData,

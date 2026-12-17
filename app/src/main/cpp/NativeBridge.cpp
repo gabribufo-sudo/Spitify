@@ -181,7 +181,7 @@ Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetClarityPreset(
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetClarityAtmosBypass(
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetClarityAtmosBypass(
     JNIEnv*,
     jobject,
     jlong handle,
@@ -191,28 +191,128 @@ Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetClarityAtmosBypass(
 }
 
 // ===== Stem Mixer JNI Methods =====
-// TODO: Fix JNI signatures for stem controls
-// extern "C" JNIEXPORT void JNICALL
-// Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetStemLevel(...)
-// extern "C" JNIEXPORT void JNICALL
-// Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetStemMute(...)
-// extern "C" JNIEXPORT void JNICALL
-// Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetStemSolo(...)
-// extern "C" JNIEXPORT void JNICALL
-// Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetStemSoloMode(...)
-// extern "C" JNIEXPORT void JNICALL
-// Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeResetAllStems(...)
-// extern "C" JNIEXPORT jfloat JNICALL
-// Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeGetStemLevel(...)
-// extern "C" JNIEXPORT jboolean JNICALL
-// Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeIsStemMuted(...)
-// extern "C" JNIEXPORT jboolean JNICALL
-// Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeIsStemSoloed(...)
-// extern "C" JNIEXPORT jboolean JNICALL
-// Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeIsStemSoloModeActive(...)
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetBitPerfect(
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetStemLevel(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem,
+    jfloat level) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        if (stem >= 0 && stem < static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) {
+            lastwave::audio::DspProcessor::broadcastStemLevel(
+                static_cast<lastwave::audio::StemMixer::StemIndex>(stem), level);
+        }
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetStemMute(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem,
+    jboolean mute) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        if (stem >= 0 && stem < static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) {
+            lastwave::audio::DspProcessor::broadcastStemMute(
+                static_cast<lastwave::audio::StemMixer::StemIndex>(stem), mute == JNI_TRUE);
+        }
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetStemSolo(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem,
+    jboolean solo) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        if (stem >= 0 && stem < static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) {
+            lastwave::audio::DspProcessor::broadcastStemSolo(
+                static_cast<lastwave::audio::StemMixer::StemIndex>(stem), solo == JNI_TRUE);
+        }
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetStemSoloMode(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jboolean enabled) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        lastwave::audio::DspProcessor::broadcastStemSoloMode(enabled == JNI_TRUE);
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeResetAllStems(
+    JNIEnv*,
+    jobject,
+    jlong handle) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        lastwave::audio::DspProcessor::broadcastResetAllStems();
+    }
+}
+
+extern "C" JNIEXPORT jfloat JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeGetStemLevel(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        if (stem >= 0 && stem < static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) {
+            return engine->getStemLevel(static_cast<std::size_t>(stem));
+        }
+    }
+    return 1.0f;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeIsStemMuted(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        if (stem >= 0 && stem < static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) {
+            return engine->isStemMuted(static_cast<std::size_t>(stem)) ? JNI_TRUE : JNI_FALSE;
+        }
+    }
+    return JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeIsStemSoloed(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint stem) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        if (stem >= 0 && stem < static_cast<jint>(lastwave::audio::StemMixer::kStemCount)) {
+            return engine->isStemSoloed(static_cast<std::size_t>(stem)) ? JNI_TRUE : JNI_FALSE;
+        }
+    }
+    return JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeIsStemSoloModeActive(
+    JNIEnv*,
+    jobject,
+    jlong handle) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        return engine->isStemSoloModeActive() ? JNI_TRUE : JNI_FALSE;
+    }
+    return JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetBitPerfect(
     JNIEnv*,
     jobject,
     jlong handle,

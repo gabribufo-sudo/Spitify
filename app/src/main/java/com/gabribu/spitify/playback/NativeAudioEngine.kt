@@ -199,16 +199,61 @@ class NativeAudioEngine @Inject constructor(
     }
 
     // ===== 4-Stem Instrument Mixer (Drums, Vocals, Bass, Other) =====
-    // TODO: Fix JNI signatures for stem controls
-    // fun setStemLevel(stem: Int, level: Float) { ... }
-    // fun setStemMute(stem: Int, mute: Boolean) { ... }
-    // fun setStemSolo(stem: Int, solo: Boolean) { ... }
-    // fun setStemSoloMode(enabled: Boolean) { ... }
-    // fun resetAllStems() { ... }
-    // fun getStemLevel(stem: Int): Float { ... }
-    // fun isStemMuted(stem: Int): Boolean { ... }
-    // fun isStemSoloed(stem: Int): Boolean { ... }
-    // fun isStemSoloModeActive(): Boolean { ... }
+
+    /**
+     * Sets the level for a specific stem (0.0 = mute, 1.0 = unity, up to 2.0 = +6dB boost).
+     * Thread-safe; smoothed on the native 50 ms ramp.
+     */
+    fun setStemLevel(stem: Int, level: Float) {
+        if (systemFlattened) return
+        withHandle(Unit) { nativeSetStemLevel(it, stem, level.coerceIn(0f, 2f)) }
+    }
+
+    /**
+     * Mutes or unmutes a specific stem.
+     * Thread-safe; smoothed on the native 50 ms ramp.
+     */
+    fun setStemMute(stem: Int, mute: Boolean) {
+        if (systemFlattened) return
+        withHandle(Unit) { nativeSetStemMute(it, stem, mute) }
+    }
+
+    /**
+     * Solos or unsolos a specific stem. When any stem is soloed, only soloed stems are audible.
+     * Thread-safe; smoothed on the native 50 ms ramp.
+     */
+    fun setStemSolo(stem: Int, solo: Boolean) {
+        if (systemFlattened) return
+        withHandle(Unit) { nativeSetStemSolo(it, stem, solo) }
+    }
+
+    /** Enables or disables solo mode globally. */
+    fun setStemSoloMode(enabled: Boolean) {
+        if (systemFlattened) return
+        withHandle(Unit) { nativeSetStemSoloMode(it, enabled) }
+    }
+
+    /** Resets all stems to unity level, unmuted, unsoloed. */
+    fun resetAllStems() {
+        if (systemFlattened) return
+        withHandle(Unit) { nativeResetAllStems(it) }
+    }
+
+    /** Gets the current level of a stem. */
+    fun getStemLevel(stem: Int): Float =
+        withHandle(0f, ::nativeGetStemLevel)
+
+    /** Checks if a stem is muted. */
+    fun isStemMuted(stem: Int): Boolean =
+        withHandle(false, ::nativeIsStemMuted)
+
+    /** Checks if a stem is soloed. */
+    fun isStemSoloed(stem: Int): Boolean =
+        withHandle(false, ::nativeIsStemSoloed)
+
+    /** Checks if solo mode is active. */
+    fun isStemSoloModeActive(): Boolean =
+        withHandle(false, ::nativeIsStemSoloModeActive)
 
     internal fun configureMediaProcessor(
         inputSampleRate: Int,
@@ -467,16 +512,12 @@ class NativeAudioEngine @Inject constructor(
     private external fun nativeSetStemLevel(handle: Long, stem: Int, level: Float)
     private external fun nativeSetStemMute(handle: Long, stem: Int, mute: Boolean)
     private external fun nativeSetStemSolo(handle: Long, stem: Int, solo: Boolean)
-    // TODO: Fix JNI signatures for stem controls
-    // private external fun nativeSetStemLevel(handle: Long, stem: Int, level: Float)
-    // private external fun nativeSetStemMute(handle: Long, stem: Int, mute: Boolean)
-    // private external fun nativeSetStemSolo(handle: Long, stem: Int, solo: Boolean)
-    // private external fun nativeSetStemSoloMode(handle: Long, enabled: Boolean)
-    // private external fun nativeResetAllStems(handle: Long)
-    // private external fun nativeGetStemLevel(handle: Long, stem: Int): Float
-    // private external fun nativeIsStemMuted(handle: Long, stem: Int): Boolean
-    // private external fun nativeIsStemSoloed(handle: Long, stem: Int): Boolean
-    // private external fun nativeIsStemSoloModeActive(handle: Long): Boolean
+    private external fun nativeSetStemSoloMode(handle: Long, enabled: Boolean)
+    private external fun nativeResetAllStems(handle: Long)
+    private external fun nativeGetStemLevel(handle: Long, stem: Int): Float
+    private external fun nativeIsStemMuted(handle: Long, stem: Int): Boolean
+    private external fun nativeIsStemSoloed(handle: Long, stem: Int): Boolean
+    private external fun nativeIsStemSoloModeActive(handle: Long): Boolean
 
     companion object {
         const val TAG = "NativeAudioEngine"
