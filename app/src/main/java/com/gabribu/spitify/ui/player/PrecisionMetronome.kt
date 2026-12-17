@@ -1111,6 +1111,34 @@ internal fun PrecisionMetronomeSheet(
         }
     }
 
+    // Auto internal analysis on track change — runs in background regardless of selected tab
+    LaunchedEffect(trackKey, isPlaying) {
+        if (!isPlaying || trackKey.isNullOrBlank()) return@LaunchedEffect
+        scope.launch {
+            // Small delay to let playback stabilize
+            kotlinx.coroutines.delay(1_500L)
+            internalAnalyzing = true
+            message = "Analisi interna automatica del brano scaricatoâ€¦"
+            val result: InternalTrackAnalyzer.TrackAnalysisResult? = withTimeoutOrNull(30_000) {
+                withContext(Dispatchers.IO) {
+                    internalAnalyzer.analyzeCurrentTrack()
+                }
+            }
+            internalAnalyzing = false
+            if (result != null) {
+                internalResult = result
+                bpm = result.bpm
+                firstBeat = result.firstBeatOffsetMs
+                beatsPerBar = result.beatsPerBar
+                detectedKey = result.key
+                keyConfidence = result.keyConfidence
+                message = "Auto-analisi completata: ${result.bpm} BPM Â· ${result.beatsPerBar}/4 Â· StabilitÃ  ${(result.rhythmStability * 100).toInt()}% Â· Deviazione ${result.averageDeviationMs.toInt()}ms Â· TonalitÃ : ${result.key ?: "?"} (${(result.keyConfidence * 100).toInt()}%)"
+            } else {
+                message = "Auto-analisi: brano non scaricato o analisi non completata. Scarica il brano per analisi precisa."
+            }
+        }
+    }
+
     DisposableEffect(Unit) { onDispose { engine.stop() } }
 
     LaunchedEffect(metronomeRunning, bpm, beatsPerBar, subdivision, firstBeat, isPlaying) {
