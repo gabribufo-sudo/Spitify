@@ -598,6 +598,10 @@ class MusicPlayer @Inject constructor(
         .distinctUntilChanged()
         .stateIn(applicationScope, SharingStarted.WhileSubscribed(5_000), _state.value.withoutProgress())
 
+    private val _abLoopState = MutableStateFlow(AbLoopState())
+    val abLoopState: StateFlow<AbLoopState> = _abLoopState.asStateFlow()
+    private var abLoopPreRollJob: Job? = null
+
     private var errorRetryCount = 0
     /** Local in-app playback volume (persisted). Never holds the cast level. */
     var appVolume: Float = 1f
@@ -1260,6 +1264,12 @@ class MusicPlayer @Inject constructor(
                     bitDepth = stream?.bitDepth,
                     samplingRateKHz = if (isSpatialAudioCodec(stream?.audioCodec)) 48.0 else stream?.samplingRateKHz,
                 )
+            }
+            val newTrackKey = currentTrack.mediaIdKey()
+            if (_abLoopState.value.trackKey != null && _abLoopState.value.trackKey != newTrackKey) {
+                abLoopPreRollJob?.cancel()
+                abLoopPreRollJob = null
+                _abLoopState.value = AbLoopState()
             }
             if (!bitPerfectEnabled && (targetPlayer.playbackParameters.speed != userPlaybackSpeed || targetPlayer.playbackParameters.pitch != userPlaybackPitch)) {
                 runCatching { targetPlayer.playbackParameters = PlaybackParameters(userPlaybackSpeed, userPlaybackPitch) }
@@ -2530,10 +2540,46 @@ class MusicPlayer @Inject constructor(
                                 else -> dur > 0L && dur - pos <
                                     (crossfadeDurationMs * player.playbackParameters.speed).toLong() + TRANSITION_TICK_LEAD_MS
                             }
+                            val loop = _abLoopState.value
+                            val loopA = loop.pointAMs
+                            val loopB = loop.pointBMs
+                            if (loop.enabled && loopA != null && loopB != null && loopB > loopA && _state.value.isPlaying && pos >= loopB && abLoopPreRollJob == null) {
+                                val preRollMs = latestPlaybackSettings.proStudioLoopPreRollPauseMs.coerceIn(0, 5000)
+                                val autoStepPct = latestPlaybackSettings.proStudioLoopAutoStepPercent.coerceIn(0, 20)
+                                val nextCount = loop.loopCount + 1
+                                _abLoopState.update { it.copy(loopCount = nextCount) }
+                                val nextSpeed = if (autoStepPct > 0) {
+                                    (userPlaybackSpeed + autoStepPct / 100f).coerceIn(0.50f, 1.50f)
+                                } else {
+                                    userPlaybackSpeed
+                                }
+                                if (preRollMs > 0) {
+                                    abLoopPreRollJob = applicationScope.launch(Dispatchers.Main) {
+                                        try {
+                                            runCatching { player.pause() }
+                                            runCatching { player.seekTo(loopA) }
+                                            delay(preRollMs.toLong())
+                                            if (_abLoopState.value.enabled) {
+                                                if (nextSpeed != userPlaybackSpeed) {
+                                                    setPlaybackParameters(nextSpeed, userPlaybackPitch)
+                                                }
+                                                runCatching { player.play() }
+                                            }
+                                        } finally {
+                                            abLoopPreRollJob = null
+                                        }
+                                    }
+                                } else {
+                                    runCatching { player.seekTo(loopA) }
+                                    if (nextSpeed != userPlaybackSpeed) {
+                                        setPlaybackParameters(nextSpeed, userPlaybackPitch)
+                                    }
+                                }
+                            }
                             val screenOn = powerManager?.isInteractive == true
                             cadenceMs = when {
                                 !_state.value.isPlaying -> 500L
-                                nearTransition -> 60L
+                                nearTransition || loop.enabled -> 60L
                                 screenOn && com.gabribu.spitify.util.AppVisibility.isVisible ->
                                     if (PlaybackUiDemand.needsHighFrequency) 60L else VISIBLE_TICKER_CADENCE_MS
                                 else -> BACKGROUND_TICKER_CADENCE_MS
@@ -4236,6 +4282,54 @@ class MusicPlayer @Inject constructor(
 
     fun resetPlaybackParameters() = onMain {
         setPlaybackParameters(1f, 1f)
+    }
+
+    fun setAbLoopPointA(positionMs: Long = currentPositionMs()) = onMain {
+        val trackKey = _state.value.current?.mediaIdKey()
+        val safeA = positionMs.coerceAtLeast(0L)
+        _abLoopState.update { current ->
+            val currentB = current.pointBMs?.takeIf { it > safeA }
+            current.copy(
+                pointAMs = safeA,
+                pointBMs = currentB,
+                enabled = current.enabled && currentB != null,
+                trackKey = trackKey,
+            )
+        }
+    }
+
+    fun setAbLoopPointB(positionMs: Long = currentPositionMs()) = onMain {
+        val trackKey = _state.value.current?.mediaIdKey()
+        val safeB = positionMs.coerceAtLeast(0L)
+        _abLoopState.update { current ->
+            val baseA = (current.pointAMs ?: 0L).coerceAtMost((safeB - 250L).coerceAtLeast(0L))
+            if (safeB <= baseA) {
+                current
+            } else {
+                current.copy(
+                    pointAMs = baseA,
+                    pointBMs = safeB,
+                    enabled = true,
+                    loopCount = 0,
+                    trackKey = trackKey,
+                )
+            }
+        }
+    }
+
+    fun setAbLoopEnabled(enabled: Boolean) = onMain {
+        abLoopPreRollJob?.cancel()
+        abLoopPreRollJob = null
+        _abLoopState.update { current ->
+            val valid = current.pointAMs != null && current.pointBMs != null && current.pointBMs > current.pointAMs
+            current.copy(enabled = enabled && valid)
+        }
+    }
+
+    fun resetAbLoop() = onMain {
+        abLoopPreRollJob?.cancel()
+        abLoopPreRollJob = null
+        _abLoopState.value = AbLoopState()
     }
     fun cycleSleepTimer() = onMain {
         setSleepTimerMinutes(SLEEP_TIMER_MINUTES[(sleepTimerStep + 1) % SLEEP_TIMER_MINUTES.size])

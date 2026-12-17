@@ -853,6 +853,8 @@ internal fun ExpandedPlayer(
         isOpen = isOpen,
         onSelectLyricsProvider = viewModel::selectLyricsProvider,
         onTryAnotherLyricsSource = viewModel::tryAnotherLyricsSource,
+        proStudioSettings = settings,
+        onSetProStudioTunerRefHz = viewModel::setProStudioTunerRefHz,
     )
 }
 

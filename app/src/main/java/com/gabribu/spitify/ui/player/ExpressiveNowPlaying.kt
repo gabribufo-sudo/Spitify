@@ -90,6 +90,7 @@ internal fun ExpressiveNowPlaying(
     onOpenAudioControls: () -> Unit,
     onOpenSignalPath: () -> Unit,
     onOpenInstrumentMixer: () -> Unit = {},
+    onOpenProStudio: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val scheme = backgroundColorScheme ?: remember(ambientColor) {
@@ -141,6 +142,11 @@ internal fun ExpressiveNowPlaying(
                             }
                             IconButton(onClick = hapticClick(action = onOpenInstrumentMixer)) {
                                 Icon(Icons.Rounded.Tune, "Studio Mixer Strumenti + EQ", tint = scheme.onSurface)
+                            }
+                            if (onOpenProStudio != null) {
+                                IconButton(onClick = hapticClick(action = onOpenProStudio)) {
+                                    Icon(com.gabribu.spitify.ui.common.ProStudioIcons.TuningForkWave, "Pro Studio", tint = scheme.onSurface)
+                                }
                             }
                             IconButton(onClick = hapticClick(action = onOpenQueue)) {
                                 Icon(Icons.Rounded.QueueMusic, "Open queue", tint = scheme.onSurface)

@@ -294,6 +294,16 @@ data class PlaybackProgressState(
     val durationMs: Long = 0,
 )
 
+/** State of the Pro Studio A-B practice looper. */
+@androidx.compose.runtime.Immutable
+data class AbLoopState(
+    val pointAMs: Long? = null,
+    val pointBMs: Long? = null,
+    val enabled: Boolean = false,
+    val loopCount: Int = 0,
+    val trackKey: String? = null,
+)
+
 
 
 internal const val EXCLUSIVE_DRIFT_ABORT_PPM = 20_000.0

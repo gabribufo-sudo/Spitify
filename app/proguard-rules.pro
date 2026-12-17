@@ -35,6 +35,50 @@
 # Hilt/Dagger generated components
 -keep class dagger.hilt.internal.aggregatedroot.codegen.** { *; }
 -keep class hilt_aggregated_deps.** { *; }
+-keep class * extends dagger.hilt.android.HiltAndroidApp { *; }
+-keep class * implements dagger.hilt.android.GeneratedComponent { *; }
+-keep class * extends dagger.hilt.EntryPoint { *; }
+-keep class * extends dagger.hilt.HiltEntryPoint { *; }
+
+# Keep Hilt generated classes
+-keep class **$$Hilt** { *; }
+-keep class **$$Component** { *; }
+-keep class **$$Module** { *; }
+-keep class **$$Inject** { *; }
+-keep class **$$HiltAndroidApp { *; }
+-keep class **$$HiltViewModel** { *; }
+-keep class **$$ViewModel** { *; }
+
+# Keep Compose generated classes
+-keep class *$$ComposableSingletons** { *; }
+-keep class *$$Composable** { *; }
+-keep class *$$Composition** { *; }
+
+# Keep all Hilt/Spitify generated classes
+-keep class com.gabribu.spitify.Hilt_* { *; }
+-keep class com.gabribu.spitify.**_Hilt* { *; }
+-keep class com.gabribu.spitify.ComposableSingletons$* { *; }
+
+# Keep Application and Activity classes that Hilt/Compose reference
+-keep class com.gabribu.spitify.SpitifyApplication { *; }
+-keep class com.gabribu.spitify.MainShellActivity { *; }
+-keep class com.gabribu.spitify.MainActivity { *; }
+
+# Keep all generated Hilt classes in the app package
+-keep class com.gabribu.spitify.**$$Hilt* { *; }
+-keep class com.gabribu.spitify.**$$Component* { *; }
+-keep class com.gabribu.spitify.**$$Module* { *; }
+
+# Keep all Compose singletons
+-keep class com.gabribu.spitify.**$$ComposableSingletons* { *; }
+-keep class *$$ComposableSingletons* { *; }
+
+# Also keep any class with Hilt_ prefix
+-keep class *Hilt_* { *; }
+-keep class *_Hilt* { *; }
+
+# Aggressive keep: keep all classes in the app package
+-keep class com.gabribu.spitify.** { *; }
 
 # Glance app widgets and action callbacks
 -keep class * implements androidx.glance.appwidget.action.ActionCallback { *; }
@@ -80,6 +124,7 @@
 
 # Silence R8 missing-class warnings for Kotlin 2.x standard library and IO additions
 # referenced by the InnerTubeX runtime jar.
+-dontwarn com.gabribu.spitify.**
 -dontwarn kotlin.**
 -dontwarn kotlinx.io.**
 -dontwarn kotlinx.coroutines.**
@@ -94,6 +139,116 @@
 -keepclassmembers class com.gabribu.spitify.data.music.** { *; }
 -keep class com.gabribu.spitify.data.podcast.** { *; }
 -keepclassmembers class com.gabribu.spitify.data.podcast.** { *; }
+
+# Keep data layer classes accessed via Hilt and reflection
+-keep class com.gabribu.spitify.data.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.** { *; }
+-keep class com.gabribu.spitify.data.addon.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.addon.** { *; }
+-keep class com.gabribu.spitify.data.analysis.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.analysis.** { *; }
+-keep class com.gabribu.spitify.data.artwork.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.artwork.** { *; }
+-keep class com.gabribu.spitify.data.autoeq.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.autoeq.** { *; }
+-keep class com.gabribu.spitify.data.plugin.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.plugin.** { *; }
+-keep class com.gabribu.spitify.data.podcast.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.podcast.** { *; }
+-keep class com.gabribu.spitify.data.queue.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.queue.** { *; }
+-keep class com.gabribu.spitify.data.recognition.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.recognition.** { *; }
+-keep class com.gabribu.spitify.data.recommend.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.recommend.** { *; }
+-keep class com.gabribu.spitify.data.repository.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.repository.** { *; }
+-keep class com.gabribu.spitify.data.scrobbler.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.scrobbler.** { *; }
+-keep class com.gabribu.spitify.data.story.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.story.** { *; }
+-keep class com.gabribu.spitify.data.generate.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.generate.** { *; }
+-keep class com.gabribu.spitify.data.music.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.music.** { *; }
+-keep class com.gabribu.spitify.data.ytmusic.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.ytmusic.** { *; }
+-keep class com.gabribu.spitify.data.playlist.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.playlist.** { *; }
+-keep class com.gabribu.spitify.data.download.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.download.** { *; }
+-keep class com.gabribu.spitify.data.local.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.local.** { *; }
+-keep class com.gabribu.spitify.data.lossless.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.lossless.** { *; }
+-keep class com.gabribu.spitify.data.canvas.** { *; }
+-keepclassmembers class com.gabribu.spitify.data.canvas.** { *; }
+
+# Keep playback layer
+-keep class com.gabribu.spitify.playback.** { *; }
+-keepclassmembers class com.gabribu.spitify.playback.** { *; }
+-keep class com.gabribu.spitify.playback.automix.** { *; }
+-keepclassmembers class com.gabribu.spitify.playback.automix.** { *; }
+-keep class com.gabribu.spitify.playback.haptics.** { *; }
+-keepclassmembers class com.gabribu.spitify.playback.haptics.** { *; }
+-keep class com.gabribu.spitify.playback.cast.** { *; }
+-keepclassmembers class com.gabribu.spitify.playback.cast.** { *; }
+-keep class com.gabribu.spitify.playback.usb.** { *; }
+-keepclassmembers class com.gabribu.spitify.playback.usb.** { *; }
+-keep class com.gabribu.spitify.playback.resolve.** { *; }
+-keepclassmembers class com.gabribu.spitify.playback.resolve.** { *; }
+
+# Keep UI layer
+-keep class com.gabribu.spitify.ui.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.** { *; }
+-keep class com.gabribu.spitify.ui.player.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.player.** { *; }
+-keep class com.gabribu.spitify.ui.settings.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.settings.** { *; }
+-keep class com.gabribu.spitify.ui.navigation.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.navigation.** { *; }
+-keep class com.gabribu.spitify.ui.shell.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.shell.** { *; }
+-keep class com.gabribu.spitify.ui.theme.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.theme.** { *; }
+-keep class com.gabribu.spitify.ui.common.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.common.** { *; }
+-keep class com.gabribu.spitify.ui.feed.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.feed.** { *; }
+-keep class com.gabribu.spitify.ui.home.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.home.** { *; }
+-keep class com.gabribu.spitify.ui.genres.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.genres.** { *; }
+-keep class com.gabribu.spitify.ui.generate.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.generate.** { *; }
+-keep class com.gabribu.spitify.ui.podcast.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.podcast.** { *; }
+-keep class com.gabribu.spitify.ui.recognition.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.recognition.** { *; }
+-keep class com.gabribu.spitify.ui.auth.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.auth.** { *; }
+-keep class com.gabribu.spitify.ui.album.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.album.** { *; }
+-keep class com.gabribu.spitify.ui.artist.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.artist.** { *; }
+-keep class com.gabribu.spitify.ui.playlist.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.playlist.** { *; }
+-keep class com.gabribu.spitify.ui.download.** { *; }
+-keepclassmembers class com.gabribu.spitify.ui.download.** { *; }
+
+# Keep widget layer
+-keep class com.gabribu.spitify.widget.** { *; }
+-keepclassmembers class com.gabribu.spitify.widget.** { *; }
+-keep class com.gabribu.spitify.widget.wave.** { *; }
+-keepclassmembers class com.gabribu.spitify.widget.wave.** { *; }
+
+# Keep diagnostics
+-keep class com.gabribu.spitify.diagnostics.** { *; }
+-keepclassmembers class com.gabribu.spitify.diagnostics.** { *; }
+
+# Keep presence
+-keep class com.gabribu.spitify.presence.** { *; }
+-keepclassmembers class com.gabribu.spitify.presence.** { *; }
 
 
 # Keep Media3 FFmpeg extension classes constructed directly or via reflection.

@@ -447,6 +447,12 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    fun setProStudioTunerRefHz(hz: Float) {
+        viewModelScope.launch {
+            settingsPreferences.setProStudioTunerRefHz(hz)
+        }
+    }
+
     private val _lyricsState = MutableStateFlow<LyricsUiState>(LyricsUiState.Idle)
     val lyricsState = _lyricsState.asStateFlow()
 

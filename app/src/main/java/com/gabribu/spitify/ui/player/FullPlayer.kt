@@ -400,6 +400,8 @@ internal fun FullPlayer(
     onProbeLyricsProviders: (() -> Unit)? = null,
     onSelectLyricsProvider: ((com.gabribu.spitify.data.local.LyricsProvider) -> Unit)? = null,
     onTryAnotherLyricsSource: (() -> Unit)? = null,
+    proStudioSettings: com.gabribu.spitify.data.local.MiscSettings = com.gabribu.spitify.data.local.MiscSettings(),
+    onSetProStudioTunerRefHz: (Float) -> Unit = {},
 ) {
     val track = state.current ?: return
     val haptics = LocalHapticFeedback.current
@@ -535,6 +537,9 @@ internal fun FullPlayer(
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
     var showInstrumentMixer by remember { mutableStateOf(false) }
+    var showProStudio by remember { mutableStateOf(false) }
+    LaunchedEffect(currentTab) { if (currentTab != FullPlayerTab.NOW_PLAYING) showProStudio = false }
+    val abLoopState by player.abLoopState.collectAsStateWithLifecycle()
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
@@ -573,9 +578,10 @@ internal fun FullPlayer(
     val context = LocalContext.current
     val artworkViewModel: ArtworkViewModel = hiltViewModel()
     val artworkKey = remember(track.title, track.artist) { ArtworkNormalizer.cacheKey(track.title, track.artist) }
+    val initialResolvedUrl = remember(artworkKey) { artworkViewModel.resolved.value[artworkKey] }
     val onlineAmbientUrl by remember(artworkKey) {
         artworkViewModel.resolved.map { it[artworkKey] }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = artworkViewModel.resolved.value[artworkKey])
+    }.collectAsStateWithLifecycle(initialValue = initialResolvedUrl)
     // Local songs: the cover embedded in the user's file wins over online art.
     val resolvedAmbientUrl = if (track.artworkUrl?.startsWith("file://") == true) null else onlineAmbientUrl
 
@@ -1264,6 +1270,28 @@ internal fun FullPlayer(
                                     }
                                 }
                                 if (currentTab == FullPlayerTab.NOW_PLAYING) {
+                                    if (proStudioSettings.proStudioShortcutEnabled) {
+                                        LiquidGlassSurface(
+                                            onClick = hapticClick { showProStudio = true },
+                                            shape = CircleShape,
+                                            color = if (abLoopState.enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                            else liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                                            contentColor = if (abLoopState.enabled) MaterialTheme.colorScheme.primary
+                                            else (if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)),
+                                            glassModifier = Modifier.liquidGlassChrome(
+                                                CircleShape,
+                                                LocalLiquidGlass.current,
+                                                LiquidGlassPreset.FloatingControls,
+                                            ),
+                                            modifier = Modifier.size(44.dp),
+                                        ) {
+                                            Icon(
+                                                com.gabribu.spitify.ui.common.ProStudioIcons.TuningForkWave,
+                                                "Pro Studio & Strumenti Esperti",
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                        }
+                                    }
                                     LiquidGlassSurface(
                                         onClick = hapticClick { showMetronome = true },
                                         shape = CircleShape,
@@ -1476,6 +1504,7 @@ internal fun FullPlayer(
                                     onOpenAudioControls = { showAudioControls = true },
                                     onOpenSignalPath = openBadge,
                                     onOpenInstrumentMixer = { showInstrumentMixer = true },
+                                    onOpenProStudio = if (proStudioSettings.proStudioShortcutEnabled) ({ showProStudio = true }) else null,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             } else if (isTabletLandscape) {
@@ -2199,6 +2228,17 @@ internal fun FullPlayer(
             nativeEngine = player.nativeAudioEngine.get(),
             onDismiss = { showInstrumentMixer = false },
             isVisible = showInstrumentMixer,
+        )
+    }
+    if (showProStudio && currentTab == FullPlayerTab.NOW_PLAYING) {
+        ProStudioSheet(
+            onDismiss = { showProStudio = false },
+            player = player,
+            state = state,
+            progressState = progressState,
+            lyricsState = lyricsState,
+            settings = proStudioSettings,
+            onUpdateTunerRefHz = onSetProStudioTunerRefHz,
         )
     }
 }

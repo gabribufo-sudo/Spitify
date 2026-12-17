@@ -384,6 +384,17 @@ data class MiscSettings(
     val useLegacyTrackMenu: Boolean = false,
     /** When true, enables blur effect behind and around song options menus. */
     val useMenuBlur: Boolean = true,
+    /** Pro Studio & Musicians Suite settings. */
+    val proStudioShortcutEnabled: Boolean = true,
+    val proStudioTunerRefHz: Float = 440.0f,
+    val proStudioLoopPreRollPauseMs: Int = 0,
+    val proStudioLoopAutoStepPercent: Int = 0,
+    val proStudioRtaSensitivity: Float = 1.0f,
+    val proStudioRtaPeakHold: Boolean = true,
+    val proStudioStageKeepScreenOn: Boolean = true,
+    val proStudioStageFontScale: Float = 1.35f,
+    val proStudioExportSubfolder: String = "SpitifyStudio",
+    val proStudioExportBitDepth: Int = 16,
 ) {
     val enabledHttpAddons: List<HttpAddonConfig>
         get() = httpAddons.filter { it.enabled && it.url.isNotBlank() }
@@ -619,6 +630,16 @@ class SettingsPreferences @Inject constructor(
         val MUSIC_HAPTICS_BATTERY_SAVER = booleanPreferencesKey("lw_music_haptics_battery_saver")
         val USE_LEGACY_TRACK_MENU = booleanPreferencesKey("lw_use_legacy_track_menu")
         val USE_MENU_BLUR = booleanPreferencesKey("lw_use_menu_blur")
+        val PRO_STUDIO_SHORTCUT_ENABLED = booleanPreferencesKey("lw_pro_studio_shortcut_enabled")
+        val PRO_STUDIO_TUNER_REF_HZ = floatPreferencesKey("lw_pro_studio_tuner_ref_hz")
+        val PRO_STUDIO_LOOP_PRE_ROLL_MS = intPreferencesKey("lw_pro_studio_loop_pre_roll_ms")
+        val PRO_STUDIO_LOOP_AUTO_STEP_PCT = intPreferencesKey("lw_pro_studio_loop_auto_step_pct")
+        val PRO_STUDIO_RTA_SENSITIVITY = floatPreferencesKey("lw_pro_studio_rta_sensitivity")
+        val PRO_STUDIO_RTA_PEAK_HOLD = booleanPreferencesKey("lw_pro_studio_rta_peak_hold")
+        val PRO_STUDIO_STAGE_KEEP_SCREEN_ON = booleanPreferencesKey("lw_pro_studio_stage_keep_screen_on")
+        val PRO_STUDIO_STAGE_FONT_SCALE = floatPreferencesKey("lw_pro_studio_stage_font_scale")
+        val PRO_STUDIO_EXPORT_SUBFOLDER = stringPreferencesKey("lw_pro_studio_export_subfolder")
+        val PRO_STUDIO_EXPORT_BIT_DEPTH = intPreferencesKey("lw_pro_studio_export_bit_depth")
     }
 
     val settings: Flow<MiscSettings> = dataStore.data
@@ -755,6 +776,18 @@ class SettingsPreferences @Inject constructor(
                 musicHapticsPauseOnBatterySaver = p.readSafely(Keys.MUSIC_HAPTICS_BATTERY_SAVER) ?: true,
                 useLegacyTrackMenu = p.readSafely(Keys.USE_LEGACY_TRACK_MENU) ?: false,
                 useMenuBlur = p.readSafely(Keys.USE_MENU_BLUR) ?: true,
+                proStudioShortcutEnabled = p.readSafely(Keys.PRO_STUDIO_SHORTCUT_ENABLED) ?: true,
+                proStudioTunerRefHz = (p.readSafely(Keys.PRO_STUDIO_TUNER_REF_HZ) ?: 440.0f).coerceIn(415.0f, 466.0f),
+                proStudioLoopPreRollPauseMs = (p.readSafely(Keys.PRO_STUDIO_LOOP_PRE_ROLL_MS) ?: 0).coerceIn(0, 5000),
+                proStudioLoopAutoStepPercent = (p.readSafely(Keys.PRO_STUDIO_LOOP_AUTO_STEP_PCT) ?: 0).coerceIn(0, 20),
+                proStudioRtaSensitivity = (p.readSafely(Keys.PRO_STUDIO_RTA_SENSITIVITY) ?: 1.0f).coerceIn(0.4f, 2.5f),
+                proStudioRtaPeakHold = p.readSafely(Keys.PRO_STUDIO_RTA_PEAK_HOLD) ?: true,
+                proStudioStageKeepScreenOn = p.readSafely(Keys.PRO_STUDIO_STAGE_KEEP_SCREEN_ON) ?: true,
+                proStudioStageFontScale = (p.readSafely(Keys.PRO_STUDIO_STAGE_FONT_SCALE) ?: 1.35f).coerceIn(1.0f, 2.2f),
+                proStudioExportSubfolder = sanitizeDownloadFolderName(
+                    p.readSafely(Keys.PRO_STUDIO_EXPORT_SUBFOLDER) ?: "SpitifyStudio",
+                ),
+                proStudioExportBitDepth = if (p.readSafely(Keys.PRO_STUDIO_EXPORT_BIT_DEPTH) == 24) 24 else 16,
             )
         }
         // Cold, every one of ~60 collectors (mostly on Main) re-ran this mapping and
@@ -1456,6 +1489,47 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setMenuBlur(enabled: Boolean) {
         dataStore.edit { it[Keys.USE_MENU_BLUR] = enabled }
+    }
+
+    suspend fun setProStudioShortcutEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.PRO_STUDIO_SHORTCUT_ENABLED] = enabled }
+    }
+
+    suspend fun setProStudioTunerRefHz(hz: Float) {
+        dataStore.edit { it[Keys.PRO_STUDIO_TUNER_REF_HZ] = hz.coerceIn(415.0f, 466.0f) }
+    }
+
+    suspend fun setProStudioLoopPreRollPauseMs(pauseMs: Int) {
+        dataStore.edit { it[Keys.PRO_STUDIO_LOOP_PRE_ROLL_MS] = pauseMs.coerceIn(0, 5000) }
+    }
+
+    suspend fun setProStudioLoopAutoStepPercent(percent: Int) {
+        dataStore.edit { it[Keys.PRO_STUDIO_LOOP_AUTO_STEP_PCT] = percent.coerceIn(0, 20) }
+    }
+
+    suspend fun setProStudioRtaSensitivity(sensitivity: Float) {
+        dataStore.edit { it[Keys.PRO_STUDIO_RTA_SENSITIVITY] = sensitivity.coerceIn(0.4f, 2.5f) }
+    }
+
+    suspend fun setProStudioRtaPeakHold(enabled: Boolean) {
+        dataStore.edit { it[Keys.PRO_STUDIO_RTA_PEAK_HOLD] = enabled }
+    }
+
+    suspend fun setProStudioStageKeepScreenOn(enabled: Boolean) {
+        dataStore.edit { it[Keys.PRO_STUDIO_STAGE_KEEP_SCREEN_ON] = enabled }
+    }
+
+    suspend fun setProStudioStageFontScale(scale: Float) {
+        dataStore.edit { it[Keys.PRO_STUDIO_STAGE_FONT_SCALE] = scale.coerceIn(1.0f, 2.2f) }
+    }
+
+    suspend fun setProStudioExportSubfolder(subfolder: String) {
+        val clean = sanitizeDownloadFolderName(subfolder).ifBlank { "SpitifyStudio" }
+        dataStore.edit { it[Keys.PRO_STUDIO_EXPORT_SUBFOLDER] = clean }
+    }
+
+    suspend fun setProStudioExportBitDepth(bitDepth: Int) {
+        dataStore.edit { it[Keys.PRO_STUDIO_EXPORT_BIT_DEPTH] = if (bitDepth == 24) 24 else 16 }
     }
     private companion object {
         val STREAMING_QUALITIES = setOf(-1, 4, 5, 6, 27, 28)
