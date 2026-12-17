@@ -63,6 +63,7 @@ import androidx.compose.animation.core.tween
 import com.gabribu.spitify.ui.player.automix.AutoMixPopupHost
 import com.gabribu.spitify.ui.player.automix.AutoMixPopupState
 import com.gabribu.spitify.ui.player.automix.autoMixIdentity
+import com.gabribu.spitify.ui.player.InstrumentMixerPanel
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.cos
@@ -533,6 +534,7 @@ internal fun FullPlayer(
     var showAudioControls by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
+    var showInstrumentMixer by remember { mutableStateOf(false) }
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
@@ -1473,6 +1475,7 @@ internal fun FullPlayer(
                                     onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
                                     onOpenAudioControls = { showAudioControls = true },
                                     onOpenSignalPath = openBadge,
+                                    onOpenInstrumentMixer = { showInstrumentMixer = true },
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             } else if (isTabletLandscape) {
@@ -2189,6 +2192,13 @@ internal fun FullPlayer(
         com.gabribu.spitify.ui.settings.autoeq.AutoEqDialog(
             onDismiss = { showAutoEq = false },
             onOpenGraphicEq = { showAutoEq = false; showEqualizer = true },
+        )
+    }
+    if (showInstrumentMixer) {
+        com.gabribu.spitify.ui.player.InstrumentMixerPanel(
+            nativeEngine = player.nativeAudioEngine.get(),
+            onDismiss = { showInstrumentMixer = false },
+            isVisible = showInstrumentMixer,
         )
     }
 }

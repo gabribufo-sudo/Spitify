@@ -65,6 +65,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.gabribu.core.analysis.DownloadedTrackProvider
+import com.gabribu.core.analysis.InternalTrackAnalyzer
+import com.gabribu.core.analysis.TrackProvider
 import com.gabribu.spitify.ui.theme.LiquidGlassPreset
 import com.gabribu.spitify.ui.theme.LocalLiquidGlass
 import com.gabribu.spitify.ui.theme.liquidGlassChrome
@@ -1039,7 +1042,27 @@ internal fun PrecisionMetronomeSheet(
     val tapDetector = remember { TapTempoDetector() }
     val micDetector = remember { MicrophoneTempoDetector() }
     val downloadedTrackDao = remember { player.downloadedTrackDao.get() }
-    val internalAnalyzer = remember { InternalTrackAnalyzer(context, player, downloadedTrackDao) }
+    val internalAnalyzer = remember {
+        InternalTrackAnalyzer(
+            context = context,
+            trackProvider = object : TrackProvider {
+                override val currentTrack: TrackProvider.TrackInfo?
+                    get() = player.state.value.current?.let {
+                        TrackProvider.TrackInfo(it.artist, it.title)
+                    }
+            },
+            downloadedTrackProvider = object : DownloadedTrackProvider {
+                override fun findTrackFile(artist: String, title: String): java.io.File? {
+                    val downloadKey = InternalTrackAnalyzer.makeDownloadKey(artist, title)
+                    val track = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+                        downloadedTrackDao.findByTrackKey(downloadKey)
+                    }
+                    val file = track?.filePath?.takeIf { it.isNotBlank() }?.let { java.io.File(it) }
+                    return file?.takeIf { it.exists() && it.canRead() }
+                }
+            },
+        )
+    }
 
     LaunchedEffect(player, isPlaying) {
         while (isPlaying) {

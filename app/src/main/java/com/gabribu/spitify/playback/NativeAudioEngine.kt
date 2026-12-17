@@ -241,15 +241,15 @@ class NativeAudioEngine @Inject constructor(
 
     /** Gets the current level of a stem. */
     fun getStemLevel(stem: Int): Float =
-        withHandle(0f, ::nativeGetStemLevel)
+        withHandle(0f) { nativeGetStemLevel(it, stem) }
 
     /** Checks if a stem is muted. */
     fun isStemMuted(stem: Int): Boolean =
-        withHandle(false, ::nativeIsStemMuted)
+        withHandle(false) { nativeIsStemMuted(it, stem) }
 
     /** Checks if a stem is soloed. */
     fun isStemSoloed(stem: Int): Boolean =
-        withHandle(false, ::nativeIsStemSoloed)
+        withHandle(false) { nativeIsStemSoloed(it, stem) }
 
     /** Checks if solo mode is active. */
     fun isStemSoloModeActive(): Boolean =
