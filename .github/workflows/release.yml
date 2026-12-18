@@ -51,6 +51,8 @@ jobs:
           # Check for at least one artifact per platform
           ANDROID_APK=$(find ./release-artifacts -name "Spitify-v${VERSION}-universal.apk" | head -1)
           WINDOWS_ZIP=$(find ./release-artifacts -name "Spitify-v${VERSION}-windows-x64-portable.zip" | head -1)
+          WINDOWS_MSIX=$(find ./release-artifacts -name "Spitify-v${VERSION}-MicrosoftStore-x64.msix" | head -1)
+          WINDOWS_NSIS=$(find ./release-artifacts -name "Spitify-v${VERSION}-windows-x64-setup.exe" | head -1)
           LINUX_APPIMAGE=$(find ./release-artifacts -name "Spitify-v${VERSION}-linux-x86_64.AppImage" | head -1)
           MACOS_DMG=$(find ./release-artifacts -name "Spitify-v${VERSION}-macos-universal.dmg" | head -1)
           
@@ -67,6 +69,10 @@ jobs:
           else
             echo "missing=false" >> $GITHUB_OUTPUT
           fi
+          
+          # Export Windows artifact paths for release notes
+          echo "windows_msix=$WINDOWS_MSIX" >> $GITHUB_OUTPUT
+          echo "windows_nsis=$WINDOWS_NSIS" >> $GITHUB_OUTPUT
 
       - name: Create combined SHA256SUMS.txt
         id: combine-sha256
@@ -91,8 +97,10 @@ jobs:
         run: |
           VERSION="${{ github.event.inputs.version || github.ref_name }}"
           VERSION="${VERSION#v}"
-          cat > ./release-notes.md << 'EOF'
-          ## Spitify v5.6.4 — What's New
+          WINDOWS_MSIX="${{ steps.check-builds.outputs.windows_msix }}"
+          WINDOWS_NSIS="${{ steps.check-builds.outputs.windows_nsis }}"
+          cat > ./release-notes.md << EOF
+          ## Spitify v${VERSION} — What's New
 
           ### 🎵 Core Features
           - **Analisi Interna Unificata per Ogni Brano** — BPM reale, griglia ritmica, profilo strumentale (Batteria/Voce/Basso/Altri) in 1-2s background, cache istantanea
@@ -110,38 +118,39 @@ jobs:
           - **Audio Bit-Perfect 32-bit/384kHz** — USB DAC esclusivo (ASIO/WASAPI/Core Audio/PipeWire), DSD nativo
 
           ### 🖥️ Client Desktop (Tauri + Rust)
-          - **Windows**: `Spitify-v5.6.4-windows-x64-portable.zip` (consigliato, zero install) + `Spitify-v5.6.4-windows-x64-setup.exe`
-          - **Linux**: `Spitify-v5.6.4-linux-x86_64.AppImage` (portatile, `chmod +x`) + `Spitify-v5.6.4-linux-x86_64.deb`
-          - **macOS**: Universal Binary (ARM64 + x86_64) — `Spitify-v5.6.4-macos-universal.dmg` + separati `arm64.dmg` / `x64.dmg`
-            - Deep ad-hoc codesign + `xattr -cr` per evitare "app danneggiata"
-            - `LSMinimumSystemVersion` = 12.0, permessi microfono corretti
+          - **Windows**: \`Spitify-v${VERSION}-MicrosoftStore-x64.msix\` (Microsoft Store ufficiale) + \`Spitify-v${VERSION}-windows-x64-portable.zip\` (consigliato, zero install) + \`Spitify-v${VERSION}-windows-x64-setup.exe\` (installer)
+          - **Linux**: \`Spitify-v${VERSION}-linux-x86_64.AppImage\` (portatile, \`chmod +x\`) + \`Spitify-v${VERSION}-linux-x86_64.deb\`
+          - **macOS**: Universal Binary (ARM64 + x86_64) — \`Spitify-v${VERSION}-macos-universal.dmg\` + separati \`arm64.dmg\` / \`x64.dmg\`
+            - Deep ad-hoc codesign + \`xattr -cr\` per evitare "app danneggiata"
+            - \`LSMinimumSystemVersion\` = 12.0, permessi microfono corretti
 
           ### 📱 Android (Jetpack Compose + Oboe C++)
-          - `Spitify-v5.6.4-universal.apk` (arm64-v8a, armeabi-v7a, x86, x86_64)
+          - \`Spitify-v${VERSION}-universal.apk\` (arm64-v8a, armeabi-v7a, x86, x86_64)
           - Download offline MP3/FLAC, Android Auto, Discord Rich Presence, Last.fm scrobbling, stanze Jam (Listen Together)
           - Import Spotify + Canvas, riconoscimento brani (Shazam) con Widget Home
 
           ### 🔐 Verifica Integrità
-          Tutti i file includono checksum SHA-256 in `SHA256SUMS.txt`. Verifica con:
-          ```bash
+          Tutti i file includono checksum SHA-256 in \`SHA256SUMS.txt\`. Verifica con:
+          \`\`\`bash
           sha256sum -c SHA256SUMS.txt
-          ```
+          \`\`\`
 
           ### 📥 Download Diretti
           | Piattaforma | File | Note |
           |-------------|------|------|
-          | Android | `Spitify-v5.6.4-universal.apk` | Universal (tutte architetture) |
-          | Windows | `Spitify-v5.6.4-windows-x64-portable.zip` | Portatile, estrai e avvia |
-          | Windows | `Spitify-v5.6.4-windows-x64-setup.exe` | Installer con procedura guidata |
-          | Linux | `Spitify-v5.6.4-linux-x86_64.AppImage` | Portatile, `chmod +x` |
-          | Linux | `Spitify-v5.6.4-linux-x86_64.deb` | `sudo apt install ./file.deb` |
-          | macOS | `Spitify-v5.6.4-macos-universal.dmg` | Universal (Apple Silicon + Intel) |
-          | macOS | `Spitify-v5.6.4-macos-arm64.dmg` | Solo Apple Silicon (M1/M2/M3/M4) |
-          | macOS | `Spitify-v5.6.4-macos-x64.dmg` | Solo Mac Intel |
+          | Android | \`Spitify-v${VERSION}-universal.apk\` | Universal (tutte architetture) |
+          | Windows | \`Spitify-v${VERSION}-MicrosoftStore-x64.msix\` | **Microsoft Store ufficiale** (zero SmartScreen, auto-update) |
+          | Windows | \`Spitify-v${VERSION}-windows-x64-portable.zip\` | Portatile, estrai e avvia |
+          | Windows | \`Spitify-v${VERSION}-windows-x64-setup.exe\` | Installer con procedura guidata |
+          | Linux | \`Spitify-v${VERSION}-linux-x86_64.AppImage\` | Portatile, \`chmod +x\` |
+          | Linux | \`Spitify-v${VERSION}-linux-x86_64.deb\` | \`sudo apt install ./file.deb\` |
+          | macOS | \`Spitify-v${VERSION}-macos-universal.dmg\` | Universal (Apple Silicon + Intel) |
+          | macOS | \`Spitify-v${VERSION}-macos-arm64.dmg\` | Solo Apple Silicon (M1/M2/M3/M4) |
+          | macOS | \`Spitify-v${VERSION}-macos-x64.dmg\` | Solo Mac Intel |
 
           ### ⚠️ Primo Avvio Desktop
           **Windows**: Se appare "PC protetto da Windows" → *Ulteriori informazioni* → *Esegui comunque*
-          **macOS**: Se appare "app danneggiata" → Terminale: `xattr -cr /Applications/Spitify.app` oppure *Impostazioni → Privacy e Sicurezza → Apri comunque*
+          **macOS**: Se appare "app danneggiata" → Terminale: \`xattr -cr /Applications/Spitify.app\` oppure *Impostazioni → Privacy e Sicurezza → Apri comunque*
 
           ---
           **Repository**: https://github.com/gabribufo-sudo/Spitify
@@ -163,6 +172,7 @@ jobs:
             ./final-release/**/*.dmg
             ./final-release/**/*.zip
             ./final-release/**/*.exe
+            ./final-release/**/*.msix
             ./final-release/**/*.AppImage
             ./final-release/**/*.deb
             ./final-release/SHA256SUMS.txt
