@@ -62,14 +62,6 @@ jobs:
           vs-version: '17.0'
           msbuild-architecture: x64
 
-      - name: Install MSIX Packaging Tool
-        shell: pwsh
-        run: |
-          # Install Windows App SDK / MSIX Packaging Tool via winget
-          winget install --id Microsoft.MsixPackagingTool --source winget --accept-source-agreements --accept-package-agreements --silent || true
-          # Also try to install Windows App SDK
-          winget install --id Microsoft.WindowsAppRuntime.1.6 --source winget --accept-source-agreements --accept-package-agreements --silent || true
-
       - name: Install frontend dependencies
         working-directory: desktop
         run: bun install --frozen-lockfile
@@ -78,12 +70,12 @@ jobs:
         working-directory: desktop
         run: bun run build
 
-      - name: Build Tauri app (MSIX + NSIS)
+      - name: Build Tauri app (NSIS + MSI)
         working-directory: desktop/src-tauri
         env:
           TAURI_VERSION: ${{ github.ref_name }}
         run: |
-          cargo tauri build --target x86_64-pc-windows-msvc -- --targets msix,nsis
+          cargo tauri build --target x86_64-pc-windows-msvc -- --bundles nsis,msi
 
       - name: Collect Windows artifacts
         id: collect-windows
@@ -92,17 +84,6 @@ jobs:
           $VERSION = "${{ github.ref_name }}".TrimStart('v')
           $artifactDir = "$(Get-Location)/artifacts-windows"
           New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null
-
-          # MSIX
-          $msix = Get-ChildItem "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msix/*.msix" | Select-Object -First 1
-          if ($msix) {
-            $dest = "$artifactDir/Spitify-v$VERSION-MicrosoftStore-x64.msix"
-            Copy-Item $msix.FullName $dest -Force
-            echo "msix=$dest" >> $env:GITHUB_OUTPUT
-            Write-Host "Found MSIX: $($msix.Name)"
-          } else {
-            Write-Host "WARNING: MSIX not found"
-          }
 
           # NSIS installer
           $nsis = Get-ChildItem "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe" | Where-Object { $_.Name -notmatch 'portable' } | Select-Object -First 1
@@ -115,24 +96,26 @@ jobs:
             Write-Host "WARNING: NSIS installer not found"
           }
 
-          # Portable zip
-          $portable = Get-ChildItem "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*portable*.zip" | Select-Object -First 1
-          if ($portable) {
-            $dest = "$artifactDir/Spitify-v$VERSION-windows-x64-portable.zip"
-            Copy-Item $portable.FullName $dest -Force
-            echo "portable=$dest" >> $env:GITHUB_OUTPUT
-            Write-Host "Found portable zip: $($portable.Name)"
+          # MSI installer
+          $msi = Get-ChildItem "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi" | Select-Object -First 1
+          if ($msi) {
+            $dest = "$artifactDir/Spitify-v$VERSION-windows-x64.msi"
+            Copy-Item $msi.FullName $dest -Force
+            echo "msi=$dest" >> $env:GITHUB_OUTPUT
+            Write-Host "Found MSI installer: $($msi.Name)"
           } else {
-            # Create portable zip from the NSIS build output
-            $appDir = Get-ChildItem "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" -Directory | Where-Object { $_.Name -match 'Spitify' } | Select-Object -First 1
-            if ($appDir) {
-              $dest = "$artifactDir/Spitify-v$VERSION-windows-x64-portable.zip"
-              Compress-Archive -Path "$($appDir.FullName)\*" -DestinationPath $dest -Force
-              echo "portable=$dest" >> $env:GITHUB_OUTPUT
-              Write-Host "Created portable zip from: $($appDir.Name)"
-            } else {
-              Write-Host "WARNING: Could not create portable zip"
-            }
+            Write-Host "WARNING: MSI installer not found"
+          }
+
+          # Portable zip - create from NSIS build output
+          $appDir = Get-ChildItem "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" -Directory | Where-Object { $_.Name -match 'Spitify' } | Select-Object -First 1
+          if ($appDir) {
+            $dest = "$artifactDir/Spitify-v$VERSION-windows-x64-portable.zip"
+            Compress-Archive -Path "$($appDir.FullName)\*" -DestinationPath $dest -Force
+            echo "portable=$dest" >> $env:GITHUB_OUTPUT
+            Write-Host "Created portable zip from: $($appDir.Name)"
+          } else {
+            Write-Host "WARNING: Could not create portable zip"
           }
 
       - name: Generate SHA256SUMS.txt
@@ -140,7 +123,7 @@ jobs:
         shell: pwsh
         working-directory: ./artifacts-windows
         run: |
-          Get-ChildItem *.msix, *.exe, *.zip -ErrorAction SilentlyContinue | ForEach-Object {
+          Get-ChildItem *.msi, *.exe, *.zip -ErrorAction SilentlyContinue | ForEach-Object {
             $hash = Get-FileHash -Algorithm SHA256 $_.FullName
             Write-Host "$($hash.Hash.ToLower())  $($_.Name)"
             "$($hash.Hash.ToLower())  $($_.Name)" | Out-File -FilePath SHA256SUMS.txt -Append -Encoding utf8
@@ -159,7 +142,7 @@ jobs:
             
             - `Spitify-v${{ github.ref_name }}.windows-x64-portable.zip` — Portable (no install)
             - `Spitify-v${{ github.ref_name }}.windows-x64-setup.exe` — NSIS Installer
-            - `Spitify-v${{ github.ref_name }}.MicrosoftStore-x64.msix` — Microsoft Store package
+            - `Spitify-v${{ github.ref_name }}.windows-x64.msi` — MSI Installer
             
             SHA256 checksums in `SHA256SUMS.txt`
           draft: false
@@ -168,20 +151,7 @@ jobs:
           files: |
             ./artifacts-windows/Spitify-v${{ github.ref_name }}.windows-x64-portable.zip
             ./artifacts-windows/Spitify-v${{ github.ref_name }}.windows-x64-setup.exe
-            ./artifacts-windows/Spitify-v${{ github.ref_name }}.MicrosoftStore-x64.msix
+            ./artifacts-windows/Spitify-v${{ github.ref_name }}.windows-x64.msi
             ./artifacts-windows/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Local MSIX copy (if Windows SDK available)
-        if: runner.os == 'Windows' && always()
-        shell: pwsh
-        run: |
-          $src = "artifacts-windows/Spitify-v${{ github.ref_name }}.MicrosoftStore-x64.msix"
-          $dst = "C:\Users\gabri\Desktop\Spitify-v${{ github.ref_name }}.MicrosoftStore-x64.msix"
-          if (Test-Path $src) {
-            Copy-Item $src $dst -Force
-            Write-Host "Copied MSIX to Desktop: $dst"
-          } else {
-            Write-Host "MSIX not found for local copy: $src"
-          }

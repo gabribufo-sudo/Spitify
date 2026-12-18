@@ -23,19 +23,11 @@
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost https: data: blob:; media-src 'self' blob: asset: https://*.googlevideo.com; connect-src 'self' ipc: http://ipc.localhost https://music.youtube.com https://*.googlevideo.com https://api.github.com"
-    },
-    "macOS": {
-      "activationPolicy": "regular",
-      "info": {
-        "LSMinimumSystemVersion": "12.0",
-        "NSMicrophoneUsageDescription": "Spitify ha bisogno di accedere al microfono per la funzione di riconoscimento brani (Shazam).",
-        "NSHumanReadableCopyright": "© 2026 Gabribu_14"
-      }
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "nsis-web-installer", "msix", "appimage", "deb", "dmg"],
+    "targets": ["nsis", "msi"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -58,37 +50,6 @@
         "displayLanguageSelector": true,
         "allowElevation": true,
         "allowToChangeInstallDirectory": true
-      },
-      "msix": {
-        "identityName": "Gabribu.Spitify",
-        "publisher": "CN=4E98D693-01D1-43C3-A811-270CB729AAF8",
-        "publisherDisplayName": "Gabribu",
-        "displayName": "Spitify",
-        "architecture": "x64",
-        "certificateThumbprint": "",
-        "generateAppInstallerFile": false
-      }
-    },
-    "linux": {
-      "deb": {
-        "depends": ["libwebkit2gtk-4.1-0", "libayatana-appindicator3-1", "librsvg2-common"],
-        "section": "sound",
-        "priority": "optional"
-      },
-      "appimage": {
-        "bundleMediaFramework": "gstreamer"
-      }
-    },
-    "macOS": {
-      "entitlements": "entitlements.plist",
-      "exceptionDomain": "",
-      "frameworks": [],
-      "providerShortName": "Gabribu_14",
-      "signingIdentity": "-",
-      "minimumSystemVersion": "12.0",
-      "info": {
-        "LSMinimumSystemVersion": "12.0",
-        "NSMicrophoneUsageDescription": "Spitify ha bisogno di accedere al microfono per la funzione di riconoscimento brani (Shazam)."
       }
     }
   }

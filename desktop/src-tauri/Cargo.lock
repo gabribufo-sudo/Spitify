@@ -3091,7 +3091,7 @@ dependencies = [
 
 [[package]]
 name = "spitify-desktop"
-version = "5.5.5"
+version = "5.7.5"
 dependencies = [
  "reqwest 0.12.28",
  "serde",
