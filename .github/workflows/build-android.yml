@@ -24,9 +24,6 @@ jobs:
     name: Build Android Universal APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    outputs:
-      apk: ${{ steps.collect-android.outputs.apk }}
-      sha256sums: ${{ steps.gen-sha256.outputs.sha256file }}
 
     steps:
       - name: Checkout repository
@@ -94,18 +91,23 @@ jobs:
           cat SHA256SUMS.txt
           echo "sha256file=./artifacts-android/SHA256SUMS.txt" >> $GITHUB_OUTPUT
 
-      - name: Upload Universal APK
-        id: upload-apk
-        uses: actions/upload-artifact@v4
+      - name: Create/Update GitHub Release (Android)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
         with:
-          name: Spitify-android-apk
-          path: ${{ steps.collect-android.outputs.apk }}
-          retention-days: 30
-
-      - name: Upload SHA256SUMS
-        id: upload-sha256
-        uses: actions/upload-artifact@v4
-        with:
-          name: Spitify-android-sha256
-          path: ${{ steps.gen-sha256.outputs.sha256file }}
-          retention-days: 30
+          tag_name: ${{ github.ref_name }}
+          name: Spitify ${{ github.ref_name }} (Android)
+          body: |
+            Android build artifacts for ${{ github.ref_name }}
+            
+            - `Spitify-v${{ github.ref_name }}.universal.apk` — Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64)
+            
+            SHA256 checksums in `SHA256SUMS.txt`
+          draft: false
+          prerelease: false
+          make_latest: false
+          files: |
+            ./artifacts-android/Spitify-v${{ github.ref_name }}.universal.apk
+            ./artifacts-android/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

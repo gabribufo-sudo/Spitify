@@ -24,11 +24,6 @@ jobs:
     name: Build macOS Universal Binary
     runs-on: macos-14
     timeout-minutes: 60
-    outputs:
-      dmg-universal: ${{ steps.collect-dmgs.outputs.universal-dmg }}
-      dmg-arm64: ${{ steps.collect-dmgs.outputs.arm64-dmg }}
-      dmg-x64: ${{ steps.collect-dmgs.outputs.x64-dmg }}
-      sha256sums: ${{ steps.gen-sha256.outputs.sha256file }}
 
     steps:
       - name: Checkout repository
@@ -152,34 +147,27 @@ jobs:
           cat SHA256SUMS.txt
           echo "sha256file=./artifacts-macos/SHA256SUMS.txt" >> $GITHUB_OUTPUT
 
-      - name: Upload Universal DMG
-        id: upload-dmg-universal
-        uses: actions/upload-artifact@v4
+      - name: Create/Update GitHub Release (macOS)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
         with:
-          name: Spitify-macos-universal
-          path: ${{ steps.collect-dmgs.outputs.universal-dmg }}
-          retention-days: 30
-
-      - name: Upload ARM64 DMG
-        id: upload-dmg-arm64
-        uses: actions/upload-artifact@v4
-        with:
-          name: Spitify-macos-arm64
-          path: ${{ steps.collect-dmgs.outputs.arm64-dmg }}
-          retention-days: 30
-
-      - name: Upload x64 DMG
-        id: upload-dmg-x64
-        uses: actions/upload-artifact@v4
-        with:
-          name: Spitify-macos-x64
-          path: ${{ steps.collect-dmgs.outputs.x64-dmg }}
-          retention-days: 30
-
-      - name: Upload SHA256SUMS
-        id: upload-sha256
-        uses: actions/upload-artifact@v4
-        with:
-          name: Spitify-macos-sha256
-          path: ${{ steps.gen-sha256.outputs.sha256file }}
-          retention-days: 30
+          tag_name: ${{ github.ref_name }}
+          name: Spitify ${{ github.ref_name }} (macOS)
+          body: |
+            macOS build artifacts for ${{ github.ref_name }}
+            
+            - `Spitify-v${{ github.ref_name }}.macos-universal.dmg` — Universal Binary (Apple Silicon + Intel)
+            - `Spitify-v${{ github.ref_name }}.macos-arm64.dmg` — Apple Silicon only (M1/M2/M3/M4)
+            - `Spitify-v${{ github.ref_name }}.macos-x64.dmg` — Intel only
+            
+            SHA256 checksums in `SHA256SUMS.txt`
+          draft: false
+          prerelease: false
+          make_latest: false
+          files: |
+            ./artifacts-macos/Spitify-v${{ github.ref_name }}.macos-universal.dmg
+            ./artifacts-macos/Spitify-v${{ github.ref_name }}.macos-arm64.dmg
+            ./artifacts-macos/Spitify-v${{ github.ref_name }}.macos-x64.dmg
+            ./artifacts-macos/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
