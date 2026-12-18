@@ -8,6 +8,7 @@
 
     <!-- Bottom navigation -->
     <string name="nav_feed">Home</string>
+    <string name="nav_metronome">Metronomo</string>
     <string name="nav_stats">Statistiche</string>
     <string name="nav_playlists">Libreria</string>
     <string name="nav_create_playlist">Crea / Genera playlist</string>

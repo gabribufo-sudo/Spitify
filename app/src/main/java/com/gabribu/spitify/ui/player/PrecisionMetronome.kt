@@ -95,6 +95,19 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+enum class ClickSound(val label: String) {
+    WOOD("Legno Classico"),
+    BEEP("Studio Beep"),
+    RIMSHOT("Rimshot"),
+    COWBELL("Cowbell")
+}
+
+enum class BeatMode(val label: String) {
+    ACCENT("Accento forte"),
+    NORMAL("Battito normale"),
+    MUTE("Silenzio / Muto")
+}
+
 /**
  * Sample-accurate metronome using AudioTrack in MODE_STREAM with real-time PCM sample generation.
  * Uses a high-priority audio thread with exact sample counting at 48kHz for sub-millisecond precision.
@@ -118,6 +131,7 @@ internal class PrecisionMetronomeEngine {
         val amplitude: Double,
         val durationMs: Int,
         val decayMs: Int,
+        val frequency2: Double = 0.0,
         val sampleRate: Int = 48000
     )
 
@@ -125,10 +139,12 @@ internal class PrecisionMetronomeEngine {
         bpm: Int,
         beatsPerBar: Int,
         subdivision: Subdivision = Subdivision.QUARTER,
-        firstBeatOffsetMs: Long,
-        playing: () -> Boolean,
-        positionMs: () -> Long,
-        onBeatCallback: ((Int) -> Unit)? = null, // beatIndex (0-based within bar)
+        clickSound: ClickSound = ClickSound.WOOD,
+        beatModes: List<BeatMode> = emptyList(),
+        firstBeatOffsetMs: Long = 0L,
+        playing: () -> Boolean = { true },
+        positionMs: () -> Long = { SystemClock.elapsedRealtime() },
+        onBeatCallback: ((beatIndex: Int, isAccent: Boolean) -> Unit)? = null, // beatIndex (0-based within bar)
     ) {
         stop()
         worker = Thread({
@@ -144,7 +160,7 @@ internal class PrecisionMetronomeEngine {
             val samplesPerSubdivision = samplesPerBeat / subdivision.divisions
 
             // Pre-generate clicks for this session
-            val clickSet = makeClicks(subdivision)
+            val clickSet = makeClicks(clickSound, subdivision)
             val accentClick = clickSet.accentClick
             val compoundClick = clickSet.compoundClick
             val regularClick = clickSet.regularClick
@@ -191,13 +207,20 @@ internal class PrecisionMetronomeEngine {
 
                 if (remainingNs > 0L && remainingNs < 2_000_000L) {
                     // Main beat
-                    val accent = currentBeatIndex == 0
-                    val compoundAccent = beatsPerBar in 6..12 && currentBeatIndex % 3 == 0
-                    val click = if (accent) accentClick else if (compoundAccent) compoundClick else regularClick
-                    output.write(click, 0, click.size, AudioTrack.WRITE_NON_BLOCKING)
+                    val mode = beatModes.getOrElse(currentBeatIndex) {
+                        if (currentBeatIndex == 0) BeatMode.ACCENT else BeatMode.NORMAL
+                    }
+                    if (mode != BeatMode.MUTE) {
+                        val click = when (mode) {
+                            BeatMode.ACCENT -> accentClick
+                            BeatMode.NORMAL -> regularClick
+                            BeatMode.MUTE -> regularClick
+                        }
+                        output.write(click, 0, click.size, AudioTrack.WRITE_NON_BLOCKING)
+                    }
 
                     // Callback for UI sync
-                    onBeatCallback?.invoke(currentBeatIndex)
+                    onBeatCallback?.invoke(currentBeatIndex, mode == BeatMode.ACCENT)
 
                     // Advance to next beat
                     beatIndex = (beatIndex + 1) % beatsPerBar
@@ -262,13 +285,13 @@ internal class PrecisionMetronomeEngine {
             )
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setBufferSizeInBytes(minBytes)
-            .setPerformanceMode(if (Build.VERSION.SDK_INT >= 26) AudioTrack.PERFORMANCE_MODE_LOW_LATENCY else 0)
+            .setPerformanceMode(if (Build.VERSION.SDK_INT >= 26) AudioTrack.PERFORMANCE_MODE_LOW_LATENCY else AudioTrack.PERFORMANCE_MODE_NONE)
             .build()
     }
 
-    private fun makeClicks(subdivision: Subdivision): ClickSet {
-        fun tone(frequency: Double, amplitude: Double, durationMs: Int, decayMs: Int = 0): ShortArray {
-            val key = ClickKey(frequency, amplitude, durationMs, decayMs)
+    private fun makeClicks(clickSound: ClickSound, subdivision: Subdivision): ClickSet {
+        fun tone(frequency: Double, amplitude: Double, durationMs: Int, decayMs: Int = 0, frequency2: Double = 0.0): ShortArray {
+            val key = ClickKey(frequency, amplitude, durationMs, decayMs, frequency2)
             return clickCache.getOrPut(key) {
                 val count = sampleRate * durationMs / 1000
                 ShortArray(count) { i ->
@@ -276,22 +299,43 @@ internal class PrecisionMetronomeEngine {
                     val fadeIn = minOf(1.0, i / 48.0) // 1ms fade in
                     val fadeOut = minOf(1.0, (count - i) / 240.0).coerceAtLeast(0.0) // 5ms fade out
                     val decay = if (decayMs > 0) exp(-t * 1000.0 / decayMs) else 1.0
-                    (cos(2.0 * PI * frequency * t) * amplitude * fadeIn * fadeOut * decay * Short.MAX_VALUE)
+                    val signal = if (frequency2 > 0.0) {
+                        (cos(2.0 * PI * frequency * t) * 0.7 + cos(2.0 * PI * frequency2 * t) * 0.3) * amplitude
+                    } else {
+                        cos(2.0 * PI * frequency * t) * amplitude
+                    }
+                    (signal * fadeIn * fadeOut * decay * Short.MAX_VALUE)
                         .toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
                 }
             }
         }
 
-        // Downbeat (accent): brighter, louder, slightly longer
-        val accent = tone(1800.0, 0.85, 50, 80)
-        // Compound meter accent (e.g., beat 4 in 12/8)
-        val compound = tone(1200.0, 0.6, 40, 60)
-        // Regular beat
-        val regular = tone(800.0, 0.4, 35, 50)
-        // Subdivision click (quieter, higher pitch)
-        val sub = tone(2200.0, 0.25, 20, 30)
-
-        return ClickSet(accent, compound, regular, sub)
+        return when (clickSound) {
+            ClickSound.WOOD -> ClickSet(
+                accentClick = tone(1400.0, 0.85, 45, 55),
+                compoundClick = tone(1100.0, 0.65, 40, 45),
+                regularClick = tone(950.0, 0.50, 35, 40),
+                subdivisionClick = tone(1700.0, 0.25, 20, 25)
+            )
+            ClickSound.BEEP -> ClickSet(
+                accentClick = tone(2000.0, 0.85, 50, 80),
+                compoundClick = tone(1500.0, 0.65, 40, 60),
+                regularClick = tone(1200.0, 0.50, 35, 50),
+                subdivisionClick = tone(2400.0, 0.25, 20, 30)
+            )
+            ClickSound.RIMSHOT -> ClickSet(
+                accentClick = tone(2400.0, 0.90, 35, 30, frequency2 = 1200.0),
+                compoundClick = tone(2000.0, 0.70, 30, 25, frequency2 = 1000.0),
+                regularClick = tone(1600.0, 0.55, 25, 20, frequency2 = 800.0),
+                subdivisionClick = tone(3000.0, 0.25, 15, 15)
+            )
+            ClickSound.COWBELL -> ClickSet(
+                accentClick = tone(800.0, 0.85, 60, 70, frequency2 = 540.0),
+                compoundClick = tone(720.0, 0.65, 50, 60, frequency2 = 480.0),
+                regularClick = tone(640.0, 0.50, 45, 50, frequency2 = 430.0),
+                subdivisionClick = tone(1100.0, 0.25, 25, 30)
+            )
+        }
     }
 }
 
@@ -1150,7 +1194,7 @@ internal fun PrecisionMetronomeSheet(
                 firstBeatOffsetMs = firstBeat,
                 playing = { isPlaying },
                 positionMs = playheadClock::positionMs,
-                onBeatCallback = { beatIdx -> litBeat = beatIdx }
+                onBeatCallback = { beatIdx, _ -> litBeat = beatIdx }
             )
             while (isPlaying && metronomeRunning) {
                 val interval = (60_000.0 / bpm).toLong().coerceAtLeast(1L)

@@ -13,6 +13,7 @@ sealed class Screen(val route: String) {
 
     // Bottom-nav swipeable tabs (Home module wires these + the pager together)
     data object Home : Screen("home")
+    data object Metronome : Screen("metronome")
     data object Create : Screen("create")
     data object Playlist : Screen("playlist")
 
