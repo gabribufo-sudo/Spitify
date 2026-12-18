@@ -1,127 +1,153 @@
-name: Build Windows
+name: Build Windows (MSIX + NSIS)
 
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version tag (e.g., v5.6.3)'
-        required: true
-        type: string
-
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag (e.g., v5.7.5)'
+        required: true
+        type: string
 
 permissions:
   contents: write
 
-env:
-  RUST_VERSION: 'stable'
-  BUN_VERSION: '1.1'
-
 jobs:
-  build-windows-x64:
-    name: Build Windows x64 (Portable + Installer)
+  build-windows:
+    name: Build Windows x64
     runs-on: windows-latest
     timeout-minutes: 60
-    outputs:
-      portable-zip: ${{ steps.collect-windows.outputs.portable-zip }}
-      setup-exe: ${{ steps.collect-windows.outputs.setup-exe }}
-      sha256sums: ${{ steps.gen-sha256.outputs.sha256file }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          fetch-depth: 0
+          node-version: '20'
+          cache: 'bun'
+          cache-dependency-path: desktop/package-lock.json
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@v1
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version: latest
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Cache Tauri dependencies
+        uses: actions/cache@v4
         with:
-          key: windows-${{ runner.os }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            desktop/src-tauri/target
+          key: ${{ runner.os }}-tauri-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-tauri-
+
+      - name: Install Windows SDK (for makeappx.exe / signtool)
+        uses: microsoft/setup-msbuild@v2
 
       - name: Install frontend dependencies
-        working-directory: ./desktop
-        run: bun install
+        working-directory: desktop
+        run: bun install --frozen-lockfile
 
-      - name: Build Windows x64 (NSIS Installer + Portable)
-        working-directory: ./desktop
+      - name: Build frontend
+        working-directory: desktop
+        run: bun run build
+
+      - name: Build Tauri app (MSIX + NSIS)
+        working-directory: desktop/src-tauri
         env:
-          TAURI_SIGNING_IDENTITY: ""
+          TAURI_VERSION: ${{ github.ref_name }}
         run: |
-          bun run tauri build --target x86_64-pc-windows-msvc
+          cargo tauri build --target x86_64-pc-windows-msvc -- --targets msix,nsis
 
-      - name: Collect Windows artifacts
-        id: collect-windows
+      - name: Verify MSIX package
+        working-directory: desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msix
         run: |
-          $VERSION = "${{ github.ref_name }}"
-          $VERSION = $VERSION.TrimStart('v')
-          $ARTIFACT_DIR = ".\artifacts-windows"
-          New-Item -ItemType Directory -Force -Path $ARTIFACT_DIR | Out-Null
+          $msix = Get-ChildItem *.msix
+          Write-Host "Found MSIX: $($msix.Name)"
+          Write-Host "Size: $($msix.Length / 1MB) MB"
+          # Verify package structure
+          Expand-Archive -Path $msix.Name -DestinationPath ./verify -Force
+          $appxManifest = Get-Content ./verify/AppxManifest.xml
+          Write-Host "AppxManifest.xml exists: $(Test-Path ./verify/AppxManifest.xml)"
+          # Check identity
+          if ($appxManifest -match 'Identity Name="Gabribu\.Spitify"') { Write-Host "✓ Identity Name: Gabribu.Spitify" }
+          if ($appxManifest -match 'Publisher="CN=4E98D693-01D1-43C3-A811-270CB729AAF8"') { Write-Host "✓ Publisher: CN=4E98D693-01D1-43C3-A811-270CB729AAF8" }
+          if ($appxManifest -match 'PublisherDisplayName="Gabribu"') { Write-Host "✓ PublisherDisplayName: Gabribu" }
+          if ($appxManifest -match 'Version="5\.7\.5\.0"') { Write-Host "✓ Version: 5.7.5.0" }
+          if ($appxManifest -match 'DisplayName="Spitify"') { Write-Host "✓ DisplayName: Spitify" }
 
-          # NSIS Installer
-          $SETUP_EXE = Get-ChildItem -Path ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\*" -Filter "*.exe" -Recurse | Select-Object -First 1
-          if ($SETUP_EXE) {
-            Copy-Item $SETUP_EXE.FullName "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-setup.exe"
-            echo "setup-exe=$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-setup.exe" >> $env:GITHUB_OUTPUT
-          }
-
-          # Portable ZIP
-          $PORTABLE_ZIP = Get-ChildItem -Path ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\*" -Filter "*.zip" -Recurse | Select-Object -First 1
-          if (-not $PORTABLE_ZIP) {
-            $nsisDir = ".\desktop\src-tauri\target\x86_64-pc-windows-msvc\release\bundle\nsis"
-            if (Test-Path "$nsisDir\Spitify") {
-              Compress-Archive -Path "$nsisDir\Spitify\*" -DestinationPath "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip" -Force
-            }
-          } else {
-            Copy-Item $PORTABLE_ZIP.FullName "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip"
-          }
-          if (Test-Path "$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip") {
-            echo "portable-zip=$ARTIFACT_DIR\Spitify-v$VERSION-windows-x64-portable.zip" >> $env:GITHUB_OUTPUT
-          }
-
-      - name: Generate SHA256SUMS.txt
-        id: gen-sha256
+      - name: Prepare release artifacts
+        working-directory: desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle
         run: |
-          $VERSION = "${{ github.ref_name }}"
-          $VERSION = $VERSION.TrimStart('v')
-          cd .\artifacts-windows
-          Get-FileHash -Algorithm SHA256 *.zip, *.exe | ForEach-Object {
-            "{0}  {1}" -f $_.Hash.ToLower(), $_.Path.Split('\')[-1]
-          } > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-          echo "sha256file=.\artifacts-windows\SHA256SUMS.txt" >> $env:GITHUB_OUTPUT
+          # Copy MSIX to root for easy upload
+          $msix = Get-ChildItem msix/*.msix | Select-Object -First 1
+          Copy-Item $msix.FullName "Spitify-${{ github.ref_name }}-MicrosoftStore-x64.msix"
+          # Copy NSIS installer
+          $nsis = Get-ChildItem nsis/*.exe | Select-Object -First 1
+          Copy-Item $nsis.FullName "Spitify-${{ github.ref_name }}-windows-x64-setup.exe"
+          # Copy portable zip (if generated)
+          $portable = Get-ChildItem nsis/*portable*.zip
+          if ($portable) {
+            Copy-Item $portable.FullName "Spitify-${{ github.ref_name }}-windows-x64-portable.zip"
+          }
+          # List artifacts
+          Get-ChildItem *.msix, *.exe, *.zip | ForEach-Object { Write-Host "Artifact: $($_.Name) ($($_.Length / 1MB) MB)" }
 
-      - name: Upload Portable ZIP
-        id: upload-portable
+      - name: Upload MSIX artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Spitify-windows-portable
-          path: ${{ steps.collect-windows.outputs.portable-zip }}
+          name: Spitify-MicrosoftStore-MSIX
+          path: desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/Spitify-${{ github.ref_name }}-MicrosoftStore-x64.msix
           retention-days: 30
 
-      - name: Upload Installer EXE
-        id: upload-installer
+      - name: Upload NSIS installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Spitify-windows-installer
-          path: ${{ steps.collect-windows.outputs.setup-exe }}
+          name: Spitify-Windows-NSIS
+          path: desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/Spitify-${{ github.ref_name }}-windows-x64-setup.exe
           retention-days: 30
 
-      - name: Upload SHA256SUMS
-        id: upload-sha256
+      - name: Upload portable zip artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Spitify-windows-sha256
-          path: ${{ steps.gen-sha256.outputs.sha256file }}
+          name: Spitify-Windows-Portable
+          path: desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/Spitify-${{ github.ref_name }}-windows-x64-portable.zip
           retention-days: 30
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/Spitify-${{ github.ref_name }}-MicrosoftStore-x64.msix
+            desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/Spitify-${{ github.ref_name }}-windows-x64-setup.exe
+            desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/Spitify-${{ github.ref_name }}-windows-x64-portable.zip
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Local MSIX copy (if on self-hosted runner with Desktop access)
+        if: runner.env.GITHUB_ACTIONS != 'true' && env.LOCAL_MSIX_COPY == 'true'
+        run: |
+          $src = "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/Spitify-${{ github.ref_name }}-MicrosoftStore-x64.msix"
+          $dst = "C:\Users\gabri\Desktop\Spitify-${{ github.ref_name }}-MicrosoftStore-x64.msix"
+          if (Test-Path $src) {
+            Copy-Item $src $dst -Force
+            Write-Host "Copied MSIX to Desktop: $dst"
+          }
