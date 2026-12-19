@@ -604,23 +604,25 @@ val prepareNativeBridge = tasks.register<PrepareNativeBridgeTask>("prepareNative
 }
 
 val copyArtifactsToDesktop = tasks.register("copyArtifactsToDesktop") {
+    val layoutRef = layout
     doLast {
-        val desktopDir = file(System.getProperty("user.home") + "/Desktop")
-        val altDesktopDir = file("C:/Users/gabri/Desktop")
-        val targets = listOf(desktopDir, altDesktopDir)
+        val userHome = System.getProperty("user.home") ?: "C:/Users/gabri"
+        val desktopDir = File(userHome, "Desktop")
+        val altDesktopDir = File("C:/Users/gabribu/Desktop")
+        val targets = listOf<File>(desktopDir, altDesktopDir)
 
         val apkOutputFiles = listOf(
-            layout.buildDirectory.file("outputs/apk/playStore/debug/app-playStore-debug.apk").get().asFile,
-            layout.buildDirectory.file("outputs/apk/playStore/release/app-playStore-release.apk").get().asFile,
-            layout.buildDirectory.file("outputs/apk/github/debug/app-github-debug.apk").get().asFile,
-            layout.buildDirectory.file("outputs/apk/github/release/app-github-release.apk").get().asFile,
-            layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
+            layoutRef.buildDirectory.file("outputs/apk/playStore/debug/app-playStore-debug.apk").get().asFile,
+            layoutRef.buildDirectory.file("outputs/apk/playStore/release/app-playStore-release.apk").get().asFile,
+            layoutRef.buildDirectory.file("outputs/apk/github/debug/app-github-debug.apk").get().asFile,
+            layoutRef.buildDirectory.file("outputs/apk/github/release/app-github-release.apk").get().asFile,
+            layoutRef.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
         )
         val aabOutputFiles = listOf(
-            layout.buildDirectory.file("outputs/bundle/playStoreDebug/app-playStore-debug.aab").get().asFile,
-            layout.buildDirectory.file("outputs/bundle/playStoreRelease/app-playStore-release.aab").get().asFile,
-            layout.buildDirectory.file("outputs/bundle/githubDebug/app-github-debug.aab").get().asFile,
-            layout.buildDirectory.file("outputs/bundle/githubRelease/app-github-release.aab").get().asFile
+            layoutRef.buildDirectory.file("outputs/bundle/playStoreDebug/app-playStore-debug.aab").get().asFile,
+            layoutRef.buildDirectory.file("outputs/bundle/playStoreRelease/app-playStore-release.aab").get().asFile,
+            layoutRef.buildDirectory.file("outputs/bundle/githubDebug/app-github-debug.aab").get().asFile,
+            layoutRef.buildDirectory.file("outputs/bundle/githubRelease/app-github-release.aab").get().asFile
         )
 
         val apkFile = apkOutputFiles.firstOrNull { it.exists() }
@@ -630,10 +632,10 @@ val copyArtifactsToDesktop = tasks.register("copyArtifactsToDesktop") {
             try {
                 if (target.exists() || target.mkdirs()) {
                     if (apkFile != null) {
-                        apkFile.copyTo(target.resolve("Spitify-v5.8.0.apk"), overwrite = true)
+                        apkFile.copyTo(File(target, "Spitify-v5.8.0.apk"), overwrite = true)
                     }
                     if (aabFile != null) {
-                        aabFile.copyTo(target.resolve("Spitify-v5.8.0-PlayStore.aab"), overwrite = true)
+                        aabFile.copyTo(File(target, "Spitify-v5.8.0-PlayStore.aab"), overwrite = true)
                     }
                 }
             } catch (_: Exception) {
