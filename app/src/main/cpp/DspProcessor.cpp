@@ -355,6 +355,14 @@ void DspProcessor::resetAllStems() noexcept {
     stemMixer_.resetAllStems();
 }
 
+void DspProcessor::setStemMixerEnabled(bool enabled) noexcept {
+    stemMixerEnabled_.store(enabled, std::memory_order_release);
+}
+
+bool DspProcessor::isStemMixerEnabled() const noexcept {
+    return stemMixerEnabled_.load(std::memory_order_acquire);
+}
+
 float DspProcessor::getStemLevel(StemMixer::StemIndex stem) const noexcept {
     return stemMixer_.getStemLevel(stem);
 }
@@ -403,6 +411,13 @@ void DspProcessor::broadcastResetAllStems() {
     std::lock_guard<std::mutex> registryLock(clarityRegistryMutex());
     for (auto* instance : clarityRegistry()) {
         if (instance != nullptr) instance->resetAllStems();
+    }
+}
+
+void DspProcessor::broadcastStemMixerEnabled(bool enabled) {
+    std::lock_guard<std::mutex> registryLock(clarityRegistryMutex());
+    for (auto* instance : clarityRegistry()) {
+        if (instance != nullptr) instance->setStemMixerEnabled(enabled);
     }
 }
 
@@ -456,8 +471,10 @@ void DspProcessor::process(
         }
     };
     // Stem mixer runs after parametric EQ, before clarity/eq chain
-    // It applies even in bit-perfect mode since user explicitly controls stem levels
-    stemMixer_.process(samples, frameCount, channelCount);
+    // Only enabled when user explicitly opens the Instrument Mixer panel
+    if (stemMixerEnabled_.load(std::memory_order_acquire)) {
+        stemMixer_.process(samples, frameCount, channelCount);
+    }
     if (bitPerfectEnabled_.load(std::memory_order_acquire)) {
         clampParametricOutput();
         return;

@@ -142,6 +142,15 @@ public:
         return oboeDsp_.isStemSoloModeActive();
     }
 
+    [[nodiscard]] bool isStemMixerEnabled() const noexcept {
+        return oboeDsp_.isStemMixerEnabled();
+    }
+
+    void setStemMixerEnabled(bool enabled) noexcept {
+        oboeDsp_.setStemMixerEnabled(enabled);
+        mediaDsp_.setStemMixerEnabled(enabled);
+    }
+
     oboe::DataCallbackResult onAudioReady(
         oboe::AudioStream* audioStream,
         void* audioData,

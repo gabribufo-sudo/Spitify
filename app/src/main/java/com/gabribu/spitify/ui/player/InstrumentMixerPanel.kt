@@ -135,6 +135,21 @@ fun InstrumentMixerPanel(
         }
     }
 
+    // Enable stem mixer only when panel is visible
+    LaunchedEffect(isVisible, nativeEngine.isAvailable) {
+        if (nativeEngine.isAvailable) {
+            nativeEngine.setStemMixerEnabled(isVisible)
+            if (isVisible) {
+                // Reset to defaults when opening
+                nativeEngine.resetAllStems()
+                stemLevels = FloatArray(4) { 1.0f }
+                stemMutes = BooleanArray(4) { false }
+                stemSolos = BooleanArray(4) { false }
+                soloMode = false
+            }
+        }
+    }
+
     // Animation states
     val panelHeight by animateFloatAsState(
         targetValue = if (isVisible) 680f else 0f,

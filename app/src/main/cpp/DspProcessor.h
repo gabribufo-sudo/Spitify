@@ -80,6 +80,10 @@ public:
     [[nodiscard]] bool isStemMuted(StemMixer::StemIndex stem) const noexcept;
     [[nodiscard]] bool isStemSoloed(StemMixer::StemIndex stem) const noexcept;
     [[nodiscard]] bool isStemSoloModeActive() const noexcept;
+
+    void setStemMixerEnabled(bool enabled) noexcept;
+    [[nodiscard]] bool isStemMixerEnabled() const noexcept;
+
     // Process-wide broadcast helpers for the JNI layer, which owns the
     // engine handle but not the individual DSP instances. Each call
     // forwards to every live instance (playback and media paths). Control
@@ -93,6 +97,7 @@ public:
     static void broadcastStemSolo(StemMixer::StemIndex stem, bool solo);
     static void broadcastStemSoloMode(bool enabled);
     static void broadcastResetAllStems();
+    static void broadcastStemMixerEnabled(bool enabled);
     void process(
         float* interleaved,
         std::int32_t frameCount,
@@ -262,6 +267,7 @@ private:
 
     // 4-Stem Instrument Mixer
     StemMixer stemMixer_{};
+    std::atomic<bool> stemMixerEnabled_{false};
 
     // Rebuilds one trimmed stage from its design spec plus the smoothed
     // trim value. Peaking/shelf stages keep filter state (coefficients

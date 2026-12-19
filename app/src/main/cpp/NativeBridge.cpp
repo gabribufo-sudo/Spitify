@@ -312,6 +312,28 @@ Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeIsStemSoloModeActive(
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetStemMixerEnabled(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jboolean enabled) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        lastwave::audio::DspProcessor::broadcastStemMixerEnabled(enabled == JNI_TRUE);
+    }
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeIsStemMixerEnabled(
+    JNIEnv*,
+    jobject,
+    jlong handle) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        return engine->isStemMixerEnabled() ? JNI_TRUE : JNI_FALSE;
+    }
+    return JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_gabribu_spitify_playback_NativeAudioEngine_nativeSetBitPerfect(
     JNIEnv*,
     jobject,

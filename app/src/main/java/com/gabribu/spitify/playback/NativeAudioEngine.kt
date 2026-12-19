@@ -255,6 +255,18 @@ class NativeAudioEngine @Inject constructor(
     fun isStemSoloModeActive(): Boolean =
         withHandle(false, ::nativeIsStemSoloModeActive)
 
+    /** Enables or disables the 4-stem instrument mixer processing.
+     * When disabled (default), audio passes through unmodified for maximum quality.
+     * When enabled, the crossover filters split/merge audio for stem level control. */
+    fun setStemMixerEnabled(enabled: Boolean) {
+        if (systemFlattened) return
+        withHandle(Unit) { nativeSetStemMixerEnabled(it, enabled) }
+    }
+
+    /** Checks if the stem mixer is currently enabled. */
+    fun isStemMixerEnabled(): Boolean =
+        withHandle(false, ::nativeIsStemMixerEnabled)
+
     internal fun configureMediaProcessor(
         inputSampleRate: Int,
         outputSampleRate: Int,
@@ -518,6 +530,8 @@ class NativeAudioEngine @Inject constructor(
     private external fun nativeIsStemMuted(handle: Long, stem: Int): Boolean
     private external fun nativeIsStemSoloed(handle: Long, stem: Int): Boolean
     private external fun nativeIsStemSoloModeActive(handle: Long): Boolean
+    private external fun nativeSetStemMixerEnabled(handle: Long, enabled: Boolean)
+    private external fun nativeIsStemMixerEnabled(handle: Long): Boolean
 
     companion object {
         const val TAG = "NativeAudioEngine"

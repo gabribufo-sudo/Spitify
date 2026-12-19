@@ -1185,18 +1185,18 @@ internal fun PrecisionMetronomeSheet(
 
     DisposableEffect(Unit) { onDispose { engine.stop() } }
 
-    LaunchedEffect(metronomeRunning, bpm, beatsPerBar, subdivision, firstBeat, isPlaying) {
-        if (metronomeRunning && isPlaying) {
+    LaunchedEffect(metronomeRunning, bpm, beatsPerBar, subdivision, firstBeat) {
+        if (metronomeRunning) {
             engine.start(
                 bpm = bpm,
                 beatsPerBar = beatsPerBar,
                 subdivision = subdivision,
                 firstBeatOffsetMs = firstBeat,
-                playing = { isPlaying },
+                playing = { true }, // Metronome runs independently of player
                 positionMs = playheadClock::positionMs,
                 onBeatCallback = { beatIdx, _ -> litBeat = beatIdx }
             )
-            while (isPlaying && metronomeRunning) {
+            while (metronomeRunning) {
                 val interval = (60_000.0 / bpm).toLong().coerceAtLeast(1L)
                 val beatPosition = playheadClock.positionMs() - firstBeat
                 litBeat = if (beatsPerBar > 0 && beatPosition >= 0L) ((beatPosition / interval) % beatsPerBar).toInt() else -1
