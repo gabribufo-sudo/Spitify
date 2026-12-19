@@ -9,6 +9,7 @@ import com.gabribu.spitify.data.artwork.ArtworkNormalizer
 import com.gabribu.spitify.data.artwork.ArtworkRepository
 import com.gabribu.spitify.data.artwork.DeferredArtworkLookup
 import com.gabribu.spitify.data.local.AccentMode
+import com.gabribu.spitify.data.local.AppFont
 import com.gabribu.spitify.data.local.AppIcon
 import com.gabribu.spitify.data.local.AppIconManager
 import com.gabribu.spitify.data.local.MiscSettings
@@ -50,6 +51,7 @@ data class ThemeUiState(
     /** Settings' "Use Application Font" toggle â€” see ui/theme/Type.kt for
      *  what turning it off falls back to. */
     val useCustomFont: Boolean = true,
+    val appFont: AppFont = AppFont.GOOGLE_SANS_FLEX,
     val useBoldFont: Boolean = false,
     /** Experimental liquid-glass materials (Settings â†’ Experimental). When
      *  true, container roles in [colorScheme] are semi-translucent and the
@@ -299,6 +301,7 @@ class ThemeRepository @Inject constructor(
             mode = prefs.accentMode,
             accentColorHex = if (isSpitifyTheme) "#9E4747" else prefs.accentColor,
             useCustomFont = misc.useCustomFont,
+            appFont = misc.appFont,
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,
             md3NavBar = prefs.md3NavBar,

@@ -1,5 +1,23 @@
 # Changelog
 
+## [5.8.0] - 2026-12-20
+
+### ✨ What's New
+
+* **LastWave-Native v5.5.0 Integration:** Integrated all v5.5.0 features including the **20-Font Picker with Live Preview** (scrollable menu of 20 curated typefaces with live preview in Settings > Appearance) and advanced UI/audio polish.
+
+### ⚡ Improved
+
+* **Version Consistency:** Bumped version to 5.8.0 across Android (versionCode 65) and build pipeline.
+
+### 🛠️ Fixed
+
+* **Audio & Streaming Reliability:** Ensured ExoPlayer/Media3 outputs at full high quality (`volume = 1.0f`) with direct output and zero muted default filters; fixed stream resolution (YouTube/InnerTube) to prevent tracks getting stuck at 0:00.
+* **Metronome Precision:** Autonomous PCM engine (`AudioTrack` at 44.1/48 kHz) produces crisp clicks synchronized with visual animation and Tap Tempo.
+* **UI & Stability:** Resolved Now Playing layout glitches, text overlaps, and cover art clipping.
+
+---
+
 ## [5.6.3] - 2026-12-15
 
 ### ✨ What's New

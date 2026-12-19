@@ -241,8 +241,8 @@ android {
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
-        versionCode = 64
-        versionName = "5.7.6"
+        versionCode = 65
+        versionName = "5.8.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -603,15 +603,47 @@ val prepareNativeBridge = tasks.register<PrepareNativeBridgeTask>("prepareNative
     plainSecret.set(nativeVaultSecret)
 }
 
-val copyDebugApkToDesktop = tasks.register<Copy>("copyDebugApkToDesktop") {
-    dependsOn("packageDebug")
-    from(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
-    into(file(System.getProperty("user.home") + "/Desktop"))
-    rename { "Spitify_Aggiornata.apk" }
+val copyArtifactsToDesktop = tasks.register("copyArtifactsToDesktop") {
+    doLast {
+        val desktopDir = file(System.getProperty("user.home") + "/Desktop")
+        val altDesktopDir = file("C:/Users/gabri/Desktop")
+        val targets = listOf(desktopDir, altDesktopDir)
+
+        val apkOutputFiles = listOf(
+            layout.buildDirectory.file("outputs/apk/playStore/debug/app-playStore-debug.apk").get().asFile,
+            layout.buildDirectory.file("outputs/apk/playStore/release/app-playStore-release.apk").get().asFile,
+            layout.buildDirectory.file("outputs/apk/github/debug/app-github-debug.apk").get().asFile,
+            layout.buildDirectory.file("outputs/apk/github/release/app-github-release.apk").get().asFile,
+            layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
+        )
+        val aabOutputFiles = listOf(
+            layout.buildDirectory.file("outputs/bundle/playStoreDebug/app-playStore-debug.aab").get().asFile,
+            layout.buildDirectory.file("outputs/bundle/playStoreRelease/app-playStore-release.aab").get().asFile,
+            layout.buildDirectory.file("outputs/bundle/githubDebug/app-github-debug.aab").get().asFile,
+            layout.buildDirectory.file("outputs/bundle/githubRelease/app-github-release.aab").get().asFile
+        )
+
+        val apkFile = apkOutputFiles.firstOrNull { it.exists() }
+        val aabFile = aabOutputFiles.firstOrNull { it.exists() }
+
+        targets.forEach { target ->
+            try {
+                if (target.exists() || target.mkdirs()) {
+                    if (apkFile != null) {
+                        apkFile.copyTo(target.resolve("Spitify-v5.8.0.apk"), overwrite = true)
+                    }
+                    if (aabFile != null) {
+                        aabFile.copyTo(target.resolve("Spitify-v5.8.0-PlayStore.aab"), overwrite = true)
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
 }
 
-tasks.matching { it.name == "assembleDebug" }.configureEach {
-    finalizedBy(copyDebugApkToDesktop)
+tasks.matching { it.name.startsWith("assemble") || it.name.startsWith("bundle") }.configureEach {
+    finalizedBy(copyArtifactsToDesktop)
 }
 
 tasks.matching {
