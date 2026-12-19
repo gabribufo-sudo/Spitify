@@ -93,6 +93,15 @@ jobs:
           $VERSION = "${{ github.ref_name }}".TrimStart('v')
           $artifactDir = "$(Get-Location)/artifacts-windows"
 
+          # MSIX from build-msix.ps1 (already in artifacts-windows)
+          $msix = Get-ChildItem "$artifactDir/Spitify-v$VERSION-MicrosoftStore-x64.msix" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($msix) {
+            echo "msix=$($msix.FullName)" >> $env:GITHUB_OUTPUT
+            Write-Host "Found MSIX: $($msix.Name)"
+          } else {
+            Write-Host "WARNING: MSIX not found in $artifactDir"
+          }
+
           $nsis = Get-ChildItem "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe" | Where-Object { $_.Name -notmatch 'portable' } | Select-Object -First 1
           if ($nsis) {
             $dest = "$artifactDir/Spitify-v$VERSION-windows-x64-setup.exe"
@@ -136,6 +145,13 @@ jobs:
           cat SHA256SUMS.txt
           echo "sha256file=$(Get-Location)/SHA256SUMS.txt" >> $env:GITHUB_OUTPUT
 
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-Windows-${{ github.ref_name }}
+          path: artifacts-windows/*
+          retention-days: 30
+
       - name: Create/Update GitHub Release (Windows)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
@@ -153,7 +169,7 @@ jobs:
             SHA256 checksums in `SHA256SUMS.txt`
           draft: false
           prerelease: false
-          make_latest: false
+          make_latest: true
           files: |
             ./artifacts-windows/Spitify-v${{ github.ref_name }}.windows-x64-portable.zip
             ./artifacts-windows/Spitify-v${{ github.ref_name }}.windows-x64-setup.exe
