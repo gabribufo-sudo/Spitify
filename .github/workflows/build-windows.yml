@@ -78,7 +78,7 @@ jobs:
         env:
           TAURI_VERSION: ${{ github.ref_name }}
         run: |
-          bunx tauri build --target x86_64-pc-windows-msvc -- --bundles nsis,msi
+          bunx tauri build --target x86_64-pc-windows-msvc --bundles nsis,msi
 
       - name: Create MSIX package with makeappx.exe
         id: create-msix
