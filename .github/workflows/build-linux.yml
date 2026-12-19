@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version tag (e.g., v5.6.3)'
+        description: 'Version tag (e.g., v5.7.5)'
         required: true
         type: string
 
@@ -14,10 +14,6 @@ on:
 
 permissions:
   contents: write
-
-env:
-  RUST_VERSION: 'stable'
-  BUN_VERSION: '1.1'
 
 jobs:
   build-linux-x64:
@@ -34,7 +30,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version: latest
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -62,7 +58,9 @@ jobs:
             desktop-file-utils \
             libgdk-pixbuf-2.0-dev \
             libsoup2.4-dev \
-            libjavascriptcoregtk-4.1-dev
+            libjavascriptcoregtk-4.1-dev \
+            libasound2-dev \
+            libpulse-dev
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
@@ -71,14 +69,18 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: ./desktop
-        run: bun install
+        run: bun install --frozen-lockfile
+
+      - name: Install Tauri CLI
+        working-directory: ./desktop
+        run: bun add -D @tauri-apps/cli
 
       - name: Build Linux x86_64 (AppImage + .deb)
         working-directory: ./desktop
         env:
           TAURI_SIGNING_IDENTITY: ""
         run: |
-          bun run tauri build --target x86_64-unknown-linux-gnu
+          bunx tauri build --target x86_64-unknown-linux-gnu
 
       - name: Collect Linux artifacts
         id: collect-linux
@@ -96,6 +98,9 @@ jobs:
             chmod +x "$APPIMAGE"
             cp "$APPIMAGE" "./artifacts-linux/Spitify-v${VERSION}-linux-x86_64.AppImage"
             echo "appimage=./artifacts-linux/Spitify-v${VERSION}-linux-x86_64.AppImage" >> $GITHUB_OUTPUT
+            echo "Found AppImage: $APPIMAGE"
+          else
+            echo "WARNING: AppImage not found"
           fi
 
           # .deb
@@ -106,6 +111,9 @@ jobs:
           if [ -f "$DEB" ]; then
             cp "$DEB" "./artifacts-linux/Spitify-v${VERSION}-linux-x86_64.deb"
             echo "deb=./artifacts-linux/Spitify-v${VERSION}-linux-x86_64.deb" >> $GITHUB_OUTPUT
+            echo "Found DEB: $DEB"
+          else
+            echo "WARNING: DEB not found"
           fi
 
       - name: Generate SHA256SUMS.txt

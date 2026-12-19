@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version tag (e.g., v5.6.3)'
+        description: 'Version tag (e.g., v5.7.5)'
         required: true
         type: string
 
@@ -15,14 +15,10 @@ on:
 permissions:
   contents: write
 
-env:
-  RUST_VERSION: 'stable'
-  BUN_VERSION: '1.1'
-
 jobs:
   build-macos-universal:
     name: Build macOS Universal Binary
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
 
     steps:
@@ -34,7 +30,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          bun-version: latest
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -48,14 +44,18 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: ./desktop
-        run: bun install
+        run: bun install --frozen-lockfile
+
+      - name: Install Tauri CLI
+        working-directory: ./desktop
+        run: bun add -D @tauri-apps/cli
 
       - name: Build macOS Universal Binary (ARM64 + x86_64)
         working-directory: ./desktop
         env:
           TAURI_SIGNING_IDENTITY: "-"
         run: |
-          bun run tauri build --target universal-apple-darwin
+          bunx tauri build --target universal-apple-darwin
 
       - name: Deep ad-hoc codesign & xattr cleanup (Universal)
         working-directory: ./desktop
@@ -76,7 +76,7 @@ jobs:
       - name: Create separate ARM64 build & DMG
         working-directory: ./desktop
         run: |
-          bun run tauri build --target aarch64-apple-darwin
+          bunx tauri build --target aarch64-apple-darwin
           APP_PATH=$(find ./src-tauri/target/aarch64-apple-darwin -name "Spitify.app" -type d 2>/dev/null | head -1)
           if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
             xattr -cr "$APP_PATH"
@@ -91,7 +91,7 @@ jobs:
       - name: Create separate x86_64 build & DMG
         working-directory: ./desktop
         run: |
-          bun run tauri build --target x86_64-apple-darwin
+          bunx tauri build --target x86_64-apple-darwin
           APP_PATH=$(find ./src-tauri/target/x86_64-apple-darwin -name "Spitify.app" -type d 2>/dev/null | head -1)
           if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
             xattr -cr "$APP_PATH"
@@ -121,6 +121,9 @@ jobs:
           if [ -f "$UNIVERSAL_DMG" ]; then
             cp "$UNIVERSAL_DMG" "./artifacts-macos/Spitify-v${VERSION}-macos-universal.dmg"
             echo "universal-dmg=./artifacts-macos/Spitify-v${VERSION}-macos-universal.dmg" >> $GITHUB_OUTPUT
+            echo "Found Universal DMG: $UNIVERSAL_DMG"
+          else
+            echo "WARNING: Universal DMG not found"
           fi
 
           # ARM64 DMG
@@ -128,6 +131,9 @@ jobs:
           if [ -f "$ARM_DMG" ]; then
             cp "$ARM_DMG" "./artifacts-macos/Spitify-v${VERSION}-macos-arm64.dmg"
             echo "arm64-dmg=./artifacts-macos/Spitify-v${VERSION}-macos-arm64.dmg" >> $GITHUB_OUTPUT
+            echo "Found ARM64 DMG: $ARM_DMG"
+          else
+            echo "WARNING: ARM64 DMG not found"
           fi
 
           # x64 DMG
@@ -135,6 +141,9 @@ jobs:
           if [ -f "$X64_DMG" ]; then
             cp "$X64_DMG" "./artifacts-macos/Spitify-v${VERSION}-macos-x64.dmg"
             echo "x64-dmg=./artifacts-macos/Spitify-v${VERSION}-macos-x64.dmg" >> $GITHUB_OUTPUT
+            echo "Found x64 DMG: $X64_DMG"
+          else
+            echo "WARNING: x64 DMG not found"
           fi
 
       - name: Generate SHA256SUMS.txt

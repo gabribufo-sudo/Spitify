@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version tag (e.g., v5.6.3)'
+        description: 'Version tag (e.g., v5.7.5)'
         required: true
         type: string
 
@@ -61,7 +61,7 @@ jobs:
 
       - name: Build Android Universal APK (release)
         run: |
-          ./gradlew :app:assembleGithubRelease \
+          ./gradlew :app:assembleRelease \
             -PminSdk=26 \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
             --no-daemon \
@@ -74,11 +74,19 @@ jobs:
           VERSION="${VERSION#v}"
           mkdir -p ./artifacts-android
 
-          # Universal APK
-          APK=$(find ./app/build/outputs/apk -name "*.apk" 2>/dev/null | head -1)
+          # Universal APK - find in all possible output directories
+          APK=$(find ./app/build/outputs/apk -name "*.apk" -type f 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then
+            APK=$(find ./app/build/outputs -name "*.apk" -type f 2>/dev/null | head -1)
+          fi
           if [ -f "$APK" ]; then
             cp "$APK" "./artifacts-android/Spitify-v${VERSION}-universal.apk"
             echo "apk=./artifacts-android/Spitify-v${VERSION}-universal.apk" >> $GITHUB_OUTPUT
+            echo "Found APK: $APK"
+          else
+            echo "ERROR: No APK found!"
+            find ./app/build/outputs -name "*.apk" -type f 2>/dev/null
+            exit 1
           fi
 
       - name: Generate SHA256SUMS.txt

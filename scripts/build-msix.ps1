@@ -5,9 +5,11 @@ param(
 $msixVersion = "$Version.0"
 
 # Find the built app directory from NSIS bundle
-$appDir = Get-ChildItem "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" -Directory | Where-Object { $_.Name -match 'Spitify' } | Select-Object -First 1
+$appDir = Get-ChildItem "$(Get-Location)/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Spitify' } | Select-Object -First 1
 if (-not $appDir) {
     Write-Error "Could not find built app directory in NSIS bundle output"
+    # List what's there for debugging
+    Get-ChildItem "$(Get-Location)/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" -ErrorAction SilentlyContinue | Write-Host
     exit 1
 }
 Write-Host "Found app directory: $($appDir.Name)"
@@ -23,10 +25,10 @@ Copy-Item "$($appDir.FullName)\*" -Destination $stagingDir -Recurse -Force
 Write-Host "Copied app files to staging"
 
 # Copy required assets (Windows Store icons)
-Copy-Item "desktop/src-tauri/icons/StoreLogo.png" "$stagingDir/Assets/StoreLogo.png" -Force
-Copy-Item "desktop/src-tauri/icons/Square44x44Logo.png" "$stagingDir/Assets/Square44x44Logo.png" -Force
-Copy-Item "desktop/src-tauri/icons/Square150x150Logo.png" "$stagingDir/Assets/Square150x150Logo.png" -Force
-Copy-Item "desktop/src-tauri/icons/Square310x310Logo.png" "$stagingDir/Assets/Wide310x150Logo.png" -Force
+Copy-Item "$(Get-Location)/desktop/src-tauri/icons/StoreLogo.png" "$stagingDir/Assets/StoreLogo.png" -Force
+Copy-Item "$(Get-Location)/desktop/src-tauri/icons/Square44x44Logo.png" "$stagingDir/Assets/Square44x44Logo.png" -Force
+Copy-Item "$(Get-Location)/desktop/src-tauri/icons/Square150x150Logo.png" "$stagingDir/Assets/Square150x150Logo.png" -Force
+Copy-Item "$(Get-Location)/desktop/src-tauri/icons/Square310x310Logo.png" "$stagingDir/Assets/Wide310x150Logo.png" -Force
 Write-Host "Copied Store assets"
 
 # Create AppxManifest.xml
@@ -88,8 +90,20 @@ $manifest = @"
 $manifest | Out-File -FilePath "$stagingDir/AppxManifest.xml" -Encoding utf8
 Write-Host "Created AppxManifest.xml"
 
-# Find makeappx.exe
-$makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Select-Object -Last 1
+# Find makeappx.exe - try multiple locations
+$makeappx = $null
+$searchPaths = @(
+    "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe",
+    "C:\Program Files\Windows Kits\10\bin\*\x64\makeappx.exe",
+    "C:\Program Files (x86)\Windows Kits\10\bin\10.0.*\x64\makeappx.exe"
+)
+foreach ($path in $searchPaths) {
+    $found = Get-ChildItem $path -ErrorAction SilentlyContinue | Select-Object -Last 1
+    if ($found) {
+        $makeappx = $found
+        break
+    }
+}
 if (-not $makeappx) {
     Write-Error "makeappx.exe not found in Windows SDK"
     exit 1
