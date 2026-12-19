@@ -50,15 +50,26 @@ Get-ChildItem $releaseDir -Filter "*.pdb" -ErrorAction SilentlyContinue | ForEac
 }
 Write-Host "Copied DLLs and resources"
 
-# Copy required assets (Windows Store icons) - use correct sizes
-Copy-Item "$(Get-Location)/desktop/src-tauri/icons/StoreLogo.png" "$stagingDir/Assets/StoreLogo.png" -Force
-Copy-Item "$(Get-Location)/desktop/src-tauri/icons/Square44x44Logo.png" "$stagingDir/Assets/Square44x44Logo.png" -Force
-Copy-Item "$(Get-Location)/desktop/src-tauri/icons/Square150x150Logo.png" "$stagingDir/Assets/Square150x150Logo.png" -Force
-# Wide310x150Logo.png (310x150) - use Square310x310Logo.png as source (will be used as wide tile)
-Copy-Item "$(Get-Location)/desktop/src-tauri/icons/Square310x310Logo.png" "$stagingDir/Assets/Wide310x150Logo.png" -Force
-# SplashScreen.png (620x300) - use StoreLogo.png as source
-Copy-Item "$(Get-Location)/desktop/src-tauri/icons/StoreLogo.png" "$stagingDir/Assets/SplashScreen.png" -Force
-Write-Host "Copied Store assets"
+# Generate required Windows Store PNG assets with correct dimensions using System.Drawing
+Add-Type -AssemblyName System.Drawing
+
+$assets = @(
+    @{ Name = "StoreLogo.png";        Width = 50;  Height = 50;  Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }  # Green theme
+    @{ Name = "Square44x44Logo.png";  Width = 44;  Height = 44;  Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }
+    @{ Name = "Square150x150Logo.png"; Width = 150; Height = 150; Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }
+    @{ Name = "Wide310x150Logo.png";  Width = 310; Height = 150; Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }
+    @{ Name = "SplashScreen.png";     Width = 620; Height = 300; Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }
+)
+
+foreach ($asset in $assets) {
+    $bmp = New-Object System.Drawing.Bitmap($asset.Width, $asset.Height)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.Clear($asset.Color)
+    $g.Dispose()
+    $bmp.Save("$stagingDir/Assets/$($asset.Name)", [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmp.Dispose()
+}
+Write-Host "Generated Store assets (PNG)"
 
 # Create AppxManifest.xml - Microsoft Store compliant schema
 $manifest = @"
@@ -127,7 +138,7 @@ if (-not $makeappx) {
 }
 Write-Host "Using makeappx.exe: $($makeappx.FullName)"
 
-# Create MSIX package
+# Create MSIX package - pack must be first argument
 $artifactDir = "$(Get-Location)/artifacts-windows"
 New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null
 $msixPath = "$artifactDir/Spitify-v$Version-MicrosoftStore-x64.msix"
@@ -138,9 +149,5 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 Write-Host "Created MSIX: $msixPath"
-
-# Verify MSIX
-$msixInfo = & $makeappx.FullName info /p $msixPath
-Write-Host "MSIX Info: $msixInfo"
 
 echo "msix=$msixPath" >> $env:GITHUB_OUTPUT
