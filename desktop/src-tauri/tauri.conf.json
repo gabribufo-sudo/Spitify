@@ -45,11 +45,7 @@
       },
       "nsis": {
         "installerIcon": "icons/icon.ico",
-        "installerHeaderIcon": "icons/icon.ico",
-        "licenseFile": "",
-        "displayLanguageSelector": true,
-        "allowElevation": true,
-        "allowToChangeInstallDirectory": true
+        "displayLanguageSelector": true
       }
     }
   }
