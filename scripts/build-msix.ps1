@@ -4,15 +4,28 @@ param(
 
 $msixVersion = "$Version.0"
 
-# Find the built app directory from NSIS bundle
-$appDir = Get-ChildItem "$(Get-Location)/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Spitify' } | Select-Object -First 1
-if (-not $appDir) {
-    Write-Error "Could not find built app directory in NSIS bundle output"
-    # List what's there for debugging
-    Get-ChildItem "$(Get-Location)/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" -ErrorAction SilentlyContinue | Write-Host
+# Find the built executable directly in the Rust target release directory
+# (bunx tauri build places the main binary here, not in NSIS bundle)
+$releaseDir = "$(Get-Location)/desktop/src-tauri/target/x86_64-pc-windows-msvc/release"
+if (-not (Test-Path $releaseDir)) {
+    $releaseDir = "$(Get-Location)/desktop/src-tauri/target/release"
+}
+if (-not (Test-Path $releaseDir)) {
+    Write-Error "Could not find release directory"
     exit 1
 }
-Write-Host "Found app directory: $($appDir.Name)"
+
+# Find the main executable (excluding setup/uninstall)
+$exeFiles = Get-ChildItem $releaseDir -Filter "*.exe" -ErrorAction SilentlyContinue | Where-Object { 
+    $_.Name -notmatch 'setup' -and $_.Name -notmatch 'uninstall' -and $_.Name -notmatch 'install' 
+} | Select-Object -First 1
+
+if (-not $exeFiles) {
+    Write-Error "Could not find main executable in $releaseDir"
+    Get-ChildItem $releaseDir -Filter "*.exe" -ErrorAction SilentlyContinue | Write-Host
+    exit 1
+}
+Write-Host "Found main executable: $($exeFiles.Name)"
 
 # Create MSIX staging directory
 $stagingDir = "$(Get-Location)/msix_staging"
@@ -20,9 +33,22 @@ if (Test-Path $stagingDir) { Remove-Item $stagingDir -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
 New-Item -ItemType Directory -Force -Path "$stagingDir/Assets" | Out-Null
 
-# Copy app files to staging
-Copy-Item "$($appDir.FullName)\*" -Destination $stagingDir -Recurse -Force
-Write-Host "Copied app files to staging"
+# Copy main executable (rename to Spitify.exe if needed)
+$targetExe = "$stagingDir/Spitify.exe"
+Copy-Item $exeFiles.FullName -Destination $targetExe -Force
+Write-Host "Copied main executable as Spitify.exe"
+
+# Copy any DLLs and resource files from release directory
+Get-ChildItem $releaseDir -Filter "*.dll" -ErrorAction SilentlyContinue | ForEach-Object {
+    Copy-Item $_.FullName -Destination "$stagingDir/$($_.Name)" -Force
+}
+Get-ChildItem $releaseDir -Filter "*.dat" -ErrorAction SilentlyContinue | ForEach-Object {
+    Copy-Item $_.FullName -Destination "$stagingDir/$($_.Name)" -Force
+}
+Get-ChildItem $releaseDir -Filter "*.pdb" -ErrorAction SilentlyContinue | ForEach-Object {
+    Copy-Item $_.FullName -Destination "$stagingDir/$($_.Name)" -Force
+}
+Write-Host "Copied DLLs and resources"
 
 # Copy required assets (Windows Store icons)
 Copy-Item "$(Get-Location)/desktop/src-tauri/icons/StoreLogo.png" "$stagingDir/Assets/StoreLogo.png" -Force
