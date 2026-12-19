@@ -30,7 +30,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'bun'
           cache-dependency-path: desktop/bun.lock
 
       - name: Setup Bun
