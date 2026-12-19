@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version tag (e.g., v5.7.5)'
+        description: 'Version tag (e.g., v5.8.1)'
         required: true
         type: string
 
@@ -45,6 +45,7 @@ jobs:
           ndk-version: 'r27c'
           build-tools-version: '35.0.0'
           cmake-version: '3.22.1'
+          packages: 'platforms;android-35 build-tools;35.0.0'
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
@@ -108,14 +109,95 @@ jobs:
           body: |
             Android build artifacts for ${{ github.ref_name }}
             
-            - `Spitify-v${{ github.ref_name }}.universal.apk` — Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64)
+            - `Spitify-v${{ github.ref_name }}-universal.apk` — Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64)
             
             SHA256 checksums in `SHA256SUMS.txt`
           draft: false
           prerelease: false
           make_latest: false
           files: |
-            ./artifacts-android/Spitify-v${{ github.ref_name }}.universal.apk
+            ./artifacts-android/Spitify-v${{ github.ref_name }}-universal.apk
             ./artifacts-android/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-playstore-aab:
+    name: Build PlayStore AAB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+      SPITIFY_LYRICS_TOKEN: ${{ secrets.SPITIFY_LYRICS_TOKEN }}
+      SPITIFY_LYRICS_URL: ${{ secrets.SPITIFY_LYRICS_URL }}
+      EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: ${{ env.ANDROID_SDK_VERSION }}
+          ndk-version: 'r27c'
+          build-tools-version: '35.0.0'
+          cmake-version: '3.22.1'
+          packages: 'platforms;android-35 build-tools;35.0.0'
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      - name: Build PlayStore Release AAB
+        run: |
+          ./gradlew :app:bundlePlayStoreRelease \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            --no-daemon \
+            --stacktrace
+
+      - name: Collect and verify PlayStore AAB
+        id: collect-aab
+        run: |
+          VERSION="${{ github.ref_name }}"
+          VERSION="${VERSION#v}"
+          mkdir -p ./artifacts-aab
+          AAB=$(find ./app/build/outputs/bundle/playStoreRelease -name "*.aab" -type f 2>/dev/null | head -1)
+          if [ -z "$AAB" ]; then
+            AAB=$(find ./app/build/outputs -name "*.aab" -type f 2>/dev/null | head -1)
+          fi
+          if [ -f "$AAB" ]; then
+            cp "$AAB" "./artifacts-aab/Spitify-v${VERSION}-PlayStore.aab"
+            echo "aab=./artifacts-aab/Spitify-v${VERSION}-PlayStore.aab" >> $GITHUB_OUTPUT
+            echo "Found AAB: $AAB"
+          else
+            echo "ERROR: No AAB found!"
+            find ./app/build/outputs -name "*.aab" -type f 2>/dev/null
+            exit 1
+          fi
+
+      - name: Upload PlayStore AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spitify-PlayStore-AAB
+          path: ./artifacts-aab/Spitify-v*-PlayStore.aab
+
+      - name: Attach AAB to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: ./artifacts-aab/Spitify-v*-PlayStore.aab
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
