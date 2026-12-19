@@ -50,22 +50,23 @@ Get-ChildItem $releaseDir -Filter "*.pdb" -ErrorAction SilentlyContinue | ForEac
 }
 Write-Host "Copied DLLs and resources"
 
-# Copy required assets (Windows Store icons)
+# Copy required assets (Windows Store icons) - use correct sizes
 Copy-Item "$(Get-Location)/desktop/src-tauri/icons/StoreLogo.png" "$stagingDir/Assets/StoreLogo.png" -Force
 Copy-Item "$(Get-Location)/desktop/src-tauri/icons/Square44x44Logo.png" "$stagingDir/Assets/Square44x44Logo.png" -Force
 Copy-Item "$(Get-Location)/desktop/src-tauri/icons/Square150x150Logo.png" "$stagingDir/Assets/Square150x150Logo.png" -Force
+# Wide310x150Logo.png (310x150) - use Square310x310Logo.png as source (will be used as wide tile)
 Copy-Item "$(Get-Location)/desktop/src-tauri/icons/Square310x310Logo.png" "$stagingDir/Assets/Wide310x150Logo.png" -Force
+# SplashScreen.png (620x300) - use StoreLogo.png as source
+Copy-Item "$(Get-Location)/desktop/src-tauri/icons/StoreLogo.png" "$stagingDir/Assets/SplashScreen.png" -Force
 Write-Host "Copied Store assets"
 
-# Create AppxManifest.xml
+# Create AppxManifest.xml - Microsoft Store compliant schema
 $manifest = @"
 <?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
-         xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-         IgnorableNamespaces="uap uap3 uap5 rescap">
+         IgnorableNamespaces="uap rescap">
   <Identity Name="Gabribu.Spitify"
             Publisher="CN=4E98D693-01D1-43C3-A811-270CB729AAF8"
             Version="$msixVersion"
@@ -73,20 +74,16 @@ $manifest = @"
   <Properties>
     <DisplayName>Spitify</DisplayName>
     <PublisherDisplayName>Gabribu</PublisherDisplayName>
-    <Description>Spitify desktop music player - YouTube Music client with Liquid Glass UI, Bit-Perfect USB DAC, Parametric EQ, AutoEQ, Automix</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   <Resources>
     <Resource Language="en-us" />
-    <Resource Language="it-it" />
   </Resources>
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
   <Capabilities>
     <Capability Name="internetClient" />
-    <Capability Name="internetClientServer" />
-    <Capability Name="privateNetworkClientServer" />
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
   <Applications>
@@ -94,27 +91,21 @@ $manifest = @"
                  Executable="Spitify.exe"
                  EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="Spitify"
+                          Description="Spitify Music Player"
+                          BackgroundColor="transparent"
                           Square150x150Logo="Assets\Square150x150Logo.png"
-                          Square44x44Logo="Assets\Square44x44Logo.png"
-                          Description="Spitify desktop music player"
-                          BackgroundColor="#10B981"
-                          AppListEntry="default">
+                          Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
-        <uap:SplashScreen Image="Assets\StoreLogo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
       </uap:VisualElements>
-      <Extensions>
-        <uap5:Extension Category="windows.protocol">
-          <uap5:Protocol Name="spitify">
-            <uap5:DisplayName>Spitify Protocol</uap5:DisplayName>
-          </uap5:Protocol>
-        </uap5:Extension>
-      </Extensions>
     </Application>
   </Applications>
 </Package>
 "@
-$manifest | Out-File -FilePath "$stagingDir/AppxManifest.xml" -Encoding utf8
-Write-Host "Created AppxManifest.xml"
+# Save as UTF-8 without BOM
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+[System.IO.File]::WriteAllText("$stagingDir/AppxManifest.xml", $manifest, $utf8NoBom)
+Write-Host "Created AppxManifest.xml (UTF-8 without BOM)"
 
 # Find makeappx.exe - try multiple locations
 $makeappx = $null
