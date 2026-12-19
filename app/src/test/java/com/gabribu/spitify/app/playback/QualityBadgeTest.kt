@@ -346,7 +346,7 @@ audioCodec = "24/192kHz",
                     isPlaying = true,
                 ),
             )
-            return report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_source }
+            return report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_source }
         }
 
         // A known depth is reported as [label, depth, rate].
@@ -407,6 +407,7 @@ audioCodec = "24/192kHz",
         assertThat(formatDetailedQualityBadge(null, null, isAtmos = true)).isEqualTo("DOLBY ATMOS")
     }
 }
+
 
 
 

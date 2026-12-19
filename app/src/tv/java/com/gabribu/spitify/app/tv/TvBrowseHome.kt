@@ -206,7 +206,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { TvButton("Refresh", viewModel::refresh) }
                     item { TvButton("Infinite radio", { play { viewModel.playInfiniteRadio() } }) }
-                    item { TvButton("Moods & Genres", { onNavigate(com.Spitify.app.ui.moods.MoodsRoutes.GROUPS) }) }
+                    item { TvButton("Moods & Genres", { onNavigate(com.gabribu.spitify.ui.moods.MoodsRoutes.GROUPS) }) }
                     item { TvButton("All", { viewModel.onHomeChipSelected(null) }) }
                     itemsIndexed(state.homeChips, key = { index, chip -> "$index:${chip.title}" }) { _, chip ->
                         TvButton(if (state.selectedChip == chip) "âœ“ ${chip.title}" else chip.title,
@@ -255,5 +255,6 @@ internal fun tvHomeShelfCards(shelf: HomeShelf, viewModel: FeedViewModel, onNavi
         }
     }
 }
+
 
 

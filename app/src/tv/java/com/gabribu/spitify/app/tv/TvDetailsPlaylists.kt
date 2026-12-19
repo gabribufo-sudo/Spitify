@@ -125,8 +125,8 @@ internal fun TvLocalFoldersPanel(viewModel: LocalSongsViewModel = hiltViewModel(
                 TvButton("Forget", { viewModel.forget(folder) })
             })
         }
-        if (importState is com.Spitify.app.data.localmusic.LocalMusicLibrary.ImportState.Scanning ||
-            importState is com.Spitify.app.data.localmusic.LocalMusicLibrary.ImportState.Copying) TvMessage("Importing device musicâ€¦")
+        if (importState is com.gabribu.spitify.data.localmusic.LocalMusicLibrary.ImportState.Scanning ||
+            importState is com.gabribu.spitify.data.localmusic.LocalMusicLibrary.ImportState.Copying) TvMessage("Importing device musicâ€¦")
         error?.let { TvMessage(it) }
     }
 }
@@ -170,5 +170,6 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
         }
     }
 }
+
 
 

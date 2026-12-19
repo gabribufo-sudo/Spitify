@@ -55,40 +55,40 @@ class SettingsClearAllDataTest {
     private val session = MutableStateFlow(SessionData(apiKey = "secret-key", apiSecret = "secret-secret"))
     private val playerState = MutableStateFlow(MusicPlayerState())
 
-    private val authRepository = mockk<com.Spitify.app.data.repository.AuthRepository>(relaxed = true)
-    private val authCallback = mockk<com.Spitify.app.data.repository.LastFmAuthCallbackCoordinator>(relaxed = true)
-    private val homeRepository = mockk<com.Spitify.app.data.repository.HomeRepository>(relaxed = true)
+    private val authRepository = mockk<com.gabribu.spitify.data.repository.AuthRepository>(relaxed = true)
+    private val authCallback = mockk<com.gabribu.spitify.data.repository.LastFmAuthCallbackCoordinator>(relaxed = true)
+    private val homeRepository = mockk<com.gabribu.spitify.data.repository.HomeRepository>(relaxed = true)
     private val sessionPreferences = mockk<SessionPreferences>(relaxed = true)
-    private val themeRepository = mockk<com.Spitify.app.data.repository.ThemeRepository>(relaxed = true)
-    private val settingsPreferences = mockk<com.Spitify.app.data.local.SettingsPreferences>(relaxed = true)
-    private val audioEngine = mockk<dagger.Lazy<com.Spitify.app.playback.NativeAudioEngine>>(relaxed = true)
-    private val generateRepository = mockk<com.Spitify.app.data.generate.GenerateRepository>(relaxed = true)
-    private val discoverRepository = mockk<com.Spitify.app.data.discover.DiscoverRepository>(relaxed = true)
-    private val backupRepository = mockk<com.Spitify.app.data.backup.BackupRepository>(relaxed = true)
-    private val playlistRepository = mockk<com.Spitify.app.data.playlist.PlaylistRepository>(relaxed = true)
+    private val themeRepository = mockk<com.gabribu.spitify.data.repository.ThemeRepository>(relaxed = true)
+    private val settingsPreferences = mockk<com.gabribu.spitify.data.local.SettingsPreferences>(relaxed = true)
+    private val audioEngine = mockk<dagger.Lazy<com.gabribu.spitify.playback.NativeAudioEngine>>(relaxed = true)
+    private val generateRepository = mockk<com.gabribu.spitify.data.generate.GenerateRepository>(relaxed = true)
+    private val discoverRepository = mockk<com.gabribu.spitify.data.discover.DiscoverRepository>(relaxed = true)
+    private val backupRepository = mockk<com.gabribu.spitify.data.backup.BackupRepository>(relaxed = true)
+    private val playlistRepository = mockk<com.gabribu.spitify.data.playlist.PlaylistRepository>(relaxed = true)
     private val musicPlayer = mockk<MusicPlayer>(relaxed = true)
     private val downloadManager = mockk<TrackDownloadManager>(relaxed = true)
-    private val fileExportHelper = mockk<com.Spitify.app.util.FileExportHelper>(relaxed = true)
-    private val scrobblerPreferences = mockk<com.Spitify.app.data.local.ScrobblerPreferences>(relaxed = true)
-    private val extraScrobblerPreferences = mockk<com.Spitify.app.data.scrobbler.ExtraScrobblerPreferences>(relaxed = true)
-    private val listenBrainzHistoryImport = mockk<com.Spitify.app.data.scrobbler.ListenBrainzHistoryImport>(relaxed = true)
-    private val listenBrainzClient = mockk<com.Spitify.app.data.scrobbler.ListenBrainzClient>(relaxed = true)
-    private val libreFmClient = mockk<com.Spitify.app.data.scrobbler.LibreFmClient>(relaxed = true)
-    private val discordPresencePreferences = mockk<com.Spitify.app.presence.DiscordPresencePreferences>(relaxed = true)
-    private val equalizerPreferences = mockk<com.Spitify.app.data.local.EqualizerPreferences>(relaxed = true)
-    private val loudnessPrefs = mockk<com.Spitify.app.playback.LoudnessPrefs>(relaxed = true)
-    private val ytAuthManager = mockk<com.Spitify.app.data.ytmusic.YtMusicAuthManager>(relaxed = true)
-    private val ytMusicSyncManager = mockk<com.Spitify.app.data.ytmusic.YtMusicSyncManager>(relaxed = true)
-    private val ytMusicPreferences = mockk<com.Spitify.app.data.ytmusic.YtMusicPreferences>(relaxed = true)
-    private val ytMusicLibraryManager = mockk<com.Spitify.app.data.ytmusic.YtMusicLibraryManager>(relaxed = true)
-    private val downloadedTrackDao = mockk<com.Spitify.app.data.local.db.DownloadedTrackDao>(relaxed = true)
-    private val podcastProgressStore = mockk<com.Spitify.app.data.podcast.PodcastProgressStore>(relaxed = true)
-    private val appLocaleManager = mockk<com.Spitify.app.util.AppLocaleManager>(relaxed = true)
-    private val playlistImportManager = mockk<com.Spitify.app.data.playlist.PlaylistImportManager>(relaxed = true)
-    private val innerTube = mockk<com.Spitify.app.data.music.InnerTubeMusicApi>(relaxed = true)
-    private val appUpdateManager = mockk<com.Spitify.app.data.update.AppUpdateManager>(relaxed = true)
-    private val spotifyPreferences = mockk<com.Spitify.app.data.spotify.SpotifyPreferences>(relaxed = true)
-    private val autoMixPreferences = mockk<com.Spitify.app.playback.automix.api.AutoMixPreferences>(relaxed = true)
+    private val fileExportHelper = mockk<com.gabribu.spitify.util.FileExportHelper>(relaxed = true)
+    private val scrobblerPreferences = mockk<com.gabribu.spitify.data.local.ScrobblerPreferences>(relaxed = true)
+    private val extraScrobblerPreferences = mockk<com.gabribu.spitify.data.scrobbler.ExtraScrobblerPreferences>(relaxed = true)
+    private val listenBrainzHistoryImport = mockk<com.gabribu.spitify.data.scrobbler.ListenBrainzHistoryImport>(relaxed = true)
+    private val listenBrainzClient = mockk<com.gabribu.spitify.data.scrobbler.ListenBrainzClient>(relaxed = true)
+    private val libreFmClient = mockk<com.gabribu.spitify.data.scrobbler.LibreFmClient>(relaxed = true)
+    private val discordPresencePreferences = mockk<com.gabribu.spitify.presence.DiscordPresencePreferences>(relaxed = true)
+    private val equalizerPreferences = mockk<com.gabribu.spitify.data.local.EqualizerPreferences>(relaxed = true)
+    private val loudnessPrefs = mockk<com.gabribu.spitify.playback.LoudnessPrefs>(relaxed = true)
+    private val ytAuthManager = mockk<com.gabribu.spitify.data.ytmusic.YtMusicAuthManager>(relaxed = true)
+    private val ytMusicSyncManager = mockk<com.gabribu.spitify.data.ytmusic.YtMusicSyncManager>(relaxed = true)
+    private val ytMusicPreferences = mockk<com.gabribu.spitify.data.ytmusic.YtMusicPreferences>(relaxed = true)
+    private val ytMusicLibraryManager = mockk<com.gabribu.spitify.data.ytmusic.YtMusicLibraryManager>(relaxed = true)
+    private val downloadedTrackDao = mockk<com.gabribu.spitify.data.local.db.DownloadedTrackDao>(relaxed = true)
+    private val podcastProgressStore = mockk<com.gabribu.spitify.data.podcast.PodcastProgressStore>(relaxed = true)
+    private val appLocaleManager = mockk<com.gabribu.spitify.util.AppLocaleManager>(relaxed = true)
+    private val playlistImportManager = mockk<com.gabribu.spitify.data.playlist.PlaylistImportManager>(relaxed = true)
+    private val innerTube = mockk<com.gabribu.spitify.data.music.InnerTubeMusicApi>(relaxed = true)
+    private val appUpdateManager = mockk<com.gabribu.spitify.data.update.AppUpdateManager>(relaxed = true)
+    private val spotifyPreferences = mockk<com.gabribu.spitify.data.spotify.SpotifyPreferences>(relaxed = true)
+    private val autoMixPreferences = mockk<com.gabribu.spitify.playback.automix.api.AutoMixPreferences>(relaxed = true)
 
     private lateinit var viewModel: SettingsViewModel
     private val order = mutableListOf<String>()
@@ -103,7 +103,7 @@ class SettingsClearAllDataTest {
         every { settingsPreferences.settings } returns MutableStateFlow(MiscSettings())
         every { playlistRepository.playlists } returns MutableStateFlow(emptyList())
         every { scrobblerPreferences.settings } returns MutableStateFlow(ScrobblerSettings())
-        every { extraScrobblerPreferences.account(any()) } returns MutableStateFlow(com.Spitify.app.data.scrobbler.ScrobblerAccount())
+        every { extraScrobblerPreferences.account(any()) } returns MutableStateFlow(com.gabribu.spitify.data.scrobbler.ScrobblerAccount())
         every { discordPresencePreferences.enabled } returns MutableStateFlow(true)
         every { discordPresencePreferences.showWhenPaused } returns MutableStateFlow(false)
         every { equalizerPreferences.settings } returns MutableStateFlow(EqualizerSettings())
@@ -165,6 +165,7 @@ class SettingsClearAllDataTest {
             phoneWearableBridge = mockk(relaxed = true),
             spotifyPreferences = spotifyPreferences,
             autoMixPreferences = autoMixPreferences,
+            lanRemoteServerProvider = mockk(relaxed = true),
             context = RuntimeEnvironment.getApplication(),
         )
     }
@@ -194,7 +195,7 @@ class SettingsClearAllDataTest {
 
         authentication.complete(Unit)
 
-        com.Spitify.app.data.scrobbler.ExtraService.entries.forEach { service ->
+        com.gabribu.spitify.data.scrobbler.ExtraService.entries.forEach { service ->
             coVerify(exactly = 1) { extraScrobblerPreferences.clear(service) }
         }
         coVerify(exactly = 1) { sessionPreferences.clearAll() }
@@ -238,7 +239,7 @@ class SettingsClearAllDataTest {
         verify(exactly = 0) { musicPlayer.stopAndClear(clearSession = false) }
         coVerify(exactly = 3) { downloadManager.clearAllDownloads() }
         coVerify(exactly = 3) { sessionPreferences.clearAll() }
-        com.Spitify.app.data.scrobbler.ExtraService.entries.forEach { service ->
+        com.gabribu.spitify.data.scrobbler.ExtraService.entries.forEach { service ->
             coVerify(exactly = 3) { extraScrobblerPreferences.clear(service) }
         }
         assertThat(viewModel.uiState.value.showClearAllConfirm).isFalse()
@@ -355,5 +356,6 @@ class SettingsClearAllDataTest {
         coVerify(exactly = 0) { discoverRepository.clearRecommendationExclusions() }
     }
 }
+
 
 

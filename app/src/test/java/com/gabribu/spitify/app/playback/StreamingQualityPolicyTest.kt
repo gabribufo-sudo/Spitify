@@ -34,7 +34,7 @@ class StreamingQualityPolicyTest {
     }
 
     @Test fun cellularAutoAdaptsUnderTheWifiChoiceAndOnlyOnCellular() {
-        val auto = com.Spitify.app.data.local.CELLULAR_QUALITY_AUTO
+        val auto = com.gabribu.spitify.data.local.CELLULAR_QUALITY_AUTO
         assertEquals(QUALITY_MAX_HI_RES, StreamingQualityPolicy.profileFor(QUALITY_MAX_HI_RES, auto, isCellular = true))
         assertEquals(QUALITY_MP3_320, StreamingQualityPolicy.profileFor(QUALITY_MP3_320, auto, isCellular = true))
         assertTrue(StreamingQualityPolicy.isAdaptive(auto, isCellular = true))
@@ -280,5 +280,6 @@ class AdaptiveQualityControllerTest {
         assertEquals(Decision.Hold, c.sample(sample(10_000L, buffered = 500L, tier = QUALITY_DATA_SAVER)))
     }
 }
+
 
 

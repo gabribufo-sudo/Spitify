@@ -85,8 +85,8 @@ class OriginOsMusicCardTest {
     @Test
     fun syncedLinesBecomeWholeSongLrc() {
         val lines = listOf(
-            com.Spitify.app.data.lyrics.LyricLine(timeMs = 5_230L, text = "First line"),
-            com.Spitify.app.data.lyrics.LyricLine(timeMs = 65_004L, text = "Second\nline"),
+            com.gabribu.spitify.data.lyrics.LyricLine(timeMs = 5_230L, text = "First line"),
+            com.gabribu.spitify.data.lyrics.LyricLine(timeMs = 65_004L, text = "Second\nline"),
         )
         assertThat(OriginOsMusicCard.lrcOf(lines))
             .isEqualTo("[00:05.23]First line\n[01:05.00]Second line")
@@ -95,8 +95,8 @@ class OriginOsMusicCardTest {
     @Test
     fun unsyncedLyricsAreNotSentAsLrc() {
         val plain = listOf(
-            com.Spitify.app.data.lyrics.LyricLine(timeMs = 0L, text = "a"),
-            com.Spitify.app.data.lyrics.LyricLine(timeMs = 0L, text = "b"),
+            com.gabribu.spitify.data.lyrics.LyricLine(timeMs = 0L, text = "a"),
+            com.gabribu.spitify.data.lyrics.LyricLine(timeMs = 0L, text = "b"),
         )
         assertThat(OriginOsMusicCard.lrcOf(plain)).isNull()
         assertThat(OriginOsMusicCard.lrcOf(emptyList())).isNull()
@@ -109,5 +109,6 @@ class OriginOsMusicCardTest {
         assertThat(OriginOsMusicCard.isSupportedDevice("samsung")).isFalse()
     }
 }
+
 
 

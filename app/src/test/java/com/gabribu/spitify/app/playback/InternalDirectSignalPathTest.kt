@@ -76,7 +76,7 @@ class InternalDirectSignalPathTest {
         assertThat(report.clockFallbackResampled).isTrue()
         assertThat(report.fidelityScore).isEqualTo(85)
         assertThat(report.outputEngineName).isEqualTo("Direct HAL (AAudio MMAP)")
-        assertThat(report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_resampler }.passed)
+        assertThat(report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_resampler }.passed)
             .isFalse()
     }
 
@@ -86,7 +86,7 @@ class InternalDirectSignalPathTest {
             input(session(deviceEnc = InternalDirectStream.ENC_I16, formatConverted = true, formatLossless = false)),
         )
         assertThat(report.directToHal).isFalse()
-        assertThat(report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_output }.passed)
+        assertThat(report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_output }.passed)
             .isFalse()
     }
 
@@ -102,9 +102,9 @@ class InternalDirectSignalPathTest {
             input(null).copy(internalDirectFailure = InternalDirectReason.BLUETOOTH),
         )
         assertThat(report.internalDirectActive).isFalse()
-        val row = report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_internal }
+        val row = report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_internal }
         assertThat(row.passed).isFalse()
-        assertThat(row.detailRes).isEqualTo(com.Spitify.app.R.string.internal_reason_bluetooth)
+        assertThat(row.detailRes).isEqualTo(com.gabribu.spitify.R.string.internal_reason_bluetooth)
     }
 
     @Test
@@ -161,7 +161,7 @@ class InternalDirectSignalPathTest {
     fun unverifiedDirectTrackNeverClaimsTheBypass() {
         val report = evaluateSignalPath(input(trackSession(InternalRoute.WIRED, verified = false)))
         assertThat(report.directToHal).isFalse()
-        assertThat(report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_mixer }.passed)
+        assertThat(report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_mixer }.passed)
             .isFalse()
     }
 
@@ -184,9 +184,9 @@ class InternalDirectSignalPathTest {
     fun bluetoothBypassStillReportsTheCodec() {
         val report = evaluateSignalPath(input(trackSession(InternalRoute.BLUETOOTH, verified = true)))
         assertThat(report.internalDirectActive).isTrue()
-        assertThat(report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_mixer }.passed)
+        assertThat(report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_mixer }.passed)
             .isTrue()
-        assertThat(report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_bt_codec }.passed)
+        assertThat(report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_bt_codec }.passed)
             .isFalse()
         assertThat(report.directToHal).isFalse()
     }
@@ -243,7 +243,7 @@ class InternalDirectSignalPathTest {
         val report = evaluateSignalPath(input(trackSession(InternalRoute.USB, verified = true)))
         assertThat(report.internalDirectActive).isTrue()
         assertThat(report.directToHal).isTrue()
-        assertThat(report.checks.none { it.labelRes == com.Spitify.app.R.string.signal_label_bt_codec }).isTrue()
+        assertThat(report.checks.none { it.labelRes == com.gabribu.spitify.R.string.signal_label_bt_codec }).isTrue()
     }
 
     // ---- MMAP rate fallback order -----------------------------------------
@@ -301,9 +301,9 @@ class InternalDirectSignalPathTest {
             mmap = false,
         )
         val report = evaluateSignalPath(input(session))
-        val mixerCheck = report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_mixer }
+        val mixerCheck = report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_mixer }
         assertThat(mixerCheck.passed).isTrue()
-        assertThat(mixerCheck.detailRes).isEqualTo(com.Spitify.app.R.string.signal_detail_internal_mixer_qualcomm_direct)
+        assertThat(mixerCheck.detailRes).isEqualTo(com.gabribu.spitify.R.string.signal_detail_internal_mixer_qualcomm_direct)
         assertThat(report.outputEngineName).contains("Qualcomm DIRECT")
     }
 
@@ -335,5 +335,6 @@ class InternalDirectSignalPathTest {
         ).isFalse()
     }
 }
+
 
 

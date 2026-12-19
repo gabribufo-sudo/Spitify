@@ -117,7 +117,7 @@ class MusicRecommendationSessionTest {
         coEvery { api.fetchRelatedSongs(any(), limit = 40) } returns listOf(fresh)
 
         val result = MusicRecommendationSession(api, HomeChip("Music"), emptySet()).next(
-            heardKeys = setOf(com.Spitify.app.util.normalizedDiscoveryKey("Heard Song", "Artist")),
+            heardKeys = setOf(com.gabribu.spitify.util.normalizedDiscoveryKey("Heard Song", "Artist")),
             heardVideoIds = emptySet(),
             excludedKeys = emptySet(),
         )
@@ -151,5 +151,6 @@ class MusicRecommendationSessionTest {
     }
 
 }
+
 
 

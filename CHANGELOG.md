@@ -1,5 +1,21 @@
 # Changelog
 
+## [5.8.1] - 2026-12-21
+
+### ✨ What's New
+
+* **Deep Audit & Release Readiness (v5.8.1):** Comprehensive bug-free verification across Android & Desktop. Streamlined ExoPlayer/Media3 direct outputs, LRCLIB sync, and metronome PCM engine.
+
+### ⚡ Improved
+
+* **Version Consistency:** Bumped version to 5.8.1 across Android (versionCode 66) and release bundles.
+
+### 🛠️ Fixed
+
+* **Playback & UI Stability:** Verified zero null pointer exceptions, unmuted playback flow, and flawless Now Playing layout rendering.
+
+---
+
 ## [5.8.0] - 2026-12-20
 
 ### ✨ What's New

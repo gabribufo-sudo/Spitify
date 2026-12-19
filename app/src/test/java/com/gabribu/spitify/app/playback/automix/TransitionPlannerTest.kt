@@ -244,12 +244,13 @@ class TransitionPlannerTest {
         val out = AcousticSignature(key = "o", durationMs = 200_000, intro = null, outro = null, vocals = listOf(VocalSpan(170_000, 176_000)))
         val inc = AcousticSignature(key = "i", durationMs = 200_000, intro = null, outro = null, vocals = listOf(VocalSpan(2_000, 6_000)))
         // Outgoing drops below half level at ~81 % of a 16 s BASS_SWAP mix from 160 s: ~173 s, mid-line.
-        val check = com.Spitify.app.playback.automix.engine.VocalCheck.of(out, inc, 160_000.0, 0.0, 16_000.0, 1f, MixShape.BASS_SWAP)
+        val check = com.gabribu.spitify.playback.automix.engine.VocalCheck.of(out, inc, 160_000.0, 0.0, 16_000.0, 1f, MixShape.BASS_SWAP)
         assertTrue(check.cutsLine)
         // The incoming line starts at 2 s, while that song is still faint.
         assertTrue(check.hidesEntry)
         assertTrue(check.known)
     }
 }
+
 
 

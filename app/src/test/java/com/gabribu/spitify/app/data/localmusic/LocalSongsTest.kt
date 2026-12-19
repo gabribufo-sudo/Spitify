@@ -10,7 +10,7 @@ import org.junit.Test
 /** "Local songs" helpers (format filter, naming fallback, playback mapping). */
 class LocalSongsTest {
 
-    private val path = "/data/user/0/com.Spitify.app/files/local_music/0123abcd.flac"
+    private val path = "/data/user/0/com.gabribu.spitify/files/local_music/0123abcd.flac"
 
     @Test
     fun supportedFormatsCoverTheCommonOnes() {
@@ -33,7 +33,7 @@ class LocalSongsTest {
     @Test
     fun lrcSidecarSharesTheBaseName() {
         assertThat(LocalAudioFormats.lrcPathFor(path))
-            .isEqualTo("/data/user/0/com.Spitify.app/files/local_music/0123abcd.lrc")
+            .isEqualTo("/data/user/0/com.gabribu.spitify/files/local_music/0123abcd.lrc")
     }
 
     @Test
@@ -102,5 +102,6 @@ class LocalSongsTest {
         assertThat(LocalMusicNaming.stableId("tree|doc:2")).isNotEqualTo(a)
     }
 }
+
 
 

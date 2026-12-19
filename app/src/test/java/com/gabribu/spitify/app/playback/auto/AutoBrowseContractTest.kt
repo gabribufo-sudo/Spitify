@@ -14,7 +14,7 @@ class AutoBrowseContractTest {
     }
 
     @Test fun identityIsStableForTheSameTrack() {
-        val track = com.Spitify.app.playback.PlayableTrack("Song", "Artist", videoId = "abc")
+        val track = com.gabribu.spitify.playback.PlayableTrack("Song", "Artist", videoId = "abc")
         assertThat(AutoBrowseContract.identity(track)).isEqualTo(AutoBrowseContract.identity(track.copy()))
         assertThat(AutoBrowseContract.identity(track)).isNotEqualTo(AutoBrowseContract.identity(track.copy(videoId = "xyz")))
     }
@@ -74,5 +74,6 @@ class AutoBrowseCacheTest {
         assertThat(cache.get("x")).isNull()
     }
 }
+
 
 

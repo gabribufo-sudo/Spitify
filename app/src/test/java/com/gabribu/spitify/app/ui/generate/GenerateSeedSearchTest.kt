@@ -36,7 +36,7 @@ class GenerateSeedSearchTest {
             mockk<ArtworkRepository>(),
             GenerationStatus(),
             MixLauncher(),
-            mockk<com.Spitify.app.playback.MusicPlayer>(relaxed = true),
+            mockk<com.gabribu.spitify.playback.MusicPlayer>(relaxed = true),
         )
     }
 
@@ -96,5 +96,6 @@ class GenerateSeedSearchTest {
         assertThat(viewModel.uiState.value.seedArtistResults).isEmpty()
     }
 }
+
 
 

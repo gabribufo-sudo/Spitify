@@ -68,7 +68,7 @@ class FeedSectionOrderTest {
     fun freshCombinedSectionsDoNotIncludeRetainedNativeItems() {
         val old = FeedData(nativeShelves = listOf(shelf("Quick picks", "old"), shelf("New releases", "old-release")))
         val freshTrack = YouTubeMusicTrack("fresh", "Fresh", "Artist")
-        val freshRelease = com.Spitify.app.data.music.YouTubePlaylistSummary("fresh-release", "Fresh release")
+        val freshRelease = com.gabribu.spitify.data.music.YouTubePlaylistSummary("fresh-release", "Fresh release")
         val fresh = FeedData(quickPicks = listOf(freshTrack), newReleases = listOf(freshRelease))
         val (layout, _) = retainFeedSections(old, emptyList(), fresh)
 
@@ -77,5 +77,6 @@ class FeedSectionOrderTest {
         assertThat(feedNewReleases(fresh)).containsExactly(freshRelease)
     }
 }
+
 
 

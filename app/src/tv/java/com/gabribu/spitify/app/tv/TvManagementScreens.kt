@@ -244,9 +244,9 @@ internal fun TvModulesScreen(onNavigate: (String) -> Unit, viewModel: ModulesVie
                 Text(addon.name.ifBlank { "HTTP addon" }, style = MaterialTheme.typography.titleLarge)
                 Text(addon.url, style = MaterialTheme.typography.bodyLarge)
                 health[addon.id]?.let { result -> Text(when (result) {
-                    is com.Spitify.app.data.addon.AddonHealth.Ok -> "Connected"
-                    is com.Spitify.app.data.addon.AddonHealth.Rejected -> "Rejected: ${result.reason}"
-                    is com.Spitify.app.data.addon.AddonHealth.Unreachable -> "Unreachable: ${result.reason}"
+                    is com.gabribu.spitify.data.addon.AddonHealth.Ok -> "Connected"
+                    is com.gabribu.spitify.data.addon.AddonHealth.Rejected -> "Rejected: ${result.reason}"
+                    is com.gabribu.spitify.data.addon.AddonHealth.Unreachable -> "Unreachable: ${result.reason}"
                 }) }
                 if (!busy) ManagementActions(
                     (if (addon.enabled) "Disable" else "Enable") to { viewModel.toggleAddon(addon.id, !addon.enabled) },
@@ -442,5 +442,6 @@ private fun <T> ManagementChoices(options: List<T>, selected: T, select: (T) -> 
         }
     }
 }
+
 
 

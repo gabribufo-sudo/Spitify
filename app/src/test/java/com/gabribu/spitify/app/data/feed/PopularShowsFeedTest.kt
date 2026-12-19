@@ -40,7 +40,7 @@ import org.robolectric.annotation.Config
 class PopularShowsFeedTest {
 
     private val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
-    private val recommendationRepository: com.Spitify.app.data.recommend.RecommendationRepository =
+    private val recommendationRepository: com.gabribu.spitify.data.recommend.RecommendationRepository =
         mockk(relaxed = true)
     private val homeRepository: HomeRepository = mockk(relaxed = true)
     private val tasteProfileProvider: TasteProfileProvider = mockk(relaxed = true)
@@ -80,7 +80,7 @@ class PopularShowsFeedTest {
         coEvery { ytAuth.connection } returns MutableStateFlow(YtConnection())
         coEvery { settingsPreferences.settings } returns MutableStateFlow(MiscSettings(podcastsEnabled = true))
         coEvery { homeRepository.fetchRecentTracks(any(), any(), any(), any()) } returns Result.success(
-            com.Spitify.app.data.repository.RecentTracksPage(
+            com.gabribu.spitify.data.repository.RecentTracksPage(
                 nowPlaying = null,
                 tracks = emptyList(),
                 page = 1,
@@ -97,7 +97,7 @@ class PopularShowsFeedTest {
     @Test
     fun completedRefreshDoesNotReuseOldRecommendations() = runBlocking {
         val oldTrack = YouTubeMusicTrack("old", "Old song", "Artist")
-        val oldRelease = com.Spitify.app.data.music.YouTubePlaylistSummary("release", "Old release")
+        val oldRelease = com.gabribu.spitify.data.music.YouTubePlaylistSummary("release", "Old release")
         coEvery { innerTube.fetchHomeSongs() } returnsMany listOf(listOf(oldTrack), emptyList())
         coEvery { innerTube.fetchNewReleases() } returnsMany listOf(listOf(oldRelease), emptyList())
         val repository = createRepository()
@@ -122,7 +122,7 @@ class PopularShowsFeedTest {
 
         val homeStarted = CompletableDeferred<Unit>()
         val homePage = CompletableDeferred<HomePage>()
-        val releases = CompletableDeferred<List<com.Spitify.app.data.music.YouTubePlaylistSummary>>()
+        val releases = CompletableDeferred<List<com.gabribu.spitify.data.music.YouTubePlaylistSummary>>()
         val update = CompletableDeferred<FeedData>()
         coEvery { innerTube.fetchHomePage() } coAnswers {
             homeStarted.complete(Unit)
@@ -204,7 +204,7 @@ class PopularShowsFeedTest {
 
     @Test
     fun homeShelvesAppearBeforeOtherFeedSourcesFinish() = runBlocking {
-        val releases = CompletableDeferred<List<com.Spitify.app.data.music.YouTubePlaylistSummary>>()
+        val releases = CompletableDeferred<List<com.gabribu.spitify.data.music.YouTubePlaylistSummary>>()
         val firstUpdate = CompletableDeferred<FeedData>()
         val shelf = HomeShelf(
             title = "For you",
@@ -304,7 +304,7 @@ class PopularShowsFeedTest {
                     title = "Quick picks",
                     items = listOf(
                         HomeShelfItem.Track(YouTubeMusicTrack("vid00000001", "Song", "Artist")),
-                        HomeShelfItem.Playlist(com.Spitify.app.data.music.YouTubePlaylistSummary("PL1", "Mix")),
+                        HomeShelfItem.Playlist(com.gabribu.spitify.data.music.YouTubePlaylistSummary("PL1", "Mix")),
                     ),
                 )
             ),
@@ -334,5 +334,6 @@ class PopularShowsFeedTest {
         assertThat(feed.podcastShelfTitle).isNull()
     }
 }
+
 
 

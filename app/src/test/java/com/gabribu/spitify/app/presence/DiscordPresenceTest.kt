@@ -134,7 +134,7 @@ class DiscordPresenceTest {
             DiscordPresence.DISCORD_LOGO_URL,
             str(
                 DiscordPresence.buildActivity(
-                    state(track = track(artworkUrl = "/data/user/0/com.Spitify.app/files/cover.jpg", videoId = null)),
+                    state(track = track(artworkUrl = "/data/user/0/com.gabribu.spitify/files/cover.jpg", videoId = null)),
                     NOW_MS,
                 )["assets"],
                 "large_image",
@@ -273,7 +273,7 @@ class DiscordPresenceTest {
         assertEquals(DiscordPresence.DISCORD_LOGO_URL, DiscordPresence.largeImage(null))
         assertEquals(
             DiscordPresence.DISCORD_LOGO_URL,
-            DiscordPresence.largeImage("/data/user/0/com.Spitify.app/files/cover.jpg"),
+            DiscordPresence.largeImage("/data/user/0/com.gabribu.spitify/files/cover.jpg"),
         )
         assertEquals(DiscordPresence.DISCORD_LOGO_URL, DiscordPresence.largeImage(""))
     }
@@ -429,4 +429,5 @@ class DiscordPresenceTest {
         const val NOW_MS = 1_700_000_000_000L
     }
 }
+
 

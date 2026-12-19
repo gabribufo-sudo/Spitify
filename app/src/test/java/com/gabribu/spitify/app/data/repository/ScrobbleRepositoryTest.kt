@@ -22,7 +22,7 @@ class ScrobbleRepositoryTest {
     }
     private val api = mockk<LastFmApiService>()
     private val extras = mockk<ExtraScrobblers>(relaxUnitFun = true)
-    private val history = mockk<com.Spitify.app.data.local.db.ListeningHistoryDao>(relaxed = true)
+    private val history = mockk<com.gabribu.spitify.data.local.db.ListeningHistoryDao>(relaxed = true)
     private val repository = ScrobbleRepository(api, preferences, mockk<LastFmRateGuard>(), extras, history)
 
     @Test
@@ -60,5 +60,6 @@ class ScrobbleRepositoryTest {
         coVerify(exactly = 0) { api.post(any()) }
     }
 }
+
 
 

@@ -81,8 +81,8 @@ class ListenBrainzGenerationTest {
         val cfTitle = "Recommended Gem"
         val cfArtist = "Indie Act"
         coEvery { stats.fetch(ExtraService.LISTENBRAINZ, account) } returns Result.success(
-            com.Spitify.app.data.scrobbler.ExtraStatsData(
-                stats = com.Spitify.app.data.repository.HomeStats(5, 1, 1, 0),
+            com.gabribu.spitify.data.scrobbler.ExtraStatsData(
+                stats = com.gabribu.spitify.data.repository.HomeStats(5, 1, 1, 0),
                 recent = listOf(track),
                 nowPlaying = null,
                 topTracks = listOf(track),
@@ -101,5 +101,6 @@ class ListenBrainzGenerationTest {
         coVerify(exactly = 0) { api.get(any()) }
     }
 }
+
 
 

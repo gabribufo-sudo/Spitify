@@ -181,7 +181,7 @@ class LocalMusicFeaturesTest {
 
             file.writeBytes(out.toByteArray())
 
-            val meta = com.Spitify.app.playback.dsd.DsdMetadataReader.read(
+            val meta = com.gabribu.spitify.playback.dsd.DsdMetadataReader.read(
                 context = mockk<Context>(),
                 audioUrl = file.absolutePath,
             )
@@ -196,12 +196,12 @@ class LocalMusicFeaturesTest {
 
     @Test
     fun dsdOutputMode_handlesDefaultsAndIds() {
-        assertThat(com.Spitify.app.data.local.DsdOutputMode.fromId("native"))
-            .isEqualTo(com.Spitify.app.data.local.DsdOutputMode.NATIVE)
-        assertThat(com.Spitify.app.data.local.DsdOutputMode.fromId("pcm"))
-            .isEqualTo(com.Spitify.app.data.local.DsdOutputMode.PCM)
-        assertThat(com.Spitify.app.data.local.DsdOutputMode.fromId("unknown"))
-            .isEqualTo(com.Spitify.app.data.local.DsdOutputMode.NATIVE)
+        assertThat(com.gabribu.spitify.data.local.DsdOutputMode.fromId("native"))
+            .isEqualTo(com.gabribu.spitify.data.local.DsdOutputMode.NATIVE)
+        assertThat(com.gabribu.spitify.data.local.DsdOutputMode.fromId("pcm"))
+            .isEqualTo(com.gabribu.spitify.data.local.DsdOutputMode.PCM)
+        assertThat(com.gabribu.spitify.data.local.DsdOutputMode.fromId("unknown"))
+            .isEqualTo(com.gabribu.spitify.data.local.DsdOutputMode.NATIVE)
     }
 
     @Test
@@ -446,6 +446,7 @@ class LocalMusicFeaturesTest {
         write(v and 0x7F)
     }
 }
+
 
 
 

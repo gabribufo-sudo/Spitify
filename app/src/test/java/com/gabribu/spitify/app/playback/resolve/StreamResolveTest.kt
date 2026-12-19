@@ -33,7 +33,7 @@ class StreamResolveTest {
 
     @Test
     fun playbackIdentityIgnoresTitle() {
-        val track = com.Spitify.app.playback.PlayableTrack(
+        val track = com.gabribu.spitify.playback.PlayableTrack(
             title = "Wrong Name",
             artist = "Wrong Artist",
             album = "Wrong Album",
@@ -47,7 +47,7 @@ class StreamResolveTest {
 
     @Test
     fun missingVideoIdHasNoIdentity() {
-        val track = com.Spitify.app.playback.PlayableTrack(title = "Only Title", artist = "Only Artist")
+        val track = com.gabribu.spitify.playback.PlayableTrack(title = "Only Title", artist = "Only Artist")
         assertNull(track.playbackIdentity())
     }
 
@@ -375,5 +375,6 @@ class StreamResolveTest {
 
     private val noopLogger = ResolverLogger { _, _, _, _, _ -> }
 }
+
 
 

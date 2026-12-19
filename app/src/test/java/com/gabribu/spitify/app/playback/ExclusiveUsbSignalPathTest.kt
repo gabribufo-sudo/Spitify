@@ -121,12 +121,12 @@ class ExclusiveUsbSignalPathTest {
         )
         assertThat(report.bitPerfect).isFalse()
         assertThat(report.clockFallbackResampled).isTrue()
-        val resamplerCheck = report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_resampler }
+        val resamplerCheck = report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_resampler }
         assertThat(resamplerCheck.passed).isFalse()
-        assertThat(resamplerCheck.detailRes).isEqualTo(com.Spitify.app.R.string.signal_detail_resample_dac_unsupported)
-        val outputCheck = report.checks.last { it.labelRes == com.Spitify.app.R.string.signal_label_output }
+        assertThat(resamplerCheck.detailRes).isEqualTo(com.gabribu.spitify.R.string.signal_detail_resample_dac_unsupported)
+        val outputCheck = report.checks.last { it.labelRes == com.gabribu.spitify.R.string.signal_label_output }
         assertThat(outputCheck.passed).isFalse()
-        assertThat(outputCheck.detailRes).isEqualTo(com.Spitify.app.R.string.signal_detail_usb_clock_fallback)
+        assertThat(outputCheck.detailRes).isEqualTo(com.gabribu.spitify.R.string.signal_detail_usb_clock_fallback)
     }
 
     @Test
@@ -140,7 +140,7 @@ class ExclusiveUsbSignalPathTest {
             ),
         )
         assertThat(report.bitPerfect).isTrue()
-        val srcCheck = report.checks.first { it.labelRes == com.Spitify.app.R.string.signal_label_source }
+        val srcCheck = report.checks.first { it.labelRes == com.gabribu.spitify.R.string.signal_label_source }
         assertThat(srcCheck.passed).isTrue()
         assertThat(srcCheck.detailArgs).containsExactly("16/48kHz", 16, 48000).inOrder()
     }
@@ -277,5 +277,6 @@ class ExclusiveUsbSignalPathTest {
         exclusiveHardwareVolume = true,
     )
 }
+
 
 

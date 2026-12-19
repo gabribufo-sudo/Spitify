@@ -241,8 +241,8 @@ android {
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
-        versionCode = 65
-        versionName = "5.8.0"
+        versionCode = 66
+        versionName = "5.8.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -632,10 +632,10 @@ val copyArtifactsToDesktop = tasks.register("copyArtifactsToDesktop") {
             try {
                 if (target.exists() || target.mkdirs()) {
                     if (apkFile != null) {
-                        apkFile.copyTo(File(target, "Spitify-v5.8.0.apk"), overwrite = true)
+                        apkFile.copyTo(File(target, "Spitify-v5.8.1.apk"), overwrite = true)
                     }
                     if (aabFile != null) {
-                        aabFile.copyTo(File(target, "Spitify-v5.8.0-PlayStore.aab"), overwrite = true)
+                        aabFile.copyTo(File(target, "Spitify-v5.8.1-PlayStore.aab"), overwrite = true)
                     }
                 }
             } catch (_: Exception) {

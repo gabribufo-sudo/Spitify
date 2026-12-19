@@ -132,12 +132,12 @@ class AndroidAutoServiceTest {
         val custom = requireNotNull(controller?.playbackState).customActions
         assertTrue("Cars support at most four custom controls", custom.size <= 4)
         assertTrue(custom.all { it.icon != 0 && it.name.isNotBlank() })
-        assertTrue(custom.any { it.action == "com.Spitify.app.playback.LIKE" })
+        assertTrue(custom.any { it.action == "com.gabribu.spitify.playback.LIKE" })
         controls.setRating(RatingCompat.newHeartRating(true))
         awaitState("The shared favourite state did not update") {
             controller?.metadata?.getRating(MediaMetadataCompat.METADATA_KEY_RATING)?.hasHeart() == true
         }
-        controls.sendCustomAction("com.Spitify.app.playback.LIKE", null)
+        controls.sendCustomAction("com.gabribu.spitify.playback.LIKE", null)
         awaitState("The favourite custom action did not update the shared state") {
             controller?.metadata?.getRating(MediaMetadataCompat.METADATA_KEY_RATING)?.hasHeart() == false
         }
@@ -282,6 +282,7 @@ class AndroidAutoServiceTest {
         return requireNotNull(result.get()) { "Browse failed for $parent" }
     }
 }
+
 
 
 

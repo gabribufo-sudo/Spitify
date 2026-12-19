@@ -28,7 +28,7 @@ class NotificationRepeatActionTest {
         assertThat(layoutLiked[1].iconRes).isEqualTo(R.drawable.ic_repeat_on)
 
         for (action in layoutLiked) {
-            assertThat(action.action).isNotEqualTo("com.Spitify.app.playback.SHUFFLE")
+            assertThat(action.action).isNotEqualTo("com.gabribu.spitify.playback.SHUFFLE")
             assertThat(action.iconRes).isNotEqualTo(R.drawable.ic_widget_shuffle)
         }
     }
@@ -60,5 +60,6 @@ class NotificationRepeatActionTest {
         assertThat(oneState.contentDescription).isEqualTo("Repeat one")
     }
 }
+
 
 

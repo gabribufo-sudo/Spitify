@@ -28,14 +28,15 @@ class CrashReportTextTest {
         val crashing = Thread("crash")
         val worker = Thread("worker")
         val traces = mapOf(
-            crashing to arrayOf(StackTraceElement("com.Spitify.app.Boom", "fail", "Boom.kt", 4)),
-            worker to arrayOf(StackTraceElement("com.Spitify.app.Player", "play", "Player.kt", 10)),
+            crashing to arrayOf(StackTraceElement("com.gabribu.spitify.Boom", "fail", "Boom.kt", 4)),
+            worker to arrayOf(StackTraceElement("com.gabribu.spitify.Player", "play", "Player.kt", 10)),
         )
         val text = formatOtherThreads(traces, skip = crashing)
         assertTrue(text.contains("name=worker"))
-        assertTrue(text.contains("com.Spitify.app.Player.play"))
+        assertTrue(text.contains("com.gabribu.spitify.Player.play"))
         assertFalse(text.contains("name=crash"))
     }
 }
+
 
 

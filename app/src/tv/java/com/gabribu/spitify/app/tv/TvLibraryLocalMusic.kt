@@ -168,7 +168,7 @@ fun TvLocalMusicScreen(
         LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (tab == "Folders" && groupId == null) item(key = "folders") { TvLocalFoldersPanel() }
             if (state.isLoading) item(key = "loading") { TvMessage("Loading device musicâ€¦") }
-            if (importState is com.Spitify.app.data.localmusic.LocalMusicLibrary.ImportState.Finished) item(key = "finished") {
+            if (importState is com.gabribu.spitify.data.localmusic.LocalMusicLibrary.ImportState.Finished) item(key = "finished") {
                 TvMessage("Device music scan finished.")
                 TvButton("Dismiss", { viewModel.acknowledgeReport(); library.load() })
             }
@@ -219,5 +219,6 @@ fun TvLocalMusicScreen(
         }) }
     }
 }
+
 
 

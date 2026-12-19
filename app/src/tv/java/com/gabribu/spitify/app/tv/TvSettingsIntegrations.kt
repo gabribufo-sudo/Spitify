@@ -334,7 +334,7 @@ internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: Ext
 internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouTubePlaylistImportViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val onImported: (List<com.Spitify.app.data.playlist.SavedPlaylist>) -> Unit = { saved ->
+    val onImported: (List<com.gabribu.spitify.data.playlist.SavedPlaylist>) -> Unit = { saved ->
         onNavigate(saved.singleOrNull()?.id?.let(Screen.PlaylistDetail::createRoute) ?: Screen.Playlist.route)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -489,6 +489,7 @@ internal fun TvFriendProfileScreen(
         }
     }
 }
+
 
 
 

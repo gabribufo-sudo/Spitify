@@ -61,7 +61,7 @@ class FeedViewModelChipsAndPaginationTest {
     private val genresRepository: GenresRepository = mockk(relaxed = true)
     private val songPlayStatsDao: SongPlayStatsDao = mockk(relaxed = true)
     private val tasteProfileProvider: TasteProfileProvider = mockk(relaxed = true)
-    private val previewQueueRepository: com.Spitify.app.data.queue.PreviewQueueRepository = mockk(relaxed = true)
+    private val previewQueueRepository: com.gabribu.spitify.data.queue.PreviewQueueRepository = mockk(relaxed = true)
 
     private fun createShelf(title: String, videoId: String): HomeShelf {
         return HomeShelf(
@@ -773,5 +773,6 @@ class FeedViewModelChipsAndPaginationTest {
     }
 
 }
+
 
 

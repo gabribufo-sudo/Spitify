@@ -302,7 +302,7 @@ class PodcastParserTest {
         assertThat(track.album).isNull()
         assertThat(track.videoId).isEqualTo("abcdefghijk")
         assertThat(track.durationMs).isEqualTo(1_000_000L)
-        assertThat(track.mediaType).isEqualTo(com.Spitify.app.playback.MediaType.PODCAST_EPISODE)
+        assertThat(track.mediaType).isEqualTo(com.gabribu.spitify.playback.MediaType.PODCAST_EPISODE)
         assertThat(track.showId).isEqualTo("MPSPPLabc")
     }
 
@@ -315,5 +315,6 @@ class PodcastParserTest {
         assertThat(track.artist).isEqualTo("Podcast")
     }
 }
+
 
 

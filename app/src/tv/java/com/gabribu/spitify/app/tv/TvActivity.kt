@@ -49,7 +49,7 @@ class TvActivity : FragmentActivity() {
     @Inject lateinit var authCallback: LastFmAuthCallbackCoordinator
     @Inject lateinit var downloads: Lazy<TrackDownloadManager>
     @Inject lateinit var appLocaleManager: AppLocaleManager
-    @Inject lateinit var settingsPreferences: com.Spitify.app.data.local.SettingsPreferences
+    @Inject lateinit var settingsPreferences: com.gabribu.spitify.data.local.SettingsPreferences
 
     private var systemMessage by mutableStateOf<String?>(null)
 
@@ -106,11 +106,11 @@ class TvActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-        com.Spitify.app.diagnostics.Diagnostics.flush()
+        com.gabribu.spitify.diagnostics.Diagnostics.flush()
     }
 
     override fun onDestroy() {
-        if (isFinishing) com.Spitify.app.diagnostics.Diagnostics.markCleanShutdown(this)
+        if (isFinishing) com.gabribu.spitify.diagnostics.Diagnostics.markCleanShutdown(this)
         super.onDestroy()
     }
 
@@ -178,6 +178,7 @@ class TvActivity : FragmentActivity() {
         return super.dispatchKeyEvent(event)
     }
 }
+
 
 
 

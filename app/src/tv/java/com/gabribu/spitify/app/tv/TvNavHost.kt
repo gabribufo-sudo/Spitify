@@ -72,7 +72,7 @@ internal fun TvNavHost(navController: NavHostController) {
 
             LaunchedEffect(gateTarget, webAuthState) {
                 if (gateTarget == LaunchGateViewModel.GateTarget.MainShell &&
-                    webAuthState == com.Spitify.app.ui.auth.WebAuthState.Idle
+                    webAuthState == com.gabribu.spitify.ui.auth.WebAuthState.Idle
                 ) {
                     navController.navigate(Screen.MainShell.route) {
                         popUpTo(Screen.Login.route) { inclusive = true }
@@ -224,14 +224,14 @@ internal fun TvNavHost(navController: NavHostController) {
             }
         }
 
-        composable(com.Spitify.app.ui.moods.MoodsRoutes.GROUPS) { backStackEntry ->
+        composable(com.gabribu.spitify.ui.moods.MoodsRoutes.GROUPS) { backStackEntry ->
             TvFocusScope {
                 TvMoodsScreen({ navController.navigate(it) })
             }
         }
 
         composable(
-            route = com.Spitify.app.ui.moods.MoodsRoutes.CATEGORY,
+            route = com.gabribu.spitify.ui.moods.MoodsRoutes.CATEGORY,
             arguments = listOf("browseId", "params", "title").map { name ->
                 androidx.navigation.navArgument(name) {
                     type = androidx.navigation.NavType.StringType
@@ -345,7 +345,7 @@ private fun LaunchGate() {
                 modifier = Modifier.size(88.dp),
             ) {
                 androidx.compose.foundation.Image(
-                    painter = painterResource(com.Spitify.app.R.drawable.ic_launcher_foreground),
+                    painter = painterResource(com.gabribu.spitify.R.drawable.ic_launcher_foreground),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -357,5 +357,6 @@ private fun LaunchGate() {
         }
     }
 }
+
 
 

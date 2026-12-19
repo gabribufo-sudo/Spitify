@@ -35,9 +35,9 @@ class NeverHeardGenerationTest {
     @Test
     fun generateMode_neverHeard_hasCorrectMetadata() {
         val mode = GenerateMode.NEVER_HEARD
-        assertThat(mode.labelRes).isEqualTo(com.Spitify.app.R.string.gen_mode_never)
+        assertThat(mode.labelRes).isEqualTo(com.gabribu.spitify.R.string.gen_mode_never)
         assertThat(mode.storageValue).isEqualTo("never-heard")
-        assertThat(mode.descriptionRes).isEqualTo(com.Spitify.app.R.string.gen_mode_never_desc)
+        assertThat(mode.descriptionRes).isEqualTo(com.gabribu.spitify.R.string.gen_mode_never_desc)
     }
 
     @Test
@@ -49,7 +49,7 @@ class NeverHeardGenerationTest {
         val playlistRepository: PlaylistRepository = mockk(relaxed = true)
         val viewingProfileState: ViewingProfileState = mockk(relaxed = true)
         val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
-        val recommendationRepository: com.Spitify.app.data.recommend.RecommendationRepository =
+        val recommendationRepository: com.gabribu.spitify.data.recommend.RecommendationRepository =
             mockk(relaxed = true)
         val songPlayStatsDao: SongPlayStatsDao = mockk(relaxed = true)
         val downloadedTrackDao: DownloadedTrackDao = mockk(relaxed = true)
@@ -207,5 +207,6 @@ class NeverHeardGenerationTest {
         assertThat(titles).doesNotContain("Excluded Track")
     }
 }
+
 
 
