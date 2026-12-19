@@ -307,18 +307,19 @@ android {
             // Release keystore configuration - reads from local.properties (gitignored)
             // Required properties: RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
             // Or alternatively: SIGNING_KEY (base64-encoded PKCS12 keystore)
-            val storeFilePath = resolveSecret("RELEASE_STORE_FILE")
-            val storePassword = resolveSecret("RELEASE_STORE_PASSWORD")
-            val keyAlias = resolveSecret("RELEASE_KEY_ALIAS")
-            val keyPassword = resolveSecret("RELEASE_KEY_PASSWORD")
-            val signingKey = resolveSecret("SIGNING_KEY")
+            val storeFilePath = resolveSecret("RELEASE_STORE_FILE", "ANDROID_KEYSTORE_FILE", "KEYSTORE_FILE")
+            val storePassword = resolveSecret("RELEASE_STORE_PASSWORD", "KEY_STORE_PASSWORD", "KEYSTORE_PASSWORD")
+            val keyAlias = resolveSecret("RELEASE_KEY_ALIAS", "ALIAS", "KEY_ALIAS")
+            val keyPassword = resolveSecret("RELEASE_KEY_PASSWORD", "KEY_PASSWORD")
+            val signingKey = resolveSecret("SIGNING_KEY", "ANDROID_KEYSTORE_BASE64", "KEYSTORE_BASE64")
 
             // Support both base64-encoded keystore (SIGNING_KEY) and file-based keystore
             // Resolve store file relative to project root
-            var storeFile: File? = storeFilePath?.let { rootProject.file(it) }
+            var storeFile: File? = storeFilePath?.takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
             if (signingKey.isNotBlank()) {
                 // Decode base64 keystore to temporary file (deterministic - same key every build)
-                val decoded = Base64.getDecoder().decode(signingKey)
+                val cleanBase64 = signingKey.trim().replace(Regex("\\s+"), "")
+                val decoded = Base64.getDecoder().decode(cleanBase64)
                 val tempKeystore = layout.buildDirectory.file("tmp/release.keystore").get().asFile
                 tempKeystore.parentFile?.mkdirs()
                 tempKeystore.writeBytes(decoded)
@@ -326,15 +327,21 @@ android {
             }
 
             val hasReleaseSecrets = storeFile != null && storeFile.isFile && storePassword.isNotBlank() && keyAlias.isNotBlank() && keyPassword.isNotBlank()
+            val isSigningReport = project.gradle.startParameter.taskNames.any { it.contains("signingReport", true) }
             if (!hasReleaseSecrets) {
-                throw GradleException("""
-                    Release signing configuration is missing. Configure in local.properties or environment:
-                    RELEASE_STORE_FILE=path/to/spitify-release.jks
-                    RELEASE_STORE_PASSWORD=your_store_password
-                    RELEASE_KEY_ALIAS=your_key_alias
-                    RELEASE_KEY_PASSWORD=your_key_password
-                    Or set SIGNING_KEY (base64-encoded PKCS12 keystore).
-                """.trimIndent())
+                if (isSigningReport) {
+                    val debugConfig = signingConfigs.getByName("debug")
+                    this.storeFile = debugConfig.storeFile
+                    this.storePassword = debugConfig.storePassword
+                    this.keyAlias = debugConfig.keyAlias
+                    this.keyPassword = debugConfig.keyPassword
+                } else {
+                    throw GradleException("""
+                        Release signing configuration is missing. Configure in local.properties or environment:
+                        RELEASE_STORE_FILE / ANDROID_KEYSTORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
+                        Or set SIGNING_KEY / ANDROID_KEYSTORE_BASE64 (base64-encoded PKCS12 keystore).
+                    """.trimIndent())
+                }
             } else {
                 this.storeFile = storeFile!!
                 this.storePassword = storePassword
