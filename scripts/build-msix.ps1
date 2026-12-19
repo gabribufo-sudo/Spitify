@@ -1,0 +1,115 @@
+param(
+    [string]$Version
+)
+
+$msixVersion = "$Version.0"
+
+# Find the built app directory from NSIS bundle
+$appDir = Get-ChildItem "desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" -Directory | Where-Object { $_.Name -match 'Spitify' } | Select-Object -First 1
+if (-not $appDir) {
+    Write-Error "Could not find built app directory in NSIS bundle output"
+    exit 1
+}
+Write-Host "Found app directory: $($appDir.Name)"
+
+# Create MSIX staging directory
+$stagingDir = "$(Get-Location)/msix_staging"
+if (Test-Path $stagingDir) { Remove-Item $stagingDir -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
+New-Item -ItemType Directory -Force -Path "$stagingDir/Assets" | Out-Null
+
+# Copy app files to staging
+Copy-Item "$($appDir.FullName)\*" -Destination $stagingDir -Recurse -Force
+Write-Host "Copied app files to staging"
+
+# Copy required assets (Windows Store icons)
+Copy-Item "desktop/src-tauri/icons/StoreLogo.png" "$stagingDir/Assets/StoreLogo.png" -Force
+Copy-Item "desktop/src-tauri/icons/Square44x44Logo.png" "$stagingDir/Assets/Square44x44Logo.png" -Force
+Copy-Item "desktop/src-tauri/icons/Square150x150Logo.png" "$stagingDir/Assets/Square150x150Logo.png" -Force
+Copy-Item "desktop/src-tauri/icons/Square310x310Logo.png" "$stagingDir/Assets/Wide310x150Logo.png" -Force
+Write-Host "Copied Store assets"
+
+# Create AppxManifest.xml
+$manifest = @"
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+         xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap3 uap5 rescap">
+  <Identity Name="Gabribu.Spitify"
+            Publisher="CN=4E98D693-01D1-43C3-A811-270CB729AAF8"
+            Version="$msixVersion"
+            ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Spitify</DisplayName>
+    <PublisherDisplayName>Gabribu</PublisherDisplayName>
+    <Description>Spitify desktop music player - YouTube Music client with Liquid Glass UI, Bit-Perfect USB DAC, Parametric EQ, AutoEQ, Automix</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="it-it" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <Capability Name="internetClientServer" />
+    <Capability Name="privateNetworkClientServer" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+  <Applications>
+    <Application Id="Spitify"
+                 Executable="Spitify.exe"
+                 EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Spitify"
+                          Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png"
+                          Description="Spitify desktop music player"
+                          BackgroundColor="#10B981"
+                          AppListEntry="default">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\StoreLogo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <uap5:Extension Category="windows.protocol">
+          <uap5:Protocol Name="spitify">
+            <uap5:DisplayName>Spitify Protocol</uap5:DisplayName>
+          </uap5:Protocol>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>
+"@
+$manifest | Out-File -FilePath "$stagingDir/AppxManifest.xml" -Encoding utf8
+Write-Host "Created AppxManifest.xml"
+
+# Find makeappx.exe
+$makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Select-Object -Last 1
+if (-not $makeappx) {
+    Write-Error "makeappx.exe not found in Windows SDK"
+    exit 1
+}
+Write-Host "Using makeappx.exe: $($makeappx.FullName)"
+
+# Create MSIX package
+$artifactDir = "$(Get-Location)/artifacts-windows"
+New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null
+$msixPath = "$artifactDir/Spitify-v$Version-MicrosoftStore-x64.msix"
+
+& $makeappx.FullName pack /d $stagingDir /p $msixPath /o /v
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "makeappx.exe failed with exit code $LASTEXITCODE"
+    exit 1
+}
+Write-Host "Created MSIX: $msixPath"
+
+# Verify MSIX
+$msixInfo = & $makeappx.FullName info /p $msixPath
+Write-Host "MSIX Info: $msixInfo"
+
+echo "msix=$msixPath" >> $env:GITHUB_OUTPUT
