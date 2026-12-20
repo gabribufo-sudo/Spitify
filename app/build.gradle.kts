@@ -326,7 +326,9 @@ android {
                 storeFile = tempKeystore
             }
 
-            val hasReleaseSecrets = storeFile != null && storeFile.isFile && storePassword.isNotBlank() && keyAlias.isNotBlank() && keyPassword.isNotBlank()
+            val effectiveKeyAlias = if (keyAlias.isNotBlank()) keyAlias else "release_key"
+            val effectiveKeyPassword = if (keyPassword.isNotBlank()) keyPassword else storePassword
+            val hasReleaseSecrets = storeFile != null && storeFile.isFile && storePassword.isNotBlank() && effectiveKeyAlias.isNotBlank() && effectiveKeyPassword.isNotBlank()
             val isSigningReport = project.gradle.startParameter.taskNames.any { it.contains("signingReport", true) }
             if (!hasReleaseSecrets) {
                 if (isSigningReport) {
@@ -345,8 +347,8 @@ android {
             } else {
                 this.storeFile = storeFile!!
                 this.storePassword = storePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
+                this.keyAlias = effectiveKeyAlias
+                this.keyPassword = effectiveKeyPassword
             }
             enableV1Signing = true
             enableV2Signing = true

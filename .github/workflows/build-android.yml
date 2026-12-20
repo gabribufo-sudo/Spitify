@@ -29,10 +29,10 @@ jobs:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEY || secrets.ANDROID_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
       RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD || secrets.KEY_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
       KEY_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD || secrets.KEY_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
-      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.ALIAS || secrets.KEY_ALIAS }}
-      ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.ALIAS || secrets.KEY_ALIAS }}
-      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
-      KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.ALIAS || secrets.KEY_ALIAS || 'release_key' }}
+      ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.ALIAS || secrets.KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEY_STORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEY_STORE_PASSWORD }}
       ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
       SPITIFY_LYRICS_TOKEN: ${{ secrets.SPITIFY_LYRICS_TOKEN }}
       SPITIFY_LYRICS_URL: ${{ secrets.SPITIFY_LYRICS_URL }}
@@ -147,10 +147,10 @@ jobs:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEY || secrets.ANDROID_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
       RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD || secrets.KEY_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
       KEY_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD || secrets.KEY_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
-      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.ALIAS || secrets.KEY_ALIAS }}
-      ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.ALIAS || secrets.KEY_ALIAS }}
-      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
-      KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.ALIAS || secrets.KEY_ALIAS || 'release_key' }}
+      ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || secrets.ALIAS || secrets.KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEY_STORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.KEY_PASSWORD || secrets.RELEASE_STORE_PASSWORD || secrets.KEY_STORE_PASSWORD }}
       ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
       SPITIFY_LYRICS_TOKEN: ${{ secrets.SPITIFY_LYRICS_TOKEN }}
       SPITIFY_LYRICS_URL: ${{ secrets.SPITIFY_LYRICS_URL }}
