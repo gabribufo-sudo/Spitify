@@ -320,7 +320,7 @@ android {
                 // Decode base64 keystore to temporary file (deterministic - same key every build)
                 val cleanBase64 = signingKey.trim().replace(Regex("\\s+"), "")
                 val decoded = Base64.getDecoder().decode(cleanBase64)
-                val tempKeystore = layout.buildDirectory.file("tmp/release.keystore").get().asFile
+                val tempKeystore = File(project.projectDir, "build/tmp/release.keystore")
                 tempKeystore.parentFile?.mkdirs()
                 tempKeystore.writeBytes(decoded)
                 storeFile = tempKeystore
