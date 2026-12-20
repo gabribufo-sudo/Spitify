@@ -321,7 +321,8 @@ class TrackDownloadManager @Inject constructor(
 
     /** App-private music root inside getExternalFilesDir(DIRECTORY_MUSIC). */
     internal fun privateMusicRootDir(dirName: String = PUBLIC_DIR_NAME): File {
-        val baseRoot = runCatching { context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) }.getOrNull()
+        val baseRoot = runCatching { context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) }
+            .getOrNull()?.takeIf { !it.path.isNullOrEmpty() }
             ?: File(context.filesDir, "music")
         if (!baseRoot.exists()) baseRoot.mkdirs()
         val target = File(baseRoot, sanitizeDownloadFolderName(dirName))
@@ -551,12 +552,6 @@ class TrackDownloadManager @Inject constructor(
         durationMs: Long? = null,
         qualityOverride: Int? = null,
     ) {
-        // Disable YouTube downloads on Play Store build for policy compliance
-        if (BuildConfig.IS_PLAY_STORE) {
-            android.util.Log.w("TrackDownloadManager", "YouTube download disabled on Play Store build")
-            return
-        }
-        
         val key = makeDownloadKey(title, artist)
         // Admission and job registration share [admissionLock] with the wipe so a
         // worker cannot start, or publish its handle, after the wipe has snapshotted.
