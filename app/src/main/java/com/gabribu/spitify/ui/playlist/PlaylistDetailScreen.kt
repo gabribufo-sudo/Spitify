@@ -163,7 +163,7 @@ enum class PlaylistTrackSort(val labelRes: Int) {
 
 /**
  * Remembers each playlist's last track sort (key = playlist id), so leaving
- * and reopening a playlist keeps e.g. "Date added â†“" instead of resetting to
+ * and reopening a playlist keeps e.g. "Date added ↓" instead of resetting to
  * Custom order. Plain SharedPreferences: tiny, synchronous, read once per open.
  */
 internal object PlaylistSortMemory {
@@ -315,7 +315,7 @@ fun PlaylistDetailScreen(
     var dragOffsetY by remember(playlistId) { mutableFloatStateOf(0f) }
     // Single throttled edge auto-scroll job. The old code launched a fresh
     // `dragScope.launch { scrollBy() }` on EVERY drag callback inside the edge
-    // zone â€” dozens of concurrent scrollBy() mutators racing layoutInfo reads
+    // zone — dozens of concurrent scrollBy() mutators racing layoutInfo reads
     // and moveTrack() recompositions, which kills the app at the viewport edge.
     var edgeScrollJob by remember(playlistId) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun cancelEdgeScroll() {
@@ -333,7 +333,7 @@ fun PlaylistDetailScreen(
     // Stable content keys aligned to the DISPLAYED order (not playlist.tracks
     // order) so animateItem() never sees duplicate or shifting keys at the
     // scroll edge. The old code built keys from playlist.tracks but consumed
-    // them by displayTracks index â€” reversed/sorted lists then reused the
+    // them by displayTracks index — reversed/sorted lists then reused the
     // wrong key per row, which crashes Lazy layout ("key was already used" /
     // anchor out of bounds) on fast edge flings. Duplicates get occurrence
     // suffixes; album disambiguates same name+artist across releases.
@@ -465,7 +465,7 @@ fun PlaylistDetailScreen(
 
                     Spacer(Modifier.height(18.dp))
 
-                    // Hero Action Buttons (Shuffle â€¢ Big Play Pill)
+                    // Hero Action Buttons (Shuffle • Big Play Pill)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -809,7 +809,7 @@ fun PlaylistDetailScreen(
                                 }
                                 if (displayTracks.isEmpty()) return@NativeTrackRow
                                 // index is from composition time; the list can
-                                // shrink (remove/move) before the tap lands â€”
+                                // shrink (remove/move) before the tap lands —
                                 // an OOB startIndex crashed playback at the edge.
                                 val safeIndex = index.coerceIn(displayTracks.indices)
                                 runCatching {

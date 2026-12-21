@@ -1014,7 +1014,7 @@ private fun rememberAnimatedCount(target: Long): Long {
     return animated.value.toLong()
 }
 
-private fun formatCount(value: Long): String = if (value <= 0) "â€”" else "%,d".format(value)
+private fun formatCount(value: Long): String = if (value <= 0) "—" else "%,d".format(value)
 
 private fun formatDuration(totalSeconds: Long): String {
     if (totalSeconds <= 0) return "--"

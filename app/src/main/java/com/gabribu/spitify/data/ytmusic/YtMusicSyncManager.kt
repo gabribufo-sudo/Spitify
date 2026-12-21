@@ -47,23 +47,23 @@ sealed interface YtSyncState {
 
 /**
  * Keeps every Spitify playlist mirrored to the user's YouTube Music account
- * ("sync here â†’ there, 24/7") â€” including the built-in Liked Songs, which
+ * ("sync here → there, 24/7") — including the built-in Liked Songs, which
  * syncs as its own private "Liked Songs" mirror. Importing FROM YT Music
- * stays selective â€” the user picks which playlists to import â€” but everything
+ * stays selective — the user picks which playlists to import — but everything
  * saved in Spitify is pushed up automatically.
  *
- * Reconcile model (idempotent full-diff per playlist â€” safe to run any number
+ * Reconcile model (idempotent full-diff per playlist — safe to run any number
  * of times, on any trigger):
  *   1. Ensure a remote counterpart exists (mapping table in DataStore;
  *      created PRIVATE so nothing goes public without consent).
  *   2. Match each local track to a videoId via InnerTube search (cached).
  *   3. Read back the owned playlist with setVideoIds.
- *   4. Remove entries no longer desired; append missing ones (batched â‰¤50).
+ *   4. Remove entries no longer desired; append missing ones (batched ≤50).
  *   5. Rename the remote when the local title changed.
  * Local deletions propagate too: orphaned mappings delete their remote.
  *
  * Triggers: app start, every playlist mutation (debounced), and a periodic
- * timer â€” single-flight mutex keeps overlapping runs harmless.
+ * timer — single-flight mutex keeps overlapping runs harmless.
  */
 @Singleton
 class YtMusicSyncManager @Inject constructor(
@@ -102,7 +102,7 @@ class YtMusicSyncManager @Inject constructor(
             if (AppVisibility.isVisible) runCatching { syncNow("startup") }
         }
 
-        // Standing heartbeat â€” catches anything missed while offline and
+        // Standing heartbeat — catches anything missed while offline and
         // repairs drift made directly in YT Music's own apps.
         applicationScope.launch {
             while (true) {
@@ -242,7 +242,7 @@ class YtMusicSyncManager @Inject constructor(
             }
             if (remoteId != null && remote == null) {
                 // fetchOwnedPlaylist() answers null for "deleted", "private",
-                // AND "network/rate-limit failure" alike â€” it swallows the
+                // AND "network/rate-limit failure" alike — it swallows the
                 // HTTP exception internally. Recreating on that null (the old
                 // fetchPlaylist() double-check returned null on a flaky
                 // connection too) orphaned the user's real remote playlist
@@ -364,7 +364,7 @@ class YtMusicSyncManager @Inject constructor(
             (baseline - removedLocally - removedRemotely) +
                 (localSet - baseline) + (remoteSet - baseline)
         }
-        // Distinct: a duplicated videoId locally must collapse to one entry â€”
+        // Distinct: a duplicated videoId locally must collapse to one entry —
         // otherwise the duplicate is pushed to YouTube and amplified remote.
         val finalVideoIds = buildList {
             desiredVideoIds.filterTo(this) { it in finalSet }
@@ -381,7 +381,7 @@ class YtMusicSyncManager @Inject constructor(
         // Only ids that are (or will be, after this pass) actually on the remote
         // may enter the baseline. Fuzzy/unpushable ids stay out, otherwise they
         // are remembered as "synced" while absent from the remote and get read
-        // as remote removals on the next pass â€” deleting the local original.
+        // as remote removals on the next pass — deleting the local original.
         val recordedBaseline = run {
             val onRemote = remoteSet + toAdd
             finalVideoIds.filter { it in onRemote }
@@ -410,7 +410,7 @@ class YtMusicSyncManager @Inject constructor(
             }.toMap()
             // Keys of songs already represented with a KEPT resolved videoId. A
             // videoId-less local copy with the same key is the classic
-            // heart-like (Qobuz/local, url="") vs YT-copy duplicate â€” drop it
+            // heart-like (Qobuz/local, url="") vs YT-copy duplicate — drop it
             // here so the merge heals instead of preserving both copies.
             // (Only kept videoIds count: a removed copy must not swallow the
             // surviving videoId-less original.)
@@ -499,7 +499,7 @@ class YtMusicSyncManager @Inject constructor(
 
     /** The title YouTube stores for [title] (same cleanup as createRemotePlaylist). */
     private fun remoteTitleOf(title: String): String =
-        title.replace("<", "(").replace(">", ")").take(150).ifBlank { "Gabribu_14 Playlist" }.trim()
+        title.replace("<", "(").replace(">", ")").take(150).ifBlank { "Spitify Playlist" }.trim()
 
     private fun Throwable.isAuthError(): Boolean =
         this is InnerTubeMusicApi.InnerTubeHttpException && (responseCode == 401 || responseCode == 403)

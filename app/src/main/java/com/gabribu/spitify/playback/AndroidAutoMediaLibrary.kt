@@ -59,7 +59,7 @@ class AndroidAutoMediaLibrary @Inject constructor(
                 browsableItem(
                     mediaId = "$PLAYLIST_PREFIX${playlist.id}",
                     title = playlist.title,
-                    subtitle = if (playlist.isYouTubeOnly) "YouTube Music â€¢ ${trackCountLabel(trackCount)}" else trackCountLabel(trackCount),
+                    subtitle = if (playlist.isYouTubeOnly) "YouTube Music • ${trackCountLabel(trackCount)}" else trackCountLabel(trackCount),
                     iconUri = playlist.coverUri(),
                 )
             }
@@ -112,7 +112,7 @@ class AndroidAutoMediaLibrary @Inject constructor(
             browsableItem(
                 mediaId = "$PLAYLIST_PREFIX${playlist.id}",
                 title = playlist.title,
-                subtitle = if (playlist.isYouTubeOnly) "YouTube Music â€¢ ${trackCountLabel(count)}" else trackCountLabel(count),
+                subtitle = if (playlist.isYouTubeOnly) "YouTube Music • ${trackCountLabel(count)}" else trackCountLabel(count),
                 iconUri = playlist.coverUri(),
             )
         }
@@ -372,7 +372,7 @@ class AndroidAutoMediaLibrary @Inject constructor(
 
     private fun trackCountLabel(count: Int) = if (count == 1) "1 track" else "$count tracks"
 
-    /** Search results only carry a videoId when InnerTube matched a song â€”
+    /** Search results only carry a videoId when InnerTube matched a song —
      *  fall back to its YouTube thumbnail so Auto still shows a cover. */
     private fun PlayableTrack.coverUri(): String? {
         artworkUrl?.takeIf { it.isNotBlank() }?.let { return it }

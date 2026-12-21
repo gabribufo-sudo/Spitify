@@ -47,7 +47,7 @@ private const val GENERATE_REQUEST_TIMEOUT_MS = 20_000L
 private val YOUTUBE_VIDEO_ID_REGEX = Regex("[A-Za-z0-9_-]{11}")
 const val RECOMMENDATION_TRACK_COUNT = 35
 
-/** Floor for regenerated "inspired" mixes â€” the generator relaxes artist
+/** Floor for regenerated "inspired" mixes — the generator relaxes artist
  *  diversity and widens its discovery net before ever returning fewer. */
 const val MIN_TASTE_MIX_SIZE = 20
 
@@ -87,7 +87,7 @@ class GenerateRepository @Inject constructor(
     // Collapses concurrent, identical in-flight requests (e.g. two parallel
     // branches of fetchMix both wanting the same artist's top tracks at the
     // same moment) into a single network call. Entries are removed the
-    // instant their call finishes â€” this is purely about not paying twice
+    // instant their call finishes — this is purely about not paying twice
     // for the same request at the same time, never a longer-lived/stale
     suspend fun call(params: Map<String, String>): JsonObject {
         val session = sessionPreferences.awaitLoadedSession()
@@ -95,7 +95,7 @@ class GenerateRepository @Inject constructor(
         // degrades to YouTube/local), so a blank key here is a hard error
         // rather than a silent anonymous call.
         val apiKey = session.apiKey
-        if (apiKey.isBlank()) throw IllegalStateException("Add your Last.fm API key in Settings â†’ Integrations")
+        if (apiKey.isBlank()) throw IllegalStateException("Add your Last.fm API key in Settings → Integrations")
         val requestParams = params + ("api_key" to apiKey) + ("format" to "json")
         // Keep the in-flight key deterministic without retaining the private
         // API key in memory longer than the request itself.
@@ -136,12 +136,12 @@ class GenerateRepository @Inject constructor(
 
 
     /** Whichever profile is currently being viewed on Home (see
-     *  ViewingProfileState) â€” a friend's username if the friend-switcher is
+     *  ViewingProfileState) — a friend's username if the friend-switcher is
      *  active there, otherwise the signed-in session's own username. */
     private suspend fun username(): String =
         viewingProfileState.viewingUsername.value ?: sessionPreferences.awaitLoadedSession().username
 
-    // â”€â”€ Shared helpers â€” exact ports of shuffleArray / deduplicateTracks / _precheckTracks â”€â”€
+    // ── Shared helpers — exact ports of shuffleArray / deduplicateTracks / _precheckTracks ──
 
     fun shuffle(tracks: List<GeneratedTrack>): List<GeneratedTrack> = tracks.shuffled()
 
@@ -214,7 +214,7 @@ class GenerateRepository @Inject constructor(
     }
 
     /** True when Last.fm can be used as a supplementary source. Guest mode
-     *  and signed-out states never touch Last.fm â€” they stay local-first. */
+     *  and signed-out states never touch Last.fm — they stay local-first. */
     private suspend fun isLastFmAvailable(): Boolean {
         val session = sessionPreferences.awaitLoadedSession()
         if (session.username.isBlank() || session.username.equals("Guest User", ignoreCase = true)) return false
@@ -286,7 +286,7 @@ class GenerateRepository @Inject constructor(
         onProgress: (String) -> Unit = {},
     ): List<GeneratedTrack> = kotlinx.coroutines.supervisorScope {
         val target = count.coerceIn(5, 50)
-        onProgress("Starting your mix with YouTube Musicâ€¦")
+        onProgress("Starting your mix with YouTube Music”¦")
         val cleanSeeds = seeds.filter { it.name.isNotBlank() && it.artist.isNotBlank() }
             .distinctBy { it.key }.shuffled().take(5)
         if (cleanSeeds.isEmpty()) {
@@ -302,7 +302,7 @@ class GenerateRepository @Inject constructor(
         val radio = jobs.awaitAll().flatten()
         var pool = deduplicate(filterRecommendationExclusions(radio)).toMutableList()
         if (pool.size < target) {
-            onProgress("Adding local favoritesâ€¦")
+            onProgress("Adding local favorites”¦")
             val local = localSeedPool(limit = target).filterNot { it.key in pool.mapTo(mutableSetOf()) { t -> t.key } }
             pool += local
         }
@@ -572,7 +572,7 @@ class GenerateRepository @Inject constructor(
         exclusionKeysCache = null
     }
 
-    // â”€â”€ Fetch modes â”€â”€
+    // ── Fetch modes ──
 
     suspend fun fetchChartTracks(limit: Int = 30): List<GeneratedTrack> {
         val page = (1..3).random()
@@ -954,7 +954,7 @@ class GenerateRepository @Inject constructor(
         filterPlayable(filterRecommendationExclusions(blended)).take(limit)
     }
 
-    // â”€â”€ My Mix â€” exact port of fetchMix(): 3-tier weighted blend â”€â”€
+    // ── My Mix — exact port of fetchMix(): 3-tier weighted blend ──
 
     suspend fun fetchMix(total: Int, onProgress: (String) -> Unit = {}): List<GeneratedTrack> {
         onProgress("Discovering tracks for you\u2026")
@@ -964,9 +964,9 @@ class GenerateRepository @Inject constructor(
         var topArtists: List<String> = tasteProfile?.topArtistsRaw.orEmpty()
         val lastFmAvailable = runCatching { isLastFmAvailable() }.getOrDefault(false)
 
-        // â”€â”€ Primary engine: YouTube Music (personal mixes, taste signals,
+        // ── Primary engine: YouTube Music (personal mixes, taste signals,
         //    related radio) + local Room seeds. Last.fm below is strictly
-        //    supplementary and skipped entirely for guest/disconnected. â”€â”€
+        //    supplementary and skipped entirely for guest/disconnected. ──
         val youtubeDiscovery = try {
             fetchYouTubeDiscovery(
                 seeds = tasteProfile?.recentTracksRaw.orEmpty() + tasteProfile?.topTracksRaw.orEmpty() +
@@ -1008,7 +1008,7 @@ class GenerateRepository @Inject constructor(
             .distinctBy(GeneratedTrack::key).shuffled().take(12)
             .forEach { weighted += Weighted(it, 3) }
 
-        // Bucket A â€” weight 3: recent plays + similar (Last.fm supplementary only)
+        // Bucket A — weight 3: recent plays + similar (Last.fm supplementary only)
         if (lastFmAvailable) {
         try {
             onProgress("Personalising from recent plays\u2026")
@@ -1036,8 +1036,8 @@ class GenerateRepository @Inject constructor(
         } catch (e: Exception) { Log.d(TAG, "fetchMix bucket A miss", e) }
         } // end Last.fm Bucket A (supplementary only)
 
-        // â”€â”€ YouTube taste expansion (primary): each YT seed grows its own
-        //    related-song radio via InnerTube â€” no Last.fm needed. â”€â”€
+        // ── YouTube taste expansion (primary): each YT seed grows its own
+        //    related-song radio via InnerTube — no Last.fm needed. ──
         val ytSeeds = buildList {
             addAll(tasteProfile?.ytMusicRecentRaw.orEmpty().shuffled().take(3))
             addAll(tasteProfile?.ytMusicLikedRaw.orEmpty().shuffled().take(2))
@@ -1059,7 +1059,7 @@ class GenerateRepository @Inject constructor(
         similarToYtTaste.forEach { weighted += Weighted(it, 3) }
 
         if (lastFmAvailable) {
-        // Bucket B â€” weight 2: confirmed top tracks (randomized period, supplementary)
+        // Bucket B — weight 2: confirmed top tracks (randomized period, supplementary)
         try {
             onProgress("Pulling in your top tracks\u2026")
             val r = Math.random()
@@ -1068,7 +1068,7 @@ class GenerateRepository @Inject constructor(
             GenerateJson.normalise(topD["toptracks"]?.jsonObject?.get("track")).forEach { weighted += Weighted(it, 2) }
         } catch (e: Exception) { Log.d(TAG, "fetchMix bucket B miss", e) }
 
-        // Bucket B2 â€” weight 2: top artists -> similar-artist top tracks
+        // Bucket B2 — weight 2: top artists -> similar-artist top tracks
         try {
             val r = Math.random()
             val period = if (r < 0.5) "overall" else if (r < 0.75) "12month" else "6month"
@@ -1107,7 +1107,7 @@ class GenerateRepository @Inject constructor(
         }
         weighted += bucketB2
 
-        // Bucket C â€” weight 1: genre/tag discovery pad, only if still thin (Last.fm only)
+        // Bucket C — weight 1: genre/tag discovery pad, only if still thin (Last.fm only)
         if (lastFmAvailable && weighted.size < total * 2) {
             try {
                 onProgress("Adding genre discoveries\u2026")
@@ -1249,11 +1249,11 @@ class GenerateRepository @Inject constructor(
     /**
      * Builds a brand-new "inspired" mix from a source playlist's taste.
      * The source playlist itself is never modified and none of its tracks
-     * are ever repeated â€” every returned song is fresh, discovered through
+     * are ever repeated — every returned song is fresh, discovered through
      * Last.fm similarity graphs plus accountless YouTube Music radio, so the regenerated
      * playlist feels like a genuinely new selection with the same taste.
      *
-     * Targets [count] (30â€“35) but always tries to land at least
+     * Targets [count] (30–35) but always tries to land at least
      * [MIN_TASTE_MIX_SIZE] songs by progressively relaxing the artist cap
      * and widening the discovery net before giving up.
      */
@@ -1267,7 +1267,7 @@ class GenerateRepository @Inject constructor(
         val seedArtists = distinctArtists.shuffled().take(3)
         val seedTracks = playlistTracks.filter { it.name.isNotBlank() && it.artist.isNotBlank() }.shuffled().take(4)
 
-        // 1. Similar artists' top tracks (Last.fm) â€” the core "same taste,
+        // 1. Similar artists' top tracks (Last.fm) — the core "same taste,
         //    different songs" source.
         val lastFmAvailable = runCatching { isLastFmAvailable() }.getOrDefault(false)
         val simArtistJobs = if (lastFmAvailable) seedArtists.map { artist ->
@@ -1385,7 +1385,7 @@ class GenerateRepository @Inject constructor(
             } catch (_: Exception) {}
         }
 
-        // Fresh, de-duplicated candidates only â€” the source playlist's own
+        // Fresh, de-duplicated candidates only — the source playlist's own
         // tracks never leak into the regenerated mix.
         val candidates = deduplicate(
             filterRecommendationExclusions(pool.toList()).filterNot { it.key in originalKeys },
@@ -1408,7 +1408,7 @@ class GenerateRepository @Inject constructor(
         if (result.size < minSize) result = capped(6)
         if (result.size < minSize) result = candidates
 
-        // 7. Last-resort: one more similar-artist sweep, then chart filler â€”
+        // 7. Last-resort: one more similar-artist sweep, then chart filler —
         //    a slightly-less-on-taste 20+ beats a half-empty playlist.
         if (result.size < minSize && lastFmAvailable) {
             try {
@@ -1491,8 +1491,8 @@ class GenerateRepository @Inject constructor(
         precheck(shuffle(allowed)).take(count).ifEmpty { deduplicate(allowed).take(count) }
     }
 
-    // â”€â”€ My Recommendations â€” delegates the heavy scoring/pipeline logic to
-    //    RecommendationEngine, kept as a separate file given its size. â”€â”€
+    // ── My Recommendations — delegates the heavy scoring/pipeline logic to
+    //    RecommendationEngine, kept as a separate file given its size. ──
 
     suspend fun fetchRecommendations(
         total: Int,
@@ -1599,7 +1599,7 @@ class GenerateRepository @Inject constructor(
         } else result
     }
 
-    // â”€â”€ Start Mix From Track â€” YouTube Music Radio primary â”€â”€
+    // ── Start Mix From Track — YouTube Music Radio primary ──
 
     suspend fun startMixFromTrack(
         trackName: String,
@@ -1616,7 +1616,7 @@ class GenerateRepository @Inject constructor(
         return fetchSimilarTracks(track = trackName, artist = artistName, limit = 28)
     }
 
-    // â”€â”€ Seed pickers / search â”€â”€
+    // ── Seed pickers / search ──
 
     suspend fun topTracksForSeed(): List<GeneratedTrack> = fetchTopTracks(20)
 

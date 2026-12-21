@@ -20,7 +20,7 @@ enum class RatePathSource {
  * format ([outRateHz]/[outChannels]), whether the platform mixer sits in
  * the path ([mixerInPath]), and which route carries the stream ([source]).
  * UI wiring is separate; this file only provides the data class and the
- * updater API on [RatePathTracker]. All fields are passive observations â€”
+ * updater API on [RatePathTracker]. All fields are passive observations —
  * updating them never touches audio.
  */
 data class RatePathSnapshot(

@@ -812,8 +812,8 @@ private fun TopResultCard(
                 )
                 val subtitle = when (tab) {
                     SearchTab.TRACKS -> item.artist.orEmpty()
-                    SearchTab.LOCAL -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" â€¢ ")
-                    SearchTab.PODCASTS -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" â€¢ ")
+                    SearchTab.LOCAL -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" • ")
+                    SearchTab.PODCASTS -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" • ")
                     SearchTab.ALBUMS -> item.artist.orEmpty()
                     SearchTab.PLAYLISTS -> item.subtitle.orEmpty()
                     SearchTab.ARTISTS -> item.subtitle.orEmpty().ifBlank { "Artist" }

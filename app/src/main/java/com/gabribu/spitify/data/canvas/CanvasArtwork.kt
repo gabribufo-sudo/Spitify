@@ -20,7 +20,7 @@ private val accentMarksRegex = Regex("\\p{InCombiningDiacriticalMarks}+")
 private val symbolStripRegex = Regex("[^a-z0-9\\s]")
 private val spaceCollapseRegex = Regex("\\s+")
 private val artistSplitRegex = Regex(
-    "(?:\\s*,\\s*|\\s*&\\s*|\\s+Ã—\\s+|\\s+x\\s+|\\bfeat\\.?\\b|\\bft\\.?\\b|\\bfeaturing\\b|\\bwith\\b)",
+    "(?:\\s*,\\s*|\\s*&\\s*|\\s+×\\s+|\\s+x\\s+|\\bfeat\\.?\\b|\\bft\\.?\\b|\\bfeaturing\\b|\\bwith\\b)",
     RegexOption.IGNORE_CASE,
 )
 

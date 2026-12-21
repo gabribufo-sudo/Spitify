@@ -671,7 +671,7 @@ private const val LYRIC_INTRO_CLOSE_MS = 420
  * from zero with the panel's shared reveal so the list reflows softly as
  * sub-lines arrive, while the text itself rides a slightly shorter tuck and
 
- * an alpha ramp (alpha = revealÂ², so the tail of the motion is a fade rather
+ * an alpha ramp (alpha = reveal², so the tail of the motion is a fade rather
  * than a bare height snap). Reads [reveal] per frame in layout and draw
  * phases; the panel animates one value for the whole list.
  */

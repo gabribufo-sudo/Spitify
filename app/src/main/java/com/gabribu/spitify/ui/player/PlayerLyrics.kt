@@ -223,7 +223,7 @@ internal fun PlayerInlineLyrics(
                     val isWordSynced = target.isWordSynced ||
                         remember(target.lines) { target.lines.any { it.hasSyllables } }
                     val isOverallRtl = remember(target.lines) {
-                        val meaningful = target.lines.filter { it.text.isNotBlank() && it.text != "â™ª" }
+                        val meaningful = target.lines.filter { it.text.isNotBlank() && it.text != "♪" }
                         meaningful.isNotEmpty() && meaningful.count { it.isRtl } > meaningful.size / 2
                     }
                     val isAppleMusic = remember(target.source) {

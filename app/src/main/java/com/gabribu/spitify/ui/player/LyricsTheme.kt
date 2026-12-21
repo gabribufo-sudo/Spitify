@@ -26,7 +26,7 @@ enum class LyricsStyle(val id: String, val displayName: String) {
  * All style-specific presentation logic lives here.
  */
 data class LyricsThemeSpec(
-    // â”€â”€ Opacity hierarchy â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Opacity hierarchy ──────────────────────────────────────────────────
     /** Alpha of the currently active line (1.0 = fully opaque). */
     val activeLineAlpha: Float = 1.0f,
     /** Alpha of lines BEFORE the active line (previous lines). */
@@ -36,7 +36,7 @@ data class LyricsThemeSpec(
     /** Per-distance alpha falloff for future lines (index 0 = distance 1). */
     val futureAlphaFalloff: List<Float> = listOf(0.65f, 0.45f, 0.30f),
 
-    // â”€â”€ Blur â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Blur ───────────────────────────────────────────────────────────────
     /** Apply Gaussian blur to previous lines. */
     val blurPreviousLines: Boolean = false,
     /** Blur radius in pixels for previous lines. */
@@ -46,7 +46,7 @@ data class LyricsThemeSpec(
     /** Per-distance blur falloff for future lines (index 0 = distance 1). */
     val futureBlurFalloffPx: List<Float> = emptyList(),
 
-    // â”€â”€ Scale â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Scale ──────────────────────────────────────────────────────────────
     /** Scale factor for the active line. 1.0 = no scale change. */
     val activeLineScale: Float = 1.0f,
     /** Scale factor per-distance falloff (index 0 = distance 1). */
@@ -56,7 +56,7 @@ data class LyricsThemeSpec(
     /** Whether to scale vertical layout height with animatedScale to eliminate empty gaps on shrunk lines. */
     val collapseInactiveLineHeight: Boolean = false,
 
-    // â”€â”€ Typography â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Typography ─────────────────────────────────────────────────────────
     /** Font family. If null, uses app/system default. */
     val fontFamily: FontFamily? = null,
     /** Font weight for the active line. */
@@ -72,7 +72,7 @@ data class LyricsThemeSpec(
     /** Custom letter spacing override for lyrics text in this theme. If null, default spacing (-0.6.sp) is used. */
     val letterSpacing: TextUnit? = null,
 
-    // â”€â”€ Word sync â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Word sync ──────────────────────────────────────────────────────────
     /** Enable soft glow on the currently active word. */
     val glowActiveWord: Boolean = false,
     /** Glow radius in px when glowActiveWord = true. */
@@ -106,7 +106,7 @@ data class LyricsThemeSpec(
     /** Render translated lyrics at smaller font size (Halo style). */
     val smallerTranslatedSize: Boolean = false,
 
-    // â”€â”€ Romanized / Translated â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Romanized / Translated ─────────────────────────────────────────────
     /** Font style for the romanized/translated text. If null, uses default. */
     val romanizedFontStyle: FontStyle? = null,
     /** Alpha for the romanized text. */
@@ -116,7 +116,7 @@ data class LyricsThemeSpec(
     /** Alpha for the translated text. */
     val translatedTextAlpha: Float = 0.5f,
 
-    // â”€â”€ Loader â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Loader ─────────────────────────────────────────────────────────────
     /** Enable vertical floating animation for the music note loader. */
     val loaderUseFloatAnim: Boolean = false,
     /** Enable scale breathing animation for the music note loader. */
@@ -132,7 +132,7 @@ data class LyricsThemeSpec(
     /** Whether to draw the loader as a hollow outline instead of a filled shape. */
     val loaderDrawOutline: Boolean = false,
 
-    // â”€â”€ Scroll â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Scroll ─────────────────────────────────────────────────────────────
     /** Lookahead (ms) added to currentPositionMs for the auto-scroll target
      *  index. The horizontal syllable sweep still uses the real position. */
     val scrollLookaheadMs: Long = 0L,
@@ -144,7 +144,7 @@ data class LyricsThemeSpec(
     /** Auto-scroll easing. Null = use default LYRIC_EASE. */
     val scrollEasing: Easing? = null,
 
-    // â”€â”€ Transitions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Transitions ────────────────────────────────────────────────────────
     /** Duration (ms) for opacity/blur transitions on inactive lines. */
     val transitionDurationMs: Int = 420,
     /** Duration (ms) for alpha transition when a line becomes previous. */

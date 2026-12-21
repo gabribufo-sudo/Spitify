@@ -18,10 +18,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * [listeners]/[playcount]/[match]/[album] are best-effort extra signals â€”
+ * [listeners]/[playcount]/[match]/[album] are best-effort extra signals —
  * present only when the source Last.fm endpoint supplies them (not every
  * endpoint does). Used exclusively by the Recommendations engine's hidden-
- * gem / similarity / album-diversity scoring (see RecommendationEngine) â€”
+ * gem / similarity / album-diversity scoring (see RecommendationEngine) —
  * port of normaliseTracks()'s extra fields in app.js.
  */
 @Immutable
@@ -150,7 +150,7 @@ private fun String.foldCase(): String {
  * must carry its YouTube videoId in [GeneratedTrack.url] BEFORE it reaches a
  * queue or a saved playlist, so tap-to-play resolves directly with zero
  * search. Already-pinned tracks pass through with no network. Unresolvable
- * rows resolve to null and are dropped â€” a strict miss must never substitute
+ * rows resolve to null and are dropped — a strict miss must never substitute
  * a wrong song at play time. Bounded fan-out mirrors the importers.
  */
 suspend fun List<GeneratedTrack>.pinnedWithVideoIds(
@@ -370,7 +370,7 @@ object LocalAudioFormats {
  * throughout app.js as `Array.isArray(x) ? x : (x ? [x] : [])`) shows up on
  * every endpoint Generate uses, each with a slightly different response
  * shape. Rather than hand-write a dedicated @Serializable DTO + custom list
- * serializer per endpoint, this navigates the raw JsonElement directly â€”
+ * serializer per endpoint, this navigates the raw JsonElement directly —
  * the same normalisation app.js's normaliseTracks() does, applied generically.
  */
 object GenerateJson {
@@ -385,7 +385,7 @@ object GenerateJson {
         (this[key] as? JsonPrimitive)?.contentOrNull
 
     /** artist field varies: a bare string on some endpoints, `{name, mbid}`
-     *  or `{#text}` on others â€” matches normaliseTracks()'s artist handling. */
+     *  or `{#text}` on others — matches normaliseTracks()'s artist handling. */
     private fun JsonObject.artistName(): String {
         val a = this["artist"] ?: return ""
         return when (a) {
@@ -406,7 +406,7 @@ object GenerateJson {
     }
 
     /** album field varies the same way artist does: bare string, `{#text}`,
-     *  or `{title}` depending on endpoint â€” matches normaliseTracks(). */
+     *  or `{title}` depending on endpoint — matches normaliseTracks(). */
     private fun JsonObject.albumName(): String? {
         val a = this["album"] ?: return null
         return when (a) {

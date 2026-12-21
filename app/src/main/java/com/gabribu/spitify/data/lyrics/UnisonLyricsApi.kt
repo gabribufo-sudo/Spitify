@@ -35,7 +35,7 @@ internal data class UnisonEntry(
  *
  * Three shapes come back and the entry says which: Apple-style TTML, ordinary
  * line-stamped LRC (word stamps recognized when present), or plain text with
- * no timing at all â€” which is dropped here, since the plain-text fallbacks
+ * no timing at all — which is dropped here, since the plain-text fallbacks
  * sit later in the chain anyway.
  */
 @Singleton
@@ -100,7 +100,7 @@ class UnisonLyricsApi @Inject constructor(
     companion object {
         private const val TTML = "ttml"
         private const val PLAIN = "plain"
-        private const val USER_AGENT = "Gabribu_14-Android/1.0 (https://example.invalid/gabribu14)"
+        private const val USER_AGENT = "Spitify-Android/1.0 (https://example.invalid/gabribu14)"
     }
 }
 

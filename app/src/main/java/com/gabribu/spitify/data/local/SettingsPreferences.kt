@@ -53,10 +53,10 @@ data class CacheClearHistory(
  *  it is tried first and the app falls through to the rest automatically
  *  when it returns nothing. AUTO keeps the legacy behavior (race the
  *  word-sync providers, LRCLIB line-sync fallback). Provider names are
- *  proper nouns â€” no localization needed. */
+ *  proper nouns — no localization needed. */
 enum class LyricsProvider(val id: String, val title: String, val subtitle: String) {
     AUTO("auto", "Auto", "Fastest word-sync wins, LRCLIB fallback"),
-    Spitify("Spitify", "Gabribu_14", "Syllable & line-synced Apple lyrics first"),
+    Spitify("Spitify", "Spitify", "Syllable & line-synced Apple lyrics first"),
     LRC_RED("lrc_red", "lrc.red", "ISRC-indexed syllable TTML & LRC first"),
     APPLE_MUSIC("apple_music", "Apple Music", "Syllable-synced Apple Music lyrics first"),
     BETTER_LYRICS("better_lyrics", "BetterLyrics", "Word-synced lyrics first"),
@@ -204,9 +204,9 @@ data class MiscSettings(
      *  currently-scrobbling track's artwork (Home's "now playing" track),
      *  updating live as that track changes. Falls back to the user's
      *  regular selected accent whenever nothing is playing or artwork
-     *  colors can't be extracted â€” see ThemeRepository.updateNowPlayingArtwork. */
+     *  colors can't be extracted — see ThemeRepository.updateNowPlayingArtwork. */
     val dynamicNowPlayingEnabled: Boolean = false,
-    /** "Use Application Font" â€” on: the bundled Google Sans Flex variable
+    /** "Use Application Font" — on: the bundled Google Sans Flex variable
      *  font (see ui/theme/Type.kt); off: the device's own system font.
      *  Defaults on so the app ships with its own identity out of the box. */
     val useCustomFont: Boolean = true,
@@ -218,7 +218,7 @@ data class MiscSettings(
     val collapsingNavBar: Boolean = true,
     /** Last.fm usernames pinned to the top of Home's friend-switcher sheet
      *  (long-press a friend row to toggle). Order among pinned friends
-     *  follows whatever order user.getfriends itself returns them in â€”
+     *  follows whatever order user.getfriends itself returns them in —
      *  just filtered to the front, not independently reorderable. */
     val pinnedFriends: Set<String> = emptySet(),
     /** When true, the player attempts to resolve and stream lossless / Hi-Res audio
@@ -304,7 +304,7 @@ data class MiscSettings(
      *  fullscreen) fade out on the Lyrics screen; 0 = Never. Default 5. */
     val lyricsButtonsAutoHideSeconds: Int = 5,
     /** Language the lyric translate button turns songs into, spelled as the
-     *  translation service expects ("fr", "ja", "zh-TW"â€¦). Blank = follow the
+     *  translation service expects ("fr", "ja", "zh-TW"”¦). Blank = follow the
      *  app language. */
     val translationLanguage: String = "",
     /** When true (default), downloads fetch and save synced lyrics (.lrc companion files and embedded tags). */
@@ -318,7 +318,7 @@ data class MiscSettings(
     /** In-app language override tag: "system" (default), "en", "tr", "zh-Hans". */
     val appLanguageTag: String = AppLanguage.SYSTEM.tag,
     /** Subfolder name under public Music/ where downloads are saved.
-     *  Default "Gabribu_14" -> Music/Gabribu_14. Scoped storage (API 29+)
+     *  Default "Spitify" -> Music/Spitify. Scoped storage (API 29+)
      *  forbids arbitrary paths, so only the leaf folder name is configurable. */
     val downloadFolder: String = DEFAULT_DOWNLOAD_FOLDER,
     /** User-chosen SAF tree Uri (ACTION_OPEN_DOCUMENT_TREE) for downloads,
@@ -507,7 +507,7 @@ enum class DownloadFolderStructure(val id: String, val titleRes: Int, val exampl
 }
 
 /** Default subfolder under Music/ for offline tracks (Music/Spitify). */
-const val DEFAULT_DOWNLOAD_FOLDER = "Gabribu_14"
+const val DEFAULT_DOWNLOAD_FOLDER = "Spitify"
 
 /** Sanitize a user-entered download folder to a safe single path segment:
  *  no separators, no traversal, max 40 chars, fallback to default. */
@@ -530,7 +530,7 @@ fun sanitizeLyricsButtonsAutoHideSeconds(raw: Int?): Int = when {
 }
 
 /** Small dedicated prefs object for settings that don't fit ThemePreferences
- *  or SessionPreferences semantically â€” shares the app's single DataStore. */
+ *  or SessionPreferences semantically — shares the app's single DataStore. */
 @Singleton
 class SettingsPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,

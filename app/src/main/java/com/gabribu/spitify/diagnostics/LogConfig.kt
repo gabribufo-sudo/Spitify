@@ -8,7 +8,7 @@ import com.gabribu.spitify.diagnostics.core.LogLevel
 /**
  * Decides which records are worth writing to disk.
  *
- * Errors and warnings are always persisted â€” they are the reason the system
+ * Errors and warnings are always persisted — they are the reason the system
  * exists. Debug and informational output is only persisted in debuggable builds,
  * or when the user explicitly turns on verbose logging so they can reproduce a
  * problem and hand over the file.

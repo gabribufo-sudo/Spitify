@@ -17,14 +17,14 @@ data class ArtworkAccent(val seed: String, val second: String? = null)
 
 /**
  * Extracts a representative accent color from a track's artwork for the
- * "Dynamic Now Playing Theme" setting (Settings â†’ Appearance). Reuses the
+ * "Dynamic Now Playing Theme" setting (Settings → Appearance). Reuses the
  * app's single Coil ImageLoader (SpitifyApplication.newImageLoader()) via
- * context.imageLoader â€” the now-playing row on Home has almost always
+ * context.imageLoader — the now-playing row on Home has almost always
  * already decoded this exact URL into that same memory/disk cache, so this
  * is normally a cache hit rather than a fresh network fetch.
  *
- * Runs entirely off the main thread. Any failure â€” network, decode, no
- * usable swatch â€” returns null so ThemeRepository can fall back to the
+ * Runs entirely off the main thread. Any failure — network, decode, no
+ * usable swatch — returns null so ThemeRepository can fall back to the
  * user's regular selected accent, per the feature's own fallback
  * requirement, rather than leaving a stale or broken color applied.
  */

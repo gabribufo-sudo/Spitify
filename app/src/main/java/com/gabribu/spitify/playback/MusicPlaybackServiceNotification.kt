@@ -122,7 +122,7 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         // ColorOS, One UI) the moment another app came to the front: the frozen
         // process takes the media notification and the MediaSession with it, so
         // there is nothing left to resume from. The FGS costs nothing while
-        // paused â€” updateWakeLocks() has already released the wake lock â€”
+        // paused — updateWakeLocks() has already released the wake lock —
         // and the system keeps the notification that carries the transport
         // controls. Only stopAndClear() (track == null, handled above) leaves
         // the foreground state.
@@ -318,18 +318,18 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
         // System-rendered MediaStyle path. Used on Android 13+ (SystemUI /
         // Samsung One UI host the player natively and reject custom
         // RemoteViews) and on Chinese-OEM skins (Vivo/OriginOS, OPPO/ColorOS,
-        // OnePlus, Realme, Xiaomi/HyperOS, Huawei/EMUI, Honor, â€¦): their
+        // OnePlus, Realme, Xiaomi/HyperOS, Huawei/EMUI, Honor, ”¦): their
         // lockscreen + control-center media cards never render third-party
-        // custom RemoteViews â€” they draw their own card from the MediaSession,
+        // custom RemoteViews — they draw their own card from the MediaSession,
         // so the material custom views would mean no controls at all there.
-        // Everywhere else (Pixels, Motorola, â€¦) the custom views survive.
+        // Everywhere else (Pixels, Motorola, ”¦) the custom views survive.
         if (useSystemMediaStyle()) {
             val mediaStyle = Notification.MediaStyle()
                 .setShowActionsInCompactView(1, 2, 3)
             platformSessionToken?.let { mediaStyle.setMediaSession(it) }
 
             // Hosts that can't render custom views (cars, watches, DeX text
-            // rows) show these titles verbatim â€” "Play or pause" looked broken,
+            // rows) show these titles verbatim — "Play or pause" looked broken,
             // so the play action always reads the actual current state.
             val playPauseLabel = if (state.isPlaying) "Pause" else "Play"
             return builder
@@ -383,12 +383,12 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
         // MediaSession to DecoratedMediaCustomViewStyle causes SystemUI's
         // older media-notification renderer to draw its own full media
         // chrome as a second layer on top of our custom RemoteViews,
-        // instead of just framing it â€” producing two overlapping players.
+        // instead of just framing it — producing two overlapping players.
         // Our compact/expanded RemoteViews already draw everything (art,
         // title, artist, transport buttons), so the system's own media
         // decoration is redundant; drop just the session tag on affected
         // versions. Lock screen, Bluetooth, Android Auto, and the in-app
-        // widget are unaffected â€” they all read from `mediaSession`
+        // widget are unaffected — they all read from `mediaSession`
         // directly, never from this notification Style object.
         val style = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Notification.DecoratedMediaCustomViewStyle()

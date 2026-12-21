@@ -39,7 +39,7 @@ internal fun releaseNotesText(markdown: String, linkColor: Color = Color.Unspeci
             if (index > 0 && !previousBlank) append('\n')
             previousBlank = false
             when {
-                HORIZONTAL_RULE.matches(trimmed) -> append("â€•â€•â€•")
+                HORIZONTAL_RULE.matches(trimmed) -> append("”•”•”•")
                 trimmed.startsWith("#") -> {
                     val level = trimmed.takeWhile { it == '#' }.length
                     withStyle(
@@ -54,7 +54,7 @@ internal fun releaseNotesText(markdown: String, linkColor: Color = Color.Unspeci
                 BULLET.containsMatchIn(trimmed) -> {
                     val depth = (line.length - trimmed.length) / 2
                     append("    ".repeat(depth.coerceAtMost(3)))
-                    append("â€¢  ")
+                    append("•  ")
                     appendInline(trimmed.drop(2).trim(), linkColor)
                 }
                 else -> appendInline(trimmed, linkColor)

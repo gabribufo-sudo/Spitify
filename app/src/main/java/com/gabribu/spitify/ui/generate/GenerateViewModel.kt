@@ -103,7 +103,7 @@ class GenerateViewModel @Inject constructor(
     init {
         // "Start Mix with this Song" landing here from any screen's
         // track menu: pre-fill Similar Tracks with the tapped song and
-        // generate immediately â€” a real one-tap mix.
+        // generate immediately — a real one-tap mix.
         viewModelScope.launch {
             mixLauncher.pendingSeed.collect { seed ->
                 if (seed != null) {
@@ -330,7 +330,7 @@ class GenerateViewModel @Inject constructor(
                 // Start Mix: the playing song stays, the mix takes over the queue after it.
                 if (queueMix) musicPlayer.replaceUpcoming(finalTracks.map { it.toPlayableTrack() })
 
-                // Playlist is persisted â€” done from the user's point of view.
+                // Playlist is persisted — done from the user's point of view.
                 // Cover-art enrichment keeps running in the background and
                 // updates rows reactively via ArtworkRepository's own flow,
                 // so we don't make the user wait on it before showing the result.

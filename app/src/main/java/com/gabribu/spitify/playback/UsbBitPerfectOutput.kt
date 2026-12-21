@@ -104,11 +104,11 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
                 android.util.Log.w(
                     TAG,
                     "BIT-PERFECT unsupported by DAC ${target.productName}: " +
-                        "no BIT_PERFECT mixer mode advertised â€” clearing any stale preference",
+                        "no BIT_PERFECT mixer mode advertised — clearing any stale preference",
                 )
                 // Must clear before returning: a previously-granted preference for this
                 // device would otherwise persist, routing PCM through the BIT_PERFECT
-                // path even though the device can't honour it (â†’ buzzing noise).
+                // path even though the device can't honour it (→ buzzing noise).
                 clear()
                 return
             }
@@ -119,7 +119,7 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
                     .joinToString { "${it.encoding}/${it.sampleRate}Hz/mask=${it.channelMask}" }
                 android.util.Log.w(
                     TAG,
-                    "BIT-PERFECT format mismatch: want $want; DAC offers [$have] â€” " +
+                    "BIT-PERFECT format mismatch: want $want; DAC offers [$have] — " +
                         "clearing stale preference to prevent mis-routed PCM (buzzing)",
                 )
                 // Must clear: the previous configure may have set a BIT_PERFECT preference
@@ -151,7 +151,7 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
 
     /**
      * AudioFormat does not implement value equality, so referential `==`
-     * never matches a platform-returned descriptor against our request â€”
+     * never matches a platform-returned descriptor against our request —
      * every USB request silently failed and read-back was always false.
      * Compare the fields that define the wire format instead.
      */

@@ -25,17 +25,17 @@ private val EVENING = 18..21
 private data class Seed(val videoId: String, val title: String, val artist: String)
 
 /**
- * Local-listening-behavior alternative to [RecommendationEngine] â€” a port of
+ * Local-listening-behavior alternative to [RecommendationEngine] — a port of
  * Nocturne's ForYouSuggestionEngine. Scores tracks purely on real playback
  * signal recorded by SongPlayStatsRepository (accumulated listened time,
- * skip count, recency, time-of-day) â€” no Last.fm account required â€” then
+ * skip count, recency, time-of-day) — no Last.fm account required — then
  * seeds YouTube Music's own "related songs" (watch-next) endpoint from the
  * top-scored local tracks via the existing InnerTubeMusicApi.fetchRelatedSongs.
  *
  * Much lighter than RecommendationEngine's 7-source Last.fm pipeline: no
  * diversity caps, no genre exploration, no multi-cycle refill. Good as the
  * default "For You" source when Last.fm isn't connected, or as a fast
- * alternative feed regardless â€” see integration notes at the bottom of this
+ * alternative feed regardless — see integration notes at the bottom of this
  * file for where to wire it in.
  */
 @Singleton
@@ -61,7 +61,7 @@ class LocalTasteSuggestionEngine @Inject constructor(
         else -> "night"
     }
 
-    /** Port of Nocturne's scoreSong() â€” same weights, same shape. */
+    /** Port of Nocturne's scoreSong() — same weights, same shape. */
     private fun scoreStats(
         stats: SongPlayStatsEntity,
         likedKeys: Set<String>,
@@ -221,11 +221,11 @@ class LocalTasteSuggestionEngine @Inject constructor(
 }
 
 /*
- * INTEGRATION â€” where to call LocalTasteSuggestionEngine.run():
+ * INTEGRATION — where to call LocalTasteSuggestionEngine.run():
  *
  * 1. FeedRepository (data/feed/FeedRepository.kt) builds the "Discover
  *    something new" / radio section from TasteProfile + RecommendationEngine
- *    today. Swap or blend in LocalTasteSuggestionEngine.run() there â€” it's
+ *    today. Swap or blend in LocalTasteSuggestionEngine.run() there — it's
  *    the natural drop-in since both return List<GeneratedTrack>.
  *
  * 2. GenerateRepository's "My Recommendations" flow (data/generate/
@@ -239,6 +239,6 @@ class LocalTasteSuggestionEngine @Inject constructor(
  *    entry point (a Settings row or log line) that calls
  *    LocalTasteSuggestionEngine.run() directly and logs the result, before
  *    wiring it into Feed/Generate. Needs a few days of real listening first
- *    â€” song_play_stats is empty until MusicPlayer has recorded some plays.
+ *    — song_play_stats is empty until MusicPlayer has recorded some plays.
  */
 

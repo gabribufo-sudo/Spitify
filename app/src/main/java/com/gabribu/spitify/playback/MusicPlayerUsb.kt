@@ -249,7 +249,7 @@ internal fun MusicPlayer.checkExclusiveHealth(driftPpm: Double?) {
      * MMAP). Bit-Perfect must be on (it is what turns the DSP off). Every route,
      * Bluetooth and USB included: on a USB DAC the sink tries usbdevfs
      * exclusive FIRST and only falls back to this when it does not engage
-     * (permission not granted yet, driver refused, Ã¢â‚¬Â¦).
+     * (permission not granted yet, driver refused, …).
      */
 internal fun MusicPlayer.internalDirectWanted(): Boolean {
         if (isCasting) return false
@@ -321,7 +321,7 @@ internal fun MusicPlayer.setupSpatializerListener() {
      * Always active when a DAC is present (it can only improve delivery);
      * the Bit-Perfect toggle decides bypass, volume policy and verdict.
      * The SOURCE rate always drives the output-stream request (44.1/48/
-     * 88.2/96/176.4/192/352.8/384 kHz) Ã¢â‚¬â€ never a fixed 48 kHz Ã¢â‚¬â€ so no
+     * 88.2/96/176.4/192/352.8/384 kHz) — never a fixed 48 kHz — so no
      * Spitify resampler runs when the route accepts the source format.
      */
 internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: String? = null) {
@@ -355,7 +355,7 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         // 44.1 kHz): the exclusive stream opens at the supported rate with
         // native soxr conversion instead of failing onto the mixer. Null =
         // native rate (or no DAC / not exclusive): today's behavior.
-        // The signal path stays honest automatically Ã¢â‚¬â€ the resampler check
+        // The signal path stays honest automatically — the resampler check
         // fails, so a converted track can never report gold.
         val usbRates = exclusiveUsbOutput.supportedHardwareRatesHz()
         val platformRates = dac?.sampleRatesHz.orEmpty()
@@ -428,7 +428,7 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
      * level to MAX, so the keys always do something and there is no ear-blast
      * on engage. Below-unity gain is applied in software on the direct sink
      * path (a granted BIT_PERFECT bypass ignores AudioTrack volume), and the
-     * signal-path verdict honestly reports scaled output until unity Ã¢â‚¬â€ MAX
+     * signal-path verdict honestly reports scaled output until unity — MAX
      * (or a hardware-volume route) is still the only bit-exact state.
      * A manual change mid-session is respected and never overwritten.
      *
@@ -509,7 +509,7 @@ internal fun MusicPlayer.updateSignalPath() {
                 runCatching { sink.exclusiveSourceSampleRateHz() }.getOrNull()?.takeIf { it > 0 }
             }
         // Backfill the MEASURED rate into state when metadata omitted it
-        // (rate only Ã¢â‚¬â€ never depth). Without this a stream that reported only
+        // (rate only — never depth). Without this a stream that reported only
         // a depth would render as a bare "24-BIT FLAC" for audio the pipeline
         // proves is running at 96kHz.
         // Spatial is excluded: its 48kHz here is a forced pipeline rate.

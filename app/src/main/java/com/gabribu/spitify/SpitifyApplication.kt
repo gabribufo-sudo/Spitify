@@ -126,7 +126,7 @@ class SpitifyApplication : Application(), ImageLoaderFactory {
                 .onFailure { com.gabribu.spitify.diagnostics.AppLog.e("SpitifyStartup", "YT sync startup disabled", it) }
         }
         // YouTube Music playback-history sync (no-ops until an account is
-        // connected AND history sync is enabled in Settings â€” on by default).
+        // connected AND history sync is enabled in Settings — on by default).
         // Observes playback state only; it can never affect audio delivery.
         applicationScope.launch {
             delay(OPTIONAL_STARTUP_DELAY_MS)
@@ -153,7 +153,7 @@ class SpitifyApplication : Application(), ImageLoaderFactory {
         // A widget is a separate RemoteViews surface, so it needs an explicit
         // refresh whenever Spitify's live theme changes. The widget's palette
         // only consumes primary/onPrimary (every other role is fixed), so
-        // dedupe on those â€” otherwise ANY DataStore settings change (pins,
+        // dedupe on those — otherwise ANY DataStore settings change (pins,
         // toggles, font) rebuilt every placed widget.
         applicationScope.launch(Dispatchers.IO) {
             delay(OPTIONAL_STARTUP_DELAY_MS)
@@ -174,7 +174,7 @@ class SpitifyApplication : Application(), ImageLoaderFactory {
     }
 
     /**
-     * App-wide Coil configuration (purely a performance concern â€” request
+     * App-wide Coil configuration (purely a performance concern — request
      * semantics are unchanged):
      *  - respectCacheHeaders(false): Last.fm / iTunes artwork URLs are
      *    immutable, but their CDNs send conservative cache headers; honoring

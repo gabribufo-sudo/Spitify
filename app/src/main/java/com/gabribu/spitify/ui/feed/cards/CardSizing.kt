@@ -1,7 +1,7 @@
 ﻿/*
  * Responsive card sizing for native shelf cards. Widths derive from the
  * available viewport so ~2.3 cards peek on phones and scale up on tablets /
- * landscape. Pure Dp math â€” no recomposition cost beyond configuration.
+ * landscape. Pure Dp math — no recomposition cost beyond configuration.
  */
 package com.gabribu.spitify.ui.feed.cards
 

@@ -458,7 +458,7 @@ class ExclusiveUsbOutput @Inject constructor(
     /**
      * Writes are blocking and consume the Media3 buffer. Reporting "pending"
      * while the ISO stream is merely alive makes ExoPlayer wait to drain an
-     * AudioTrack that does not exist â€” next-track / seek stalls for seconds.
+     * AudioTrack that does not exist — next-track / seek stalls for seconds.
      */
     /**
      * ExoPlayer treats "no pending data" as "the sink is idle" and drops to
@@ -566,7 +566,7 @@ class ExclusiveUsbOutput @Inject constructor(
         if (!manager.hasPermission(usbDevice)) return failLocked("USB permission missing")
         blockReasonFor(usbDevice.vendorId, usbDevice.productId)?.let { reason ->
             return failLocked(
-                "disabled for this DAC after a failed test ($reason) â€” turn USB Exclusive off and on to retry",
+                "disabled for this DAC after a failed test ($reason) — turn USB Exclusive off and on to retry",
                 definitive = true,
             )
         }
@@ -959,7 +959,7 @@ class ExclusiveUsbOutput @Inject constructor(
         Log.w(TAG, "DAC clock not reported valid; starting stream anyway")
     }
 
-    // â”€â”€ Fork: safety guard + diagnostics â”€â”€
+    // ── Fork: safety guard + diagnostics ──
 
     private fun blockReasonFor(vendorId: Int, productId: Int): String? =
         sessionBlockedDevices[vendorId.toString() + ":" + productId]
@@ -993,7 +993,7 @@ class ExclusiveUsbOutput @Inject constructor(
 
     /** Text for the signal-path "copy USB diagnostic" button. */
     fun diagnosticReport(): String = buildString {
-        append("Gabribu_14 USB diagnostic\n")
+        append("Spitify USB diagnostic\n")
         append("active=$active wanted=$wanted rate=$configuredRateHz clockMatched=$clockMatched ")
         append("hardwareVolume=$hardwareVolume forceSoftwareVolume=$forceSoftwareVolume\n")
         if (sessionSummary.isNotEmpty()) append(sessionSummary).append('\n')
@@ -1085,8 +1085,8 @@ class ExclusiveUsbOutput @Inject constructor(
 
     /**
      * Only the system listening level goes through the perceptual dB curve
-     * (on the Feature Unit when there is one). Media3 volume â€” app slider,
-     * ducks, fades â€” is a linear amplitude, as on AudioTrack, applied to PCM
+     * (on the Feature Unit when there is one). Media3 volume — app slider,
+     * ducks, fades — is a linear amplitude, as on AudioTrack, applied to PCM
      * on top. Curving the product made two 50% sliders -40 dB instead of -31.
      */
     private fun applyVolumeLocked() {
@@ -1121,7 +1121,7 @@ class ExclusiveUsbOutput @Inject constructor(
      * Signal the writer thread to exit, drop queued PCM, and wait for it to
      * finish. The join is unbounded on purpose: a timeout here is what let the
      * old code release() the native context while the writer was still inside
-     * write() â€” a use-after-free. Callers MUST stop the native stream first
+     * write() — a use-after-free. Callers MUST stop the native stream first
      * (see [stopStreamLocked]) so a write() blocked on a full URB ring returns
      * and this join is guaranteed to terminate.
      */
@@ -1222,7 +1222,7 @@ class ExclusiveUsbOutput @Inject constructor(
         // Stop the native stream FIRST. This flips running=false so a write()
         // blocked on a full URB ring returns (the native reap loop wakes roughly
         // every 200ms and breaks). Only then can stopWriterLocked()'s unbounded
-        // join() terminate â€” joining before stop() would always time out and
+        // join() terminate — joining before stop() would always time out and
         // leave the writer alive.
         runCatching { running?.stop() }
         stopWriterLocked()
@@ -1374,7 +1374,7 @@ class ExclusiveUsbOutput @Inject constructor(
         }
 
         /**
-         * 16-bit LE PCM Ã— gain -> packed 24-bit LE PCM, rounded at 24-bit
+         * 16-bit LE PCM × gain -> packed 24-bit LE PCM, rounded at 24-bit
          * precision. Gain glides from [fromGain] to [toGain] over the first
          * [rampFrames] frames (constant when they are equal).
          */

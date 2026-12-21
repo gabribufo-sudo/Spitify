@@ -169,7 +169,7 @@ data class PlayableTrack(
     val playbackMimeType: String? = null,
     val durationMs: Long? = null,
     val mediaType: MediaType = MediaType.SONG,
-    /** Podcast show id (MPSPPLÃ¢â‚¬Â¦) when this entry is a podcast episode. */
+    /** Podcast show id (MPSPPL…) when this entry is a podcast episode. */
     val showId: String? = null,
     val trackNumber: Int? = null,
 )
@@ -180,7 +180,7 @@ internal data class PersistedPlaybackSession(
     val queue: List<PlayableTrack>,
     val currentIndex: Int,
     val positionMs: Long,
-    val sourceLabel: String = "Gabribu_14",
+    val sourceLabel: String = "Spitify",
     val isEndlessQueue: Boolean = false,
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
@@ -197,7 +197,7 @@ data class MusicPlayerState(
     val current: PlayableTrack? = null,
     val queue: List<PlayableTrack> = emptyList(),
     val currentIndex: Int = -1,
-    val sourceLabel: String = "Gabribu_14",
+    val sourceLabel: String = "Spitify",
     val isEndlessQueue: Boolean = false,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
@@ -235,7 +235,7 @@ class QualitySwitch(val upgrade: Boolean, val title: String)
 @androidx.compose.runtime.Immutable
 data class PlaybackChromeState(
     val current: PlayableTrack? = null,
-    val sourceLabel: String = "Gabribu_14",
+    val sourceLabel: String = "Spitify",
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val queueSize: Int = 0,
@@ -254,7 +254,7 @@ data class PlaybackChromeState(
 @androidx.compose.runtime.Immutable
 data class ListPlaybackState(
     val current: PlayableTrack? = null,
-    val sourceLabel: String = "Gabribu_14",
+    val sourceLabel: String = "Spitify",
     val isPlaying: Boolean = false,
     val shuffleEnabled: Boolean = false,
 )
@@ -274,7 +274,7 @@ internal fun MusicPlayerState.withoutProgress(): MusicPlayerState {
 // Keep fields owned elsewhere (automix, crossfade, quality switch, jam,
 // volume, cast) when rebuilding the whole state. Use inside _state.update so
 // they come from the latest value. Without qualitySwitch here the next
-// refresh() erased the "Upgrading toâ€¦" pill right after it was set.
+// refresh() erased the "Upgrading to”¦" pill right after it was set.
 internal fun MusicPlayerState.withSubsystemStateFrom(live: MusicPlayerState): MusicPlayerState =
     copy(
         deckBlendTelemetry = live.deckBlendTelemetry,

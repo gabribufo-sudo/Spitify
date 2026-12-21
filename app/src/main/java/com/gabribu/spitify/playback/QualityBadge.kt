@@ -11,7 +11,7 @@ import kotlin.math.roundToInt
  * `$bitDepth/${sampleRate}kHz` (e.g. `24/44.1kHz`, `24/48kHz`, `24/88.2kHz`,
  * `24/96kHz`, `24/176.4kHz`, `24/192kHz`, `16/44.1kHz`, `32/384kHz`).
  * At or below 48kHz an unknown depth is shown as the rate alone
- * (`44.1kHz FLAC`) â€” never a guessed 16 or 24.
+ * (`44.1kHz FLAC`) — never a guessed 16 or 24.
  * Spatial mixes use a short `ATMOS` or `SPATIAL` badge.
  */
 fun qualityBadgeLabel(state: MusicPlayerState): String {
@@ -133,7 +133,7 @@ fun formatSampleRateKHz(kHzOrHz: Double): String {
  * through this so they can never disagree.
  *
  * Hi-res means 24-bit in practice. A rate above 48kHz (88.2, 96, 176.4, 192)
- * is a 24-bit master in effectively every real release â€” a genuine 16-bit
+ * is a 24-bit master in effectively every real release — a genuine 16-bit
  * stream at those rates is vanishingly rare. So a reported 16 beside such a
  * rate is corrected to 24 rather than shown as 16, and an *unknown* depth at a
  * hi-res rate resolves to 24 too, because the rate is strong enough evidence
@@ -252,7 +252,7 @@ private val GENERIC_AUDIO_LABELS = setOf("AUDIO", "LOCAL AUDIO")
 
 /**
  * Ground-truth FLAC format facts read straight from the file's STREAMINFO
- * block â€” no MediaMetadataRetriever, no decoder, no API-level gate.
+ * block — no MediaMetadataRetriever, no decoder, no API-level gate.
  *
  * Why this exists: the pill was rendering rate-only ("44.1kHz FLAC" /
  * "48kHz FLAC") on many devices because [MusicPlayerState.bitDepth] was null.
@@ -359,7 +359,7 @@ fun readFlacStreamInfo(input: java.io.InputStream): FlacStreamInfo? {
             while (remaining > 0) {
                 val skipped = input.skip(remaining)
                 if (skipped <= 0) {
-                    // skip() may return 0 â€” fall back to a single-byte read.
+                    // skip() may return 0 — fall back to a single-byte read.
                     if (input.read() == -1) return false
                     remaining -= 1
                 } else {

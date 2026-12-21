@@ -70,7 +70,7 @@ class AudioTagWriter @Inject constructor(
      *  - other -> ID3v2.3 prepend (MP3 and tolerant players)
      *
      * Every path validates its output in a temp file before atomically
-     * replacing the original â€” any anomaly leaves the audio untouched.
+     * replacing the original — any anomaly leaves the audio untouched.
      */
     fun embedMetadata(
         audioFile: File,
@@ -93,7 +93,7 @@ class AudioTagWriter @Inject constructor(
             val kind = detectContainerKind(audioFile)
             val ok = when (kind) {
                 // A FLAC whose metadata chain doesn't parse cleanly is left
-                // untouched â€” prepending ID3 there is nonstandard and can
+                // untouched — prepending ID3 there is nonstandard and can
                 // break strict extractors' format sniffing.
                 ContainerKind.FLAC -> embedIntoFlac(audioFile, title, artist, album, artworkBytes, lyrics, year)
                 // Keep MP4/WebM metadata native; ID3 prepends corrupt their container contract.
@@ -142,7 +142,7 @@ class AudioTagWriter @Inject constructor(
         }
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ID3v2.3 (fallback / MP3) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─────────────────────────── ID3v2.3 (fallback / MP3) ───────────────────────────
 
     private fun embedId3Prepend(
         audioFile: File,
@@ -182,7 +182,7 @@ class AudioTagWriter @Inject constructor(
 
     /**
      * Constructs a full ID3v2.3 tag payload. Text frames use UTF-16LE with BOM
-     * (encoding 0x01) â€” UTF-8 (0x03) is ILLEGAL in v2.3 and made strict readers
+     * (encoding 0x01) — UTF-8 (0x03) is ILLEGAL in v2.3 and made strict readers
      * silently drop every frame ("downloaded songs have no metadata").
      */
     fun buildId3v2Tag(
@@ -305,7 +305,7 @@ class AudioTagWriter @Inject constructor(
         out.write(imageBytes)
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ FLAC (Vorbis comments + PICTURE) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─────────────────────────── FLAC (Vorbis comments + PICTURE) ───────────────────────────
 
     /**
      * Rewrites the FLAC metadata chain as: fLaC + STREAMINFO + VORBIS_COMMENT +
@@ -314,7 +314,7 @@ class AudioTagWriter @Inject constructor(
      * blocks cannot corrupt playback. Existing comment/picture blocks are
      * replaced by ours; any structural surprise aborts untouched.
      *
-     * Streams via RandomAccessFile â€” hi-res FLACs run tens of MB and must
+     * Streams via RandomAccessFile — hi-res FLACs run tens of MB and must
      * never be loaded into RAM whole.
      */
     private fun embedIntoFlac(
@@ -330,7 +330,7 @@ class AudioTagWriter @Inject constructor(
         var framesStart = -1L
         val flacStart = detectExistingId3v2TagLength(audioFile)
 
-        // Phase 1 â€” parse the metadata chain (no output written yet).
+        // Phase 1 — parse the metadata chain (no output written yet).
         java.io.RandomAccessFile(audioFile, "r").use { raf ->
             raf.seek(flacStart)
             val magic = ByteArray(4)
@@ -360,7 +360,7 @@ class AudioTagWriter @Inject constructor(
 
         val streamInfo = blocks.firstOrNull { it.type == 0 } ?: return false
         // STREAMINFO is kept verbatim; our VORBIS_COMMENT/PICTURE replace any
-        // existing ones; everything else (seektable, cuesheet, paddingâ€¦) rides along.
+        // existing ones; everything else (seektable, cuesheet, padding”¦) rides along.
         val originalComments = blocks.firstOrNull { it.type == FLAC_TYPE_VORBIS_COMMENT }
             ?.let { readFlacComments(audioFile, it) }
             .orEmpty()
@@ -402,7 +402,7 @@ class AudioTagWriter @Inject constructor(
         }
         keptBlocks.forEach { outChain.add(OutBlock(it.type, it, null)) }
 
-        // Phase 2 â€” stream the tagged copy. Any failure here throws so the
+        // Phase 2 — stream the tagged copy. Any failure here throws so the
         // catch below removes the partial temp file.
         val tempFile = File.createTempFile("tagged_", ".flac", audioFile.parentFile)
         try {
@@ -433,7 +433,7 @@ class AudioTagWriter @Inject constructor(
                     }
                 }
 
-                // Audio frames tail â€” byte-offset free, safe to copy verbatim.
+                // Audio frames tail — byte-offset free, safe to copy verbatim.
                 FileInputStream(audioFile).use { input ->
                     var skipped = 0L
                     while (skipped < framesStart) {
@@ -482,7 +482,7 @@ class AudioTagWriter @Inject constructor(
     /** Little-endian Vorbis comment block body (the FLAC variant has no framing bit). */
     private fun buildVorbisCommentBody(comments: List<String>): ByteArray {
         val out = ByteArrayOutputStream()
-        val vendor = "Gabribu_14".toByteArray(StandardCharsets.UTF_8)
+        val vendor = "Spitify".toByteArray(StandardCharsets.UTF_8)
         writeLe32(out, vendor.size)
         out.write(vendor)
         writeLe32(out, comments.size)
@@ -513,7 +513,7 @@ class AudioTagWriter @Inject constructor(
         return out.toByteArray()
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MP4/M4A (iTunes ilst atoms) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─────────────────────────── MP4/M4A (iTunes ilst atoms) ───────────────────────────
 
     // --------------------------- Ogg Opus (OpusTags) ---------------------------
 
@@ -767,7 +767,7 @@ class AudioTagWriter @Inject constructor(
 
         val out = ByteArrayOutputStream()
         out.write(OPUS_TAGS.toByteArray(StandardCharsets.US_ASCII))
-        val vendor = "Gabribu_14".toByteArray(StandardCharsets.UTF_8)
+        val vendor = "Spitify".toByteArray(StandardCharsets.UTF_8)
         writeLe32(out, vendor.size)
         out.write(vendor)
         writeLe32(out, comments.size)
@@ -1187,7 +1187,7 @@ class AudioTagWriter @Inject constructor(
         lyrics: String?,
         year: String? = null,
     ): Boolean {
-        // Phase 1 â€” walk top-level boxes via headers only.
+        // Phase 1 — walk top-level boxes via headers only.
         var moovStart = -1L
         var moovSize = -1L
         var offset = 0L
@@ -1242,8 +1242,8 @@ class AudioTagWriter @Inject constructor(
         }
         val ilstItems = ByteArrayOutputStream()
         ilstItems.write(removeTopLevelBoxes(existingItems, replacedItems))
-        addMp4TextItem(ilstItems, "\u00A9nam", title)       // Â©nam
-        addMp4TextItem(ilstItems, "\u00A9ART", artist)      // Â©ART
+        addMp4TextItem(ilstItems, "\u00A9nam", title)       // ©nam
+        addMp4TextItem(ilstItems, "\u00A9ART", artist)      // ©ART
         addMp4TextItem(ilstItems, "aART", artist)
         if (!album.isNullOrBlank()) addMp4TextItem(ilstItems, "\u00A9alb", album)
         if (!lyrics.isNullOrBlank()) addMp4TextItem(ilstItems, "\u00A9lyr", lyrics)
@@ -1268,7 +1268,7 @@ class AudioTagWriter @Inject constructor(
         metaBody.write(hdlrBox)
         metaBody.write(removeTopLevelBoxes(existingMeta, setOf("hdlr", "ilst")))
         metaBody.write(ilstBox)
-        // Rebuild udta from the fresh meta plus any old non-meta children â€”
+        // Rebuild udta from the fresh meta plus any old non-meta children —
         // but only when the old payload parses as real boxes. Unparseable
         // bytes are dropped instead of resurrected inside new metadata.
         val oldUdtaKept = if (hasCompleteBoxes(existingUdta)) {
@@ -1299,7 +1299,7 @@ class AudioTagWriter @Inject constructor(
             ) return false
         }
 
-        // Phase 2 â€” stream the preserved prefix, patched moov, metadata and tail.
+        // Phase 2 — stream the preserved prefix, patched moov, metadata and tail.
         val tempFile = File.createTempFile("tagged_", ".m4a", audioFile.parentFile)
         try {
             FileOutputStream(tempFile).buffered().use { out ->
@@ -1514,7 +1514,7 @@ class AudioTagWriter @Inject constructor(
         dataBody.write(0x00); dataBody.write(0x00); dataBody.write(0x00); dataBody.write(0x00) // locale
         dataBody.write(payload)
         val dataBox = wrapBox("data", dataBody.toByteArray())
-        // Atom names are exactly 4 bytes; Â© (U+00A9) is ONE byte in ISO-8859-1
+        // Atom names are exactly 4 bytes; © (U+00A9) is ONE byte in ISO-8859-1
         // but TWO bytes in UTF-8, which would corrupt the box header.
         val nameBytes = name.toByteArray(StandardCharsets.ISO_8859_1)
         require(nameBytes.size == 4)
@@ -1555,7 +1555,7 @@ class AudioTagWriter @Inject constructor(
         return out.toByteArray()
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ shared helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─────────────────────────── shared helpers ───────────────────────────
 
     /** Atomically swaps [tempFile] over [target] after basic sanity checks. */
     private fun replaceOriginal(target: File, tempFile: File, minimumValidLength: Int): Boolean {

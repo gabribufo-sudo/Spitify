@@ -770,7 +770,7 @@ class PlayerViewModel @Inject constructor(
                 // once so word fill, line focus and auto-scroll all read the
                 // same edge-to-edge clock, then provider fragments are merged
                 // into whitespace-true words so spacing and punctuation render
-                // as authored. Rows are never merged or re-timed here Ã¢â‚¬â€ that
+                // as authored. Rows are never merged or re-timed here — that
                 // grouping is what broke line-by-line sync (two sung lines
                 // shown as one, focus arriving late). Word-sync rows render
                 // word-by-word; rows without syllables fall back to

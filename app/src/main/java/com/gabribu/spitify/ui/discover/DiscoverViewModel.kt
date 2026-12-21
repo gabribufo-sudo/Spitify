@@ -31,7 +31,7 @@ data class DiscoverUiState(
     val endReached: Boolean = false,
 )
 
-/** Faithful port of discover.js (Â§7): infinite-scroll feed, pull-to-
+/** Faithful port of discover.js (§7): infinite-scroll feed, pull-to-
  *  refresh, Surprise Me, and Save As Playlist (order-preserving snapshot
  *  of exactly what's currently rendered, with duplicate-signature
  *  detection). */
@@ -92,7 +92,7 @@ class DiscoverViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingMore = true) }
             try {
                 val more = repository.nextBatch(PAGE_SIZE)
-                // An empty batch means the pool is exhausted â€” stop
+                // An empty batch means the pool is exhausted — stop
                 // auto-paging so sitting at the bottom doesn't re-trigger
                 // loadMore on every size change in an endless network storm.
                 _uiState.update { it.copy(isLoadingMore = false, endReached = more.isEmpty(), tracks = repository.getCachedFeed()) }
@@ -129,14 +129,14 @@ class DiscoverViewModel @Inject constructor(
         }
     }
 
-    /** Â§7.3 Save As Playlist: snapshots exactly what's currently rendered,
+    /** §7.3 Save As Playlist: snapshots exactly what's currently rendered,
      *  no re-fetch. Order-preserving duplicate-signature guard. */
     fun saveAsPlaylist() {
         val tracks = _uiState.value.tracks
         if (tracks.isEmpty()) return
         viewModelScope.launch {
             // Every step here reads the playlist table. A failed read must
-            // surface as "try again" â€” save() aborts rather than lose its
+            // surface as "try again" — save() aborts rather than lose its
             // dedupe check, which used to stack a same-title sibling.
             try {
                 val signature = playlistRepository.discoverSignature(tracks)

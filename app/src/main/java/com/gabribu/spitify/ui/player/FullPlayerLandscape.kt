@@ -865,7 +865,7 @@ internal fun LandscapeArtworkPane(
 }
 
 /**
- * Static cover with the Canvas crossfading over it, or the synced video â€”
+ * Static cover with the Canvas crossfading over it, or the synced video —
  * identical in the edge-to-edge pane and in the framed sleeve.
  */
 @Composable

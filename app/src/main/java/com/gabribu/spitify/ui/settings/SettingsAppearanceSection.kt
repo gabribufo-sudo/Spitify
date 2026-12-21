@@ -293,7 +293,7 @@ internal fun AccentPresetGrid(
     onPickCustom: () -> Unit,
 ) {
     // A preset only reads as "selected" while the user is actually in
-    // manual mode â€” Dynamic/Monochrome shouldn't light up whichever preset
+    // manual mode — Dynamic/Monochrome shouldn't light up whichever preset
     // happens to hex-match by coincidence.
     fun isPresetSelected(hex: String) =
         currentMode == AccentMode.MANUAL && selectedHex?.equals(hex, ignoreCase = true) == true
@@ -302,7 +302,7 @@ internal fun AccentPresetGrid(
         ACCENT_PRESETS.none { it.hex.equals(selectedHex, ignoreCase = true) }
     val monoSelected = currentMode == AccentMode.MONOCHROME
 
-    // One unified 4-column tile grid â€” six color presets plus Mono and
+    // One unified 4-column tile grid — six color presets plus Mono and
     // Custom as tiles of their own, not a separate row of pill buttons.
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
         ACCENT_PRESETS.take(4).forEach { preset ->
@@ -376,8 +376,8 @@ internal fun AccentPresetGrid(
 }
 
 /**
- * Four coordinated Monet tones derived from one preset hex â€” Container (dark),
- * Base Accent (medium), Light Muted Tone, and Container Highlight â€” matching
+ * Four coordinated Monet tones derived from one preset hex — Container (dark),
+ * Base Accent (medium), Light Muted Tone, and Container Highlight — matching
  * the wallpaper / Material You palette engine. Order returned: [dark, medium, light, accent].
  */
 internal fun accentShades(hex: String): List<Color> {
@@ -416,10 +416,10 @@ internal fun PaletteTilePreview(hex: String) {
 
 /**
  * One expressive accent tile: a real elevated square swatch (Modifier.shadow
- * â€” a true drop shadow, not Card's tonal-elevation color blend, which would
+ * — a true drop shadow, not Card's tonal-elevation color blend, which would
  * otherwise wash out the exact color a swatch is supposed to preview),
  * a spring scale/elevation lift on selection, a genuine ripple on tap, and
- * an animated check badge. [content] draws the tile's fill â€” a flat color
+ * an animated check badge. [content] draws the tile's fill — a flat color
  * for presets, an icon-on-surface treatment for Mono/Custom.
  */
 @Composable
@@ -460,7 +460,7 @@ internal fun ColorTile(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                // Real shadow, not tonal elevation â€” keeps every tile's
+                // Real shadow, not tonal elevation — keeps every tile's
                 // color a true, undistorted preview of the accent it
                 // represents (see GenerateScreen's ModeCard fix for why
                 // Card's own elevation param is the wrong tool for this).

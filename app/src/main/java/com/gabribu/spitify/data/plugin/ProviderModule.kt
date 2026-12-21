@@ -3,7 +3,7 @@
 import kotlinx.serialization.Serializable
 
 /**
- * Manifest of an installed provider module (.lwp package) â€” JSON-only.
+ * Manifest of an installed provider module (.lwp package) — JSON-only.
  * Addon holds ONLY encrypted config (url+secret); all logic lives in app.
  * No JS, no QuickJS eval. entryPoint must be "config.json" (LWP2).
  */

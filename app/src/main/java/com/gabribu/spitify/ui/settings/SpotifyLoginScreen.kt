@@ -132,7 +132,7 @@ fun SpotifyLoginScreen(
      *
      * The cookie is only issued by Spotify's *authentication* response, so it
      * is read on the post-login landing page (the accounts status page) and
-     * nowhere else â€” reading it on the login page would latch a cookie that
+     * nowhere else — reading it on the login page would latch a cookie that
      * belongs to an anonymous session.
      *
      * A cookie that is already stored is not stored again: the same one is read

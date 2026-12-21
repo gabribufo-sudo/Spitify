@@ -10,7 +10,7 @@ import android.os.Build
  *
  * A native crash (a segfault in the render thread or a native audio library),
  * a low-memory kill, and a system-recorded ANR are all invisible to
- * `UncaughtExceptionHandler` â€” there is no exception to catch. Android 11
+ * `UncaughtExceptionHandler` — there is no exception to catch. Android 11
  * started recording them itself, and [ActivityManager.getHistoricalProcessExitReasons]
  * exposes the list.
  *
@@ -102,7 +102,7 @@ object ExitReasonReader {
         exit.traceInputStream?.use { input ->
             input.bufferedReader().use { reader ->
                 val text = reader.readText().trim()
-                if (text.length <= CRASH_TRACE_MAX_CHARS) text else text.take(CRASH_TRACE_MAX_CHARS) + "\nâ€¦ trace truncated"
+                if (text.length <= CRASH_TRACE_MAX_CHARS) text else text.take(CRASH_TRACE_MAX_CHARS) + "\n”¦ trace truncated"
             }
         }
     }.getOrNull()

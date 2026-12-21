@@ -234,7 +234,7 @@ class YouTubePlaylistImportViewModel @Inject constructor(
                             errorMessage = if (_uiState.value.ytConnected) {
                                 "Couldn't load this playlist. If it's not yours, check that sharing is enabled."
                             } else {
-                                "Couldn't load playlist songs. Public/unlisted links work anonymously â€” connect a YouTube Music account in Settings to import your own."
+                                "Couldn't load playlist songs. Public/unlisted links work anonymously — connect a YouTube Music account in Settings to import your own."
                             },
                         )
                     }
@@ -316,7 +316,7 @@ class YouTubePlaylistImportViewModel @Inject constructor(
                 } else {
                     var count = 0
                     // LM/VLLM/LL aliases all resolve to the same Liked Music
-                    // collection â€” importing more than one stacks duplicates.
+                    // collection — importing more than one stacks duplicates.
                     var likedImported = false
                     for (id in selectedIds) {
                         count++

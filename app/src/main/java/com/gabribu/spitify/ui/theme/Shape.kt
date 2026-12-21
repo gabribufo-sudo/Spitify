@@ -13,7 +13,7 @@ val SpitifyShapes = Shapes(
     extraLarge = RoundedCornerShape(30.dp),
 )
 
-/** Beyond Material3's standard 5-step Shapes() scale â€” for hero-style
+/** Beyond Material3's standard 5-step Shapes() scale — for hero-style
  *  containers (the Home stats card) that should read as a single, large,
  *  continuous surface rather than a boxy web-style card. */
 val ExpressiveHeroShape = RoundedCornerShape(32.dp)

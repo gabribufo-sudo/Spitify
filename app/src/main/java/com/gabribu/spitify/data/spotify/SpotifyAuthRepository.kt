@@ -196,7 +196,7 @@ class SpotifyAuthRepository @Inject constructor(
      *
      * The secret is read out of the player rather than from a copy of it: a copy goes
      * stale when the player is rebuilt, and a secret that has been retired produces a
-     * token request that is refused â€” which is indistinguishable, from the outside,
+     * token request that is refused — which is indistinguishable, from the outside,
      * from a session that was never signed in.
      */
     private suspend fun computeTotp(spdc: String): Totp? {

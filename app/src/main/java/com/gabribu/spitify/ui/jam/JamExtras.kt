@@ -124,8 +124,8 @@ fun JamStationsList(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(station.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Text(
-                        text = counts[station.code]?.let { "$it listening Â· ${station.code}" }
-                            ?: "${station.blurb} Â· ${station.code}",
+                        text = counts[station.code]?.let { "$it listening · ${station.code}" }
+                            ?: "${station.blurb} · ${station.code}",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -268,7 +268,7 @@ fun JamUpNext(
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = if (isAdmin) "UP NEXT Â· YOUR QUEUE IS SHARED" else "UP NEXT Â· ADMIN QUEUE",
+            text = if (isAdmin) "UP NEXT · YOUR QUEUE IS SHARED" else "UP NEXT · ADMIN QUEUE",
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.5.sp,
@@ -281,7 +281,7 @@ fun JamUpNext(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", fontSize = 12.sp, color = accent, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp))
                     Text(
-                        text = if (t.artist.isBlank()) t.title else "${t.title} Â· ${t.artist}",
+                        text = if (t.artist.isBlank()) t.title else "${t.title} · ${t.artist}",
                         fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

@@ -437,7 +437,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
         // Visitor data is mandatory, not best-effort: VISIONOS/ANDROID_VR
         // answer LOGIN_REQUIRED with zero formats when it is missing, so a
         // resolve without it burns the fast-path budget on misses. Bootstrap
-        // it here (bounded, throttled) when the startup pre-warm hasn't â€”
+        // it here (bounded, throttled) when the startup pre-warm hasn't —
         // including when the cached value is only the synthetic placeholder,
         // so a transient scrape miss self-heals instead of sticking.
         var visitorData = webConfig?.visitorData?.takeIf { isValidVisitorData(it) }
@@ -601,7 +601,7 @@ internal suspend fun InnerTubeMusicApi.racePlayableFallback(
         // Signed in, InnerTubeX is the only path to age-restricted songs: it
         // detects the age gate, fetches the signed-in watch config and retries on
         // WEB_REMIX/TVHTML5 with the account's cookies, deciphering their formats
-        // â€” more round trips than 7s allows. The race returns on the first
+        // — more round trips than 7s allows. The race returns on the first
         // success, so ordinary songs are no slower.
         val innerTubeXBudgetMs = if (ytAuth.connection.value.isConnected) {
             SIGNED_IN_INNERTUBEX_STAGE_TIMEOUT_MS
@@ -697,8 +697,8 @@ internal suspend fun InnerTubeMusicApi.racePlayableFallback(
      * One video-bound PoToken for the fast path, served from the minter's
      * cache whenever the pre-warmed engine is alive (milliseconds). Uses the
      * real visitor session supplied to the player request. Missing visitor
-     * data skips minting. Anything slower â€” cold WebView boot, missing WebView, dead
-     * challenge â€” returns null and the resolve proceeds without a token
+     * data skips minting. Anything slower — cold WebView boot, missing WebView, dead
+     * challenge — returns null and the resolve proceeds without a token
      * instead of blocking audio on it.
      */
 internal suspend fun InnerTubeMusicApi.fastPoToken(videoId: String, visitorData: String?): PoTokenResult? {
@@ -1170,7 +1170,7 @@ internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
             prefetchStreams = prefetchStreams,
         )
         val isCandidateMatch: (YouTubeMusicTrack) -> Boolean = { candidate ->
-            // Hard vetoes first: a different take (live/remix/cover/sped upâ€¦)
+            // Hard vetoes first: a different take (live/remix/cover/sped up”¦)
             // or a runtime far from the catalog's is never the same recording,
             // however well the rest of the title reads. Scoring only demoted
             // these, so they still played whenever no clean upload ranked.
@@ -1234,7 +1234,7 @@ internal suspend fun InnerTubeMusicApi.findBestMatchOrNullImpl(
      * Same scoring as playback but across multiple query variants
      * (title+artist, title-only, base/cleaned title) so a track that plays
      * still resolves for download even when the first strict query misses.
-     * Never throws (except cancellation) â€” returns ranked candidates,
+     * Never throws (except cancellation) — returns ranked candidates,
      * best first, possibly empty.
      */
 internal suspend fun InnerTubeMusicApi.findDownloadCandidatesImpl(

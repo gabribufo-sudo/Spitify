@@ -656,7 +656,7 @@ class MusicPlayer @Inject constructor(
     // ---- App-owned audio focus -------------------------------------------------
     // The player is built with handleAudioFocus=false (see createPlayer), so
     // Media3 never answers a focus change itself. Its automatic handling parks
-    // playback in a suppression state Ã¢â‚¬â€ playWhenReady stays true, nothing
+    // playback in a suppression state — playWhenReady stays true, nothing
     // renders, the clock freezes, the pause icon shows, and it only recovers if
     // the other app sends AUDIOFOCUS_GAIN. Holders that never do are the
     // "song pauses and stays paused" bug. Owning focus here turns every state
@@ -771,7 +771,7 @@ class MusicPlayer @Inject constructor(
     /**
      * Known track durations (ms) keyed by MediaItem customCacheKey and by
      * mediaId/videoId. ExoPlayer reports TIME_UNSET until it has parsed
-     * enough of a throttled progressive stream to infer duration Ã¢â‚¬â€ for some
+     * enough of a throttled progressive stream to infer duration — for some
      * YouTube WebM/MP4 URLs that takes 30-40s, during which the progress bar
      * sat frozen at 0 with seeking disabled. Seeding the resolve-time
      * duration here (approxDurationMs / lossless durationSeconds / the exact
@@ -861,8 +861,8 @@ class MusicPlayer @Inject constructor(
     /**
      * Seamless mid-song URL swap, called on the loader thread when a chunk is
      * refused (403/410). Re-resolves the same video on another client and
-     * accepts the result only if it is byte-identical in layout â€” same itag
-     * and same content length â€” so the read continues at the same offset with
+     * accepts the result only if it is byte-identical in layout — same itag
+     * and same content length — so the read continues at the same offset with
      * no error, no re-buffer and no gap. Anything else returns null and the
      * normal error/retry path takes over.
      */
@@ -983,7 +983,7 @@ class MusicPlayer @Inject constructor(
     }
 
     /**
-     * Feeds SongPlayStatsRepository Ã¢â‚¬â€ the real "how much did you actually
+     * Feeds SongPlayStatsRepository — the real "how much did you actually
      * listen to this" + skip signal that LocalTasteSuggestionEngine scores
      * on. Called right before onMediaItemTransition overwrites [_state],
      * since that's the last moment the outgoing track's position is known.
@@ -1104,8 +1104,8 @@ class MusicPlayer @Inject constructor(
                 onMain { if (!player.playWhenReady) releaseDeferredPreload() }
             }
             // Natural-end safety net: ExoPlayer auto-advances while a next
-            // window exists, but when the queue truly ends Ã¢â‚¬â€ or the next
-            // placeholder failed to open and ExoPlayer gave up Ã¢â‚¬â€ playback
+            // window exists, but when the queue truly ends — or the next
+            // placeholder failed to open and ExoPlayer gave up — playback
             // parks in STATE_ENDED with isPlaying=false and never moves.
             // Users saw "song is over, never skips to next". Force a
             // lossless-first advance; the call is debounced and a no-op
@@ -1162,7 +1162,7 @@ class MusicPlayer @Inject constructor(
             // A pause caused by a *focus change* must not abandon the request:
             // the platform only delivers AUDIOFOCUS_GAIN back to the app that
             // still owns the lost request, so abandoning here killed
-            // PauseTransiently's recovery path â€” the song paused for a call or
+            // PauseTransiently's recovery path — the song paused for a call or
             // a notification ding and never resumed. restoreAfterAudioFocus()
             // drops the request itself on the user's own pause.
             if (playWhenReady) requestMediaAudioFocus()
@@ -1210,7 +1210,7 @@ class MusicPlayer @Inject constructor(
             if (mediaItem == null) return
             // Natural advances (track end, repeat-all wrap, crossfade
             // handoff) are the only transitions the explicit next()/queue-tap
-            // paths don't record Ã¢â‚¬â€ manual seeks arrive as SEEK, not AUTO.
+            // paths don't record — manual seeks arrive as SEEK, not AUTO.
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 recordHistory(_state.value.current?.mediaIdKey())
                 // Repeat-all + shuffle wrapped to the first song: deal a new
@@ -1853,7 +1853,7 @@ class MusicPlayer @Inject constructor(
                         // 16-bit output that would truncate a true 24-bit source,
                         // so only a genuinely reported depth is used as-is and
                         // everything else falls through to the up-biasing
-                        // rate guess. A reported 16 is trusted even at >48kHz Ã¢â‚¬â€
+                        // rate guess. A reported 16 is trusted even at >48kHz —
                         // 16/96 and 16/192 are real, and the sources no longer
                         // send a placeholder 16.
                         val hintKnown = stateSnapshot.bitDepth?.takeIf { it > 0 }
@@ -2250,7 +2250,7 @@ class MusicPlayer @Inject constructor(
                         // Never touch ExoPlayer here. Its playback thread holds
                         // the player lock inside the blocking USB write, so a
                         // currentPosition read froze the seek bar after the
-                        // first buffer and left drift on "measuringÃ¢â‚¬Â¦".
+                        // first buffer and left drift on "measuring…".
                         publishExclusiveDrift()
                         cadenceMs = if (exclusiveUsbOutput.isPaused()) 250L else 60L
                     } else if (isCasting) {
@@ -2353,7 +2353,7 @@ class MusicPlayer @Inject constructor(
                             } else {
 
                     // Steady-state ensure: if the track-start preload failed or
-                    // was cancelled, don't wait for the 30s second-chance Ã¢â‚¬â€
+                    // was cancelled, don't wait for the 30s second-chance —
                     // retry every 30s so the next track is resolved well
                     // BEFORE the fade window (crossfade needs processed
                     // bytes, not a last-second scramble). Stops firing once
@@ -2403,8 +2403,8 @@ class MusicPlayer @Inject constructor(
                     // already forces a lossless-first advance, but events can
                     // be missed while the ticker is the only observer (e.g.
                     // crossfade handoff, OEM binder stalls). If ExoPlayer is
-                    // parked at ENDED Ã¢â‚¬â€ or pinned READY at the duration tail
-                    // with playWhenReady and a next window Ã¢â‚¬â€ drive the same
+                    // parked at ENDED — or pinned READY at the duration tail
+                    // with playWhenReady and a next window — drive the same
                     // debounced lossless-first advance. BUFFERING is
                     // deliberately excluded: the next lossless resolve may
                     // still be in flight and must never be skipped for speed.
@@ -2660,7 +2660,7 @@ class MusicPlayer @Inject constructor(
                 updateBitPerfectState()
                 recomputeUsbExclusivePref()
                 if (bitPerfectEnabled && settings.isStudioMasterClarityEnabled) {
-                    // Self-heal: both must never be on Ã¢â‚¬â€ Bit-Perfect wins.
+                    // Self-heal: both must never be on — Bit-Perfect wins.
                     settingsPreferences.setStudioMasterClarity(false)
                 }
                 if (bitPerfectEnabled && !wasBitPerfect) {
@@ -2815,7 +2815,7 @@ class MusicPlayer @Inject constructor(
 
     fun play(
         track: PlayableTrack,
-        sourceLabel: String = "Gabribu_14",
+        sourceLabel: String = "Spitify",
         startRadio: Boolean = true,
         startPositionMs: Long = 0L,
         playWhenReady: Boolean = true,
@@ -2852,7 +2852,7 @@ class MusicPlayer @Inject constructor(
     fun playQueue(
         tracks: List<PlayableTrack>,
         startIndex: Int = 0,
-        sourceLabel: String = "Gabribu_14",
+        sourceLabel: String = "Spitify",
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
     ) {
@@ -2909,7 +2909,7 @@ class MusicPlayer @Inject constructor(
         tracks: List<PlayableTrack>,
         startIndex: Int,
         endlessDiscover: Boolean,
-        sourceLabel: String = if (endlessDiscover) "Discover" else "Gabribu_14",
+        sourceLabel: String = if (endlessDiscover) "Discover" else "Spitify",
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
     ) {
@@ -3480,7 +3480,7 @@ class MusicPlayer @Inject constructor(
 
     /**
      * Asks the platform for media audio focus. Best-effort: a refusal is logged,
-     * not fatal Ã¢â‚¬â€ the user explicitly asked for playback and the system still
+     * not fatal — the user explicitly asked for playback and the system still
      * mixes the stream out; [AudioFocusPolicy] keeps the decision consistent.
      */
     private fun requestMediaAudioFocus() {
@@ -3547,7 +3547,7 @@ class MusicPlayer @Inject constructor(
         audioFocusRecoveryTimeoutJob = applicationScope.launch {
             kotlinx.coroutines.delay(AUDIO_FOCUS_RECOVERY_TIMEOUT_MS)
             if (focusPauseAwaitingRecovery) {
-                android.util.Log.w("MusicPlayer", "Audio focus recovery timeout Ã¢â‚¬â€¬ clearing recovery flag")
+                android.util.Log.w("MusicPlayer", "Audio focus recovery timeout —¬ clearing recovery flag")
                 focusPauseAwaitingRecovery = false
             }
         }
@@ -3565,7 +3565,7 @@ class MusicPlayer @Inject constructor(
         // The user paused by hand during the interruption: respect it.
         if (_state.value.isPlaying) return
         if (playerDelegate.isInitialized() && player.playWhenReady) return
-        android.util.Log.i("MusicPlayer", "Audio focus regained Ã¢â‚¬â€ resuming interrupted playback")
+        android.util.Log.i("MusicPlayer", "Audio focus regained — resuming interrupted playback")
         resume()
     }
 
@@ -3927,7 +3927,7 @@ class MusicPlayer @Inject constructor(
             // Under shuffle, walk the explicit listening history first:
             // the engine permutation is rebuilt on toggle/handoff/edits, so
             // its "previous" is often a song never heard in this session.
-            // With exhausted history there is no heard song to return to Ã¢â‚¬â€
+            // With exhausted history there is no heard song to return to —
             // restart instead of jumping to a random unheard track.
             val historyIndex = if (pendingState.shuffleEnabled) popHistoryIndex(pendingState) else null
             if (historyIndex == null && pendingState.shuffleEnabled) {
@@ -4361,7 +4361,7 @@ class MusicPlayer @Inject constructor(
     /**
      * Stops playback and tears down the service.
      *
-     * @param clearSession When true (the default Ã¢â‚¬â€ matches every existing
+     * @param clearSession When true (the default — matches every existing
      *   caller's prior behavior), the persisted queue/track in
      *   SharedPreferences is wiped along with the in-memory state, so the
      *   next launch starts with no player. Pass false when the stop is
@@ -4389,7 +4389,7 @@ class MusicPlayer @Inject constructor(
         // Save the podcast resume position before the queue is torn down.
         checkpointPodcastProgress()
         // stop() keeps playWhenReady unchanged, so no listener callback would
-        // ever abandon the focus we still hold â€” do it explicitly, or every
+        // ever abandon the focus we still hold — do it explicitly, or every
         // other media app keeps ducking to a stopped player.
         abandonMediaAudioFocus()
         player.stop()
@@ -4398,7 +4398,7 @@ class MusicPlayer @Inject constructor(
         releaseExclusiveUsbOnServiceDestroy()
         // Shuffle is engine state that survives stop()/clearMediaItems(): without
         // this reset the next fresh queue silently inherits shuffle while the
-        // fresh state says off Ã¢â‚¬â€ until the first refresh() flips it back on.
+        // fresh state says off — until the first refresh() flips it back on.
         logicalShuffleEnabled = false
         unshuffledQueueOrder = null
         player.shuffleModeEnabled = false
@@ -5539,7 +5539,7 @@ class MusicPlayer @Inject constructor(
         if (!playerDelegate.isInitialized()) return
         if (player.mediaItemCount == 0) return
         // An explicit user action or error-recovery path already owns the
-        // next transition Ã¢â‚¬â€ never steal it. This keeps manual next(),
+        // next transition — never steal it. This keeps manual next(),
         // queue-taps and unavailable-skips authoritative.
         if (playRequest?.isActive == true) return
         if (unavailableSkipJob?.isActive == true) return
@@ -5594,7 +5594,7 @@ class MusicPlayer @Inject constructor(
         if (timeline.isEmpty) return
         var nextIndex = timeline.getNextWindowIndex(currentIndex, player.repeatMode, player.shuffleModeEnabled)
         if (nextIndex == C.INDEX_UNSET) {
-            // Queue end: endless queues refill asynchronously Ã¢â‚¬â€ kick them
+            // Queue end: endless queues refill asynchronously — kick them
             // and seamlessly resume once items land without pausing/stopping.
             if (discoverQueueActive) {
                 extendDiscoverQueueIfNeeded(currentIndex)
@@ -5674,7 +5674,7 @@ class MusicPlayer @Inject constructor(
      * Two shapes, both fixed by the same recovery a manual seek performs
      * (renderer reset + fresh source):
      *
-     * 1. Parked: ExoPlayer is not rendering at all Ã¢â‚¬â€ wedged placeholder
+     * 1. Parked: ExoPlayer is not rendering at all — wedged placeholder
      *    load, dead-but-not-erroring source after a window swap, or a stuck
      *    IDLE/READY window, all with playWhenReady=true. Fires after
      *    [RENDER_STALL_TIMEOUT_MS] with zero movement in position AND
@@ -5682,7 +5682,7 @@ class MusicPlayer @Inject constructor(
      *    be interrupted.
      * 2. Inaudible: ExoPlayer reports rendering with an advancing position
      *    yet no music stream is active system-wide
-     *    ([AudioManager.isMusicActive]) Ã¢â‚¬â€ output gated downstream of the
+     *    ([AudioManager.isMusicActive]) — output gated downstream of the
      *    player (stale device route, dead exclusive session, wedged sink).
      *    Fires after [INAUDIBLE_TIMEOUT_MS] of advancing-but-silent output.
      *    USB-exclusive playback bypasses AudioTrack by design, so it is
@@ -5690,7 +5690,7 @@ class MusicPlayer @Inject constructor(
      *
      * Never fires while a resolve/skip/crossfade owns the transition, on
      * ENDED (owned by [handleNaturalTrackEnd]), while casting, paused, or
-     * with an error showing Ã¢â‚¬â€ healthy playback is never touched.
+     * with an error showing — healthy playback is never touched.
      */
     @MainThread
     private fun updateRenderStallWatchdog(nowMs: Long) {
@@ -5856,8 +5856,8 @@ class MusicPlayer @Inject constructor(
      * retries are the fast path; when they're gone (throttled URLs, module
      * cold start) the old code parked the player with "Unable to resolve" and
      * a tap-to-retry, which is the mid-song stop users see. This instead keeps
-     * the same track buffering and re-resolves it in place â€” YouTube first,
-     * no module walk â€” until audio comes back or the user moves on. Transient
+     * the same track buffering and re-resolves it in place — YouTube first,
+     * no module walk — until audio comes back or the user moves on. Transient
      * transport failures keep the selected item in place and retry with a
      * capped backoff. Only an explicit unplayable verdict can advance the queue.
      *
@@ -5882,7 +5882,7 @@ class MusicPlayer @Inject constructor(
             var lastRecoveryError: Throwable? = null
             while (currentCoroutineContext().isActive) {
                 // Navigation bumped the generation, or the user paused: the
-                // keep-alive owns nothing any more Ã¢â‚¬â€ leave without an error.
+                // keep-alive owns nothing any more — leave without an error.
                 val stillOurs = withContext(Dispatchers.Main.immediate) {
                     generation == playRequestGeneration.get() &&
                         _state.value.isBuffering &&
@@ -6012,7 +6012,7 @@ class MusicPlayer @Inject constructor(
      * The retry and recovery coroutines rethrow every CancellationException
      * as "we were cancelled". But a 403 makes reportPlaybackFailure() cancel
      * the shared in-flight stream requests for that video, and a hung resolve
-     * never returns at all â€” both ended the coroutine silently, leaving the
+     * never returns at all — both ended the coroutine silently, leaving the
      * player IDLE at ~1:00 with no error, skip or recovery. Only a
      * cancellation of THIS job propagates; anything else is a failure the
      * caller's retry/recovery logic handles.
@@ -6559,7 +6559,7 @@ class MusicPlayer @Inject constructor(
          * Interactive playback: give up quickly so the user hears *something*.
          * The module chain is several round trips (up to four searches plus a
          * stream fetch per quality tier), so this regularly expires on slow
-         * links Ã¢â‚¬â€ which is the right trade when a track is already playing.
+         * links — which is the right trade when a track is already playing.
          */
         Interactive,
         Disabled,
@@ -7074,7 +7074,7 @@ class MusicPlayer @Inject constructor(
             else -> null
         }
         val effectiveRate = if (stream.samplingRate > 1000.0) stream.samplingRate / 1000.0 else stream.samplingRate
-        // Unknown depth stays unknown at Ã¢â€°Â¤48kHz (renders rate-only, honest).
+        // Unknown depth stays unknown at ┰¤48kHz (renders rate-only, honest).
         // Only a hi-res rate implies 24-bit; never invent 16.
         val streamBitDepth = if (isLossless) (stream.bitDepth.takeIf { it > 0 }
             ?: if (effectiveRate > 48.0) 24 else null) else null
@@ -7099,7 +7099,7 @@ class MusicPlayer @Inject constructor(
         // Device-capability veto: a spatial manifest that slips through on a
         // device that cannot render Atmos (no spatializer, no JOC decoder)
         // is unplayable by construction. Re-request from the addon with a
-        // stereo quality tier so the waterfall tries hi-res Ã¢â€ â€™ CD Ã¢â€ â€™ lossless
+        // stereo quality tier so the waterfall tries hi-res ┠' CD ┠' lossless
         // before we give up and fall to YouTube.
         val spatialResult = manifestCodecBadge == "DOLBY ATMOS" ||
             manifestCodecBadge == "SPATIAL AUDIO" ||
@@ -7110,7 +7110,7 @@ class MusicPlayer @Inject constructor(
                 "[LOSSLESS] veto: spatial manifest for '${track.title}' on incapable device; re-requesting stereo tier",
             )
             // Re-request with hi-res stereo quality so the addon waterfall
-            // tries hi_res Ã¢â€ â€™ lossless Ã¢â€ â€™ high instead of skipping to YouTube.
+            // tries hi_res ┠' lossless ┠' high instead of skipping to YouTube.
             val stereoQuality = if (effectiveQuality == LosslessMusicApi.QUALITY_DOLBY_ATMOS) {
                 LosslessMusicApi.QUALITY_MAX_HI_RES
             } else {
@@ -7138,7 +7138,7 @@ class MusicPlayer @Inject constructor(
                 android.util.Log.w("MusicPlayer", "[LOSSLESS] stereo fallback still spatial for '${track.title}'; giving up")
                 return null
             }
-            // Use the stereo stream instead Ã¢â‚¬â€ re-derive badge and metadata
+            // Use the stereo stream instead — re-derive badge and metadata
             // from the new stream by recursing with the stereo quality.
             // (We can't just drop through because badge/playUrl were computed
             // from the original spatial stream.)
@@ -7179,7 +7179,7 @@ class MusicPlayer @Inject constructor(
             // Content-addressed manifest: a re-resolve (expiry refresh, error
             // retry) must never overwrite the file a playing item is still
             // opening/reading. A torn or swapped manifest corrupts the DASH
-            // timeline Ã¢â‚¬â€ frozen/creeping position that later jumps while audio
+            // timeline — frozen/creeping position that later jumps while audio
             // plays from the wrong point. Same scheme as the segdrm bridge.
             val digest = MessageDigest.getInstance("SHA-256")
                 .digest(xml.toByteArray(Charsets.UTF_8))
@@ -8725,7 +8725,7 @@ class MusicPlayer @Inject constructor(
                     }
                     // Codec truth: a lossless claim arriving as lossy bytes, or
                     // a spatial claim arriving as plain stereo bytes, is a
-                    // transcode/mislabeled rendition Ã¢â‚¬â€ reject before the swap.
+                    // transcode/mislabeled rendition — reject before the swap.
                     val decodedMime = runCatching { auditionPlayer.audioFormat?.sampleMimeType?.lowercase().orEmpty() }.getOrDefault("")
                     if (decodedMime.isNotBlank()) {
                         val claimsSpatial = upgraded.audioCodec == "DOLBY ATMOS" || upgraded.audioCodec == "SPATIAL AUDIO"
@@ -8936,7 +8936,7 @@ class MusicPlayer @Inject constructor(
      * A queue item resolved to a concrete YouTube videoId this session. The
      * id is stamped onto the in-memory queue and current track so the rest
      * of the session works with a direct identity, and persisted onto stored
-     * playlists that hold the same song Ã¢â‚¬â€ blank-id rows get the id so the
+     * playlists that hold the same song — blank-id rows get the id so the
      * next play resolves directly, and rows that pinned a now-dead id get
      * the replacement (only when [rematchedFromVideoId] names exactly the id
      * that failed). No-op when the learned id already matches.
@@ -9109,7 +9109,7 @@ class MusicPlayer @Inject constructor(
      * Rendition depth for the bytes actually playing. Handles every URL shape
      * this pipeline stores: base64 data URLs (pre-resolve), the MPD file we
      * wrote from them (file:// post-resolve), and raw XML. Network URLs
-     * return null Ã¢â‚¬â€ never fetch here; the resolve path already measured them.
+     * return null — never fetch here; the resolve path already measured them.
      */
     private fun renditionDepthFromStreamUrl(url: String): Int? {
         if (url.startsWith("data:application/dash+xml")) {
@@ -9187,7 +9187,7 @@ class MusicPlayer @Inject constructor(
      * tap-to-retry instead of auto-advancing: otherwise one bad stretch
      * eats the queue 2-3s at a time ("buffers then skips"). Only
      * confirmed-unplayable, permanent decode/format errors, or 404/410
-     * (gone) auto-skip Ã¢â‚¬â€ same as a track that already played audibly never
+     * (gone) auto-skip — same as a track that already played audibly never
      * skipping.
      */
     private fun shouldAutoSkipForPlaybackError(
@@ -9238,7 +9238,7 @@ class MusicPlayer @Inject constructor(
     internal fun ensureForegroundService() {
         val intent = Intent(appContext, MusicPlaybackService::class.java)
         // Background-start restrictions (Android 12+) can reject this when
-        // playback is triggered from widget/tile paths Ã¢â‚¬â€ that must never take
+        // playback is triggered from widget/tile paths — that must never take
         // the app down; playback simply continues without foreground priority.
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) appContext.startForegroundService(intent)
@@ -9288,7 +9288,7 @@ class MusicPlayer @Inject constructor(
             )
         // Screen-off continuity: while the selected track is under explicit
         // lossless-first resolution, ExoPlayer reports not-playing (loader
-        // blocked in runBlocking) and refresh() would downgrade the state Ã¢â‚¬â€
+        // blocked in runBlocking) and refresh() would downgrade the state —
         // releasing the service wake lock mid-resolve so a locked
         // screen stalls until unlock. Preserve the intended playing state.
         val rawPlaying = player.isPlaying
@@ -9382,7 +9382,7 @@ class MusicPlayer @Inject constructor(
         bufferUnderrunCount++
         if (bufferUnderrunCount >= MAX_BUFFER_UNDERRUNS) {
             // Trigger quality downgrade for current track
-            android.util.Log.w("MusicPlayer", "Buffer critical Ã¢â‚¬â€¬ triggering quality downgrade for '${state.current?.title}'")
+            android.util.Log.w("MusicPlayer", "Buffer critical —¬ triggering quality downgrade for '${state.current?.title}'")
             downgradeCurrentTrackQuality()
             bufferUnderrunCount = 0
         } else {
@@ -9401,7 +9401,7 @@ class MusicPlayer @Inject constructor(
             if (currentState.isPlaying && currentState.current?.title == state.current?.title) {
                 val bufferAhead = (currentState.bufferedPositionMs - currentState.positionMs).coerceAtLeast(0L)
                 if (bufferAhead < BUFFER_LOW_THRESHOLD_MS) {
-                    android.util.Log.i("MusicPlayer", "Buffer still low after grace period Ã¢â‚¬â€¬ preemptive downgrade for '${state.current?.title}'")
+                    android.util.Log.i("MusicPlayer", "Buffer still low after grace period —¬ preemptive downgrade for '${state.current?.title}'")
                     downgradeCurrentTrackQuality()
                 }
             }
@@ -9419,7 +9419,7 @@ class MusicPlayer @Inject constructor(
             if (currentState.isPlaying && currentState.current?.title == state.current?.title) {
                 val bufferAhead = (currentState.bufferedPositionMs - currentState.positionMs).coerceAtLeast(0L)
                 if (bufferAhead < MIN_BUFFER_AHEAD_MS) {
-                    android.util.Log.i("MusicPlayer", "Recovery retry Ã¢â‚¬â€¬ re-resolving stream for '${state.current?.title}'")
+                    android.util.Log.i("MusicPlayer", "Recovery retry —¬ re-resolving stream for '${state.current?.title}'")
                     reResolveCurrentStream()
                 }
             }
@@ -9634,7 +9634,7 @@ class MusicPlayer @Inject constructor(
         /** Poll cadence used while the downloader yields to an armed standby. */
         const val CURRENT_TRACK_CACHE_STANDBY_YIELD_MS = 500L
         /** UI-playing but ExoPlayer frozen (pos + buffer) this long means a
-         *  silent window, not slow loading Ã¢â‚¬â€ legit rebuffers advance the
+         *  silent window, not slow loading — legit rebuffers advance the
          *  buffer and reset the clock. Well above normal hitches, far below
          *  a full silent track. */
         const val RENDER_STALL_TIMEOUT_MS = 8_000L
@@ -9645,7 +9645,7 @@ class MusicPlayer @Inject constructor(
         const val INAUDIBLE_TIMEOUT_MS = 10_000L
         const val MUSIC_ACTIVE_CHECK_INTERVAL_MS = 1_000L
         /** Renderer-reset, then re-resolve. Beyond that the error/unavailable
-         *  machinery owns the window Ã¢â‚¬â€ never loop recovery forever. */
+         *  machinery owns the window — never loop recovery forever. */
         const val MAX_SILENT_RECOVERIES = 2
         const val PLAYBACK_RETRY_BASE_DELAY_MS = 350L
         const val PLAYBACK_RETRY_JITTER_MS = 250L
@@ -9887,7 +9887,7 @@ internal fun PlayableTrack.queueKey(): String =
  * FLAC to packed 24-bit PCM while failing to advertise
  * KEY_PCM_ENCODING = ENCODING_PCM_24BIT_PACKED in the output MediaFormat.
  * The 3-byte samples are then consumed as 2-byte: buffers drain exactly
- * 3/2 faster Ã¢â‚¬â€ chipmunk pitch at ~1.5x speed Ã¢â‚¬â€ and broken Left/Right byte
+ * 3/2 faster — chipmunk pitch at ~1.5x speed — and broken Left/Right byte
  * boundaries surface as harsh digital noise. Only FLAC is affected;
  * Opus/AAC/MP3 play normally, which is why the fault isolated to Samsung
  * hardware playing lossless files.

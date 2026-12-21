@@ -421,7 +421,7 @@ fun SyncedCoverVideoPlayer(
             videoPlayer.removeListener(listener)
             videoPlayer.clearVideoSurfaceView(null)
             videoPlayer.clearVideoTextureView(null)
-            // Do NOT release â€“ the ViewModel owns the player's lifecycle
+            // Do NOT release – the ViewModel owns the player's lifecycle
             videoPlayer.playWhenReady = false
         }
     }
@@ -972,7 +972,7 @@ fun FullscreenLandscapeVideoStage(
         onDispose {
             videoPlayer.removeListener(listener)
             videoPlayer.clearVideoSurfaceView(null)
-            // Do NOT release â€“ the ViewModel owns the player's lifecycle
+            // Do NOT release – the ViewModel owns the player's lifecycle
             videoPlayer.playWhenReady = false
         }
     }

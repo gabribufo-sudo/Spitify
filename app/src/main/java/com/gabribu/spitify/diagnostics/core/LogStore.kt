@@ -22,7 +22,7 @@ import java.time.format.DateTimeFormatter
  * All file names carry a lexicographically sortable timestamp, so newest-first
  * order is a plain string sort.
  *
- * Not thread-safe by design â€” it is owned exclusively by the single writer
+ * Not thread-safe by design — it is owned exclusively by the single writer
  * thread, which is what keeps disk I/O off the audio callback path.
  */
 class LogStore(
@@ -42,7 +42,7 @@ class LogStore(
         /**
          * Fixed-width so lexicographic order equals numeric order. A variable-width
          * counter would sort "10" before "9", and a counter appended after the
-         * extension would sort "_1" before ".txt" â€” either way filename order
+         * extension would sort "_1" before ".txt" — either way filename order
          * stops matching creation order and pruning deletes the wrong file.
          */
         private const val SEQUENCE_DIGITS = 6

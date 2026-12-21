@@ -72,7 +72,7 @@ class LikedSongsManager @Inject constructor(
             try {
                 // watchLocalSync() used to sit here: it collected the (now removed)
                 // "Save to Liked Songs" setting forever, so nothing below it ever
-                // ran â€” no startup refresh, no heals, no change listener.
+                // ran — no startup refresh, no heals, no change listener.
                 migrateLocalOnlyLikes()
                 bootstrapForInstalledVersion()
                 refresh()
@@ -85,7 +85,7 @@ class LikedSongsManager @Inject constructor(
                 // Older builds could bootstrap a second Liked Songs row when
                 // a playlist read briefly failed; each duplicate row then
                 // mirrored as its own YouTube playlist. Merge them into the
-                // one with the most tracks and delete the leftovers â€” the
+                // one with the most tracks and delete the leftovers — the
                 // next sync pass sweeps their remote mirrors as orphans.
                 runCatching { collapseDuplicateLikedRows() }
                     .onSuccess { removed ->
@@ -189,7 +189,7 @@ class LikedSongsManager @Inject constructor(
     suspend fun mergeTracks(tracks: List<GeneratedTrack>): Boolean = withContext(Dispatchers.Default) { mutationMutex.withLock {
         if (tracks.isEmpty()) return@withLock true
         // CAS retry: a blind writer (sync reconcile, manual add) may commit
-        // between our read and write â€” re-read and re-merge instead of
+        // between our read and write — re-read and re-merge instead of
         // overwriting their change or duplicating ours.
         repeat(3) {
             val liked = playlistRepository.ensureLikedSongs()
@@ -213,7 +213,7 @@ class LikedSongsManager @Inject constructor(
      * One-time heal: collapses duplicate `liked`-mode rows into the one with
      * the most tracks, merging every removed row's songs into the keeper and
      * deleting the leftovers. A duplicate row's remote mirror is then swept
-     * as an orphan by the next sync pass. Best-effort â€” never throws.
+     * as an orphan by the next sync pass. Best-effort — never throws.
      *
      * @return number of duplicate playlists collapsed.
      */
@@ -238,7 +238,7 @@ class LikedSongsManager @Inject constructor(
 
     /**
      * One-time heal: collapses pre-existing duplicates (same videoId or same
-     * normalized title+artist) keeping the first occurrence. Best-effort â€”
+     * normalized title+artist) keeping the first occurrence. Best-effort —
      * never throws, so startup can safely invoke it.
      *
      * @return number of duplicate entries removed.

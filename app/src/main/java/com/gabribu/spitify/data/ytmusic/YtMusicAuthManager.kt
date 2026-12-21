@@ -70,7 +70,7 @@ class YtMusicAuthManager @Inject constructor(
     }
 
     /**
-     * Builds `SAPISIDHASH <unix_ts>_<sha1(ts SP sapisid SP origin)>` â€” the
+     * Builds `SAPISIDHASH <unix_ts>_<sha1(ts SP sapisid SP origin)>` — the
      * reverse-engineered scheme documented at stackoverflow.com/a/32065323
      * and used by every InnerTube client with credentials.
      */
@@ -117,7 +117,7 @@ class YtMusicAuthManager @Inject constructor(
         )
     }
 
-    /** Clears cookies + identity AND the localâ†’remote mapping table, and
+    /** Clears cookies + identity AND the local→remote mapping table, and
      *  wipes the WebView's own cookie jar so a later sign-in can never
      *  auto-capture the previous account's stale session. */
     suspend fun signOut() {

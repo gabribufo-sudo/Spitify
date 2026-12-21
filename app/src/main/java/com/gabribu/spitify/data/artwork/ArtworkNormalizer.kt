@@ -7,20 +7,20 @@ import com.gabribu.spitify.data.model.ImageDto
  * _isRealHomeImg and the repeated
  * `find(extralarge) || find(large) || find(medium) || find(any)` chain used
  * everywhere a Last.fm image array is read). Kept as free functions, not a
- * class, because the original has no state here â€” just filtering.
+ * class, because the original has no state here — just filtering.
  */
 object ArtworkNormalizer {
 
     /** The exact hash Last.fm embeds in its own gray "no artwork" placeholder
      *  image. Last.fm returns this as a real, non-blank URL, so a blank
-     *  check alone isn't enough to tell real art from a placeholder â€” this
+     *  check alone isn't enough to tell real art from a placeholder — this
      *  is the check app.js's _isRealImg() does before trusting any image URL. */
     private const val LASTFM_NO_ART_HASH = "2a96cbd8b46e442fc41c2b86b821562f"
 
     fun isRealImage(url: String?): Boolean =
         !url.isNullOrBlank() && !url.contains(LASTFM_NO_ART_HASH)
 
-    /** extralarge > large > medium > (any remaining real image) â€” the exact
+    /** extralarge > large > medium > (any remaining real image) — the exact
      *  priority order used at every image-array read site in app.js/home.js. */
     fun bestImageUrl(images: List<ImageDto>): String? {
         val bySize = { size: String -> images.firstOrNull { it.size == size && isRealImage(it.url) }?.url }
@@ -30,7 +30,7 @@ object ArtworkNormalizer {
             ?: images.firstOrNull { isRealImage(it.url) }?.url
     }
 
-    /** `t:${name}|${artist}`.toLowerCase() â€” the exact cache key format
+    /** `t:${name}|${artist}`.toLowerCase() — the exact cache key format
      *  _resolveTrackArt() uses. No punctuation/feat./remaster stripping:
      *  the original app doesn't do any of that, so neither does this. */
     fun cacheKey(name: String, artist: String): String = "t:${name}|${artist}".lowercase()
@@ -146,7 +146,7 @@ object ArtworkNormalizer {
     private val VIDEO_NOISE = Regex(
         """(?i)\s*[(\[]\s*(?:official\s*)?(?:hd\s*|4k\s*)?(?:music\s*|lyric\s*|lyrics\s*)?(?:video|audio|visuali[sz]er|lyrics?|mv|m/v)(?:\s*video)?\s*[)\]]""",
     )
-    private val PIPE_TAIL = Regex("""\s+[|ï½œ].*$""")
+    private val PIPE_TAIL = Regex("""\s+[|｜].*$""")
 
     private fun lettersOnly(s: String): String = s.lowercase().filter { it.isLetterOrDigit() }
 

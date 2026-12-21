@@ -24,7 +24,7 @@ import kotlinx.serialization.json.jsonObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 1 hour â€” exact TTL from app.js's _TASTE_PROFILE_TTL. */
+/** 1 hour — exact TTL from app.js's _TASTE_PROFILE_TTL. */
 private const val TASTE_PROFILE_TTL_MILLIS = 60L * 60 * 1000
 
 /**
@@ -61,7 +61,7 @@ class TasteProfileProvider @Inject constructor(
     )
 
     private suspend fun call(params: Map<String, String>): JsonObject? {
-        // No shared key: blank means "no Last.fm" â€” callers treat null as
+        // No shared key: blank means "no Last.fm" — callers treat null as
         // absent taste and fall back to YouTube/local signals.
         val apiKey = sessionPreferences.awaitLoadedSession().apiKey
         if (apiKey.isBlank()) return null

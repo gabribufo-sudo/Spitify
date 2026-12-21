@@ -96,7 +96,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         } else {
             // No framework per-app locales here: recreate once per language
             // change so attachBaseContext re-wraps with the new locale.
-            // drop(1) skips the initial emission â€” recreation never loops.
+            // drop(1) skips the initial emission — recreation never loops.
             lifecycleScope.launch {
                 runCatching {
                     settingsPreferences.settings

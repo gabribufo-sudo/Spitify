@@ -29,16 +29,16 @@ import javax.inject.Singleton
  * export file to the app's external Documents dir (survives uninstall on
  * API<29's scoped-storage-exempt path, and is user-visible via a file
  * manager either way) and/or opens a system share sheet for it via
- * FileProvider â€” matching the original's Save + Share export actions.
+ * FileProvider — matching the original's Save + Share export actions.
  */
 @Singleton
 class FileExportHelper @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     companion object {
-        private const val PUBLIC_EXPORT_SUBDIR = "Gabribu_14"
-        private const val PUBLIC_BACKUP_SUBDIR = "Gabribu_14/Backups"
-        private const val PUBLIC_PLAYLIST_SUBDIR = "Gabribu_14/Playlists"
+        private const val PUBLIC_EXPORT_SUBDIR = "Spitify"
+        private const val PUBLIC_BACKUP_SUBDIR = "Spitify/Backups"
+        private const val PUBLIC_PLAYLIST_SUBDIR = "Spitify/Playlists"
         private const val PLAYLIST_MIRROR_FILENAME = "gabribu14-playlists.json"
         private const val PLAYLIST_RECOVERY_FILENAME = "gabribu14-playlists-recovery.json"
         private const val LEGACY_PUBLIC_EXPORT_SUBDIR = "Spitify"
@@ -71,7 +71,7 @@ class FileExportHelper @Inject constructor(
      *  under getExternalFilesDir() live in the app-private
      *  Android/data/<package>/ tree, which the system's document picker
      *  (the same picker Restore uses to open a file) does not browse into
-     *  on modern Android â€” the backup would exist but be unreachable from
+     *  on modern Android — the backup would exist but be unreachable from
      *  Restore's file picker. Writing through a SAF Uri the user chose
      *  themselves guarantees the file is somewhere they can navigate back
      *  to later. */
@@ -146,7 +146,7 @@ class FileExportHelper @Inject constructor(
     }
 
     /** Opens the system share sheet for [filename]/[content] via
-     *  FileProvider â€” mirrors shareFileContent()'s mime-typed file share. */
+     *  FileProvider — mirrors shareFileContent()'s mime-typed file share. */
     fun shareFile(filename: String, content: String, mimeType: String) {
         // Diagnostics reports carry a timestamp in the name, so each share left a new
         // file in Documents forever. Drop old ones; the share sheet has long since read them.
@@ -164,7 +164,7 @@ class FileExportHelper @Inject constructor(
     }
 
     /** Plain-text share fallback (used if file sharing isn't available for
-     *  some reason) â€” mirrors shareText(). */
+     *  some reason) — mirrors shareText(). */
     fun shareText(text: String, subject: String) {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -313,7 +313,7 @@ class FileExportHelper @Inject constructor(
 
     /**
      * Auto-saves a generated playlist as an M3U file to the public
-     * Download/Spitify/ folder â€” separate from [saveToDocuments]'s
+     * Download/Spitify/ folder — separate from [saveToDocuments]'s
      * app-private export copy, and visible outside the app / after
      * uninstall. Always runs off the main thread. Never throws: genuine
      * failures come back as [Result.failure] for the caller to decide
@@ -359,7 +359,7 @@ class FileExportHelper @Inject constructor(
     private fun readPrivateMirror(filename: String): String? =
         File(File(context.filesDir, PRIVATE_MIRROR_DIR), filename).takeIf { it.isFile }?.readText()
 
-    /** Explicit user action only (Export backup): copies the playlist library to Download/Gabribu_14. */
+    /** Explicit user action only (Export backup): copies the playlist library to Download/Spitify. */
     suspend fun writePublicPlaylistMirrorToDownloads(content: String): Result<Unit> = withContext(Dispatchers.IO) {
         // Write a complete recovery generation first. If the process or
         // device stops while the primary is being replaced, startup can
@@ -554,7 +554,7 @@ class FileExportHelper @Inject constructor(
      *  (dangerous, runtime-requested) WRITE_EXTERNAL_STORAGE permission.
      *  There's no Activity/UI context available from this layer to prompt
      *  for that permission, so if it isn't already granted this is a
-     *  silent no-op rather than a crash or a confusing background error â€”
+     *  silent no-op rather than a crash or a confusing background error —
      *  the playlist is already safely stored in Room either way. */
     private fun saveViaLegacyFile(filename: String, content: String) {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
@@ -568,7 +568,7 @@ class FileExportHelper @Inject constructor(
     }
 }
 
-/** Port of playlist.js's exportAsCsv()/exportAsM3u() content builders â€” pure
+/** Port of playlist.js's exportAsCsv()/exportAsM3u() content builders — pure
  *  functions kept outside the DI class for easy testing. */
 object PlaylistExportFormat {
     private fun csvEscape(value: String): String {

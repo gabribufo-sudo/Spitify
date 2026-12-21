@@ -170,7 +170,7 @@ internal fun VideoCandidatePickerDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text("Searching YouTube for ${track.title}â€¦")
+                        Text("Searching YouTube for ${track.title}”¦")
                     }
                     Spacer(Modifier.height(12.dp))
                     VideoLinkInput(
@@ -232,8 +232,8 @@ internal fun VideoCandidatePickerDialog(
                                         Text(
                                             buildString {
                                                 append(candidate.channel)
-                                                candidate.durationSeconds?.let { append(" â€¢ ").append(formatTime(it * 1_000L)) }
-                                                append(" â€¢ likely match")
+                                                candidate.durationSeconds?.let { append(" • ").append(formatTime(it * 1_000L)) }
+                                                append(" • likely match")
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -271,7 +271,7 @@ internal fun VideoLinkInput(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             label = { Text("YouTube video link or ID") },
-            placeholder = { Text("https://youtu.be/â€¦") },
+            placeholder = { Text("https://youtu.be/”¦") },
             supportingText = {
                 Text(if (pastedVideoId == null) "Paste a YouTube link or 11-character video ID" else "Video ID: $pastedVideoId")
             },
@@ -388,7 +388,7 @@ internal fun VideoQualityDialog(
                 val isAutoSelected = selectedHeight == null || selectedHeight <= 0
                 QualityOptionRow(
                     label = stringResource(R.string.video_quality_auto_recommended),
-                    subtitle = "${bundle.defaultStream.displayQuality} â€¢ Best for smooth sync",
+                    subtitle = "${bundle.defaultStream.displayQuality} • Best for smooth sync",
                     isSelected = isAutoSelected,
                     onClick = {
                         onSelectQuality(null)

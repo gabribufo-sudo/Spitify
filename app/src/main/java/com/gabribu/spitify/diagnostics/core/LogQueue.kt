@@ -13,7 +13,7 @@ import java.util.concurrent.locks.LockSupport
  * a storm they are what has already been accepted.
  *
  * Drops are counted rather than discarded silently, so a log that lost data says
- * so â€” see [takeDroppedCount].
+ * so — see [takeDroppedCount].
  */
 class LogQueue(private val capacity: Int) {
 

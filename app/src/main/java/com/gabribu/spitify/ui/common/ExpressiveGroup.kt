@@ -60,14 +60,14 @@ import androidx.compose.ui.unit.dp
 
 /**
  * ONE reusable grouped-container system for every screen with a list of
- * related settings/options/rows â€” Settings pioneered this look (see its
+ * related settings/options/rows — Settings pioneered this look (see its
  * original private GroupPosition/groupShape), this is that same design
  * language promoted to a shared component so Generator, Playlist, Discover,
  * and any future grouped list all look like the same app instead of each
  * screen inventing its own card style.
  *
  * The look: a group of rows reads as ONE continuous premium surface rather
- * than a stack of separate cards â€” first row rounded on top, last row
+ * than a stack of separate cards — first row rounded on top, last row
  * rounded on the bottom, middle rows nearly square, all separated by a
  * hairline [GroupGap] instead of normal item spacing so the gap itself
  * reads as the row divider (a deliberate alternative to a literal
@@ -112,7 +112,7 @@ fun groupPositionFor(index: Int, count: Int): GroupPosition = when {
  * When rows or cards scroll up and pass under pinned headers, search bars, or buttons,
  * this shape clips the top boundary of the scrolling content with smooth rounded corners
  * (radius [cornerRadius]) at the horizontal margins ([horizontalInset]), preventing sharp
- * 90Â° boxy cuts when scrolling.
+ * 90° boxy cuts when scrolling.
  */
 class TopCurvedSectionClipShape(
     val horizontalInset: Dp = 16.dp,
@@ -176,7 +176,7 @@ class TopCurvedSectionClipShape(
 
 /**
  * Wraps a fixed list of rows and assigns each one its [GroupPosition]
- * automatically â€” SINGLE for a lone row, TOP/BOTTOM for the ends of a
+ * automatically — SINGLE for a lone row, TOP/BOTTOM for the ends of a
  * longer group, MIDDLE for everything between.
  */
 @Composable
@@ -225,7 +225,7 @@ fun GroupIconBadge(
 }
 
 /** A tappable row inside an [ExpressiveGroup] that navigates or triggers an
- *  action â€” icon badge, title/subtitle, and a trailing chevron (or a custom
+ *  action — icon badge, title/subtitle, and a trailing chevron (or a custom
  *  [trailing] slot, e.g. a value label). */
 @Composable
 fun ExpressiveGroupRow(
@@ -306,7 +306,7 @@ fun ExpressiveGroupRow(
 }
 
 /** A track row (artwork + title/artist + overflow) shaped like the rest of
- *  an [ExpressiveGroup] â€” used to bring Discover's feed and Playlist's
+ *  an [ExpressiveGroup] — used to bring Discover's feed and Playlist's
  *  track lists into the same "one continuous premium surface" language
  *  Settings/Generator pioneered, instead of each screen using its own
  *  separate per-item Card. */
@@ -385,7 +385,7 @@ fun ExpressiveGroupTrackRow(
 }
 
 /** A row inside an [ExpressiveGroup] with a trailing Switch instead of a
- *  chevron â€” the whole row toggles it, matching Settings' existing rows. */
+ *  chevron — the whole row toggles it, matching Settings' existing rows. */
 @Composable
 fun ExpressiveGroupToggleRow(
     icon: ImageVector,
@@ -425,7 +425,7 @@ fun ExpressiveGroupToggleRow(
 
 /** A row inside an [ExpressiveGroup] representing one of several mutually
  *  exclusive choices (Generator's playlist-source templates, and anywhere
- *  else picking one option from a grouped list makes sense) â€” selected
+ *  else picking one option from a grouped list makes sense) — selected
  *  state swaps the row and icon badge to the primary tone and shows a
  *  trailing checkmark, exactly like the pre-redesign ModeCard did, just now
  *  shape-aware so a run of these reads as one connected group. */
@@ -440,7 +440,7 @@ fun ExpressiveGroupSelectRow(
     modifier: Modifier = Modifier,
     badgeContainer: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     badgeTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    // Optional override for the leading badge â€” e.g. a real app icon
+    // Optional override for the leading badge — e.g. a real app icon
     // bitmap instead of the generic `icon` glyph. Defaults to null so
     // every existing call site (which only ever passed `icon`) is
     // unaffected.

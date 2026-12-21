@@ -18,21 +18,21 @@ import androidx.compose.ui.unit.Velocity
 
 /**
  * A small rubber-band "squeeze" for scrollable content dragged past its
- * bounds â€” or that has nothing to scroll at all, like Generate's list when
+ * bounds — or that has nothing to scroll at all, like Generate's list when
  * it fits on screen without overflowing.
  *
- * v3 â€” the two previous versions (both since removed after real-device
+ * v3 — the two previous versions (both since removed after real-device
  * reports of a phantom "extra movement" after a normal scroll settled)
  * shared a suspect neither actually addressed: Android's OWN default
  * stretch/glow overscroll (on by default for every scrollable Compose
  * component on API 31+) was never disabled, so it kept running
  * SIMULTANEOUSLY with this custom one. Two independent overscroll
- * systems reacting to the same boundary â€” the platform's own spring-back
- * timing and this one's â€” landing at slightly different moments reads
+ * systems reacting to the same boundary — the platform's own spring-back
+ * timing and this one's — landing at slightly different moments reads
  * exactly like "it already stopped, then moved again". This version's
  * actual fix is disabling the platform effect for the wrapped content via
  * [withoutPlatformOverscroll] (LocalOverscrollConfiguration = null) and
- * only ever running ONE overscroll system at a time â€” this one.
+ * only ever running ONE overscroll system at a time — this one.
  *
  * The drag-tracking itself is unchanged from v2: a plain synchronous
  * float updated directly in onPostScroll (no coroutine, nothing to race),
@@ -83,7 +83,7 @@ fun Modifier.wobbleOverscroll(): Modifier {
 }
 
 /** Disables Android's own default stretch/glow overscroll for whatever
- *  scrollable content is composed inside [content] â€” see
+ *  scrollable content is composed inside [content] — see
  *  [wobbleOverscroll]'s doc comment for why this matters: without it, the
  *  platform's own overscroll effect keeps running underneath a custom one
  *  and the two visibly conflict at the scroll boundary. */

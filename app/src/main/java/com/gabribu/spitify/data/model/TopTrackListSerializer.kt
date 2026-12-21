@@ -28,7 +28,7 @@ object TopTrackListSerializer : KSerializer<TopTrackList> {
     }
 
     override fun serialize(encoder: Encoder, value: TopTrackList) {
-        throw UnsupportedOperationException("TopTrackList is read-only â€” the app never sends it back to Last.fm")
+        throw UnsupportedOperationException("TopTrackList is read-only — the app never sends it back to Last.fm")
     }
 }
 

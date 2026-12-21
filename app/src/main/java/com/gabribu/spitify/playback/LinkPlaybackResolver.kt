@@ -80,7 +80,7 @@ class LinkPlaybackResolver @Inject constructor(
                 else -> Unit
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
-            // Never eat cancellation â€” it would keep a cancelled resolve
+            // Never eat cancellation — it would keep a cancelled resolve
             // "running" and mask structured shutdown.
             throw e
         } catch (e: Exception) {

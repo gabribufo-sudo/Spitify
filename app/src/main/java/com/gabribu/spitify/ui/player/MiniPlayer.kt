@@ -913,7 +913,7 @@ fun PlayingWaveBars(
 
     val content: @Composable () -> Unit = {
         // Fixed small badge content so it can never expand to fill the cover.
-        // Outer Box is 26x22 (16+5+5, 12+5+5) Ã¢â‚¬â€ always tiny, bottom-end aligned by caller.
+        // Outer Box is 26x22 (16+5+5, 12+5+5) — always tiny, bottom-end aligned by caller.
         androidx.compose.foundation.layout.Box(
             modifier = Modifier
                 .padding(horizontal = 5.dp, vertical = 5.dp)

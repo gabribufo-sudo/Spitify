@@ -562,7 +562,7 @@ class TrackDetailsViewModel @Inject constructor(
                 val itunes = itunesDeferred.await()
                 val releaseFormatted = itunes?.releaseDate?.let { formatReleaseDate(it) }
                 val label = itunes?.copyright
-                    ?.replace(Regex("^[Â©â„—]\\s*\\d{4}\\s*"), "")  // strip "Â© 2023 "
+                    ?.replace(Regex("^[©℗]\\s*\\d{4}\\s*"), "")  // strip "© 2023 "
                     ?.trim()
                     ?.takeIf { it.isNotBlank() }
                 val contentRating = itunes?.contentAdvisoryRating?.let { advisory ->

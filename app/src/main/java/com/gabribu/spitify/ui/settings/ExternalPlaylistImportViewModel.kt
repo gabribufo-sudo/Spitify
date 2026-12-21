@@ -191,7 +191,7 @@ class ExternalPlaylistImportViewModel @Inject constructor(
 
     /**
      * Resolves the pasted link into a preview (title + track rows) without
-     * saving anything â€” the user confirms with the Import CTA afterwards.
+     * saving anything — the user confirms with the Import CTA afterwards.
      */
     fun loadPreview() {
         if (_uiState.value.isImporting) return

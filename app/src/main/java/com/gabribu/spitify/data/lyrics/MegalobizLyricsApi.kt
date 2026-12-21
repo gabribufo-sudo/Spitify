@@ -60,7 +60,7 @@ class MegalobizLyricsApi @Inject constructor(
 
     companion object {
         private const val BASE = "https://www.megalobiz.com"
-        private const val USER_AGENT = "Gabribu_14-Android/1.0 (https://example.invalid/gabribu14)"
+        private const val USER_AGENT = "Spitify-Android/1.0 (https://example.invalid/gabribu14)"
 
         private val LRC_LINK = Regex("""href=["'](/lrc/maker/download/[^"']+)["']""", RegexOption.IGNORE_CASE)
         private val LRC_BODY = Regex(

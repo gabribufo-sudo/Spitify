@@ -389,7 +389,7 @@ internal fun QueuePanel(
         runCatching { haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
     }
     // Abort a stale drag if the queue itself changes underneath us
-    // (track ended, clear-upcoming, fresh playQueue, â€¦).
+    // (track ended, clear-upcoming, fresh playQueue, ”¦).
     LaunchedEffect(queueKeys) {
         val key = draggingKey ?: return@LaunchedEffect
         if (key !in queueKeys) {

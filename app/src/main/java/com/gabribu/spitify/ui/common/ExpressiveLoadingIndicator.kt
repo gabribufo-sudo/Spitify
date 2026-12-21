@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The full-screen "this screen is loading" state, shared across Genres and
- * Search (and anywhere else a whole screen â€” not just one row or button â€”
+ * Search (and anywhere else a whole screen — not just one row or button —
  * is waiting on a first load). Uses Material 3 Expressive's morphing
  * [ContainedLoadingIndicator].
  */

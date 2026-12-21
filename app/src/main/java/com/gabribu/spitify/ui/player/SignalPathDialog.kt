@@ -55,8 +55,8 @@ import com.gabribu.spitify.ui.theme.liquidGlassChrome
 import java.util.Locale
 
 /**
- * Detailed signal-path popup opened from the quality badge (FLAC 24/96â€¦).
- * Every row is a measured check â€” the BIT-PERFECT verdict appears only when
+ * Detailed signal-path popup opened from the quality badge (FLAC 24/96”¦).
+ * Every row is a measured check — the BIT-PERFECT verdict appears only when
  * all of them pass. Drift refreshes live while playing (1 Hz report ticks).
  */
 @Composable
@@ -129,7 +129,7 @@ fun SignalPathDialog(
                 // 1. Source Stage
                 PipelineNode(
                     iconContent = {
-                        Text("â™ª", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text("♪", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     },
                     title = stringResource(R.string.sig_node_source),
                     badge = if (report.bitPerfect) "LOSSLESS" else null,
@@ -142,10 +142,10 @@ fun SignalPathDialog(
                 // 2. DSP Stage
                 PipelineNode(
                     iconContent = {
-                        Text("â‰ˆ", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text("≈", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     },
                     title = stringResource(R.string.sig_node_dsp),
-                    badge = if (report.dspScore == "â€”") "NO DSP" else null,
+                    badge = if (report.dspScore == "—") "NO DSP" else null,
                     isLast = false,
                 ) {
                     Text(dspRateKHz, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -153,7 +153,7 @@ fun SignalPathDialog(
                     Spacer(Modifier.height(4.dp))
                     Text(stringResource(R.string.sig_eq), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (report.dspScore == "â€”") stringResource(R.string.sig_eq_off) else stringResource(R.string.sig_eq_mode),
+                        if (report.dspScore == "—") stringResource(R.string.sig_eq_off) else stringResource(R.string.sig_eq_mode),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -203,7 +203,7 @@ fun SignalPathDialog(
                 // 4. Output Engine Stage
                 PipelineNode(
                     iconContent = {
-                        Text("Ïˆ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text("ψ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     },
                     title = stringResource(R.string.sig_node_output),
                     badge = if (report.usbExclusiveActive) "EXCLUSIVE" else null,
@@ -236,7 +236,7 @@ fun SignalPathDialog(
                 // 5. Output Device Stage
                 PipelineNode(
                     iconContent = {
-                        Text("âŽ‹", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text("⎋", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     },
                     title = stringResource(R.string.sig_node_device),
                     isLast = true,
@@ -348,7 +348,7 @@ fun SignalPathDialog(
                 HealthRow(
                     stringResource(R.string.signal_drift),
                     report.driftPpm?.let { String.format(Locale.ROOT, "%+.1f PPM", it) }
-                        ?: if (report.isPlaying) measuring else "â€”",
+                        ?: if (report.isPlaying) measuring else "—",
                 )
                 val streamState = if (report.isPlaying) {
                     stringResource(R.string.signal_playing)
@@ -369,8 +369,8 @@ fun SignalPathDialog(
                     stringResource(R.string.signal_stream),
                     buildString {
                         append(streamState)
-                        if (report.appRateHz > 0) append(" â€¢ ${report.appRateHz} Hz")
-                        append(" â€¢ $routeTrack")
+                        if (report.appRateHz > 0) append(" • ${report.appRateHz} Hz")
+                        append(" • $routeTrack")
                     },
                 )
                 HealthRow(stringResource(R.string.signal_glitches), report.glitchCount.toString())
@@ -403,7 +403,7 @@ fun SignalPathDialog(
                                 "${report.outputBits}-bit PCM",
                             )
                         } else {
-                            "â€”"
+                            "—"
                         },
                     )
                 } else {
@@ -419,7 +419,7 @@ fun SignalPathDialog(
                     val routeName = session?.routeName ?: internalAvailability?.routeName.orEmpty()
                     HealthRow(
                         stringResource(R.string.signal_internal_route),
-                        routeLabel(route) + if (routeName.isNotBlank()) " â€¢ $routeName" else "",
+                        routeLabel(route) + if (routeName.isNotBlank()) " • $routeName" else "",
                     )
                     HealthRow(
                         stringResource(R.string.signal_internal_status),
@@ -427,7 +427,7 @@ fun SignalPathDialog(
                             report.internalDirectActive -> stringResource(R.string.internal_reason_active)
                             !internalEnabled -> stringResource(R.string.signal_internal_off)
                             internalAvailability != null -> stringResource(internalFailureDetail(internalAvailability.reason))
-                            else -> "â€”"
+                            else -> "—"
                         },
                     )
                     val probe = internalAvailability?.probe
@@ -440,17 +440,17 @@ fun SignalPathDialog(
                                 InternalDirectStream.labelOf(session.deviceEncoding),
                             ) + when {
                                 session.backend == com.gabribu.spitify.playback.InternalBackend.QUALCOMM_DIRECT ->
-                                    " â€¢ " + stringResource(R.string.signal_internal_backend_qualcomm_direct)
+                                    " • " + stringResource(R.string.signal_internal_backend_qualcomm_direct)
                                 session.backend == com.gabribu.spitify.playback.InternalBackend.DIRECT_TRACK ->
-                                    " â€¢ " + stringResource(R.string.signal_internal_backend_direct)
-                                session.mmap -> " â€¢ MMAP"
+                                    " • " + stringResource(R.string.signal_internal_backend_direct)
+                                session.mmap -> " • MMAP"
                                 else -> ""
                             }
                             probe != null && probe.usable -> stringResource(
                                 R.string.signal_internal_endpoint_value,
                                 probe.sampleRateHz,
                                 InternalDirectStream.labelOf(probe.encoding),
-                            ) + if (probe.mmap) " â€¢ MMAP" else ""
+                            ) + if (probe.mmap) " • MMAP" else ""
                             probe != null && internalAvailability != null ->
                                 stringResource(internalFailureDetail(internalAvailability.reason))
                             else -> stringResource(R.string.signal_internal_not_checked)
@@ -641,7 +641,7 @@ private fun PipelineNode(
                         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                 )
                 Text(
-                    "â†“",
+                    "↓",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.8f),

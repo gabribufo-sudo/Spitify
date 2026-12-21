@@ -109,7 +109,7 @@ import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.roundToInt
 
-/** Full-screen AutoEQ editor, opened from Settings â†’ Audio or Player controls. */
+/** Full-screen AutoEQ editor, opened from Settings → Audio or Player controls. */
 @Composable
 fun AutoEqDialog(
     onDismiss: () -> Unit,
@@ -340,7 +340,7 @@ fun AutoEqScreen(
 
         item {
             Text(
-                stringResource(R.string.autoeq_attribution, state.entry?.subtitle ?: "â€”"),
+                stringResource(R.string.autoeq_attribution, state.entry?.subtitle ?: "—"),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),

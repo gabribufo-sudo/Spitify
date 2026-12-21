@@ -1124,7 +1124,7 @@ internal fun PrecisionMetronomeSheet(
     var listening by remember { mutableStateOf(false) }
     var micListening by remember { mutableStateOf(false) }
     var internalAnalyzing by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Analisi BPM e tonalitÃ  automatica durante la riproduzione") }
+    var message by remember { mutableStateOf("Analisi BPM e tonalità automatica durante la riproduzione") }
     var selectedTab by remember { mutableIntStateOf(0) }
     var metronomeRunning by remember { mutableStateOf(false) }
     var litBeat by remember { mutableIntStateOf(-1) }
@@ -1336,7 +1336,7 @@ internal fun PrecisionMetronomeSheet(
                         }
 
                         if (detectedKey != null) {
-                            Text("TonalitÃ : $detectedKey (${(keyConfidence * 100).toInt()}%)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Tonalità: $detectedKey (${(keyConfidence * 100).toInt()}%)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
                         // Time signature picker
@@ -1346,7 +1346,7 @@ internal fun PrecisionMetronomeSheet(
                             }
                             Text("$beatsPerBar/4", style = MaterialTheme.typography.titleMedium)
                             Surface(onClick = { beatsPerBar = (beatsPerBar + 1).coerceIn(2, 12) }, shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(48.dp)) {
-                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "PiÃ¹ battiti") }
+                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Più battiti") }
                             }
                         }
 
@@ -1444,7 +1444,7 @@ internal fun PrecisionMetronomeSheet(
                                     }
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text("${(tapMetrics.value.stability * 100).toInt()}%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
-                                        Text("StabilitÃ ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("Stabilità", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text("${tapMetrics.value.tapCount}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
@@ -1464,7 +1464,7 @@ internal fun PrecisionMetronomeSheet(
                                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Remove, "Meno 1 BPM") }
                             }
                             Surface(onClick = { bpm = (bpm + 1).coerceAtMost(300) }, shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(48.dp)) {
-                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "PiÃ¹ 1 BPM") }
+                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Più 1 BPM") }
                             }
                         }
 
@@ -1478,7 +1478,7 @@ internal fun PrecisionMetronomeSheet(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
                     ) {
                         Text("Analisi file audio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Decodifica il file con MediaExtractor e MediaCodec per stimare tempo, misura e tonalitÃ .", style = MaterialTheme.typography.bodyMedium)
+                        Text("Decodifica il file con MediaExtractor e MediaCodec per stimare tempo, misura e tonalità.", style = MaterialTheme.typography.bodyMedium)
                         Button(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("Importa audio") }
                     }
                 } else if (selectedTab == 2) {
@@ -1527,7 +1527,7 @@ internal fun PrecisionMetronomeSheet(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
                     ) {
                         Text("Analisi Interna del Ritmo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text("Decodifica il file audio scaricato del brano in riproduzione per estrarre onset precisi, curva BPM e stabilitÃ  ritmica.", style = MaterialTheme.typography.bodyMedium)
+                        Text("Decodifica il file audio scaricato del brano in riproduzione per estrarre onset precisi, curva BPM e stabilità ritmica.", style = MaterialTheme.typography.bodyMedium)
 
                         Surface(
                             onClick = {
@@ -1610,7 +1610,7 @@ internal fun PrecisionMetronomeSheet(
                                 }
 
                                 result.key?.let {
-                                    Text("TonalitÃ : $it (${(result.keyConfidence * 100).toInt()}%)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("Tonalità: $it (${(result.keyConfidence * 100).toInt()}%)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
 
                                 // BPM Curve visualization (simplified)

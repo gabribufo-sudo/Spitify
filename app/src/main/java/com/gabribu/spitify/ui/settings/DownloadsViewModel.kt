@@ -330,7 +330,7 @@ class DownloadsViewModel @Inject constructor(
             downloadTreeUri.value,
         )
 
-    /** Human-readable label ("SD card â€º Music/Gabribu_14"), or null when the
+    /** Human-readable label ("SD card ”º Music/Spitify"), or null when the
      *  default location is active or the grant was lost. */
     fun describeCustomLocation(): String? =
         com.gabribu.spitify.data.download.SafTreeFiles.describeLocation(
@@ -588,7 +588,7 @@ class DownloadsViewModel @Inject constructor(
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             } catch (e: Exception) {
-                // No handler installed â€” stay put rather than opening the
+                // No handler installed — stay put rather than opening the
                 // wrong (default) folder.
             } catch (error: LinkageError) {
                 // Some custom ROMs omit the expected storage activity.

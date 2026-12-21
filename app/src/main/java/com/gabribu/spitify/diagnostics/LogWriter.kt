@@ -10,7 +10,7 @@ import com.gabribu.spitify.diagnostics.core.LogTail
  * The single thread that touches the log files.
  *
  * Everything funnels through one queue and one writer thread so that no caller
- * â€” least of all an audio callback â€” ever waits on disk. Records are written in
+ * — least of all an audio callback — ever waits on disk. Records are written in
  * batches to keep the number of write syscalls down, and the flushed text is
  * mirrored into [tail] so a crash can report the lines that led up to it.
  *
@@ -25,7 +25,7 @@ class LogWriter(
 ) {
 
     companion object {
-        /** Records per batch â€” enough to amortise the write without adding latency. */
+        /** Records per batch — enough to amortise the write without adding latency. */
         private const val BATCH_SIZE = 64
 
         /** How long a burst may collect after the first record, so it lands as one write. */

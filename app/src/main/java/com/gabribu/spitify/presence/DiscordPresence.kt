@@ -39,24 +39,24 @@ import kotlinx.serialization.json.putJsonArray
  * and asset slots on both platforms. Two
  * Android-specific deviations keep the card readable without a mouse (see
  * [activityName] and [stateLine]). Only the transport differs (see
- * [DiscordIpcTransport]) â€” on Android the Discord app itself hosts the endpoint,
+ * [DiscordIpcTransport]) — on Android the Discord app itself hosts the endpoint,
  * so there is no `discord-ipc-N` socket to hand-roll the way the desktop build
  * does.
  *
  * The card one [buildActivity] call produces:
  * ```
- *   Listening to Spitify Â· Song title  <- type 2 + name (see [activityName])
- *   â”Œâ”€â”€â”€â”€â”  Song title               <- details
- *   â”‚art â”‚  Artist Â· Hi-Res Lossless Â· 24-bit Â· 96 kHz   <- state, one line
- *   â”‚  â—‹ â”‚  (brand badge)            <- small_image
- *   â””â”€â”€â”€â”€â”˜  â–â–â–â–â–â– 1:04 / 3:47       <- from the timestamps
+ *   Listening to Spitify · Song title  <- type 2 + name (see [activityName])
+ *   ┌────┐  Song title               <- details
+ *   │art │  Artist · Hi-Res Lossless · 24-bit · 96 kHz   <- state, one line
+ *   │  ○ │  (brand badge)            <- small_image
+ *   └────┘  ▁▁▁▁▁▁ 1:04 / 3:47       <- from the timestamps
  *   [ Listen On Spitify ]           <- opens the track
  *   [ Get Spitify ]                 <- opens this project's releases
  * ```
  *
  * `status_display_type` is deliberately left unset so the compact member-list
  * line falls back to the activity name: with [activityName] that reads
- * "Listening to Spitify Â· <song>". The audio-format line rides in `state` on
+ * "Listening to Spitify · <song>". The audio-format line rides in `state` on
  * the same line as the artist: Discord on Android collapses a newline in
  * `state` to an ellipsis and has no hover, so a separate line (or only the
  * `small_text` tooltip) would hide the quality on mobile. The badge tooltip
@@ -70,13 +70,13 @@ import kotlinx.serialization.json.putJsonArray
  * real channel count off its output device, [MusicPlayerState] has no such
  * field, so the trailing layout slot carries the spatial badge the stream's
  * codec actually reports ([spatialIndicatorLabel]) and is simply absent
- * otherwise â€” never a guessed `Stereo`.
+ * otherwise — never a guessed `Stereo`.
  */
 object DiscordPresence {
 
     /**
      * Application ID from the Discord Developer Portal (General Information).
-     * Public by design â€” safe to ship in source (it is not a secret; only the
+     * Public by design — safe to ship in source (it is not a secret; only the
      * Client Secret / bot token must stay private). Shared with the desktop
      * client so both apps publish under one Discord application.
      */
@@ -84,7 +84,7 @@ object DiscordPresence {
 
     /**
      * Temporary placeholder for the native project button. Replace it with the
-     * Gabribu_14 repository URL before publishing.
+     * Spitify repository URL before publishing.
      */
     const val PROJECT_URL = "https://example.invalid/gabribu14/android"
     const val RELEASES_URL = "$PROJECT_URL/releases"
@@ -141,7 +141,7 @@ object DiscordPresence {
     /**
      * The activity name. Discord prefixes it with "Listening to" in the member
      * list, so appending the track makes the compact line read
-     * `Listening to Spitify Â· <song>`. The plain app name is used when there
+     * `Listening to Spitify · <song>`. The plain app name is used when there
      * is no track text.
      */
     fun activityName(title: String): String {
@@ -153,9 +153,9 @@ object DiscordPresence {
      * The card's subtitle: the track's artist, then the measured quality.
      *
      * They must share one line. Discord's mobile clients do not render a
-     * newline in `state` â€” they show the first line and an ellipsis, which is
+     * newline in `state` — they show the first line and an ellipsis, which is
      * exactly how the quality disappeared from the Android card (mobile has no
-     * hover for the badge tooltip either). A single `artist Â· quality` line is
+     * hover for the badge tooltip either). A single `artist · quality` line is
      * visible on both platforms, so the audio format never depends on hovering.
      */
     fun stateLine(artist: String, album: String?, quality: String): String {
@@ -164,7 +164,7 @@ object DiscordPresence {
     }
 
     /**
-     * "Hi-Res Lossless Â· 24-bit Â· 96 kHz Â· ATMOS" â€” every part comes from a
+     * "Hi-Res Lossless · 24-bit · 96 kHz · ATMOS" — every part comes from a
      * value the stream reported, joined exactly like the desktop client's line.
      * Unknown depth or rate is omitted, never inferred into a plausible-looking
      * number.
@@ -182,7 +182,7 @@ object DiscordPresence {
         return parts.joinToString(" \u00B7 ")
     }
 
-    /** `96 kHz`, `44.1 kHz` â€” whole rates drop the decimal, as on desktop. */
+    /** `96 kHz`, `44.1 kHz` — whole rates drop the decimal, as on desktop. */
     fun rateLabel(rateKhz: Double): String {
         val rounded = Math.round(rateKhz).toInt()
         return if (kotlin.math.abs(rateKhz - rounded) < 0.05) "$rounded kHz"
@@ -191,7 +191,7 @@ object DiscordPresence {
 
     /**
      * Cover Discord can actually fetch: the track's own http(s) artwork, else
-     * the hosted logo â€” exactly what the desktop client sends. A local file
+     * the hosted logo — exactly what the desktop client sends. A local file
      * path cannot be fetched by Discord, and the desktop never substitutes a
      * video thumbnail. Pure so the format stays unit-testable.
      */
@@ -204,8 +204,8 @@ object DiscordPresence {
      * Whether the card must read "Playing".
      *
      * [MusicPlayerState.isPlaying] is the raw ExoPlayer flag, and ExoPlayer
-     * reports it false on every stall â€” the first buffer of a fresh track, a
-     * mid-track network hiccup, the re-prepare behind a quality upgrade â€”
+     * reports it false on every stall — the first buffer of a fresh track, a
+     * mid-track network hiccup, the re-prepare behind a quality upgrade —
      * while `playWhenReady` stays true. The player publishes exactly that as
      * [MusicPlayerState.isBuffering], which is `playWhenReady`-gated, so the
      * user never paused and audio resumes on its own. Mapping the raw flag
@@ -215,7 +215,7 @@ object DiscordPresence {
      * `isPlaying || isBuffering` is therefore the user's intent at the state
      * boundary: isBuffering only ever rides with playWhenReady, and both are
      * cleared together by pause(), a fatal error, and cast teardown. The
-     * desktop client keys off the same intent â€” a paused player â€” rather than
+     * desktop client keys off the same intent — a paused player — rather than
      * the rendered frames.
      */
     fun isPlayingForPresence(state: MusicPlayerState): Boolean =
@@ -241,7 +241,7 @@ object DiscordPresence {
     /**
      * Everything the card renders that is not a position tick. Two states with
      * the same signature are visually identical, so a repush would be pure
-     * cost â€” this is the dedupe that keeps a 16 Hz position stream off the
+     * cost — this is the dedupe that keeps a 16 Hz position stream off the
      * wire.
      *
      * The play state is [isPlayingForPresence], so a stall never looks like a
@@ -352,7 +352,7 @@ object DiscordPresence {
         }
     }
 
-    /** `{"cmd":"SET_ACTIVITY", ...}` â€” the frame the transport hands to Discord. */
+    /** `{"cmd":"SET_ACTIVITY", ...}` — the frame the transport hands to Discord. */
     fun setActivityFrame(activity: JsonObject, pid: Int, nonce: String): String =
         frame(
             buildJsonObject {
@@ -367,7 +367,7 @@ object DiscordPresence {
 
     /**
      * The clear frame. Discord treats a null activity as "hide the card", so
-     * the same command does both jobs â€” there is no separate teardown.
+     * the same command does both jobs — there is no separate teardown.
      */
     fun clearActivityFrame(pid: Int, nonce: String): String =
         frame(

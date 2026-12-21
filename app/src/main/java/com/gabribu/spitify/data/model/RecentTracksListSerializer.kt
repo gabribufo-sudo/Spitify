@@ -13,7 +13,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 /**
  * Last.fm's `track` (and `artist`/`album` in other list responses) comes back
  * as a single JSON object when there's exactly one result, or a JSON array
- * when there's more than one â€” there is no consistent envelope. home.js
+ * when there's more than one — there is no consistent envelope. home.js
  * handled this with `Array.isArray(raw) ? raw : [raw]`; this is the same
  * fix at the deserialization layer so every call site just sees a List.
  */
@@ -33,7 +33,7 @@ object RecentTracksListSerializer : KSerializer<RecentTracksList> {
     }
 
     override fun serialize(encoder: Encoder, value: RecentTracksList) {
-        throw UnsupportedOperationException("RecentTracksList is read-only â€” the app never sends it back to Last.fm")
+        throw UnsupportedOperationException("RecentTracksList is read-only — the app never sends it back to Last.fm")
     }
 }
 

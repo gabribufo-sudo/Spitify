@@ -77,7 +77,7 @@ internal fun JsonElement.asObject(): JsonObject? = this as? JsonObject
 
 /**
  * Whether a browse endpoint opens a playlist. Artist pages also have playlist shelves
- * ("Featured on", "Playlists by â€¦") whose items use the same two-row renderer as albums,
+ * ("Featured on", "Playlists by ”¦") whose items use the same two-row renderer as albums,
  * so they must be told apart by page type rather than by the (localized) shelf heading.
  * Falls back to the "VL" playlist browse id prefix when the page type is missing.
  */
@@ -158,11 +158,11 @@ internal fun isSuggestionShelf(shelf: JsonObject): Boolean {
             lower.contains("empfehl") || lower.contains("sugeren") ||
             lower.contains("sugest") || lower.contains("recommand") ||
             lower.contains("sugger") || lower.contains("aanbevel") ||
-            lower.contains("fÃ¶rslag") || lower.contains("forslag") ||
-            lower.contains("suosituk") || lower.contains("Ñ€ÐµÐºÐ¾Ð¼ÐµÐ½Ð´Ð°Ñ†") ||
-            lower.contains("Ã¶neri") || lower.contains("à¤¸à¥à¤à¤¾à¤µ") ||
-            lower.contains("å»ºè®®") || lower.contains("ì¶”ì²œ") ||
-            lower.contains("ãŠã™ã™ã‚") || lower.contains("Ø§Ù‚ØªØ±Ø§Ø­")
+            lower.contains("förslag") || lower.contains("forslag") ||
+            lower.contains("suosituk") || lower.contains("рекомендац") ||
+            lower.contains("öneri") || lower.contains("सुझाव") ||
+            lower.contains("建议") || lower.contains("추천") ||
+            lower.contains("おすすめ") || lower.contains("اقتراح")
         ) {
             return true
         }

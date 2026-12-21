@@ -9,7 +9,7 @@ import android.media.AudioManager
  * *suppression*: it keeps `playWhenReady` true but stops rendering. The UI then
  * shows the pause icon on a frozen clock with no error, on a track that is
  * neither playing nor resumable by the play button, and it only moves again if
- * the app that took focus ever sends [AudioManager.AUDIOFOCUS_GAIN] â€” some
+ * the app that took focus ever sends [AudioManager.AUDIOFOCUS_GAIN] — some
  * never do, so the song stays stuck "paused" mid-track. Spitify therefore owns
  * the decision itself, where every state has an explicit recovery path.
  */
@@ -19,7 +19,7 @@ enum class AudioFocusAction {
 
     /**
      * Another media app took playback over (the user started something else).
-     * Pause and let the user resume explicitly â€” never steal the focus back.
+     * Pause and let the user resume explicitly — never steal the focus back.
      */
     PausePermanently,
 

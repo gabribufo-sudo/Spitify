@@ -52,7 +52,7 @@ class YouTubeLoginViewModel @Inject constructor(
     /**
      * Persists the cookies captured from the sign-in WebView or cookie login and reports
      * success as soon as they carry a real YouTube session (4.1.0 behavior).
-     * Resolving the account name via InnerTube is best-effort enrichment â€”
+     * Resolving the account name via InnerTube is best-effort enrichment —
      * a slow or unavailable account_menu must never reject a sign-in whose
      * cookies are valid. Sync kicks off immediately so the user sees their
      * playlists appear right away.
@@ -66,7 +66,7 @@ class YouTubeLoginViewModel @Inject constructor(
         val hasSapisid = listOf("__Secure-3PAPISID=", "SAPISID=", "APISID=").any { it in cookies }
         if (!hasSapisid) {
             _uiState.update {
-                it.copy(errorMessage = "Sign-in incomplete â€” finish signing in, then tap \"I'm signed in\".")
+                it.copy(errorMessage = "Sign-in incomplete — finish signing in, then tap \"I'm signed in\".")
             }
             return
         }
@@ -104,7 +104,7 @@ class YouTubeLoginViewModel @Inject constructor(
                 }
                 // Best-effort identity (4.1.0 behavior): the session is already
                 // persisted, so an account_menu miss only means the display
-                // name falls back â€” it never rejects the sign-in.
+                // name falls back — it never rejects the sign-in.
                 val displayName = info?.accountName?.takeIf { it.isNotBlank() } ?: "Google account"
                 if (info != null) {
                     ytAuthManager.updateAccountIdentity(info.accountName, info.channelHandle, info.photoUrl)

@@ -152,7 +152,7 @@ class AddonClient(
      * Asks the addon to prepare (not return) the plan `/stream` would build for
      * this exact id/tier, so the real play request is a cache hit.
      *
-     * ## Addon contract (optional route â€” for addon developers)
+     * ## Addon contract (optional route — for addon developers)
      *
      * `GET {base}/prewarm/{id}?quality={atmos|hi_res|lossless|high|low}&atmos={auto|none}`
      *
@@ -162,9 +162,9 @@ class AddonClient(
      *   top search hit.
      * - Signed like `/stream` (`X-LW-TS` / `X-LW-Sign`) when client auth is on.
      * - Must return immediately and do the work in the background:
-     *   `202 {"state":"started"|"duplicate"}` â€” queued, or already preparing/cached;
-     *   `503 {"state":"busy"}` â€” background capacity full, nothing queued;
-     *   `429 {"state":"quota"}` â€” the token cannot play today, nothing queued;
+     *   `202 {"state":"started"|"duplicate"}` — queued, or already preparing/cached;
+     *   `503 {"state":"busy"}` — background capacity full, nothing queued;
+     *   `429 {"state":"quota"}` — the token cannot play today, nothing queued;
      *   `400` invalid id, `403` client auth failed, `404` route not supported.
      * - Must be FREE: never consume play quota and never return the plan, key
      *   or media URLs. The later `/stream` call is what charges, and should
@@ -214,10 +214,10 @@ class AddonClient(
             val useStreamIntent = !isDownload || atmos || quality.equals("atmos", ignoreCase = true)
             if (useStreamIntent) {
                 reqBuilder.header("X-LW-Intent", "stream")
-                reqBuilder.header("User-Agent", "Gabribu_14-Player/1.0")
+                reqBuilder.header("User-Agent", "Spitify-Player/1.0")
             } else {
                 reqBuilder.header("X-LW-Intent", "download")
-                reqBuilder.header("User-Agent", "Gabribu_14-Downloader/1.0")
+                reqBuilder.header("User-Agent", "Spitify-Downloader/1.0")
             }
             signRequest(url, "GET", reqBuilder)
             val req = reqBuilder.build()

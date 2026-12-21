@@ -51,7 +51,7 @@ data class YtConnection(
     val connectedAtMillis: Long = 0L,
     /**
      * Selected YouTube channel within the signed-in session. Cookies alone
-     * always resolve to the default (first) channel â€” switching channels is
+     * always resolve to the default (first) channel — switching channels is
      * a per-request flag, never a cookie change:
      * [pageId] (brand-channel delegation token from
      * `account/get_account_switcher`'s `pageIdToken`, music.youtube.com's own
@@ -76,7 +76,7 @@ data class YtConnection(
 
 /**
  * DataStore-backed persistence for the connected YouTube Music account:
- * session cookies, display identity, sync settings and the localâ†’remote
+ * session cookies, display identity, sync settings and the local→remote
  * playlist mapping table used by [YtMusicSyncManager].
  *
  * Stored in the app's shared DataStore so it rides along with existing
@@ -112,7 +112,7 @@ class YtMusicPreferences @Inject constructor(
             }
         }
 
-    /** True only while a connection exists AND the user left sync on â€” both
+    /** True only while a connection exists AND the user left sync on — both
      *  must hold before any background write to the account happens. */
     suspend fun isSyncActive(): Boolean =
         connection.first().isConnected &&
@@ -130,13 +130,13 @@ class YtMusicPreferences @Inject constructor(
 
     /**
      * "Sync playback to YouTube Music history": records songs actually
-     * listened to in Spitify â€” including Qobuz/FLAC and downloaded-file
-     * playback â€” in the connected account's YouTube Music history.
+     * listened to in Spitify — including Qobuz/FLAC and downloaded-file
+     * playback — in the connected account's YouTube Music history.
      *
      * Default ON: a missing key reads as `true`, so existing and new users
      * who never touched the switch start syncing automatically once an
      * account is connected. An explicit OFF (`false`) is stored durably and
-     * is never overwritten by connects, disconnects, or updates â€” neither
+     * is never overwritten by connects, disconnects, or updates — neither
      * [saveConnection] nor [clearConnection] touches this key.
      */
     val historySyncEnabled: Flow<Boolean> = dataStore.data
@@ -148,9 +148,9 @@ class YtMusicPreferences @Inject constructor(
         .map { it.safeLong(LAST_SYNC_KEY) }
 
     /**
-     * Localâ†’remote sync mirrors, scoped per selected YouTube channel. Remote
+     * Local→remote sync mirrors, scoped per selected YouTube channel. Remote
      * playlist ids only exist under the channel that created them, so each
-     * channel gets its own bucket â€” switching channels never reconciles one
+     * channel gets its own bucket — switching channels never reconciles one
      * channel's mirrors against another's library (which would fail every
      * playlist or, worse, duplicate mirrors). Legacy installs stored a flat
      * table; it is adopted verbatim as the default channel's bucket.
@@ -204,7 +204,7 @@ class YtMusicPreferences @Inject constructor(
 
     private fun readAllBuckets(prefs: Preferences): Map<String, Map<String, YtPlaylistMapping>> {
         val raw = prefs.readSafely(MAPPINGS_KEY) ?: return emptyMap()
-        // Current nested schema first â€” a successful decode is authoritative,
+        // Current nested schema first — a successful decode is authoritative,
         // even when the active bucket is simply empty.
         runCatching {
             json.decodeFromString<Map<String, Map<String, YtPlaylistMapping>>>(raw)

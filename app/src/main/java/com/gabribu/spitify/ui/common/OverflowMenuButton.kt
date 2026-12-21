@@ -19,16 +19,16 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The one overflow ("more options") trigger used across every song list in
- * the app â€” Home, Discover, Playlist, Search, and Genre Detail all use this
+ * the app — Home, Discover, Playlist, Search, and Genre Detail all use this
  * same composable instead of each screen styling its own IconButton, so
  * the container looks and behaves identically everywhere.
  *
- * Narrower than tall (26dp x 32dp, not a 32dp square) â€” the left/right
+ * Narrower than tall (26dp x 32dp, not a 32dp square) — the left/right
  * padding around the 18dp icon is what shrank, height and corner radius
  * are unchanged from the previous pass. The leading padding below is the
  * real fix for the collision reports: none of the 5 call sites had a
  * Spacer between the preceding chip/badge and this button (checked all of
- * them directly â€” Home's "x2/x3" badge Surface sat flush against the old
+ * them directly — Home's "x2/x3" badge Surface sat flush against the old
  * IconButton with zero gap), so the gap needs to live here, once, rather
  * than be added at each call site and risk drifting out of sync.
  */

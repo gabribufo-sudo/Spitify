@@ -4,7 +4,7 @@
  * The distinct ways this app's process can die, and how each was detected.
  *
  * The label is what a user sees in the viewer, so it avoids claiming more than
- * is known â€” in particular [UNKNOWN_TERMINATION] does not assert a crash.
+ * is known — in particular [UNKNOWN_TERMINATION] does not assert a crash.
  */
 enum class CrashType(val label: String) {
     UNCAUGHT_EXCEPTION("Uncaught exception"),

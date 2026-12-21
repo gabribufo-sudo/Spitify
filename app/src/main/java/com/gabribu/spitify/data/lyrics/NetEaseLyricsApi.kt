@@ -77,7 +77,7 @@ class NetEaseLyricsApi @Inject constructor(private val okHttpClient: OkHttpClien
                     ?.addQueryParameter("yv", "1")
                     ?.build() ?: return@withContext null
                 val raw = http.newCall(Request.Builder().url(url)
-                    .header("User-Agent", "Gabribu_14-Android/1.0")
+                    .header("User-Agent", "Spitify-Android/1.0")
                     .header("Accept", "application/json")
                     .get()
                     .build()).awaitSuccessfulBodyOrNull()
@@ -123,7 +123,7 @@ class NetEaseLyricsApi @Inject constructor(private val okHttpClient: OkHttpClien
             ?.addQueryParameter("limit", "10")
             ?.build() ?: return emptyList()
         val request = Request.Builder().url(url)
-            .header("User-Agent", "Gabribu_14-Android/1.0")
+            .header("User-Agent", "Spitify-Android/1.0")
             .header("Accept", "application/json")
             .get()
             .build()
@@ -210,7 +210,7 @@ class NetEaseLyricsApi @Inject constructor(private val okHttpClient: OkHttpClien
         private val YRC_LINE = Regex("""^\[(\d+),(\d+)](.*)$""")
         private val YRC_WORD = Regex("""\((\d+),(\d+),-?\d+\)(.*?)(?=\(\d+,\d+,-?\d+\)|$)""")
         private val LRC_LINE = Regex("""^\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?](.*)$""")
-        private val DECORATIONS = Regex("""\s*[(ï¼ˆ\[ã€ã€Œã€Žã€Š].*?[)ï¼‰\]ã€‘ã€ã€ã€‹]""")
+        private val DECORATIONS = Regex("""\s*[(（\[【「『《].*?[)）\]】」』》]""")
         private val CREDIT = Regex("""^[^:\uFF1A]{1,24}[:\uFF1A].+$""")
         private const val INSTRUMENTAL = "\u7EAF\u97F3\u4E50"
     }

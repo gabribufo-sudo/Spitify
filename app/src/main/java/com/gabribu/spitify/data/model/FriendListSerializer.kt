@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 
 /** Same Last.fm single-object-vs-array quirk as [RecentTracksListSerializer]
- *  and [TopTrackListSerializer], applied to user.getfriends' `user` field â€”
+ *  and [TopTrackListSerializer], applied to user.getfriends' `user` field —
  *  a user with exactly one friend gets a bare object back instead of a
  *  one-element array. */
 object FriendListSerializer : KSerializer<List<FriendEntry>> {
@@ -29,7 +29,7 @@ object FriendListSerializer : KSerializer<List<FriendEntry>> {
     }
 
     override fun serialize(encoder: Encoder, value: List<FriendEntry>) {
-        throw UnsupportedOperationException("Friend list is read-only â€” the app never sends it back to Last.fm")
+        throw UnsupportedOperationException("Friend list is read-only — the app never sends it back to Last.fm")
     }
 }
 

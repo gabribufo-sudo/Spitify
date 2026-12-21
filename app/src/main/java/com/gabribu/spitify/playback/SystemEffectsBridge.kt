@@ -7,12 +7,12 @@ import androidx.media3.common.C
 
 /**
  * Publishes ExoPlayer's audio session to Android's standard effect-control
- * protocol so external equalizer apps (Wavelet, Poweramp EQ, â€¦) and OEM
+ * protocol so external equalizer apps (Wavelet, Poweramp EQ, ”¦) and OEM
  * Dolby panels can attach to Spitify playback.
  *
  * Inactive by default: [setModeActive] follows the "System Audio Effects"
  * setting combined with route state (bypass routes suspend it). Every
- * broadcast is fire-and-forget and exception-proof â€” a missing effect panel
+ * broadcast is fire-and-forget and exception-proof — a missing effect panel
  * or a hostile ROM must never disturb playback.
  */
 class SystemEffectsBridge(private val appContext: Context) {

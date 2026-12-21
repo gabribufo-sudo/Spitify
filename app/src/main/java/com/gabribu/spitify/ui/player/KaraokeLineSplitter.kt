@@ -7,7 +7,7 @@ import com.gabribu.spitify.data.lyrics.LyricSyllable
  * Display text for each syllable: the syllable text plus the karaoke
  * separator space the canvas renderer draws after it.
  *
- * This is the single source of truth for the separator rule â€” it mirrors
+ * This is the single source of truth for the separator rule — it mirrors
  * the renderer mapping's inline rule exactly (word spacing is
  * display-only: no timing change, skipped for spaceless CJK lines, for
  * providers that already kept spacing, and before Apple Music `part`
@@ -37,7 +37,7 @@ fun renderedSyllableContents(units: List<LyricSyllable>, needsSpacing: Boolean):
  * "will never meet") instead of ragged ("Where two and two alone will" /
  * "meet"). Mirrors the cost function of the karaoke canvas's own balancer.
  *
- * Units wider than [maxWidth] can never share a row â€” the greedy fallback
+ * Units wider than [maxWidth] can never share a row — the greedy fallback
  * isolates each on its own row rather than failing outright.
  */
 fun packBalanced(widths: List<Float>, maxWidth: Float): List<IntRange> {
@@ -89,8 +89,8 @@ fun packBalanced(widths: List<Float>, maxWidth: Float): List<IntRange> {
  *
  * Why this exists: the karaoke canvas pre-computes its row wrapping once per
  * line (unstated `remember` with no width key), so a line measured against a
- * transient width â€” first composition during the panel crossfade, an async
- * layout-cache fill, a provider upgrade reusing an item slot â€” can freeze as
+ * transient width — first composition during the panel crossfade, an async
+ * layout-cache fill, a provider upgrade reusing an item slot — can freeze as
  * one giant row that runs past the screen edge (Apple/Paxsenix word-sync
  * lines are the usual victims: long enough to overflow, short enough to
  * look like they should fit). Short sub-lines render as identical single
@@ -100,7 +100,7 @@ fun packBalanced(widths: List<Float>, maxWidth: Float): List<IntRange> {
  * Timing stays exact: chunks partition the syllable sequence in order, each
  * chunk's range comes from its own first/last syllable timestamps, and
  * background syllables ride with the chunk containing their start, so
- * karaoke fill, line focus and auto-scroll behave as before â€” just on
+ * karaoke fill, line focus and auto-scroll behave as before — just on
  * shorter rows. Returns `listOf(this)` untouched when the line already fits
  * or cannot be split (no syllables, single unbreakable word).
  */
@@ -133,7 +133,7 @@ fun LyricLine.splitKaraokeToFit(
     val wordWidths = wordTexts.map(measureWidth)
     if (wordWidths.sum() <= maxWidthPx) return listOf(this)
 
-    // Over-wide words (long compounds) cannot share any row â€” explode them
+    // Over-wide words (long compounds) cannot share any row — explode them
     // into syllable units first so the packer always has a feasible layout.
     val packUnits = mutableListOf<List<Int>>()
     val packWidths = mutableListOf<Float>()
@@ -177,7 +177,7 @@ fun LyricLine.splitKaraokeToFit(
         )
         // Preserve the original line's full coverage: first chunk opens no
         // later than the line did, chunks join contiguously, last chunk
-        // closes no earlier than the line did â€” focus never gaps or clips.
+        // closes no earlier than the line did — focus never gaps or clips.
         val nextStart = chunkUnitIdxs.getOrNull(chunkIndex + 1)
             ?.let { nextIdxs -> nextIdxs.map { units[it] }.minOf { it.timeMs } }
         val start = if (chunkIndex == 0) minOf(containedStart, timeMs) else containedStart
@@ -198,8 +198,8 @@ fun LyricLine.splitKaraokeToFit(
 
 /**
  * Word-merge normalization (Metrolist rule): providers emit fragments at
- * wildly different granularities â€” Apple/Paxsenix words, BetterLyrics
- * spans, Kugou KRC characters, lone punctuation tokens â€” and every
+ * wildly different granularities — Apple/Paxsenix words, BetterLyrics
+ * spans, Kugou KRC characters, lone punctuation tokens — and every
  * renderer inserts a display space after each syllable. Without merging,
  * `hello`+`,` renders as `hello ,` and Kugou `Hel`+`lo` as `Hel lo`.
  *
@@ -237,8 +237,8 @@ private fun LyricLine.normalizedSpacing(): LyricLine {
 
 /**
  * Reconciles provider fragments with the authored line text. Providers emit
- * at wildly different granularities â€” whole words (Apple, BetterLyrics
- * spans), characters (Kugou KRC), lone punctuation â€” so fragment count
+ * at wildly different granularities — whole words (Apple, BetterLyrics
+ * spans), characters (Kugou KRC), lone punctuation — so fragment count
  * alone says nothing. The authored [lineText] is the ground truth: when the
  * fragments' characters (whitespace stripped) equal the line's characters,
  * fragments are consumed per word length; otherwise each fragment is
@@ -374,7 +374,7 @@ private fun gluePunctuation(words: List<LyricSyllable>): List<LyricSyllable> {
 /**
  * Gives every line-sync row (no syllables) an explicit duration reaching the
  * next row's start, so downstream wrapping and focus math never divide an
- * unknown span. Word-sync rows are untouched â€” their timing is exact.
+ * unknown span. Word-sync rows are untouched — their timing is exact.
  */
 fun backfillLineSyncDurations(lines: List<LyricLine>): List<LyricLine> {
     if (lines.isEmpty()) return lines

@@ -203,7 +203,7 @@ class YtMusicLibraryManager @Inject constructor(
         // Keep the complete account snapshot. Visibility is a separate,
         // persisted projection, so refresh/import/sync cannot reset it.
         // The account's Liked Music (LM) is not returned by
-        // FEmusic_liked_playlists, so inject it as a synthetic head entry â€”
+        // FEmusic_liked_playlists, so inject it as a synthetic head entry —
         // importing it merges into the local Liked Songs playlist.
         val withLiked = if (account.any { it.id.removePrefix("VL") == "LM" }) {
             account
@@ -401,7 +401,7 @@ class YtMusicLibraryManager @Inject constructor(
                 } else {
                     summary?.title?.takeIf { it.isNotBlank() } ?: "YouTube Playlist"
                 },
-                subtitle = "YouTube Music â€¢ Connected account",
+                subtitle = "YouTube Music • Connected account",
                 mode = "youtube_remote",
                 tracks = partialSongs.distinctPlaylistSongs().map(YouTubeMusicTrack::toGeneratedTrack),
                 createdAtMillis = 0L,
@@ -423,7 +423,7 @@ class YtMusicLibraryManager @Inject constructor(
                     val adopted = localLiked.copy(
                         id = localId,
                         title = LIKED_YT_SONGS_TITLE,
-                        subtitle = "YouTube Music â€¢ Connected account",
+                        subtitle = "YouTube Music • Connected account",
                         mode = "youtube_remote",
                         remotePlaylistId = remoteId,
                     )
@@ -449,7 +449,7 @@ class YtMusicLibraryManager @Inject constructor(
         val playlist = SavedPlaylist(
             id = localId,
             title = title,
-            subtitle = "YouTube Music â€¢ Connected account",
+            subtitle = "YouTube Music • Connected account",
             mode = "youtube_remote",
             tracks = result.tracks.distinctPlaylistSongs().map(YouTubeMusicTrack::toGeneratedTrack),
             createdAtMillis = 0L,
@@ -543,7 +543,7 @@ class YtMusicLibraryManager @Inject constructor(
      * account. Best effort by design: a failure returns false for the caller
      * to surface, never to undo the local like.
      *
-     * Returns true â€” explicitly not a failure â€” when there is nothing to
+     * Returns true — explicitly not a failure — when there is nothing to
      * mirror: no account connected, or the track carries no YouTube videoId
      * (an imported local file). Those cases must not read as errors.
      */
@@ -660,7 +660,7 @@ class YtMusicLibraryManager @Inject constructor(
         val remote = loadDetail(localId) ?: return@withContext null
         val remoteId = remote.remotePlaylistId ?: return@withContext null
         val result = innerTube.fetchPlaylist(remoteId) ?: return@withContext null
-        // Liked Music merges into the built-in Liked Songs â€” never a mapped
+        // Liked Music merges into the built-in Liked Songs — never a mapped
         // `custom` copy, since LM is not editable via the playlist-edit API.
         val saved = if (PlaylistImportManager.isYtLikedId(result.id)) {
             importManager.importYtLikedIntoLikedSongs(result)
@@ -733,7 +733,7 @@ class YtMusicLibraryManager @Inject constructor(
             // The account's liked list is shown under its own name, so it is never
             // mistaken for this app's "Liked Local Song".
             title = if (isLiked) LIKED_YT_SONGS_TITLE else summary.title,
-            subtitle = "YouTube Music â€¢ Connected account",
+            subtitle = "YouTube Music • Connected account",
             mode = "youtube_remote",
             tracks = details[id]?.tracks ?: readFromDiskCache(id)?.tracks ?: emptyList(),
             createdAtMillis = 0L,

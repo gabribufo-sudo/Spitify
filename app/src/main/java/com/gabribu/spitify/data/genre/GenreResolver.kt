@@ -21,7 +21,7 @@ private const val CACHE_MAX = 300
  * Faithful port of _resolveTrackGenre(): track.getInfo's top 2 tags
  * (excluding "seen live") joined with ", " -> iTunes primaryGenreName
  * fallback (rejecting the generic "Music" bucket). Session-scoped LRU
- * cache, 300 entries â€” used by every screen's track context menu to show
+ * cache, 300 entries — used by every screen's track context menu to show
  * the "Genre: ..." row and gate the "Explore This Genre" action.
  */
 @Singleton

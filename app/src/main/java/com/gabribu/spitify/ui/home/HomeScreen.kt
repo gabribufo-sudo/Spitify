@@ -149,13 +149,13 @@ internal val HeroInnerShape = RoundedCornerShape(24.dp)
 
 /**
  * Faithful port of home.html/home.js's layout, top to bottom:
- *  1. Header row â€” username pill (left) + live listen timer (right)
- *  2. Stats card â€” big "Scrobbles" number + arrow-to-Genres, then a
+ *  1. Header row — username pill (left) + live listen timer (right)
+ *  2. Stats card — big "Scrobbles" number + arrow-to-Genres, then a
  *     Tracks / Artists / Albums row
- *  3. Mix card â€” "List" title + sort dropdown (Recent / Most Played /
+ *  3. Mix card — "List" title + sort dropdown (Recent / Most Played /
  *     Last 7 Days / Last 30 Days), then the track list itself, with the
  *     Now Playing row always pinned first when present.
- * There's no separate "Now Playing card" â€” that was an earlier, simplified
+ * There's no separate "Now Playing card" — that was an earlier, simplified
  * substitute; the real app renders it as the first row of the same list.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -313,7 +313,7 @@ fun HomeScreen(
                     snapshotFlowNearEnd(listState) { viewModel.loadNextPage() }
                 }
 
-                // Computed off the main thread in HomeViewModel â€” see its
+                // Computed off the main thread in HomeViewModel — see its
                 // doc comment on `rows` for why this used to jank on every
                 // Last.fm poll tick when it ran inline here instead.
                 val rows by viewModel.rows.collectAsStateWithLifecycle()

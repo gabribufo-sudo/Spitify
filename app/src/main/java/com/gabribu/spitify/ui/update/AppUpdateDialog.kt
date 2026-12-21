@@ -118,8 +118,8 @@ private fun AppUpdateDialog(
                         Text(
                             buildString {
                                 append("v${info.latestVersion}")
-                                if (info.currentVersion.isNotBlank()) append("  â€¢  you have v${info.currentVersion}")
-                                formatReleaseDate(info.publishedAt)?.let { append("  â€¢  $it") }
+                                if (info.currentVersion.isNotBlank()) append("  •  you have v${info.currentVersion}")
+                                formatReleaseDate(info.publishedAt)?.let { append("  •  $it") }
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -151,7 +151,7 @@ private fun AppUpdateDialog(
 
                 info.downloadFileName?.let { name ->
                     Text(
-                        if (info.downloadSizeBytes > 0) "$name  â€¢  ${formatBytes(info.downloadSizeBytes)}" else name,
+                        if (info.downloadSizeBytes > 0) "$name  •  ${formatBytes(info.downloadSizeBytes)}" else name,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

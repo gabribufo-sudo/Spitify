@@ -92,8 +92,8 @@ object BotGuardTokenGenerator {
     private const val WARM_TIMEOUT_MS = 3_000L
 
     // Consecutive full-bootstrap failures (WebView + Create + JS + GenerateIT)
-    // mean the flow is systematically broken â€” e.g. YouTube changed a
-    // challenge format â€” not one unlucky song. Past the threshold, minting
+    // mean the flow is systematically broken — e.g. YouTube changed a
+    // challenge format — not one unlucky song. Past the threshold, minting
     // pauses and playback continues on the fallback resolvers instead of
     // rebuilding a doomed WebView engine (network + memory churn) per song.
     // Any success resets; expiry retries once and re-arms only on failure.
@@ -479,7 +479,7 @@ object BotGuardTokenGenerator {
         }
 
         /** Escapes a value interpolated into a JS string literal inside
-         *  evaluateJavascript â€” quotes/backslashes/newlines would otherwise
+         *  evaluateJavascript — quotes/backslashes/newlines would otherwise
          *  produce broken script (or inject it). */
         private fun jsStringLiteral(value: String): String = "\"" +
             value.replace("\\", "\\\\")
@@ -516,7 +516,7 @@ object BotGuardTokenGenerator {
                 try {
                     readyDeferred.await()
                 } catch (t: Throwable) {
-                    // Bootstrap is wrapped in caller-side withTimeoutOrNull â€” on
+                    // Bootstrap is wrapped in caller-side withTimeoutOrNull — on
                     // timeout/cancellation the coroutine aborts HERE, and without
                     // this cleanup the freshly created WebView (a full rendering
                     // pipeline) leaked every single time. Repeated timeouts during

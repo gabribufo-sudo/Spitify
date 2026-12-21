@@ -73,7 +73,7 @@ fun CardUniformHeightComparisonPreview() {
             Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
             CardTextArea(
                 title = "Naal Naal Ve",
-                infoLine = "Darshan Raval & Suvarna Tiwari â€¢ 4.9M",
+                infoLine = "Darshan Raval & Suvarna Tiwari • 4.9M",
             )
         }
 
@@ -83,7 +83,7 @@ fun CardUniformHeightComparisonPreview() {
             Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
             CardTextArea(
                 title = "The Everafter",
-                infoLine = "EP â€¢ Darshan Raval",
+                infoLine = "EP • Darshan Raval",
             )
         }
     }
@@ -108,7 +108,7 @@ fun CardLongTitleEllipsisPreview() {
             Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
             CardTextArea(
                 title = "Extremely Long Song Title That Definitely Exceeds One Line And Must Ellipsize Cleanly",
-                infoLine = "Very Long Artist Name Feat. Collaborator One & Collaborator Two â€¢ 120M views",
+                infoLine = "Very Long Artist Name Feat. Collaborator One & Collaborator Two • 120M views",
             )
         }
 
@@ -117,7 +117,7 @@ fun CardLongTitleEllipsisPreview() {
             Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
             CardTextArea(
                 title = "Black Eyed Peas - Pump It [Extreme Bass Boosted Remix 2024 Extended Edition]",
-                infoLine = "Manu!Â¡ Bass Music â€¢ 42M views â€¢ 3:45",
+                infoLine = "Manu!¡ Bass Music • 42M views • 3:45",
             )
         }
     }
@@ -141,8 +141,8 @@ fun CardNonLatinScriptPreview() {
             PreviewCardArtworkPlaceholder(width = squareWidth, height = coverHeight, label = "Hindi")
             Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
             CardTextArea(
-                title = "à¤¦à¤¿à¤² à¤¸à¤‚à¤­à¤² à¤œà¤¾ à¤œà¤¼à¤°à¤¾ - à¤«à¤¿à¤° à¤®à¥‹à¤¹à¤¬à¥à¤¬à¤¤ à¤•à¤°à¤¨à¥‡ à¤šà¤²à¤¾ à¤¹à¥ˆ",
-                infoLine = "à¤…à¤°à¤¿à¤œà¥€à¤¤ à¤¸à¤¿à¤‚à¤¹, à¤®à¥‹à¤¹à¤®à¥à¤®à¤¦ à¤‡à¤°à¤«à¤¼à¤¾à¤¨ â€¢ à¤®à¤°à¥à¤¡à¤° 2",
+                title = "दिल संभल जा ज़रा - फिर मोहब्बत करने चला है",
+                infoLine = "अरिजीत सिंह, मोहम्मद इरफ़ान • मर्डर 2",
             )
         }
 
@@ -151,8 +151,8 @@ fun CardNonLatinScriptPreview() {
             PreviewCardArtworkPlaceholder(width = squareWidth, height = coverHeight, label = "Marathi")
             Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
             CardTextArea(
-                title = "à¤¦à¥‡à¤µà¤¾ à¤¶à¥à¤°à¥€ à¤—à¤£à¥‡à¤¶à¤¾ - à¤¦à¥‡à¤µà¤¾ à¤¤à¥à¤à¥à¤¯à¤¾ à¤šà¤°à¤£à¥€",
-                infoLine = "à¤…à¤œà¤¯-à¤…à¤¤à¥à¤² â€¢ à¤…à¤—à¥à¤¨à¤¿à¤ªà¤¥",
+                title = "देवा श्री गणेशा - देवा तुझ्या चरणी",
+                infoLine = "अजय-अतुल • अग्निपथ",
             )
         }
 
@@ -161,8 +161,8 @@ fun CardNonLatinScriptPreview() {
             PreviewCardArtworkPlaceholder(width = squareWidth, height = coverHeight, label = "Tamil")
             Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
             CardTextArea(
-                title = "à®•à®¾à®¤à®²à¯ à®°à¯‹à®œà®¾à®µà¯‡ à®Žà®™à¯à®•à¯‡ à®Žà®™à¯à®•à¯‡ à®•à®£à¯à®£à¯€à®°à¯ à®µà®´à®¿à®¯à¯à®¤à®Ÿà®¿ à®•à®£à¯à®£à¯‡",
-                infoLine = "à®Žà®¸à¯. à®ªà®¿. à®ªà®¾à®²à®šà¯à®ªà¯à®ªà®¿à®°à®®à®£à®¿à®¯à®®à¯ â€¢ à®°à¯‹à®œà®¾",
+                title = "காதல் ரோஜாவே எங்கே எங்கே கண்ணீர் வழியுதடி கண்ணே",
+                infoLine = "எஸ். பி. பாலசுப்பிரமணியம் • ரோஜா",
             )
         }
     }
@@ -187,7 +187,7 @@ fun CardMissingInfoLinePreview() {
             Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
             CardTextArea(
                 title = "Short Title",
-                infoLine = "Artist â€¢ Album",
+                infoLine = "Artist • Album",
             )
         }
 
@@ -249,14 +249,14 @@ fun CardMixedShelfRowPreview() {
                     Column(modifier = Modifier.width(wideWidth)) {
                         PreviewCardArtworkPlaceholder(width = wideWidth, height = coverHeight, label = "Wide 1")
                         Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
-                        CardTextArea(title = "Naal Naal Ve", infoLine = "Darshan Raval & Suvarna Tiwari â€¢ 4.9M")
+                        CardTextArea(title = "Naal Naal Ve", infoLine = "Darshan Raval & Suvarna Tiwari • 4.9M")
                     }
                 }
                 item {
                     Column(modifier = Modifier.width(squareWidth)) {
                         PreviewCardArtworkPlaceholder(width = squareWidth, height = coverHeight, label = "Square 2")
                         Spacer(modifier = Modifier.height(CardTokens.coverToTextGap))
-                        CardTextArea(title = "The Everafter", infoLine = "EP â€¢ Darshan Raval")
+                        CardTextArea(title = "The Everafter", infoLine = "EP • Darshan Raval")
                     }
                 }
             }
@@ -280,7 +280,7 @@ fun PodcastHeroPreview() {
 fun EpisodeCardLongTitlePreview() {
     ShelfPodcastEpisodeCard(
         title = "The Extreme Engineering and Architecture Behind Modern Space Exploration and Human Settlement on Other Planets",
-        infoLine = "1.1M views â€¢ Jun 12 â€¢ Redefining Work & Worth",
+        infoLine = "1.1M views • Jun 12 • Redefining Work & Worth",
         artworkUrl = null,
         durationText = "1 hr 14 min",
         progressPercentage = null,
@@ -293,8 +293,8 @@ fun EpisodeCardLongTitlePreview() {
 @Composable
 fun EpisodeCardHindiMarathiTitlePreview() {
     ShelfPodcastEpisodeCard(
-        title = "à¤ªà¥‰à¤¡à¤•à¤¾à¤¸à¥à¤Ÿ: à¤†à¤§à¥à¤¨à¤¿à¤• à¤¤à¤‚à¤¤à¥à¤°à¤œà¥à¤žà¤¾à¤¨ à¤†à¤£à¤¿ à¤µà¤¿à¤¶à¥à¤µà¤¾à¤šà¥€ à¤°à¤¹à¤¸à¥à¤¯à¥‡ - à¤¸à¤‚à¤ªà¥‚à¤°à¥à¤£ à¤šà¤°à¥à¤šà¤¾",
-        infoLine = "86K views â€¢ 17h ago â€¢ à¤®à¤°à¤¾à¤ à¥€ à¤µà¤¿à¤šà¤¾à¤°à¤®à¤‚à¤š",
+        title = "पॉडकास्ट: आधुनिक तंत्रज्ञान आणि विश्वाची रहस्ये - संपूर्ण चर्चा",
+        infoLine = "86K views • 17h ago • मराठी विचारमंच",
         artworkUrl = null,
         durationText = "45:20",
         progressPercentage = null,
@@ -308,7 +308,7 @@ fun EpisodeCardHindiMarathiTitlePreview() {
 fun EpisodeCardWithProgressPreview() {
     ShelfPodcastEpisodeCard(
         title = "what happens to Corporate Employees After 45? Financial Realities",
-        infoLine = "675K views â€¢ 4d ago â€¢ Business Insiders",
+        infoLine = "675K views • 4d ago • Business Insiders",
         artworkUrl = null,
         durationText = "19:14",
         progressPercentage = 0.65f,
@@ -322,7 +322,7 @@ fun EpisodeCardWithProgressPreview() {
 fun EpisodeCardWithoutProgressPreview() {
     ShelfPodcastEpisodeCard(
         title = "Prepare for the Worst. And start saving cash right now.",
-        infoLine = "861K views â€¢ Oct 14 â€¢ Let's Chat",
+        infoLine = "861K views • Oct 14 • Let's Chat",
         artworkUrl = null,
         durationText = "20:24",
         progressPercentage = null,

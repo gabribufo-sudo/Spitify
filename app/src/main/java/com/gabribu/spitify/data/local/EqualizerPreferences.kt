@@ -39,7 +39,7 @@ object EqualizerPresets {
      * Crystal-open audiophile reference curve for Studio Master Clarity.
      * Tight, controlled sub-bass depth, a deliberate low-mid dip that
      * removes congestion and mud, natural vocal body, strong presence lift
-     * and a tall silky air shelf â€” the "window opened" spacious sound.
+     * and a tall silky air shelf — the "window opened" spacious sound.
      */
     val STUDIO_MASTER = EqPreset(
         "Studio Master",

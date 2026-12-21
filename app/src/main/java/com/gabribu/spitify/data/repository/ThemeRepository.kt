@@ -44,16 +44,16 @@ data class ThemeUiState(
     val amoled: Boolean,
     val mode: AccentMode,
     /** Raw hex of the manually-picked accent (preset or custom), independent
-     *  of [colorScheme] â€” colorScheme.primary is a generated M3 tone of this
+     *  of [colorScheme] — colorScheme.primary is a generated M3 tone of this
      *  seed, not the seed itself, so it can't be compared back against a
      *  preset's hex to know which one is selected. This can. */
     val accentColorHex: String,
-    /** Settings' "Use Application Font" toggle â€” see ui/theme/Type.kt for
+    /** Settings' "Use Application Font" toggle — see ui/theme/Type.kt for
      *  what turning it off falls back to. */
     val useCustomFont: Boolean = true,
     val appFont: AppFont = AppFont.GOOGLE_SANS_FLEX,
     val useBoldFont: Boolean = false,
-    /** Experimental liquid-glass materials (Settings â†’ Experimental). When
+    /** Experimental liquid-glass materials (Settings → Experimental). When
      *  true, container roles in [colorScheme] are semi-translucent and the
      *  chrome surfaces get specular glass dressing. */
     val liquidGlass: Boolean = false,
@@ -101,7 +101,7 @@ class ThemeRepository @Inject constructor(
     /** Colours extracted from the current track's artwork, when
      *  "Dynamic Now Playing Theme" is on. Null whenever nothing is playing,
      *  no artwork could be resolved from any provider, or extraction
-     *  failed â€” see the init block below. */
+     *  failed — see the init block below. */
     private val nowPlayingAccent = MutableStateFlow<ArtworkAccent?>(null)
 
     private val deferredArtwork = DeferredArtworkLookup(
@@ -124,12 +124,12 @@ class ThemeRepository @Inject constructor(
     init {
         // Bug fix: this used to read RecentTrack.artworkUrl straight off the
         // Last.fm API response and extract a palette from THAT. Last.fm's
-        // own artwork field is blank for a large fraction of tracks â€” it's
+        // own artwork field is blank for a large fraction of tracks — it's
         // exactly why the app already has an iTunes-fallback artwork
         // pipeline (ArtworkRepository) that every other artwork-showing
         // screen goes through. Now-playing theming skipped that pipeline
         // entirely, so on any track where Last.fm itself had no art, this
-        // silently produced nothing and the accent never changed â€” which
+        // silently produced nothing and the accent never changed — which
         // is likely most of the time. Routing through the same
         // resolve()/resolved combo everything else uses fixes that, and
         // also means it stays reactive: resolve() is async (network +
@@ -158,12 +158,12 @@ class ThemeRepository @Inject constructor(
         }
 
         // Bug fix (Dynamic Color): refreshWallpaperAccent() used to be
-        // called ONLY from setMode() â€” i.e. only at the exact moment the
+        // called ONLY from setMode() — i.e. only at the exact moment the
         // user flips the toggle on. dynamicHex starts back at null every
         // process launch (it's a plain in-memory MutableStateFlow, nothing
         // persists it), so anyone who had Dynamic Color already enabled
         // from a previous session got dynamic == null on cold start, and
-        // the `when` below fell straight through to the manual accent â€”
+        // the `when` below fell straight through to the manual accent —
         // this is why the reported symptom was "wallpaper is purple but
         // the app still shows red": red (#E03030) is the manual accent's
         // own default, not a wallpaper color at all. Populating dynamicHex
@@ -175,7 +175,7 @@ class ThemeRepository @Inject constructor(
             }
         }
 
-        // "Refresh automatically whenever the wallpaper changes" â€” the
+        // "Refresh automatically whenever the wallpaper changes" — the
         // system callback for exactly that, rather than only ever
         // re-reading colors on toggle/cold-start. Registered unconditionally
         // (cheap, no permission beyond what getWallpaperColors already
@@ -191,7 +191,7 @@ class ThemeRepository @Inject constructor(
                 )
             } catch (e: Exception) {
                 android.util.Log.w("ThemeRepository", "Wallpaper listener unavailable", e)
-                // Some OEM configurations restrict this â€” Dynamic Color
+                // Some OEM configurations restrict this — Dynamic Color
                 // simply won't live-update on those devices; the
                 // startup/toggle-time refresh above still works.
             } catch (error: LinkageError) {
@@ -202,7 +202,7 @@ class ThemeRepository @Inject constructor(
     }
 
     /** Wallpaper seed for DYNAMIC mode on pre-S devices (and as the data-layer
-     *  fallback on S+ â€” the real S+ wallpaper Monet scheme is applied in
+     *  fallback on S+ — the real S+ wallpaper Monet scheme is applied in
      *  SpitifyTheme via dynamicDark/LightColorScheme, which are @Composable
      *  and can never be called from here). Reads only
      *  WallpaperManager.getWallpaperColors(), safe on any thread. */
@@ -252,7 +252,7 @@ class ThemeRepository @Inject constructor(
         val isGlass = prefs.liquidGlass
         val isSpitifyTheme = prefs.spitifyTheme
         val useLegacy = true
-        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isSpitifyTheme
+        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isSpitifyTheme && prefs.accentMode == AccentMode.DYNAMIC
         // Real wallpaper Monet on S+. Built here (not only in SpitifyTheme)
         // so widgets and the media notification use the same colors as the UI.
         val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isSpitifyTheme) systemDynamicSchemes(isAmoled, useLegacy) else null
@@ -373,7 +373,7 @@ class ThemeRepository @Inject constructor(
     suspend fun setUiHaptics(enabled: Boolean) = themePreferences.setUiHaptics(enabled)
 
     /** Turning this on used to just flip the DataStore flag and wait for
-     *  Home's own poll loop to eventually call updateNowPlayingArtwork() â€”
+     *  Home's own poll loop to eventually call updateNowPlayingArtwork() —
      *  if the user was sitting on Settings (as anyone testing the toggle
      *  would be) that could mean no visible change until they next visited
      *  Home. Now enabling it also fetches the current now-playing status
@@ -390,7 +390,7 @@ class ThemeRepository @Inject constructor(
             val track = page?.nowPlaying
             updateNowPlayingArtwork(track?.name, track?.artist?.displayName)
         } catch (e: Exception) {
-            // Best-effort only â€” the regular Home poll loop will catch up
+            // Best-effort only — the regular Home poll loop will catch up
             // once the user visits Home, same as before this method existed.
         }
     }
@@ -401,13 +401,13 @@ class ThemeRepository @Inject constructor(
 
     /**
      * Called from HomeViewModel whenever the polled "now playing" track
-     * changes (including becoming null â€” nothing scrobbling right now).
+     * changes (including becoming null — nothing scrobbling right now).
      * Cheap to call on every poll tick: the key dedup below means
      * resolve() only fires once per distinct track, not once per poll.
      *
-     * Resolution itself goes through ArtworkRepository â€” the same
+     * Resolution itself goes through ArtworkRepository — the same
      * Last.fm -> iTunes fallback chain and memory/disk cache every other
-     * artwork-showing screen uses â€” so this benefits from whatever's
+     * artwork-showing screen uses — so this benefits from whatever's
      * already cached for that track and won't hammer either provider.
      */
     fun updateNowPlayingArtwork(trackName: String?, artistName: String?, artworkUrl: String? = null) {

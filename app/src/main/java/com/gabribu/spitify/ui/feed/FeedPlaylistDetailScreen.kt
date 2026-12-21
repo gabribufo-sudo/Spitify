@@ -312,7 +312,7 @@ private fun PlaylistContent(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(when {
-                        isSaving -> "Savingâ€¦"
+                        isSaving -> "Saving”¦"
                         savedToLibrary -> "Saved to library"
                         else -> "Save to library"
                     })

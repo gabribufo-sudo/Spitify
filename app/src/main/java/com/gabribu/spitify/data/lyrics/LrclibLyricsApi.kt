@@ -102,7 +102,7 @@ class LrclibLyricsApi @Inject constructor(
 
         val request = Request.Builder()
             .url(urlBuilder.build())
-            .header("User-Agent", "Gabribu_14-Android/1.0 (https://example.invalid/gabribu14)")
+            .header("User-Agent", "Spitify-Android/1.0 (https://example.invalid/gabribu14)")
             .build()
 
         return try {
@@ -129,7 +129,7 @@ class LrclibLyricsApi @Inject constructor(
 
         val request = Request.Builder()
             .url(urlBuilder.build())
-            .header("User-Agent", "Gabribu_14-Android/1.0 (https://example.invalid/gabribu14)")
+            .header("User-Agent", "Spitify-Android/1.0 (https://example.invalid/gabribu14)")
             .build()
 
         return try {
@@ -140,7 +140,7 @@ class LrclibLyricsApi @Inject constructor(
                 if (list.isEmpty()) return null
 
                 // Score candidates on artist/title only; duration is a soft
-                // preference, not a reject gate â€” YouTube/music-video lengths
+                // preference, not a reject gate — YouTube/music-video lengths
                 // routinely differ 10-60s from the database's audio length.
                 // Tiers: <=8s (right version) -> <=30s -> closest overall.
                 data class Scored(val record: LrclibRecord, val durationDelta: Double)
@@ -242,10 +242,10 @@ class LrclibLyricsApi @Inject constructor(
             return isSimilar(ca, ra)
         }
 
-        /** Removes a leading "Artist - " / "Artist â€“ " / "Artist: " segment. */
+        /** Removes a leading "Artist - " / "Artist – " / "Artist: " segment. */
         fun stripLeadingArtistPrefix(raw: String): String {
             val stripped = raw.replace(
-                Regex("""^\s*.+?\s*[-â€“â€”:]\s+(?=\S)"""),
+                Regex("""^\s*.+?\s*[-–—:]\s+(?=\S)"""),
                 "",
             ).trim()
             // Guard against legit "A - B" song titles: only accept the strip
@@ -284,7 +284,7 @@ class LrclibLyricsApi @Inject constructor(
             val tags = mutableSetOf<String>()
             val segments = mutableListOf<String>()
             Regex("""[\(\[](.*?)[\)\]]""").findAll(rawTitle).forEach { segments.add(it.groupValues[1]) }
-            Regex("""\s*[-â€“â€”:]\s*([^-â€“â€”:\(\[]+)\s*$""").find(rawTitle)?.let { segments.add(it.groupValues[1]) }
+            Regex("""\s*[-–—:]\s*([^-–—:\(\[]+)\s*$""").find(rawTitle)?.let { segments.add(it.groupValues[1]) }
             for (segment in segments) {
                 val lower = " $segment ".lowercase()
                 for ((keyword, tag) in VERSION_KEYWORDS) {

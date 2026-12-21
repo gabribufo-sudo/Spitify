@@ -602,7 +602,7 @@ internal fun AboutCard(
                     .size(72.dp)
                     .clip(CircleShape)
                     // The launcher icon is an <adaptive-icon> XML on API 26+
-                    // (mipmap-anydpi-v26/ic_launcher_round.xml) â€” Compose's
+                    // (mipmap-anydpi-v26/ic_launcher_round.xml) — Compose's
                     // painterResource() can only parse plain bitmap/vector
                     // drawables, not that root element, and throws the
                     // instant this composable enters composition. Rebuilding

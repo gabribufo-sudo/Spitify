@@ -30,7 +30,7 @@ private data class BetterLyricsTtmlResponse(
  * Keyless only for songs already in its cache (others answer 401). Serves Apple-Music TTML with per-syllable
  * `<span begin end>` timing, which maps 1:1 onto [LyricLine]/[LyricSyllable].
  *
- * Chain position: before Kugou â€” both TTML endpoints are
+ * Chain position: before Kugou — both TTML endpoints are
  * tried (`/getLyrics` returns `{"ttml"}`, `/ttml/getLyrics` returns
  * `{"lyrics"}`).
  */
@@ -149,7 +149,7 @@ class BetterLyricsApi @Inject constructor(
         }
         val request = Request.Builder()
             .url(builder.build())
-            .header("User-Agent", "Gabribu_14-Android/1.0 (https://example.invalid/gabribu14)")
+            .header("User-Agent", "Spitify-Android/1.0 (https://example.invalid/gabribu14)")
             .header("Accept", "application/json")
             .get()
             .build()
@@ -344,7 +344,7 @@ class BetterLyricsApi @Inject constructor(
                 }
 
                 // Lines without word spans (e.g. instrumental markers) still
-                // carry line timing â€” keep them as line-sync lines.
+                // carry line timing — keep them as line-sync lines.
                 val fullLineText = unescapeXml(inner.replace(XML_TAG_REGEX, "")).replace(WHITESPACE_REGEX, " ").trim()
                 if (syllables.isEmpty()) {
                     if (fullLineText.isEmpty()) continue

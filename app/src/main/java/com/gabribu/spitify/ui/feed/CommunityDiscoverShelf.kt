@@ -75,7 +75,7 @@ internal fun CommunityDiscoverShelf(
                         }
                         daily && item is HomeShelfItem.Track -> ShelfFeaturedCard(
                             title = item.track.title,
-                            artist = listOfNotNull(item.track.artist.takeIf(String::isNotBlank), item.cardData?.playsText).joinToString(" â€¢ "),
+                            artist = listOfNotNull(item.track.artist.takeIf(String::isNotBlank), item.cardData?.playsText).joinToString(" • "),
                             artworkUrl = item.cardData?.largeArtworkUrl ?: item.track.artworkUrl,
                             caption = item.caption,
                             onClick = { onPlayTrack(item.track, shelf.title) },
@@ -111,7 +111,7 @@ private fun CommunityPlaylistShelfItem(
     val subtitle = listOfNotNull(
         item.playlist.author?.takeIf(String::isNotBlank), item.cardData?.viewsText,
         preview?.songCount?.let { if (it == 1) "1 song" else "$it songs" },
-    ).joinToString(" â€¢ ")
+    ).joinToString(" • ")
     ShelfCommunityPlaylistCard(
         playlistId = item.playlist.id,
         title = item.playlist.title, subtitle = subtitle,

@@ -8,10 +8,10 @@ import kotlin.math.sqrt
 /**
  * Gain law for the two-player blend.
  *
- * Equal power: [incomingGain]Â² + [outgoingGain]Â² == 1 for every point in the
+ * Equal power: [incomingGain]² + [outgoingGain]² == 1 for every point in the
  * window, so the perceived level is flat from the first sample to the last.
- * The previous pair â€” `(1-p)Â²` and `pÂ²` â€” summed to 0.5 at the midpoint, a
- * âˆ’12 dB hole that reads as the music dropping out rather than as a blend.
+ * The previous pair — `(1-p)²` and `p²` — summed to 0.5 at the midpoint, a
+ * −12 dB hole that reads as the music dropping out rather than as a blend.
  *
  * The functions are pure and normalized to 0..1 so they can be unit-tested
  * without Android or a player.

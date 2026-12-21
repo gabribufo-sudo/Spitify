@@ -123,8 +123,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Which optional rows this instance of the sheet should show â€” matches the
- *  reference's per-screen menu variance (Â§1.7 / Â§6.5 / home.js's reduced
+/** Which optional rows this instance of the sheet should show — matches the
+ *  reference's per-screen menu variance (§1.7 / §6.5 / home.js's reduced
  *  menu): Home and Discover omit Delete Scrobble; Playlist/Search/
  *  Genre Detail include everything. */
 data class TrackMenuCapabilities(
@@ -241,7 +241,7 @@ class DownloadMenuViewModel @Inject constructor(
     }
 }
 
-/** Short label for the configured download tier â€” must stay in sync with the
+/** Short label for the configured download tier — must stay in sync with the
  *  Download Quality tiers in SettingsScreen (28/27/7/6/5/4/-1). */
 fun downloadLabelForQuality(context: android.content.Context, quality: Int): String =
     context.getString(R.string.menu_download_tier, downloadTierForQuality(context, quality))
@@ -321,7 +321,7 @@ private fun DownloadMenuAction(
     }
 }
 
-/** Same idea, for the Genre row â€” every caller (Home, Discover, Playlist,
+/** Same idea, for the Genre row — every caller (Home, Discover, Playlist,
  *  Search) gets "tap the genre to open it in Genres" for free, without
  *  each of them needing to pass onExploreGenre + a NavController down
  *  through their own screen. */
@@ -402,7 +402,7 @@ class TrackLinkViewModel @Inject constructor(
 
 /** music.youtube.com rather than youtube.com: if YouTube Music is installed
  *  it's registered as that domain's Android App Link target, so a plain
- *  ACTION_VIEW opens the app directly â€” no explicit package targeting (and
+ *  ACTION_VIEW opens the app directly — no explicit package targeting (and
  *  the manifest <queries> visibility declaration that would need) required.
  *  Falls back to the YouTube Music website when the app isn't installed. */
 private fun openUrl(context: Context, url: String) {
@@ -441,7 +441,7 @@ fun TrackContextMenuSheet(
     capabilities: TrackMenuCapabilities,
     playableTrack: PlayableTrack? = null,
     onDismiss: () -> Unit,
-    playbackSourceLabel: String = "Gabribu_14",
+    playbackSourceLabel: String = "Spitify",
     onPlayInSpitify: (() -> Unit)? = null,
     onStartMix: ((trackName: String, artistName: String) -> Unit)? = null,
     onExploreGenre: ((genre: String) -> Unit)? = null,

@@ -67,7 +67,7 @@ import javax.inject.Singleton
  * web/mobile clients. Search uses WEB_REMIX; playback delegates first to
  * InnerTubeX and keeps the older direct/NewPipe extractors as bounded fallbacks.
  *
- * Anonymous by default â€” but when a YouTube Music account is connected via
+ * Anonymous by default — but when a YouTube Music account is connected via
  * [YtMusicAuthManager], requests can opt in to the account's cookies +
  * SAPISIDHASH Authorization header, unlocking library browsing, playlist
  * creation and playlist edits (the same surfaces music.youtube.com uses).
@@ -239,7 +239,7 @@ class InnerTubeMusicApi @Inject constructor(
 
     /**
      * Loads and parses any YouTube Music or standard YouTube playlist by ID or
-     * URL â€” following continuation pages until the playlist is exhausted, so
+     * URL — following continuation pages until the playlist is exhausted, so
      * playlists of ANY length import fully (a single browse response only
      * returns ~100 items, which used to silently truncate imports).
      *
@@ -330,7 +330,7 @@ class InnerTubeMusicApi @Inject constructor(
         songs += initialSongs
 
         // Follow continuation pages until gone. Safety cap is enormous on
-        // purpose (60k tracks) â€” it only exists to bound a pathological loop.
+        // purpose (60k tracks) — it only exists to bound a pathological loop.
         fun continuation(containers: List<JsonElement>, pageJson: JsonElement): String? =
             if (playlistPage) {
                 playlistPageContinuationToken(pageJson)
@@ -423,7 +423,7 @@ class InnerTubeMusicApi @Inject constructor(
             )
         }
         // Zero tracks means nothing usable loaded (root error page, private /
-        // deleted playlist, or blocked request) â€” keep the null contract so
+        // deleted playlist, or blocked request) — keep the null contract so
         // callers fall back to cached data / error UI instead of an empty list.
         if (songs.isEmpty()) {
             android.util.Log.w(PLAYLIST_LOG_TAG, "playlist-no-tracks browseId=$browseId")
@@ -464,7 +464,7 @@ class InnerTubeMusicApi @Inject constructor(
      * be shown at once instead of being read again.
      */
     private fun trackCountFromHeader(header: JsonObject?): Int? {
-        // Runs read "215 views â€¢ 56 tracks â€¢ 55 minutes": take the track run, never the first number.
+        // Runs read "215 views • 56 tracks • 55 minutes": take the track run, never the first number.
         val text = header?.obj("secondSubtitle")?.array("runs")
             ?.mapNotNull { it.asObject()?.string("text") }
             ?.firstOrNull { "song" in it.lowercase() || "track" in it.lowercase() }
@@ -536,7 +536,7 @@ class InnerTubeMusicApi @Inject constructor(
         parseSongRenderers(root).isNotEmpty() || playlistHeader(root) != null || playlistTrackContainers(root).isNotEmpty()
 
     /**
-     * Resolves a playlist (RDCLAKâ€¦, RDâ€¦ radio/mix or Liked Music fallback)
+     * Resolves a playlist (RDCLAK”¦, RD”¦ radio/mix or Liked Music fallback)
      * through the `next` endpoint when browse fails or returns no tracks.
      */
     private suspend fun fetchPlaylistViaNext(playlistId: String, authenticated: Boolean = false): JsonElement? {
@@ -1037,7 +1037,7 @@ class InnerTubeMusicApi @Inject constructor(
      * This mirrors ytmusicapi's `get_song` + `add_history_item` pair: history
      * is registered by GET-ing this URL (see [submitHistoryPlayback]), never
      * by merely fetching the song, resolving its stream, or reading history.
-     * The player call MUST be authenticated â€” per ytmusicapi issue #703 an
+     * The player call MUST be authenticated — per ytmusicapi issue #703 an
      * anonymous player response yields a tracking URL whose ping returns 204
      * yet never lands in history.
      */
@@ -1079,7 +1079,7 @@ class InnerTubeMusicApi @Inject constructor(
      *   must only submit URLs from authenticated player responses.
      *
      * Privacy: the tracking URL and account cookies are authenticating
-     * material â€” this function never logs them, only the resulting code.
+     * material — this function never logs them, only the resulting code.
      */
     suspend fun submitHistoryPlayback(trackingBaseUrl: String, cpn: String, account: YtConnection): Int =
         withContext(Dispatchers.IO) {
@@ -1777,7 +1777,7 @@ class InnerTubeMusicApi @Inject constructor(
      * YouTube Music localizes these headings to the request's `hl` (which
      * follows the app language), so `contains("album")` breaks for every
      * translated locale. Each entry below is the heading stem YouTube uses in
-     * that language; accents are folded before matching so "AlbÃ¼mler" is
+     * that language; accents are folded before matching so "Albümler" is
      * tested as "albumler".
      *
      * Order matters: "Single'lar" must win over a generic album word, so the
@@ -1967,7 +1967,7 @@ class InnerTubeMusicApi @Inject constructor(
                 }
                 // YouTube Music renders shelf headings in the request's hl
                 // language, so English-only matching silently dropped whole
-                // shelves for localized users (e.g. Turkish "AlbÃ¼mler" never
+                // shelves for localized users (e.g. Turkish "Albümler" never
                 // matched "album", leaving the Albums row empty while
                 // "Single'lar" still matched "single"). Classify by the
                 // localized heading table, then fall back to the per-item
@@ -2107,7 +2107,7 @@ class InnerTubeMusicApi @Inject constructor(
                 val beforeMeta = subRuns.takeWhile { run ->
                     val txt = run.string("text")?.trim().orEmpty()
                     !txt.matches(com.gabribu.spitify.util.ArtistHelper.YEAR) &&
-                        txt != "â€¢" && txt != "Â·" &&
+                        txt != "•" && txt != "·" &&
                         !txt.equals("Playlist", ignoreCase = true) &&
                         !txt.equals("Album", ignoreCase = true) &&
                         !txt.equals("EP", ignoreCase = true) &&
@@ -2256,7 +2256,7 @@ class InnerTubeMusicApi @Inject constructor(
             if (isPlaylistBrowseEndpoint(nav)) return@mapNotNull null
             val subtitleRuns = item.obj("subtitle")?.array("runs")?.mapNotNull { it.asObject()?.string("text") }.orEmpty()
             val year = subtitleRuns.firstOrNull { it.trim().matches(com.gabribu.spitify.util.ArtistHelper.YEAR) }
-            // The type label is localized too ("AlbÃ¼m", "Tekli", "Single'lar"),
+            // The type label is localized too ("Albüm", "Tekli", "Single'lar"),
             // so match the same translated stems used for shelf headings
             // instead of only the English words.
             val type = subtitleRuns.firstOrNull { run ->
@@ -2586,7 +2586,7 @@ class InnerTubeMusicApi @Inject constructor(
                 lastConfigFetchAttemptMs = now
                 val cachedPlaceholder = webConfig
                 if (cachedPlaceholder == null) {
-                    // First config of the session: block â€” callers cannot
+                    // First config of the session: block — callers cannot
                     // proceed without any visitor data at all.
                     val fetched = try {
                         fetchWebConfig()
@@ -2910,7 +2910,7 @@ class InnerTubeMusicApi @Inject constructor(
             AppLanguage.SYSTEM -> {
                 // Locale.getLanguage() returns legacy ISO-639 codes on Android
                 // ("in" Indonesian, "iw" Hebrew, "ji" Yiddish) that InnerTube
-                // rejects with HTTP 400 â€” common on Realme/Xiaomi phones set to
+                // rejects with HTTP 400 — common on Realme/Xiaomi phones set to
                 // Indonesian. toLanguageTag() gives the modern code.
                 val sysLang = locale.toLanguageTag().substringBefore('-').lowercase()
                     .let { LEGACY_LANGUAGE_CODES[it] ?: it }
@@ -3044,7 +3044,7 @@ class InnerTubeMusicApi @Inject constructor(
     companion object {
         /** Continuation pages followed for a full artist release grid. */
         const val ARTIST_RELEASE_MAX_PAGES = 10
-        /** Whole-word "EP" â€” a bare substring would also match "Reprise". */
+        /** Whole-word "EP" — a bare substring would also match "Reprise". */
         val EP_MARKER = Regex("(^|[^a-z])ep([^a-z]|$)")
         val LATIN_AMERICA_OR_SPAIN = setOf("ES", "MX", "AR", "CO", "CL", "PE", "VE", "EC", "GT", "CU", "BO", "DO", "HN", "PY", "SV", "NI", "CR", "PR", "PA", "UY")
         val ARABIC_COUNTRIES = setOf("SA", "EG", "AE", "IQ", "MA", "DZ", "SD", "YE", "SY", "TN", "JO", "LY", "LB", "OM", "KW", "QA", "BH")
@@ -3123,7 +3123,7 @@ class InnerTubeMusicApi @Inject constructor(
          * its googlevideo URLs require an iOS-attested GVS PO token (see
          * InnerTubeX PlaybackClientCatalog: gvs = iosGvsRequired) which this
          * app cannot mint, so YouTube serves ~60s of audio and then answers
-         * 403 â€” the "song stops at 1:00" bug. ANDROID_VR / VISIONOS need no
+         * 403 — the "song stops at 1:00" bug. ANDROID_VR / VISIONOS need no
          * PO token and play the whole file when fetched in bounded <=512 KB
          * ranges (ChunkedRangeDataSource). IOS stays in VIDEO_CLIENT_ORDER,
          * where clips are short and muted.

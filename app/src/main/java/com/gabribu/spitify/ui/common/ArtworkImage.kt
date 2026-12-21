@@ -33,11 +33,11 @@ import kotlinx.coroutines.withContext
 /**
  * Faithful port of home.js's art-loading behavior for a single row:
  *  - If the track already carries a real (non-placeholder) Last.fm image,
- *    show it directly â€” zero network calls, matching `!t.image` gating in
- *    enrichTracksWithArt()/â€‹_enrichHomeArt().
+ *    show it directly — zero network calls, matching `!t.image` gating in
+ *    enrichTracksWithArt()/”‹_enrichHomeArt().
  *  - Otherwise, request resolution (Last.fm track.getInfo -> iTunes) the
  *    moment this row enters composition, and recompose automatically the
- *    instant the shared resolved-map StateFlow reports a result â€” whether
+ *    instant the shared resolved-map StateFlow reports a result — whether
  *    that's this frame or several seconds later.
  *  - Only shows the fallback icon once every provider has genuinely
  *    reported no art (resolved value == ""); shows nothing but the
@@ -60,7 +60,7 @@ fun ArtworkImage(
     val key = remember(name, artist) { ArtworkNormalizer.cacheKey(name, artist) }
     // Collect ONLY this row's slot of the shared resolved-map. Collecting the
     // whole map meant every resolution anywhere recomposed every visible
-    // artwork row; with distinctUntilChanged each row recomposes exactly once â€”
+    // artwork row; with distinctUntilChanged each row recomposes exactly once —
     // when its own URL resolves.
     val resolvedUrl by remember(key) {
         artworkViewModel.resolved.map { it[key] }.distinctUntilChanged()

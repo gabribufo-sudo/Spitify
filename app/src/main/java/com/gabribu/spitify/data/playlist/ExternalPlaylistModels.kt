@@ -24,7 +24,7 @@ data class ExternalTrackRow(
     val album: String? = null,
 )
 
-/** A parsed provider playlist â€” the preview payload shown before importing. */
+/** A parsed provider playlist — the preview payload shown before importing. */
 data class ExternalPlaylistResult(
     val source: ExternalPlaylistSource,
     val title: String,

@@ -72,7 +72,7 @@ internal val LYRIC_LIFT = 2.5.dp
 internal val LYRIC_INTERLUDE_HEIGHT = 44.dp
 
 /** Glide curve for the follow scroll and row scale: quick departure, long
- *  soft landing Ã¢â‚¬â€ closer to a platform sheet than to a linear scroll. */
+ *  soft landing — closer to a platform sheet than to a linear scroll. */
 internal val LYRIC_EASE = CubicBezierEasing(0.41f, 0f, 0.12f, 0.99f)
 
 /** Sub-line reveal: slightly unhurried in, clipped and quick out. */

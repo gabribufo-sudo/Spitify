@@ -132,11 +132,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Faithful port of playlist.js's saved-playlists screen (Â§4): card list
+ * Faithful port of playlist.js's saved-playlists screen (§4): card list
  * backed by Room via PlaylistViewModel, expand/collapse with lazy track
  * rendering, the "just generated" regenerate bar, export bottom sheet
- * (CSV/M3U), Generate Similar, and delete â€” plus the shared track context
- * menu (Â§1.7) with Copy + Delete Scrobble enabled (this screen's full
+ * (CSV/M3U), Generate Similar, and delete — plus the shared track context
+ * menu (§1.7) with Copy + Delete Scrobble enabled (this screen's full
  * capability set, matching the original's playlist.js menu exactly).
  */
 
@@ -218,7 +218,7 @@ fun PlaylistScreen(
         coverPickerPlaylistId = null
     }
 
-    // Re-reads from Room whenever this tab regains visibility â€” this is how
+    // Re-reads from Room whenever this tab regains visibility — this is how
     // a playlist just saved by Generate shows up here without polling.
     LifecycleResumeEffect(Unit) {
         viewModel.load()
@@ -707,7 +707,7 @@ fun PlaylistScreen(
         }
     }
 
-    // â”€â”€ Export bottom sheet (Â§4.6) â”€â”€
+    // ── Export bottom sheet (§4.6) ──
     state.exportSheetForPlaylistId?.let { id ->
         ExportBottomSheet(
             onDismiss = viewModel::dismissExportSheet,
@@ -718,7 +718,7 @@ fun PlaylistScreen(
         )
     }
 
-    // â”€â”€ Delete confirm dialog â”€â”€
+    // ── Delete confirm dialog ──
     if (state.deleteConfirmForPlaylistId != null) {
         AlertDialog(
             onDismissRequest = viewModel::dismissDeleteConfirm,
@@ -729,7 +729,7 @@ fun PlaylistScreen(
         )
     }
 
-    // â”€â”€ Delete-scrobble authorization-required dialog â”€â”€
+    // ── Delete-scrobble authorization-required dialog ──
     if (state.createDialogVisible) {
         var title by remember(state.createDialogVisible) { mutableStateOf("") }
         AlertDialog(
@@ -832,7 +832,7 @@ fun PlaylistScreen(
         )
     }
 
-    // â”€â”€ Shared track context menu (Â§1.7) â”€â”€
+    // ── Shared track context menu (§1.7) ──
     menuTarget?.let { (playlistId, track) ->
         TrackContextMenuSheet(
             target = TrackMenuTarget.Track(track.name, track.artist, track.url),

@@ -15,7 +15,7 @@ import kotlin.math.min
  * (`content://` URIs and filesystem paths):
  * - ID3v2 (`SYLT` synced & `USLT` unsynced / LRC text)
  * - FLAC (`fLaC` Vorbis Comments) & Ogg / Opus (`OggS` Vorbis/Opus comments)
- * - MP4 / M4A / ALAC (`moov.udta.meta.ilst.Â©lyr`)
+ * - MP4 / M4A / ALAC (`moov.udta.meta.ilst.©lyr`)
  * - Matroska / MKA / WebM (`SimpleTag` `LYRICS` / `SYNCEDLYRICS`)
  */
 object LocalContainerLyricsReader {
@@ -68,7 +68,7 @@ object LocalContainerLyricsReader {
         }
     }
 
-    // â”€â”€ ID3v2 (MP3 / AIFF-wrapped / FLAC-prefixed / DSF-prefixed) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── ID3v2 (MP3 / AIFF-wrapped / FLAC-prefixed / DSF-prefixed) ─────────────
 
     private fun parseId3v2(stream: InputStream): ExtractedContainerLyrics? {
         val header = ByteArray(10)
@@ -206,7 +206,7 @@ object LocalContainerLyricsReader {
         return sb.toString().takeIf { it.isNotBlank() }
     }
 
-    // â”€â”€ FLAC Vorbis Comment Block â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── FLAC Vorbis Comment Block ─────────────────────────────────────────────
 
     private fun parseFlac(stream: InputStream): ExtractedContainerLyrics? {
         val sig = ByteArray(4)
@@ -231,7 +231,7 @@ object LocalContainerLyricsReader {
         return null
     }
 
-    // â”€â”€ Ogg / Opus Vorbis Comments â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Ogg / Opus Vorbis Comments ────────────────────────────────────────────
 
     private fun parseOgg(stream: InputStream): ExtractedContainerLyrics? {
         val buf = ByteArray(min(256 * 1024, MAX_HEADER_BYTES))
@@ -298,7 +298,7 @@ object LocalContainerLyricsReader {
         )
     }
 
-    // â”€â”€ MP4 / M4A / ALAC (`moov -> udta -> meta -> ilst -> Â©lyr`) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── MP4 / M4A / ALAC (`moov -> udta -> meta -> ilst -> ©lyr`) ────────────
 
     private fun parseMp4(stream: InputStream): ExtractedContainerLyrics? {
         return scanMp4Container(stream, Long.MAX_VALUE, depth = 0)
@@ -386,7 +386,7 @@ object LocalContainerLyricsReader {
         return null
     }
 
-    // â”€â”€ Matroska / MKA / WebM EBML Tags â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Matroska / MKA / WebM EBML Tags ──────────────────────────────────────
 
     private fun parseEbmlTags(stream: InputStream): ExtractedContainerLyrics? {
         // Scan first 512 KB for `SimpleTag` TagName/TagString text (covers prepended Cues/Tags).
@@ -441,7 +441,7 @@ object LocalContainerLyricsReader {
         return (offset + width) to value
     }
 
-    // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun containsLrcTimestamps(text: String): Boolean =
         Regex("""\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?]""").containsMatchIn(text)

@@ -5,7 +5,7 @@
  * listening signals, hydrated into sets for O(1) lookup. Shared by My Mix,
  * My Recommendations, and Genre Detail's "Explore This Genre" scoring.
  *
- * Cached for 1 hour by [TasteProfileProvider] â€” matches the original's
+ * Cached for 1 hour by [TasteProfileProvider] — matches the original's
  * in-memory 1hr cache (rebuilding this on every playlist generation would
  * mean 4 extra parallel API calls every single time).
  */

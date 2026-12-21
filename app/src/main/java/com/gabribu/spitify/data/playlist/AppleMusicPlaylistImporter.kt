@@ -32,11 +32,11 @@ import okhttp3.Request
  * the public web page (`https://music.apple.com/<storefront>/playlist/<slug>/pl.<id>`)
  * with a desktop browser User-Agent. Two tiers are tried, in order:
  *
- * 1. `<script id="serialized-server-data" type="application/json">` â€” the
+ * 1. `<script id="serialized-server-data" type="application/json">` — the
  *    ~450KB hydration blob. It is the only source that carries artists, so it
  *    is the primary path: we walk the JSON and collect every object holding
  *    both a string `title` and a string `artistName`.
- * 2. `<script id="schema:music-playlist" type="application/ld+json">` â€” a
+ * 2. `<script id="schema:music-playlist" type="application/ld+json">` — a
  *    schema.org `MusicPlaylist` whose `track` entries expose **no** artist.
  *    Used only when tier 1 yields nothing, with `artist = ""` (such rows match
  *    poorly and end up in the skipped count).
@@ -55,7 +55,7 @@ class AppleMusicPlaylistImporter @Inject constructor(
     private val json = Json { ignoreUnknownKeys = true }
 
     /**
-     * Pure page parser â€” no network, safe to unit test directly.
+     * Pure page parser — no network, safe to unit test directly.
      *
      * @param html raw playlist page HTML.
      * @return the parsed [ExternalPlaylistResult]; [ExternalPlaylistResult.rows]
@@ -75,14 +75,14 @@ class AppleMusicPlaylistImporter @Inject constructor(
      *
      * @param urlOrId a full `music.apple.com` playlist URL, or a bare playlist
      *                id such as `pl.abc123` (which is fetched from the `us`
-     *                storefront, slug-less â€” Apple redirects by id).
+     *                storefront, slug-less — Apple redirects by id).
      * @throws IllegalArgumentException when the input is neither a URL nor a
      *         recognisable Apple Music playlist id.
      */
     suspend fun fetchPlaylist(urlOrId: String): ExternalPlaylistResult = withContext(Dispatchers.IO) {
         val input = urlOrId.trim()
         val isUrl = input.startsWith("http://", ignoreCase = true) || input.startsWith("https://", ignoreCase = true)
-        // Users often paste the host without a scheme ("music.apple.com/us/playlist/â€¦").
+        // Users often paste the host without a scheme ("music.apple.com/us/playlist/”¦").
         val raw = if (!isUrl && input.contains("music.apple.com", ignoreCase = true)) "https://$input" else input
         val id = ExternalPlaylistLink.extractId(raw, ExternalPlaylistSource.APPLE_MUSIC)
         // A bare "pl.<id>" carries no storefront/slug, so it is not matched by the link regex.
@@ -267,7 +267,7 @@ class AppleMusicPlaylistImporter @Inject constructor(
         null
     }
 
-    /** Content of the single `<script ... id="â€¦" ...>` matched by [pattern]. */
+    /** Content of the single `<script ... id="”¦" ...>` matched by [pattern]. */
     private fun scriptContent(html: String, pattern: Regex): String? =
         pattern.find(html)
             ?.groupValues
@@ -289,7 +289,7 @@ class AppleMusicPlaylistImporter @Inject constructor(
         .replace("&apos;", "'")
         .replace("&nbsp;", " ")
 
-    /** Strips bidi marks, collapses whitespace and drops Apple's trailing "â€¦ - Apple Music" branding. */
+    /** Strips bidi marks, collapses whitespace and drops Apple's trailing "”¦ - Apple Music" branding. */
     private fun cleanTitle(value: String): String = BIDI_MARKS
         .replace(value, "")
         .replace(WHITESPACE, " ")
@@ -309,7 +309,7 @@ class AppleMusicPlaylistImporter @Inject constructor(
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/126.0.0.0 Safari/537.36"
         /**
-         * `<script>` tags here vary: the id may be quoted (`id="â€¦"`), single
+         * `<script>` tags here vary: the id may be quoted (`id="”¦"`), single
          * quoted or completely bare (`id=schema:music-playlist`, as Apple
          * actually ships it), and other attributes may sit on either side.
          */
@@ -325,7 +325,7 @@ class AppleMusicPlaylistImporter @Inject constructor(
         val WHITESPACE = Regex("\\s+")
         val BIDI_MARKS = Regex("[\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]")
         val APPLE_SUFFIX = Regex(
-            "\\s*[-â€“â€”]\\s*(?:Playlist\\s*[-â€“â€”]\\s*)?Apple\\s*Music\\s*$",
+            "\\s*[-–—]\\s*(?:Playlist\\s*[-–—]\\s*)?Apple\\s*Music\\s*$",
             RegexOption.IGNORE_CASE,
         )
     }

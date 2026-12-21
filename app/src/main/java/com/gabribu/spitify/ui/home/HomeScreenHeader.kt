@@ -164,7 +164,7 @@ internal fun HeaderRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    displayUsername.ifBlank { "â€”" },
+                    displayUsername.ifBlank { "—" },
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = if (isViewingFriend) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
@@ -223,10 +223,10 @@ internal fun LiveListenTimer(viewModel: HomeViewModel) {
 }
 
 internal fun formatTimer(totalSeconds: Long): String {
-    // This is an ESTIMATED LIFETIME total (scrobble count Ã— an average
-    // track length â€” see HomeRepository.HomeStats.timerBaseSeconds), not a
+    // This is an ESTIMATED LIFETIME total (scrobble count × an average
+    // track length — see HomeRepository.HomeStats.timerBaseSeconds), not a
     // session/session-elapsed timer, so it legitimately runs into weeks or
-    // months for anyone with a large scrobble history â€” 18,838 scrobbles
+    // months for anyone with a large scrobble history — 18,838 scrobbles
     // at ~3.5 min average really is ~46 days of total listening. The raw
     // "DD:HH:MM:SS" digits made that read as a broken/runaway counter
     // instead of what it actually is; spelling out the units (matching how
@@ -309,7 +309,7 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
     var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     // Real, felt tactile feedback: haptic now fires the instant the pill is
-    // pressed (finger down), not only after the click completes â€” firing it
+    // pressed (finger down), not only after the click completes — firing it
     // solely inside onClick meant it landed at the same moment the dropdown
     // menu opened and covered the pill, which could read as "nothing
     // happened" since the press-scale's own short spring had barely started
@@ -321,7 +321,7 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
         if (pillPressed) haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
     }
     // A more pronounced dip than the shared rememberGroupPressScale (tuned
-    // for full-width group rows) â€” a small pill needs a bigger relative
+    // for full-width group rows) — a small pill needs a bigger relative
     // shrink to actually read as a press at this size.
     val pillScale by animateFloatAsState(
         targetValue = if (pillPressed) 0.90f else 1f,
@@ -388,7 +388,7 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                 // paints a mostly-rectangular drop shadow around the
                 // rounded card (the shadow's own corner falloff is much
                 // subtler than the card's actual corner radius), which is
-                // exactly what read as "squarish" â€” a light shadow plus a
+                // exactly what read as "squarish" — a light shadow plus a
                 // bit more tonalElevation for legibility fixes that
                 // without losing depth entirely.
                 tonalElevation = 3.dp,

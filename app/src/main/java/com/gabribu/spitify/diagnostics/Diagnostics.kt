@@ -16,7 +16,7 @@ import android.content.Context
  *    themselves crash records.
  *
  * Installed from `Application.attachBaseContext`, which is the earliest point
- * where a Context exists â€” ContentProviders are created before `onCreate`, and
+ * where a Context exists — ContentProviders are created before `onCreate`, and
  * failures in that phase were previously invisible.
  */
 object Diagnostics {
@@ -81,7 +81,7 @@ object Diagnostics {
 
     /**
      * Marks the session as ended deliberately. Called when the last activity
-     * finishes for good â€” not on a configuration change.
+     * finishes for good — not on a configuration change.
      */
     fun markCleanShutdown(context: Context) {
         runCatching { SessionMarker.markClean(context) }

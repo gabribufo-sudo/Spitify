@@ -17,8 +17,8 @@ import java.io.IOException
  * while and then refused.
  *
  * When [refresher] is set, a chunk refused with 403/410 (URL expired or
- * revoked mid-song) is retried in place on a fresh URL for the SAME file â€”
- * same itag and byte length, so byte offsets stay valid â€” and playback never
+ * revoked mid-song) is retried in place on a fresh URL for the SAME file —
+ * same itag and byte length, so byte offsets stay valid — and playback never
  * sees an error. The loader runs ahead of the playhead, so the buffer covers
  * the re-resolve and there is no audible gap.
  *

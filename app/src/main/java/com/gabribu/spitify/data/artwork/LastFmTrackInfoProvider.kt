@@ -12,7 +12,7 @@ import javax.inject.Singleton
 private const val TAG = "ArtworkPipeline"
 private const val CRASH_TAG = "ArtworkCrash"
 
-/** Port of _resolveTrackArt()'s Step 1 â€” a dedicated track.getInfo call,
+/** Port of _resolveTrackArt()'s Step 1 — a dedicated track.getInfo call,
  *  preferring album art (best quality) and falling back to the track's own
  *  image, both filtered through [ArtworkNormalizer.isRealImage]. */
 @Singleton

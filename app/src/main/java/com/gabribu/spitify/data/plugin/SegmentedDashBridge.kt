@@ -86,7 +86,7 @@ class SegmentedDashBridge @Inject constructor(
                 val headers = descriptor.headers.toMutableMap()
                 // ExoPlayer still needs a UA on the license POST.
                 if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
-                    headers["User-Agent"] = "Gabribu_14/5.0.0"
+                    headers["User-Agent"] = "Spitify/5.0.0"
                 }
                 setLicenseRequestHeaders(headers)
             }
@@ -94,7 +94,7 @@ class SegmentedDashBridge @Inject constructor(
         }
 
         /**
-         * Pure label mapping â€” no context needed, so it is unit-testable.
+         * Pure label mapping — no context needed, so it is unit-testable.
          *
          * Dolby Atmos is signalled by the codec the provider module emits
          * ("atmos" = E-AC-3 JOC spatial) as much as by the quality tier, so

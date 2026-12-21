@@ -428,7 +428,7 @@ class SpotifyCanvas @Inject constructor(
      */
     private fun sessionHint(code: Int): String =
         if (code == 401 || code == 403) {
-            " â€” the session was refused, it has to be signed in again"
+            " — the session was refused, it has to be signed in again"
         } else {
             ""
         }

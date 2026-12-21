@@ -59,9 +59,9 @@ import com.gabribu.spitify.util.ArtistHelper
  * Mini tray opened on long-press (deep press) of a track row on
  * Home / Feed, Search (TRACKS tab) and single track-list screens.
  *
- * Deliberately small: exactly the requested actions â€”
+ * Deliberately small: exactly the requested actions —
  * Play, Play next, Add to queue, Download, Add to playlist, Go to album, Go to artist.
- * Anything richer (mix, timer, cast, Last.fm, detailsâ€¦) stays in the full
+ * Anything richer (mix, timer, cast, Last.fm, details”¦) stays in the full
  * [TrackContextMenuSheet] behind the overflow (3-dot) button.
  *
  * [onPlay] overrides the default single-track play so list screens can keep
@@ -75,7 +75,7 @@ data class TrackMiniTrayData(
     val album: String? = null,
     val artworkUrl: String? = null,
     val videoId: String? = null,
-    val sourceLabel: String = "Gabribu_14",
+    val sourceLabel: String = "Spitify",
     val onPlay: (() -> Unit)? = null,
     val durationMs: Long? = null,
 ) {
@@ -197,7 +197,7 @@ fun TrackMiniTraySheet(
             val rows = buildList<@Composable (GroupPosition) -> Unit> {
                 // 1. Play
                 add { pos -> MiniTrayRow(Icons.Rounded.PlayArrow, "Play", position = pos, onClick = ::play) }
-                // 2. Play next â€” inserts right after current, current song keeps playing
+                // 2. Play next — inserts right after current, current song keeps playing
                 add { pos ->
                     MiniTrayRow(Icons.Rounded.QueuePlayNext, "Play next", position = pos) {
                         musicPlayer.playNext(playable)
@@ -225,7 +225,7 @@ fun TrackMiniTraySheet(
                             }
                         }
                         isDownloading -> {
-                            MiniTrayRow(Icons.Rounded.Download, "Downloadingâ€¦", position = pos) {
+                            MiniTrayRow(Icons.Rounded.Download, "Downloading”¦", position = pos) {
                                 android.widget.Toast.makeText(
                                     context,
                                     "Download is in progress",

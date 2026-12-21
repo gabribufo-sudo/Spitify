@@ -127,7 +127,7 @@ internal fun AutoMixDeckView(
                     SpectrumLabel("Air", AirColor)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        view.bars?.let { "$it bars Â· " }.orEmpty() + "${(view.overlapMs / 1_000.0).roundToInt()} s",
+                        view.bars?.let { "$it bars · " }.orEmpty() + "${(view.overlapMs / 1_000.0).roundToInt()} s",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Normal),
                         color = StudioContent.copy(alpha = 0.7f),
                     )
@@ -204,7 +204,7 @@ private fun WaveformNotice(status: WaveformPreviewStatus, modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         if (status == WaveformPreviewStatus.LOADING) {
             Text(
-                "Preparing waveformâ€¦",
+                "Preparing waveform”¦",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Normal),
                 color = StudioContent.copy(alpha = 0.55f),
                 modifier = Modifier.background(StudioPlot.copy(alpha = 0.9f), RoundedCornerShape(4.dp)).padding(8.dp),

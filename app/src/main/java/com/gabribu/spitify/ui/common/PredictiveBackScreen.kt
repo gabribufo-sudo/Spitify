@@ -30,11 +30,11 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 
 /**
- * Wraps a pushed screen (Settings / Search / Discover / Genres â€” any
+ * Wraps a pushed screen (Settings / Search / Discover / Genres — any
  * NavHost destination reached by navigating on top of MainShell) with
  * Android's Predictive Back visuals: as the user drags the system back
  * gesture in from the edge, this screen scales down and its corners round
- * off â€” the same "lifting off the stack" treatment modern Google apps use.
+ * off — the same "lifting off the stack" treatment modern Google apps use.
  * Releasing past the gesture's commit point finishes the animation and
  * calls [onBack] (pop the stack); releasing early cancels and the screen
  * springs back to full size.
@@ -44,23 +44,23 @@ import kotlinx.coroutines.launch
  * the screen (touchY) the drag began, and the shrink's pivot is set to
  * that exact point via TransformOrigin. That's what makes it read as
  * "shrinking away from the corner/edge you dragged from" instead of
- * uniformly shrinking toward the middle of the screen â€” the same
+ * uniformly shrinking toward the middle of the screen — the same
  * touch-anchored feel the system's own predictive back uses, and it also
  * nudges the screen a few dp further toward that edge as it shrinks, on
  * top of the scale, for the same reason.
  *
- * This animates the CURRENT (exiting) screen only â€” since NavHost here
+ * This animates the CURRENT (exiting) screen only — since NavHost here
  * only keeps the active back-stack entry composed, there's no destination
  * screen underneath to reveal/blur during the gesture. A blurred preview
  * of the previous screen would need it kept composed alongside this one
  * (e.g. via a two-pane Crossfade or navigation-compose 2.8+'s built-in
- * predictive-back transitions) â€” noted as a follow-up if that fuller
+ * predictive-back transitions) — noted as a follow-up if that fuller
  * effect is wanted; this still gives real, system-driven progress-based
  * animation rather than a canned pop transition.
  *
  * Falls back gracefully pre-Android 13 / wherever predictive back isn't
  * available: PredictiveBackHandler's Flow simply completes without
- * meaningful per-frame progress, so [onBack] still fires correctly â€” just
+ * meaningful per-frame progress, so [onBack] still fires correctly — just
  * without the scale/round animation playing first.
  */
 @Composable
@@ -76,7 +76,7 @@ fun PredictiveBackScreen(
     var resetJob by remember { mutableStateOf<Job?>(null) }
 
     // Which edge the gesture started from (BackEventCompat.EDGE_LEFT/RIGHT)
-    // and how far down the screen, as a 0..1 fraction of height â€” together
+    // and how far down the screen, as a 0..1 fraction of height — together
     // these place the shrink's pivot at the actual corner the finger is
     // dragging from, instead of a fixed corner or the screen center.
     var edge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
@@ -87,7 +87,7 @@ fun PredictiveBackScreen(
     // destination must NOT register its own BackHandler on top of this one.
     // Two handlers for one press made back behavior order-dependent (double
     // pops that skipped destinations, or presses that appeared to do
-    // nothing) â€” see the detail screens, whose toolbar buttons still pop
+    // nothing) — see the detail screens, whose toolbar buttons still pop
     // directly while the gesture path lives here.
     PredictiveBackHandler(enabled = enabled) { backEvents ->
         resetJob?.cancelAndJoin()
@@ -99,7 +99,7 @@ fun PredictiveBackScreen(
                 progress.snapTo(event.progress)
             }
             // Gesture committed (or a legacy button press, whose flow simply
-            // completes with no per-frame events) â€” reset the visuals, then
+            // completes with no per-frame events) — reset the visuals, then
             // pop exactly once.
             progress.snapTo(0f)
             onBack()

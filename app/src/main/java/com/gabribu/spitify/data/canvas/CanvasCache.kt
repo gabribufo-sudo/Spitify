@@ -11,7 +11,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import java.io.File
 
 /**
- * Disk cache for canvas clips â€” looping video clips played over cover art.
+ * Disk cache for canvas clips — looping video clips played over cover art.
  *
  * A 5-second clip behind a 4-minute track loops ~50 times. Without caching,
  * ExoPlayer consumes each buffer and re-requests bytes from the network at position 0,

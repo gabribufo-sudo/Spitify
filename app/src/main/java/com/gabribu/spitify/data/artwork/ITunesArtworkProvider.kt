@@ -25,7 +25,7 @@ class ITunesArtworkProvider @Inject constructor(
         raw?.let { upscale(it) }
     }
 
-    /** â€¦/100x100bb.jpg -> â€¦/1200x1200bb.jpg master artwork */
+    /** ”¦/100x100bb.jpg -> ”¦/1200x1200bb.jpg master artwork */
     private fun upscale(rawUrl: String): String = upscalePattern.replace(rawUrl, "/1200x1200bb.jpg")
 }
 

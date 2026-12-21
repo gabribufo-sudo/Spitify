@@ -427,7 +427,7 @@ internal data class ParsedDashManifest(
         /**
          * The Representation's declared codec, e.g. `flac`, `mp4a.40.2`, `ec-3`.
          * Tidal serves AAC for the LOW/HIGH tiers and FLAC-in-MP4 for lossless,
-         * so the manifest â€” not the descriptor's assumption â€” decides whether a
+         * so the manifest — not the descriptor's assumption — decides whether a
          * download really is lossless.
          */
         val codec: String = "",

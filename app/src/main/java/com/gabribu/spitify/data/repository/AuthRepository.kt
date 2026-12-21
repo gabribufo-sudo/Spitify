@@ -81,7 +81,7 @@ class AuthRepository @Inject constructor(
         val apiKey = stored.apiKey
         val apiSecret = stored.apiSecret
         if (apiKey.isBlank() || apiSecret.isBlank()) {
-            val message = "Add your Last.fm API key in Settings â†’ Integrations first"
+            val message = "Add your Last.fm API key in Settings → Integrations first"
             transientState.value = AuthState.Error(message)
             return Result.failure(LastFmException(message))
         }
@@ -125,7 +125,7 @@ class AuthRepository @Inject constructor(
     suspend fun signInDirect(username: String): Result<String> {
         val stored = sessionPreferences.awaitLoadedSession()
         if (stored.apiKey.isBlank() || stored.apiSecret.isBlank()) {
-            val message = "Add your Last.fm API key in Settings â†’ Integrations first"
+            val message = "Add your Last.fm API key in Settings → Integrations first"
             transientState.value = AuthState.Error(message)
             return Result.failure(LastFmException(message))
         }
@@ -144,7 +144,7 @@ class AuthRepository @Inject constructor(
         val usernameNorm = username.trim()
 
         if (keyNorm.length < 16) {
-            val message = "API key is too short after normalisation â€” please check it."
+            val message = "API key is too short after normalisation — please check it."
             transientState.value = AuthState.Error(message)
             return Result.failure(LastFmException(message))
         }
@@ -198,7 +198,7 @@ class AuthRepository @Inject constructor(
     }
 
     /**
-     * Obtains a real Last.fm session key (`sk`) via auth.getMobileSession â€”
+     * Obtains a real Last.fm session key (`sk`) via auth.getMobileSession —
      * the only browser-free way to get one, at the cost of needing the
      * user's actual Last.fm password (used once, over HTTPS, to sign this
      * one request; never stored). This is a deliberate OPT-IN separate from
@@ -248,14 +248,14 @@ class AuthRepository @Inject constructor(
     /**
      * Faithful port of _lfmDeleteScrobble(). [timestampMillis] is the
      * original scrobble's `date.uts` (only present on tracks fetched from
-     * user.getrecenttracks â€” Home's Recent list). Everywhere else in the
+     * user.getrecenttracks — Home's Recent list). Everywhere else in the
      * app (Playlist, Search) the original itself always passes null here,
-     * so this always returns the "no timestamp" failure on those screens â€”
+     * so this always returns the "no timestamp" failure on those screens —
      * preserved exactly rather than silently invented a fix, since a
      * fabricated timestamp would delete the wrong scrobble on Last.fm.
      *
      * Requires a session key (`sk`), which this app's sign-in method
-     * doesn't obtain (see the class doc) â€” so this always returns
+     * doesn't obtain (see the class doc) — so this always returns
      * AuthorizationRequired for now. Left in place rather than removed:
      * everything needed to make it work is already here (the signing,
      * the request shape) the moment a session key becomes available.

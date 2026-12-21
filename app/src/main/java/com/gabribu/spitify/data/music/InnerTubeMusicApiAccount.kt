@@ -95,9 +95,9 @@ internal suspend fun InnerTubeMusicApi.fetchAccountInfoImpl(): YtAccountInfo? = 
 
     /**
      * Every channel/profile switchable inside the current session, active
-     * entry first. Primary source is `GET /getAccountSwitcherEndpoint` â€” the
-     * same endpoint music.youtube.com fires on the avatar â†’ switch-account
-     * button â€” whose `accountItem` entries carry the brand-channel delegation
+     * entry first. Primary source is `GET /getAccountSwitcherEndpoint` — the
+     * same endpoint music.youtube.com fires on the avatar → switch-account
+     * button — whose `accountItem` entries carry the brand-channel delegation
      * token (`pageIdToken.pageId`, surfaced in the web client's
      * `signin?...&pageid=` switch request) and/or a multi-login
      * `authuser=N` index. `account_menu` (`accountItemRenderer` /
@@ -125,7 +125,7 @@ internal suspend fun InnerTubeMusicApi.fetchAvailableChannelsImpl(): List<YtChan
         }.getOrNull() ?: return@withContext emptyList()
 
         val options = mutableListOf<YtChannelOption>()
-        // Active session channel â€” the baseline "default" choice.
+        // Active session channel — the baseline "default" choice.
         val activeHeaders = mutableListOf<JsonObject>()
         collectObjects(root, "activeAccountHeaderRenderer", activeHeaders)
         activeHeaders.firstOrNull()?.let { header ->
@@ -175,7 +175,7 @@ internal suspend fun InnerTubeMusicApi.fetchAvailableChannelsImpl(): List<YtChan
 
     /**
      * GETs music.youtube.com's own account-switcher endpoint (the one the
-     * avatar â†’ switch-account button fires), which answers as `)]}\'` +
+     * avatar → switch-account button fires), which answers as `)]}\'` +
      * `{"code":"SUCCESS","data":{...}}`. Returns the `data` subtree, or
      * throws on any failure (callers fall back to `account_menu`).
      */
@@ -255,7 +255,7 @@ internal fun InnerTubeMusicApi.parseAccountSwitcherChannels(root: JsonObject): L
     }
 
     /** Marks the locally selected channel active (server `isSelected` is only
-     *  a fallback for fresh logins â€” we switch per-request, never server-side). */
+     *  a fallback for fresh logins — we switch per-request, never server-side). */
 internal fun InnerTubeMusicApi.markActiveChannel(options: List<YtChannelOption>): List<YtChannelOption> {
         if (options.isEmpty()) return options
         val current = ytAuth.connection.value
@@ -361,7 +361,7 @@ internal fun String.isChannelId(): Boolean =
 internal suspend fun InnerTubeMusicApi.createRemotePlaylistImpl(title: String): String? = withContext(Dispatchers.IO) {
         if (!ytAuth.connection.value.isConnected) return@withContext null
         val cleanTitle = title.replace("<", "(").replace(">", ")").take(150)
-            .ifBlank { "Gabribu_14 Playlist" }
+            .ifBlank { "Spitify Playlist" }
         val config = getWebConfig()
         val root = runCatching {
             post(
@@ -598,7 +598,7 @@ internal suspend fun InnerTubeMusicApi.fetchOwnedPlaylistImpl(
                 .getOrNull()
             if (nextPage == null) {
                 // A continuation page failed to load (e.g. a 429). items is now a
-                // truncated view of the real playlist â€” flag it so diffing callers
+                // truncated view of the real playlist — flag it so diffing callers
                 // skip the merge instead of treating present tracks as "removed".
                 complete = false
                 break

@@ -145,7 +145,7 @@ class ListenBrainzHistoryImport @Inject constructor(
                         val result = exports.download(account, ready) { batch, processed ->
                             val added = dao.insert(batch).count { it != -1L }
                             imported += added
-                            _state.value = HistoryImportState(true, imported, "$processed listens checked Â· $imported new listens saved")
+                            _state.value = HistoryImportState(true, imported, "$processed listens checked · $imported new listens saved")
                             added
                         }
                         checkpoints.edit().remove(key).remove("$key.retry").commit()

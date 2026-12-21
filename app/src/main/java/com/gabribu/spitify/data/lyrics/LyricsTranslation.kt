@@ -83,7 +83,7 @@ object LyricsTranslation {
     private const val DISK_CACHE_LIMIT_BYTES = 2L * 1024L * 1024L
     private const val BATCH_CHAR_LIMIT = 3_500
     private const val CONCURRENT_BATCHES = 2
-    private const val CLIENT_HEADER = "Gabribu_14/1.0"
+    private const val CLIENT_HEADER = "Spitify/1.0"
 
     private val slotDividerPattern =
         Regex("\\[\\s*#\\s*\\p{Nd}+\\s*#\\s*]|\\uE000[^\\uE001\\uE000\\r\\n]*[\\uE001\\uE000]")

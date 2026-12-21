@@ -1,8 +1,8 @@
 ﻿package com.gabribu.spitify.ui.navigation
 
 /**
- * Route constants for the whole app. Declaring the full set up front â€” even
- * though only [Login] has a screen behind it yet â€” means NavGraph.kt's
+ * Route constants for the whole app. Declaring the full set up front — even
+ * though only [Login] has a screen behind it yet — means NavGraph.kt's
  * shape doesn't change on every future module; each module just adds its
  * composable() block under the route that's already named here.
  */
@@ -80,8 +80,8 @@ sealed class Screen(val route: String) {
     companion object {
         /**
          * Encodes one route argument (path segment or query value) so names
-         * with `/`, `?`, `&` or `#` â€” e.g. "AC/DC", "Simon & Garfunkel",
-         * "What If...?" â€” can never split the route into extra segments /
+         * with `/`, `?`, `&` or `#` — e.g. "AC/DC", "Simon & Garfunkel",
+         * "What If...?" — can never split the route into extra segments /
          * params (which crashed navigation or opened the wrong page).
          * Navigation decodes the value once on read, so this round-trips.
          */

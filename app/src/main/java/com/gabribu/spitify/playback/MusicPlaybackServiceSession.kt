@@ -162,7 +162,7 @@ internal fun MusicPlaybackService.announceNowPlaying(state: MusicPlayerState) {
         ) return
         if (!state.isPlaying || !settings.submitNowPlaying) return
         // One announcement in flight at a time: during a rate-limit cooldown
-        // each write can wait seconds on the shared write mutex â€” without this
+        // each write can wait seconds on the shared write mutex — without this
         // guard the 1s detector loop would stack duplicate announcements that
         // all fire once the cooldown clears.
         if (nowPlayingInFlight) return
@@ -301,7 +301,7 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
 
         // setMetadata/setPlaybackState are binder IPC into system_server. The
         // player state emits ~4x/second while playing; republishing on every
-        // emission meant ~240 binder transactions/minute for identical data â€”
+        // emission meant ~240 binder transactions/minute for identical data —
         // a constant main-thread tax that compounds into visible jank and
         // "app stopped responding" spells. PlaybackState carries position +
         // speed, so the system extrapolates between publishes; only actual

@@ -7,11 +7,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * App-wide "which Last.fm account is currently being viewed" â€” null means
+ * App-wide "which Last.fm account is currently being viewed" — null means
  * your own (the signed-in session's username). Set by HomeViewModel when
  * you switch to a friend via the friend-switcher / back to your own
  * profile, and read by anything elsewhere in the app that should follow
- * along with whichever profile Home is currently showing â€” right now
+ * along with whichever profile Home is currently showing — right now
  * that's GenerateRepository, so playlists generated while viewing a
  * friend's profile are generated FROM that friend's top tracks/recent
  * tracks/loved tracks, not your own.
@@ -19,7 +19,7 @@ import javax.inject.Singleton
  * A small shared singleton rather than passing this through navigation
  * args or a shared ViewModel, since MainShell's tabs (Home/Generate/
  * Playlist) are independent NavHost-free HorizontalPager pages with their
- * own separately-scoped ViewModels â€” this is the simplest thing that lets
+ * own separately-scoped ViewModels — this is the simplest thing that lets
  * two of them agree on "whose data is this" without restructuring how
  * they're wired.
  */

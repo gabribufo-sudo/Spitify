@@ -74,7 +74,7 @@ class PlaylistImportManager @Inject constructor(
      * Merges the account's YouTube Liked Music (LM) into the built-in local
      * Liked Songs playlist (deduped by strong song identity). Unlike normal
      * imports this never creates a separate `custom` playlist and never
-     * creates a remote mapping â€” LM is not editable via the playlist-edit
+     * creates a remote mapping — LM is not editable via the playlist-edit
      * API. The local heart instead follows the account's actual liked state.
      *
      * The merge itself runs inside [LikedSongsManager.mergeYouTubeTracks] under the

@@ -10,7 +10,7 @@ import java.util.ArrayDeque
  * is what makes that trail available at the moment the process is dying, when
  * the on-disk log may still be sitting in a write buffer.
  *
- * Cheap enough to add to on every record â€” it is a single synchronized deque
+ * Cheap enough to add to on every record — it is a single synchronized deque
  * append, and no allocation beyond the line string.
  */
 class LogTail(private val capacity: Int = Retention.CRASH_LEAD_UP_LINES) {

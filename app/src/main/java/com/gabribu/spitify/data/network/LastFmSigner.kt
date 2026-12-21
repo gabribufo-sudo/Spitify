@@ -16,7 +16,7 @@ object LastFmSigner {
     private val NON_HEX = Regex("[^a-fA-F0-9]")
     private val WHITESPACE = Regex("[\\s\\u00A0\\u200B\\u200C\\u200D\\uFEFF]")
 
-    /** Strips everything but hex characters and lowercases â€” API keys/secrets
+    /** Strips everything but hex characters and lowercases — API keys/secrets
      *  are always 32-char lowercase hex, so any stray whitespace or invisible
      *  unicode pasted in from a browser is silently cleaned up. */
     fun normalizeKey(raw: String): String =

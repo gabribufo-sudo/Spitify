@@ -464,7 +464,7 @@ internal fun FullPlayer(
         }
     }
     var canvasAspect by remember(activeCanvas?.url) { mutableFloatStateOf(0f) }
-    // How much of the hero the canvas currently covers Ã¢â‚¬â€ its own fade-in alpha
+    // How much of the hero the canvas currently covers — its own fade-in alpha
     // times the presentation alpha. The static hero fades out in step with it,
     // so the cover never shows through the video (its bottom fade, its 320 ms
     // reveal, the repaint window on a track change) and the two never fight for
@@ -709,7 +709,7 @@ internal fun FullPlayer(
     }
 
     // Unconditional remember keeps composition stable; usage gated by glass flag.
-    // Single backdrop, sibling source below Ã¢â‚¬â€ never nest glass inside its own capture.
+    // Single backdrop, sibling source below — never nest glass inside its own capture.
     val playerBackdrop = rememberLayerBackdrop()
     val fullGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()
 
@@ -1120,7 +1120,7 @@ internal fun FullPlayer(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Ã¢â€â‚¬Ã¢â€â‚¬ Header: slimmer, calmer, premium Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+                // ┝€┝€ Header: slimmer, calmer, premium ┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€┝€
                 val showHeader = !lyricsFullscreen && (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu)
                 AnimatedVisibility(
                     visible = showHeader,
@@ -1147,7 +1147,7 @@ internal fun FullPlayer(
                                 .playerVerticalSwipe(enabled = currentTab == FullPlayerTab.QUEUE),
                         ) {
                             // FullPlayer sits on a dark blurred-artwork scrim in both light and
-                            // dark mode, so foreground must use the white overlay palette Ã¢â‚¬â€
+                            // dark mode, so foreground must use the white overlay palette —
                             // never MaterialTheme onSurface (near-black in light mode).
                             LiquidGlassSurface(
                                 onClick = hapticClick {
@@ -1209,9 +1209,9 @@ internal fun FullPlayer(
                                 )
                                 Text(
                                     if (currentTab == FullPlayerTab.LYRICS) {
-                                        "${track.title} â€¢ ${track.artist}"
+                                        "${track.title} • ${track.artist}"
                                     } else {
-                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: "Gabribu_14"
+                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: "Spitify"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isThemeLight) Color(0xFF444448) else Color.White.copy(alpha = 0.70f),
@@ -1554,7 +1554,7 @@ internal fun FullPlayer(
                                     resolvedArtworkUrl = resolvedAmbientUrl,
                                 )
                             } else {
-                                // Ã¢â€â‚¬Ã¢â€â‚¬ Standard layout (lifted and balanced) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+                                // ┝€┝€ Standard layout (lifted and balanced) ┝€┝€┝€┝€┝€┝€
                                 Column(
                                     Modifier
                                         .fillMaxSize()

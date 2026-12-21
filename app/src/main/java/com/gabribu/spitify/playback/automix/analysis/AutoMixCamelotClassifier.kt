@@ -12,7 +12,7 @@ enum class HarmonicCompatibilityTier {
 data class HarmonicMatchEvaluation(
     val tier: HarmonicCompatibilityTier,
     val score: Float,                    // 0.0f..1.0f
-    val keyPairLabel: String,            // e.g. "8A â†’ 9A"
+    val keyPairLabel: String,            // e.g. "8A → 9A"
     val suggestedPitchShiftSemitones: Int = 0,
     val allowedDurationMultiplier: Float = 1.0f,
 )
@@ -54,7 +54,7 @@ object AutoMixCamelotClassifier {
 
     /**
      * Parses raw metadata key strings, normalizing spelled-out accidentals (e.g. "FSharp", "CSharp",
-     * "BFlat", "A#", "Bb", â™¯/â™­) into a canonical CamelotKey.
+     * "BFlat", "A#", "Bb", ♯/♭) into a canonical CamelotKey.
      */
     fun parseToCamelotKey(rawKey: String?): CamelotKey {
         if (rawKey.isNullOrBlank()) return CamelotKey.UNKNOWN
@@ -72,8 +72,8 @@ object AutoMixCamelotClassifier {
         val compact = clean.lowercase()
             .replace("sharp", "#")
             .replace("flat", "b")
-            .replace("â™¯", "#")
-            .replace("â™­", "b")
+            .replace("♯", "#")
+            .replace("♭", "b")
             .filterNot(Char::isWhitespace)
         val match = Regex("""^([a-g])([#b]?)(major|maj|minor|min|m)?$""").matchEntire(compact)
             ?: return CamelotKey.UNKNOWN
@@ -97,7 +97,7 @@ object AutoMixCamelotClassifier {
         tempoDeltaPercent: Float = 0.0f,
     ): HarmonicMatchEvaluation {
         if (!keyOut.isValid || !keyIn.isValid) {
-            val label = "${if (keyOut.isValid) keyOut.toString() else "?"} â†’ ${if (keyIn.isValid) keyIn.toString() else "?"}"
+            val label = "${if (keyOut.isValid) keyOut.toString() else "?"} → ${if (keyIn.isValid) keyIn.toString() else "?"}"
             return HarmonicMatchEvaluation(
                 tier = HarmonicCompatibilityTier.DISSONANT,
                 score = UNKNOWN_HARMONIC_DISTANCE_FACTOR,
@@ -107,7 +107,7 @@ object AutoMixCamelotClassifier {
             )
         }
 
-        val pairLabel = "$keyOut â†’ $keyIn"
+        val pairLabel = "$keyOut → $keyIn"
 
         // 1. Identical key
         if (keyOut == keyIn) {

@@ -147,7 +147,7 @@ fun ArtistDetailScreen(
     val haptic = LocalHapticFeedback.current
 
     // System back / predictive-back gesture is owned by the wrapping
-    // PredictiveBackScreen in NavGraph (single handler per screen) â€” the
+    // PredictiveBackScreen in NavGraph (single handler per screen) — the
     // toolbar button below still pops directly via onBack.
 
     LaunchedEffect(artistName, browseId) {
@@ -417,7 +417,7 @@ fun ArtistDetailScreen(
 
                             Spacer(Modifier.height(18.dp))
 
-                            // Hero Action Buttons (Shuffle â€¢ Radio â€¢ Primary Play FAB)
+                            // Hero Action Buttons (Shuffle • Radio • Primary Play FAB)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,

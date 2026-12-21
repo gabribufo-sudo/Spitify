@@ -160,7 +160,7 @@ class LosslessMusicApi @Inject constructor(
             // YouTube is strict: no lossless attempt, no upgrade. Empty = caller goes straight to YouTube.
             if (preferred == QUALITY_YOUTUBE) return emptyList()
             // Atmos only when explicitly selected: atmos -> hi-res -> CD -> 320, then YouTube.
-            // Data Saver (96k) is skipped â€” YouTube 128-256k beats it; tried only when explicitly chosen.
+            // Data Saver (96k) is skipped — YouTube 128-256k beats it; tried only when explicitly chosen.
             if (preferred == QUALITY_DOLBY_ATMOS) {
                 return listOf(
                     QUALITY_DOLBY_ATMOS,
@@ -191,7 +191,7 @@ class LosslessMusicApi @Inject constructor(
             if (preferred == QUALITY_MP3_320) return listOf(QUALITY_MP3_320, QUALITY_DATA_SAVER)
             if (preferred == QUALITY_DATA_SAVER) return listOf(QUALITY_DATA_SAVER)
             // Lower tiers: preferred first, then higher above, then lower below.
-            // Never includes Atmos (28) â€” Atmos plays only when explicitly selected.
+            // Never includes Atmos (28) — Atmos plays only when explicitly selected.
             // Data Saver is excluded from fallback (YouTube beats 96k) unless explicitly chosen.
             val tiersAscending = listOf(
                 QUALITY_DATA_SAVER,
@@ -363,7 +363,7 @@ class LosslessMusicApi @Inject constructor(
         // entry per language for Indian soundtracks (e.g. Devara Part 1 in
         // Telugu/Hindi/Tamil share title "Ayudha Pooja" and artist
         // "Kaala Bhairava"). 8s tolerated cross-language duration overlap,
-        // so tighten to Â±5s. Duration only vets when the caller supplies it.
+        // so tighten to ±5s. Duration only vets when the caller supplies it.
         private const val MAX_DURATION_DIFFERENCE_SECONDS = 5
         // Language markers found in YouTube/Tidal titles and album names.
         // Used to veto same-title different-language matches (bug #2) and to
@@ -395,10 +395,10 @@ class LosslessMusicApi @Inject constructor(
             "version", "mix", "dub", "vip", "session", "sessions",
             "sped", "slowed", "reverb", "nightcore", "lofi", "orchestral", "symphonic",
             "part", "pt", "chapter", "atmos", "dolby", "spatial",
-            "ã‚«ãƒãƒ¼", "ã‚«ãƒ©ã‚ªã‚±", "ãƒªãƒŸãƒƒã‚¯ã‚¹", "ãƒ©ã‚¤ãƒ–", "ã‚¢ã‚³ãƒ¼ã‚¹ãƒ†ã‚£ãƒƒã‚¯",
-            "ã‚¤ãƒ³ã‚¹ãƒˆ", "ãƒãƒ¼ã‚¸ãƒ§ãƒ³", "æ­Œã£ã¦ã¿ãŸ", "è¸Šã£ã¦ã¿ãŸ", "å¼¾ã„ã¦ã¿ãŸ",
-            "ç¿»å”±", "çŽ°åœº", "æ··éŸ³",
-            "ì»¤ë²„", "ë¼ì´ë¸Œ", "ë¦¬ë¯¹ìŠ¤",
+            "カバー", "カラオケ", "リミックス", "ライブ", "アコースティック",
+            "インスト", "バージョン", "歌ってみた", "踊ってみた", "弾いてみた",
+            "翻唱", "现场", "混音",
+            "커버", "라이브", "리믹스",
         ) + LANGUAGE_TOKENS
 
         /** Markers for a singer's own cut of the same song ("Reprise - Female", "Female Version"). */
@@ -448,7 +448,7 @@ class LosslessMusicApi @Inject constructor(
 
         private val JOINING_WORDS = setOf("and")
         private val ARTIST_SEPARATORS =
-            Regex("""\s*(?:[,&/;Â·|]|\band\b|\bx\b|\bvs\.?\b|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|\bwith\b)\s*""", RegexOption.IGNORE_CASE)
+            Regex("""\s*(?:[,&/;·|]|\band\b|\bx\b|\bvs\.?\b|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|\bwith\b)\s*""", RegexOption.IGNORE_CASE)
 
         /** Candidates scoring further than this below the best match are dropped. */
         private const val MATCH_SCORE_MARGIN = 250
@@ -468,20 +468,20 @@ class LosslessMusicApi @Inject constructor(
             .replace(NON_ALPHANUMERIC, " ")
             .replace(MULTI_SPACE, " ")
             .trim()
-        private val TOPIC_CHANNEL_SUFFIX = Regex("""(?i)\s*[-â€“â€”]\s*topic\s*$|\s+topic\s*$""")
+        private val TOPIC_CHANNEL_SUFFIX = Regex("""(?i)\s*[-–—]\s*topic\s*$|\s+topic\s*$""")
         private val PIPE_NOISE = Regex("""\s*\|.*$""")
         private val SOUNDTRACK_SUFFIX = Regex(
-            """(?i)\s*[\[(]\s*(?:from\s+(?:the\s+)?(?:original\s+)?(?:motion\s+picture|movie|film|soundtrack)|soundtrack|ost)\s*(?:["â€œ][^"â€\r\n]+["â€]|[^\])]+)?\s*[\])]\s*$|\s*[-â€“â€”|]\s*(?:from\s+(?:the\s+)?(?:original\s+)?(?:motion\s+picture|movie|film|soundtrack)|soundtrack|ost)\s*.*$""",
+            """(?i)\s*[\[(]\s*(?:from\s+(?:the\s+)?(?:original\s+)?(?:motion\s+picture|movie|film|soundtrack)|soundtrack|ost)\s*(?:["“][^"”\r\n]+["”]|[^\])]+)?\s*[\])]\s*$|\s*[-–—|]\s*(?:from\s+(?:the\s+)?(?:original\s+)?(?:motion\s+picture|movie|film|soundtrack)|soundtrack|ost)\s*.*$""",
         )
         private val FEATURING_CLAUSE = Regex("""(?i)(?:\s*[\[(])?\s*(feat\.?|ft\.?|featuring|with)\s+.*$""")
         private val BRACKETED_DISPLAY_NOISE = Regex(
             """(?i)[\[(]\s*(?:explicit|clean|(?:official\s+)?(?:music\s+)?(?:audio|video|lyrics?|lyric\s+video|visualizer|hd|4k|mv|full\s+song|full\s+audio|prod\.?\s*(?:by\s*)?[^\])]+)|remaster(?:ed)?(?:\s*\d{2,4})?|\d{2,4}\s*remaster(?:ed)?|deluxe(?:\s*edition)?|bonus(?:\s*track)?|special\s*edition|anniversary(?:\s*edition)?|radio\s*edit|single\s*version|album\s*version|with\s+[^\])]+|from\s+[^\])]+)\s*[\])]""",
         )
         private val TRAILING_DISPLAY_NOISE = Regex(
-            """(?i)\s*[-â€“â€”|]\s*(?:official\s+)?(?:music\s+)?(?:audio|video|lyrics?|visualizer|mv|full\s+song|coke\s*studio(?:\s*season\s*\d+)?|a\s*colors\s*show|tiny\s*desk|live\s*session|unplugged|acoustic\s*version)\s*$""",
+            """(?i)\s*[-–—|]\s*(?:official\s+)?(?:music\s+)?(?:audio|video|lyrics?|visualizer|mv|full\s+song|coke\s*studio(?:\s*season\s*\d+)?|a\s*colors\s*show|tiny\s*desk|live\s*session|unplugged|acoustic\s*version)\s*$""",
         )
         private val VERSION_NOISE_REGEX = Regex(
-            """(?i)\s*[\[(]\s*(?:remaster(?:ed)?(?:\s*\d{2,4})?|\d{2,4}\s*remaster(?:ed)?|deluxe(?:\s*edition)?|bonus(?:\s*track)?|radio\s*edit|single\s*version|album\s*version|anniversary(?:\s*edition)?|special\s*edition|original\s*mix|extended\s*mix|club\s*mix|acoustic|live(?:\s*at[^\])]*)?|edit|version|mono|stereo|clean|explicit|re-?recorded|pt\.?\s*\d+|part\s*\d+|from\s+[^\])]+)\s*[\])]|\s*[-â€“â€”|]\s*(?:remaster(?:ed)?(?:\s*\d{2,4})?|\d{2,4}\s*remaster(?:ed)?|deluxe(?:\s*edition)?|bonus(?:\s*track)?|radio\s*edit|single\s*version|album\s*version|anniversary(?:\s*edition)?|live(?:\s*at.*)?|acoustic|re-?recorded|mono|stereo|coke\s*studio.*|a\s*colors\s*show)\s*$""",
+            """(?i)\s*[\[(]\s*(?:remaster(?:ed)?(?:\s*\d{2,4})?|\d{2,4}\s*remaster(?:ed)?|deluxe(?:\s*edition)?|bonus(?:\s*track)?|radio\s*edit|single\s*version|album\s*version|anniversary(?:\s*edition)?|special\s*edition|original\s*mix|extended\s*mix|club\s*mix|acoustic|live(?:\s*at[^\])]*)?|edit|version|mono|stereo|clean|explicit|re-?recorded|pt\.?\s*\d+|part\s*\d+|from\s+[^\])]+)\s*[\])]|\s*[-–—|]\s*(?:remaster(?:ed)?(?:\s*\d{2,4})?|\d{2,4}\s*remaster(?:ed)?|deluxe(?:\s*edition)?|bonus(?:\s*track)?|radio\s*edit|single\s*version|album\s*version|anniversary(?:\s*edition)?|live(?:\s*at.*)?|acoustic|re-?recorded|mono|stereo|coke\s*studio.*|a\s*colors\s*show)\s*$""",
         )
         /** Atmos/Spatial version markers ("(Dolby Atmos)", "(Atmos)", "- Dolby Atmos",
          *  "(Spatial Audio)", "(360 Reality Audio)"). Stripped for title matching so an
@@ -489,7 +489,7 @@ class LosslessMusicApi @Inject constructor(
          *  "atmos" identity-variant tag (below) still de-preferences it for stereo
          *  tiers while the Atmos boost/ordering prefers it when 28 is selected. */
         private val ATMOS_VERSION_MARKER = Regex(
-            """(?i)[\[(]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial|360(?:\s*reality\s*audio)?|sony\s+360|mpeg-?\s*h)\s*[\])]|\s*[-â€“â€”]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial)\s*$""",
+            """(?i)[\[(]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial|360(?:\s*reality\s*audio)?|sony\s+360|mpeg-?\s*h)\s*[\])]|\s*[-–—]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial)\s*$""",
         )
 
         fun extractCoreTitle(title: String): String {
@@ -555,7 +555,7 @@ class LosslessMusicApi @Inject constructor(
             }
 
             // 2. Dash-, colon-, and pipe-separated tails: "Animal - Arjan Vailly", "Paniyon Sa - Satyamev Jayate"
-            val dashRegex = Regex("""\s*[-â€“â€”:|]+\s*""")
+            val dashRegex = Regex("""\s*[-–—:|]+\s*""")
             repeat(3) {
                 val dash = dashRegex.find(text) ?: return@repeat
                 val head = text.substring(0, dash.range.first).trim()
@@ -586,7 +586,7 @@ class LosslessMusicApi @Inject constructor(
             // 3. Featuring clause
             text = text.replace(Regex("""\b(feat|ft|featuring|with)\b.*""", RegexOption.IGNORE_CASE), " ")
 
-            var words = text.split(Regex("""[\s.Â·/]+"""))
+            var words = text.split(Regex("""[\s.·/]+"""))
                 .map { it.replace(NON_ALPHANUMERIC, "") }
                 .filter { it.isNotEmpty() && it !in JOINING_WORDS }
 
@@ -619,7 +619,7 @@ class LosslessMusicApi @Inject constructor(
             versions: MutableSet<String>,
             context: MutableSet<String>,
         ) {
-            val words = segment.split(Regex("""[\s.Â·/]+"""))
+            val words = segment.split(Regex("""[\s.·/]+"""))
                 .map { it.replace(NON_ALPHANUMERIC, "") }
                 .filter { it.isNotEmpty() }
             if (words.isEmpty()) return
@@ -637,7 +637,7 @@ class LosslessMusicApi @Inject constructor(
         }
 
         private fun segmentWords(segment: String): List<String> =
-            segment.split(Regex("""[\s.Â·/,:&+]+"""))
+            segment.split(Regex("""[\s.·/,:&+]+"""))
                 .map { it.replace(NON_ALPHANUMERIC, "") }
                 .filter { it.isNotEmpty() }
 
@@ -658,7 +658,7 @@ class LosslessMusicApi @Inject constructor(
         }
 
         private fun isSegmentMetadata(segment: String): Boolean {
-            val words = segment.split(Regex("""[\s.Â·/]+"""))
+            val words = segment.split(Regex("""[\s.·/]+"""))
                 .map { it.replace(NON_ALPHANUMERIC, "") }
                 .filter { it.isNotEmpty() }
             if (words.isEmpty()) return true
@@ -671,17 +671,17 @@ class LosslessMusicApi @Inject constructor(
 
         private fun isArtistOrAlbumName(text: String, artist: String, album: String?): Boolean {
             if (text.isBlank()) return false
-            val words = text.split(Regex("""[\s.Â·/]+""")).map { it.replace(NON_ALPHANUMERIC, "") }.filter { it.isNotEmpty() }
+            val words = text.split(Regex("""[\s.·/]+""")).map { it.replace(NON_ALPHANUMERIC, "") }.filter { it.isNotEmpty() }
             if (words.isEmpty()) return false
 
-            val artistWords = artist.lowercase(Locale.ROOT).split(Regex("""[\s.Â·/]+"""))
+            val artistWords = artist.lowercase(Locale.ROOT).split(Regex("""[\s.·/]+"""))
                 .map { it.replace(NON_ALPHANUMERIC, "") }
                 .filter { it.isNotEmpty() }
                 .toSet()
             if (words.all { it in artistWords } || (artistWords.isNotEmpty() && artistWords.all { it in words })) return true
 
             for (part in text.split(ARTIST_SEPARATORS)) {
-                val partWords = part.split(Regex("""[\s.Â·/]+""")).map { it.replace(NON_ALPHANUMERIC, "") }.filter { it.isNotEmpty() }
+                val partWords = part.split(Regex("""[\s.·/]+""")).map { it.replace(NON_ALPHANUMERIC, "") }.filter { it.isNotEmpty() }
                 if (partWords.isNotEmpty() && artistWords.isNotEmpty() &&
                     (partWords.all { it in artistWords } || artistWords.all { it in partWords })) {
                     return true
@@ -689,7 +689,7 @@ class LosslessMusicApi @Inject constructor(
             }
 
             if (!album.isNullOrBlank()) {
-                val albumWords = album.lowercase(Locale.ROOT).split(Regex("""[\s.Â·/]+"""))
+                val albumWords = album.lowercase(Locale.ROOT).split(Regex("""[\s.·/]+"""))
                     .map { it.replace(NON_ALPHANUMERIC, "") }
                     .filter { it.isNotEmpty() }
                     .toSet()
@@ -752,7 +752,7 @@ class LosslessMusicApi @Inject constructor(
      * whole chain; once misses repeat, back off for [FAILURE_COOLDOWN_MS] so
      * every resolve inside that window falls through to YouTube instantly
      * (the callers of [isCoolingDown]) instead of walking the module round
-     * trips â€” the difference between a 200ms fallback and a 5s stall.
+     * trips — the difference between a 200ms fallback and a 5s stall.
      */
     private fun noteBackendFailure() {
         consecutiveFailures++
@@ -964,7 +964,7 @@ class LosslessMusicApi @Inject constructor(
         val headTitle = parseTitle(title, cleanArtist, expectedAlbum, headIsTitle = true)
             .let { (it.words + it.versions).joinToString(" ") }
         // Tidal needs "Don't", not "dont"; a " - " in a query returns nothing.
-        val punctuatedTitle = cleanTitle.replace(Regex("""\s*[-â€“â€”:|]+\s*"""), " ")
+        val punctuatedTitle = cleanTitle.replace(Regex("""\s*[-–—:|]+\s*"""), " ")
 
         val artistList = cleanArtist.split(ARTIST_SEPARATORS)
             .map { cleanForSearch(it) }
@@ -1228,7 +1228,7 @@ class LosslessMusicApi @Inject constructor(
         }
         currentCoroutineContext()[AddonTrackMatched]?.matched = true
 
-        // Hi-res preference: hi-res-flagged masters first (stable â€” score
+        // Hi-res preference: hi-res-flagged masters first (stable — score
         // order kept within each group). A CD-only master otherwise scores
         // identically to the 24-bit master and backend order wins the coin
         // flip, parking playback at 16-bit forever.
@@ -1368,7 +1368,7 @@ class LosslessMusicApi @Inject constructor(
                     effectiveSampleRate > 48000.0)
                 // Depth precedence: manifest rendition id (ground truth for
                 // these bytes) > addon numbers > hi-res inference. 0 stays
-                // unknown â€” never fabricate 16 for an unmeasured depth.
+                // unknown — never fabricate 16 for an unmeasured depth.
                 // Lossy audio streams (AAC/MP3) have NO integer bit depth.
                 val reportedDepth = if (isLossyStream) null else (manifestDepth
                     ?: stream?.bitDepth?.takeIf { it > 0 }
@@ -1406,7 +1406,7 @@ class LosslessMusicApi @Inject constructor(
                     continue
                 }
 
-                // A hi_res request answered with â‰¤16-bit/â‰¤48kHz is a silent
+                // A hi_res request answered with ≤16-bit/≤48kHz is a silent
                 // downgrade (CD-only master), not a hi-res hit: keep
                 // scanning candidates instead of parking playback at 16-bit
                 // while a 24-bit master sits later in the list. The
@@ -1570,7 +1570,7 @@ class LosslessMusicApi @Inject constructor(
             return null
         }
         if (softVersionOnly && (!hasArtistMatch || (durationDifference != null && durationDifference > SOFT_VERSION_MAX_DURATION_DIFF))) {
-            Log.d(TAG, "reject candidate id=${item.id}: soft version ${got.versions} needs artist credit and length within ${SOFT_VERSION_MAX_DURATION_DIFF}s (artist=$hasArtistMatch Î”=${durationDifference}s) for '$title'")
+            Log.d(TAG, "reject candidate id=${item.id}: soft version ${got.versions} needs artist credit and length within ${SOFT_VERSION_MAX_DURATION_DIFF}s (artist=$hasArtistMatch Δ=${durationDifference}s) for '$title'")
             return null
         }
 
@@ -1591,7 +1591,7 @@ class LosslessMusicApi @Inject constructor(
             else -> 2 // Credit disagree override strictly capped at 2 seconds
         }
         if (durationDifference != null && durationDifference > maxDurationDifference) {
-            Log.d(TAG, "reject candidate id=${item.id}: duration ${item.duration}s vs expected ${expectedDurationSeconds}s (Î”${durationDifference}s > ${maxDurationDifference}s) for '$title'")
+            Log.d(TAG, "reject candidate id=${item.id}: duration ${item.duration}s vs expected ${expectedDurationSeconds}s (Δ${durationDifference}s > ${maxDurationDifference}s) for '$title'")
             return null
         }
 
@@ -1697,7 +1697,7 @@ class LosslessMusicApi @Inject constructor(
             // nothing about whose recording it is (Sofiane's "Dingue de toi" is not Djifason's).
             val titleWords = (wanted.words + got.words).toSet()
             fun albumWords(album: String) = album.lowercase(Locale.ROOT)
-                .split(Regex("""[\s.Â·/-]+"""))
+                .split(Regex("""[\s.·/-]+"""))
                 .map { it.replace(NON_ALPHANUMERIC, "") }
                 .filter { it.length > 2 && it !in titleWords && it !in NOISE_WORDS }
                 .toSet()
@@ -1765,11 +1765,11 @@ class LosslessMusicApi @Inject constructor(
         if (artist.isNotBlank()) {
             val cleanArt = cleanForSearch(artist).ifBlank { artist }
             cleaned = cleaned.replaceFirst(
-                Regex("""^\s*${Regex.escape(cleanArt)}\s*[-â€“â€”:]\s*""", RegexOption.IGNORE_CASE),
+                Regex("""^\s*${Regex.escape(cleanArt)}\s*[-–—:]\s*""", RegexOption.IGNORE_CASE),
                 "",
             )
             cleaned = cleaned.replace(
-                Regex("""(?i)\s*[-â€“â€”:]\s*${Regex.escape(cleanArt)}\s*$"""),
+                Regex("""(?i)\s*[-–—:]\s*${Regex.escape(cleanArt)}\s*$"""),
                 "",
             )
         }
@@ -1800,7 +1800,7 @@ class LosslessMusicApi @Inject constructor(
 
     private fun identityVariants(raw: String, artist: String): Set<String> {
         val withoutArtistPrefix = if (artist.isBlank()) raw else raw.replaceFirst(
-            Regex("""^\s*${Regex.escape(artist)}\s*[-â€“â€”:]\s*""", RegexOption.IGNORE_CASE),
+            Regex("""^\s*${Regex.escape(artist)}\s*[-–—:]\s*""", RegexOption.IGNORE_CASE),
             "",
         )
         val normalized = normalizeText(withoutArtistPrefix)
@@ -1862,7 +1862,7 @@ class LosslessMusicApi @Inject constructor(
         return collapsed
             .split(ARTIST_SEPARATORS)
             .map { name ->
-                name.split(Regex("""[\s.Â·/]+"""))
+                name.split(Regex("""[\s.·/]+"""))
                     .map { it.replace(NON_ALPHANUMERIC, "") }
                     .filter { it.length > 1 && it !in ARTIST_NOISE_WORDS }
             }

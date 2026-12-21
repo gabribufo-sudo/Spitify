@@ -43,7 +43,7 @@ import kotlin.coroutines.resume
  * (`com.discord.socialsdk.rpc.IDiscordRpcService`) over standard Android AIDL.
  *
  * This speaks the identical wire protocol as the desktop client
- * (`{"cmd":"SET_ACTIVITY","args":{"pid":â€¦,"activity":â€¦},"nonce":â€¦}`), but
+ * (`{"cmd":"SET_ACTIVITY","args":{"pid":”¦,"activity":”¦},"nonce":”¦}`), but
  * binds natively via Android's IPC instead of bundling Discord's closed
  * native C++ / WebRTC partner SDK.
  *
@@ -60,7 +60,7 @@ import kotlin.coroutines.resume
  * implicit intent, then swallowed every failure. On real devices that meant
  * "never connects, never logs". Discovery below enumerates each known Discord
  * package's exported services for anything with `rpc` in the class name first
- * (explicit [ComponentName] bind â€” immune to action-string drift), and only
+ * (explicit [ComponentName] bind — immune to action-string drift), and only
  * then falls back to the documented action. Every failure branch logs at
  * `WARN` so a missing / signed-out / refusing Discord is diagnosable in
  * logcat instead of silent.
@@ -140,7 +140,7 @@ class DiscordIpcTransport private constructor(
          * Strategy, per package:
          * 1. Enumerate the package's exported services and take any class name
          *    containing "rpc" (handles action-string drift between Discord
-         *    builds â€” the failure mode that made presence silently never start).
+         *    builds — the failure mode that made presence silently never start).
          * 2. Fall back to `queryIntentServices` / `resolveService` for the
          *    documented action with API-correct flags.
          */
@@ -205,7 +205,7 @@ class DiscordIpcTransport private constructor(
          * captured on the main-thread `onServiceConnected` callback, but the
          * blocking `connect()` handshake runs afterwards on the caller's
          * coroutine dispatcher (DiscordPresenceManager uses Dispatchers.Default)
-         * â€” never on the main thread. A bind timeout always unbinds via
+         * — never on the main thread. A bind timeout always unbinds via
          * `invokeOnCancellation` so retries do not leak connections.
          */
         suspend fun connectOrNull(context: Context, timeoutMs: Long = 3_000L): DiscordIpcTransport? {

@@ -12,18 +12,18 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 internal fun getLocalizedSearchQueries(hl: String, year: Int): List<String> = when (hl.lowercase().substringBefore('-')) {
-    "tr" -> listOf("yeni Ã§Ä±kanlar $year", "yeni ÅŸarkÄ±lar $year", "tÃ¼rkÃ§e yeni mÃ¼zik $year", "yeni albÃ¼mler $year")
-    "es" -> listOf("mÃºsica nueva $year", "canciones nuevas $year", "nuevos lanzamientos $year", "Ã©xitos $year")
-    "fr" -> listOf("nouvelle musique $year", "nouveautÃ©s $year", "nouvelles chansons $year", "hits franÃ§ais $year")
+    "tr" -> listOf("yeni çıkanlar $year", "yeni şarkılar $year", "türkçe yeni müzik $year", "yeni albümler $year")
+    "es" -> listOf("música nueva $year", "canciones nuevas $year", "nuevos lanzamientos $year", "éxitos $year")
+    "fr" -> listOf("nouvelle musique $year", "nouveautés $year", "nouvelles chansons $year", "hits français $year")
     "de" -> listOf("neue musik $year", "neue lieder $year", "aktuelle hits $year", "neuerscheinungen $year")
-    "ru" -> listOf("Ð½Ð¾Ð²Ð¸Ð½ÐºÐ¸ Ð¼ÑƒÐ·Ñ‹ÐºÐ¸ $year", "Ð½Ð¾Ð²Ñ‹Ðµ Ð¿ÐµÑÐ½Ð¸ $year", "ÑÐ²ÐµÐ¶Ð°Ñ Ð¼ÑƒÐ·Ñ‹ÐºÐ° $year", "Ñ€ÑƒÑÑÐºÐ¸Ðµ Ñ…Ð¸Ñ‚Ñ‹ $year")
-    "pt" -> listOf("mÃºsicas novas $year", "lanÃ§amentos $year", "novas mÃºsicas $year", "hits brasil $year")
+    "ru" -> listOf("новинки музыки $year", "новые песни $year", "свежая музыка $year", "русские хиты $year")
+    "pt" -> listOf("músicas novas $year", "lançamentos $year", "novas músicas $year", "hits brasil $year")
     "id" -> listOf("lagu baru $year", "musik terbaru $year", "rilisan terbaru $year")
-    "hi" -> listOf("à¤¨à¤ à¤—à¤¾à¤¨à¥‡ $year", "new hindi songs $year", "latest bollywood $year")
-    "ja" -> listOf("æ–°æ›² $year", "æœ€æ–°éŸ³æ¥½ $year", "æœ€æ–°ãƒªãƒªãƒ¼ã‚¹ $year", "J-POP æ–°æ›² $year")
-    "ko" -> listOf("ì‹ ê³¡ $year", "ìµœì‹  ìŒì•… $year", "ìµœì‹  ê°€ìš” $year", "K-POP ì‹ ê³¡ $year")
-    "zh" -> listOf("æœ€æ–°æ­Œæ›² $year", "æ–°æ­ŒæŽ¨è $year", "åŽè¯­æ–°æ­Œ $year")
-    "ar" -> listOf("Ø£ØºØ§Ù†ÙŠ Ø¬Ø¯ÙŠØ¯Ø© $year", "Ø¬Ø¯ÙŠØ¯ Ø§Ù„Ù…ÙˆØ³ÙŠÙ‚Ù‰ $year", "Ø£Ø­Ø¯Ø« Ø§Ù„Ø£ØºØ§Ù†ÙŠ $year")
+    "hi" -> listOf("नए गाने $year", "new hindi songs $year", "latest bollywood $year")
+    "ja" -> listOf("新曲 $year", "最新音楽 $year", "最新リリース $year", "J-POP 新曲 $year")
+    "ko" -> listOf("신곡 $year", "최신 음악 $year", "최신 가요 $year", "K-POP 신곡 $year")
+    "zh" -> listOf("最新歌曲 $year", "新歌推荐 $year", "华语新歌 $year")
+    "ar" -> listOf("أغاني جديدة $year", "جديد الموسيقى $year", "أحدث الأغاني $year")
     else -> listOf("new music $year", "new songs $year", "new music friday", "latest releases $year")
 }
 

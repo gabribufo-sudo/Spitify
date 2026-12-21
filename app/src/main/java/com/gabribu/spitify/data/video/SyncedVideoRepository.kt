@@ -74,7 +74,7 @@ internal fun scoreVideoCandidate(
 
     // Songs get used as background for these. Naming the song in the title
     // doesn't make the upload its video.
-    // A different take (live, remix, cover, sped upâ€¦) is another recording,
+    // A different take (live, remix, cover, sped up”¦) is another recording,
     // not this song's video, in either direction.
     if (!TextMatch.isSameTake(candidateTitle, wantedTitle, wantedArtist, candidateArtist)) return null
     val wantedWordsForUploads = TextMatch.normalize(wantedTitle).split(' ').toSet()
@@ -274,7 +274,7 @@ class SyncedVideoRepository @Inject constructor(
                     audioTrackVideoId = videoId,
                     expectedDurationMs = expectedDurationMs,
                 )
-                ?: throw IllegalStateException("No verified music video found for $trackTitle â€” $trackArtist")
+                ?: throw IllegalStateException("No verified music video found for $trackTitle — $trackArtist")
 
             val now = System.currentTimeMillis()
             cache[targetVideoId]?.let { cached ->
@@ -432,7 +432,7 @@ class SyncedVideoRepository @Inject constructor(
         runCatching {
             val request = okhttp3.Request.Builder()
                 .url("https://sponsor.ajay.app/api/skipSegments?videoID=$videoId&category=music_offtopic")
-                .header("User-Agent", "Gabribu_14-Android/1.0")
+                .header("User-Agent", "Spitify-Android/1.0")
                 .build()
             http.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@runCatching 0L

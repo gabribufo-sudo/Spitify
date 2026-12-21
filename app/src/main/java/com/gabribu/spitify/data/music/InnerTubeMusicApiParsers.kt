@@ -357,18 +357,18 @@ internal fun InnerTubeMusicApi.parseMultiRowEpisodeItem(renderer: JsonObject): H
 
         val subtitleRuns = renderer.obj("subtitle")?.array("runs")?.mapNotNull { it.asObject() }.orEmpty()
         val subtitle = subtitleRuns.mapNotNull { it.string("text") }
-            .filter { it.isNotBlank() && it.trim() != "â€¢" }
-            .joinToString(" â€¢ ")
+            .filter { it.isNotBlank() && it.trim() != "•" }
+            .joinToString(" • ")
             .takeIf { it.isNotBlank() }
 
         val progressRenderer = renderer.obj("playbackProgress")?.obj("musicPlaybackProgressRenderer")
         val rawDuration = progressRenderer?.obj("durationText")?.array("runs")
             ?.mapNotNull { it.asObject()?.string("text") }
-            ?.filter { it.isNotBlank() && it.trim() != "â€¢" }
+            ?.filter { it.isNotBlank() && it.trim() != "•" }
             ?.joinToString(" ")?.trim()
             ?: progressRenderer?.obj("playbackProgressText")?.array("runs")
                 ?.mapNotNull { it.asObject()?.string("text") }
-                ?.filter { it.isNotBlank() && it.trim() != "â€¢" }
+                ?.filter { it.isNotBlank() && it.trim() != "•" }
                 ?.joinToString(" ")?.trim()
         val durationText = rawDuration?.takeIf { it.isNotBlank() }
 
@@ -783,7 +783,7 @@ internal fun InnerTubeMusicApi.parseEntity(renderer: JsonObject, kind: YouTubeMu
             extractArtistLine(details)
         } else null
         val subtitle = details.mapNotNull { it.string("text")?.trim() }
-            .filter { it.isNotBlank() && it !in setOf("â€¢", "Â·", "Artist", "Album", "EP", "Single") }
+            .filter { it.isNotBlank() && it !in setOf("•", "·", "Artist", "Album", "EP", "Single") }
             .joinToString(" \u2022 ")
             .trim()
             .takeIf(String::isNotBlank)
@@ -834,7 +834,7 @@ internal fun InnerTubeMusicApi.parseTwoRowEntity(renderer: JsonObject, kind: You
             extractArtistLine(subtitleRuns)
         } else null
         val subtitle = subtitleRuns.mapNotNull { it.string("text")?.trim() }
-            .filter { it.isNotBlank() && it !in setOf("â€¢", "Â·", "Artist", "Album", "EP", "Single") }
+            .filter { it.isNotBlank() && it !in setOf("•", "·", "Artist", "Album", "EP", "Single") }
             .joinToString(" \u2022 ")
             .trim()
             .takeIf(String::isNotBlank)
@@ -960,7 +960,7 @@ internal fun InnerTubeMusicApi.findString(element: JsonElement, key: String): St
     }
 
 internal fun String.isUsefulDetail(): Boolean =
-        trim().isNotBlank() && trim() !in setOf("â€¢", "Â·", "Song", "Video")
+        trim().isNotBlank() && trim() !in setOf("•", "·", "Song", "Video")
 
 internal fun String.isLikelyArtistDetail(): Boolean {
         val value = trim()
@@ -1086,8 +1086,8 @@ private fun String.isBylineSeparator(): Boolean = trim().let { it == "\u2022" ||
 /**
  * Returns the complete artist credit from a YouTube Music byline.
  *
- * Bylines arrive as runs split by " â€¢ " separators, e.g.
- * `[A(UC)] [", "] [B(UC)] [" & "] [C(UC)] [" â€¢ "] [Album(MPRE)] [" â€¢ "] ["3:45"]`.
+ * Bylines arrive as runs split by " • " separators, e.g.
+ * `[A(UC)] [", "] [B(UC)] [" & "] [C(UC)] [" • "] [Album(MPRE)] [" • "] ["3:45"]`.
  * Taking only the first `UC` run dropped every featured/collaborating artist
  * (issue #788). We instead return the whole segment that holds the artist
  * links, so "A, B & C" survives and the player can split it.

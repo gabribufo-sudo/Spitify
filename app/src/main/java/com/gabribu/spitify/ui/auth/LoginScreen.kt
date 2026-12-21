@@ -79,7 +79,7 @@ import androidx.compose.runtime.derivedStateOf
 import kotlin.math.abs
 
 /**
- * Spitify Login Screen â€” Original structure restored with Crimson/Ruby red palette.
+ * Spitify Login Screen — Original structure restored with Crimson/Ruby red palette.
  *
  * Classic login layout:
  *  - Deep crimson gradient background
@@ -104,13 +104,13 @@ fun LoginScreen(
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
 
-    // â”€â”€ Crimson Liquid Glass backdrop source â”€â”€
+    // ── Crimson Liquid Glass backdrop source ──
     val redGlassBackdrop = rememberLayerBackdrop {
         drawCrimsonBackground()
         drawContent()
     }
 
-    // â”€â”€ Simple entrance animations â”€â”€
+    // ── Simple entrance animations ──
     val logoScale by animateFloatAsState(
         targetValue = 1f,
         animationSpec = spring(dampingRatio = 0.8f, stiffness = 200f),
@@ -137,7 +137,7 @@ fun LoginScreen(
         }
     }
 
-    // â”€â”€ Error handling â”€â”€
+    // ── Error handling ──
     var restoreReadError by remember {
         mutableStateOf(
             if (com.gabribu.spitify.di.DataStoreModule.consumePrefsReset()) context.getString(R.string.login_prefs_reset) else null,
@@ -180,7 +180,7 @@ fun LoginScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        // â”€â”€ Spitify Logo with Crimson Glow â”€â”€
+                        // ── Spitify Logo with Crimson Glow ──
                         Box(
                             modifier = Modifier
                                 .graphicsLayer {
@@ -228,7 +228,7 @@ fun LoginScreen(
                             }
                         }
 
-                        // â”€â”€ App Title â”€â”€
+                        // ── App Title ──
                         androidx.compose.material3.Text(
                             text = stringResource(R.string.set_about_title),
                             style = MaterialTheme.typography.displaySmall,
@@ -242,7 +242,7 @@ fun LoginScreen(
                                 .padding(bottom = 4.dp),
                         )
 
-                        // â”€â”€ Tagline â”€â”€
+                        // ── Tagline ──
                         androidx.compose.material3.Text(
                             text = stringResource(R.string.login_tagline),
                             style = MaterialTheme.typography.bodyLarge,
@@ -257,7 +257,7 @@ fun LoginScreen(
                                 .padding(bottom = 32.dp),
                         )
 
-                        // â”€â”€ Primary Button: Login with YouTube Music â”€â”€
+                        // ── Primary Button: Login with YouTube Music ──
                         CrimsonLiquidGlassButton(
                             onClick = onLoginWithYouTube,
                             enabled = !isBusy,
@@ -276,7 +276,7 @@ fun LoginScreen(
                             isPrimary = true,
                         )
 
-                        // â”€â”€ Secondary Button: Continue as Guest â”€â”€
+                        // ── Secondary Button: Continue as Guest ──
                         CrimsonLiquidGlassButton(
                             onClick = onContinueAsGuest,
                             enabled = !isBusy,
@@ -295,7 +295,7 @@ fun LoginScreen(
                             isPrimary = false,
                         )
 
-                        // â”€â”€ Guest description â”€â”€
+                        // ── Guest description ──
                         androidx.compose.material3.Text(
                             text = stringResource(R.string.login_guest_desc),
                             style = MaterialTheme.typography.bodySmall,
@@ -307,7 +307,7 @@ fun LoginScreen(
                                 .padding(bottom = 16.dp),
                         )
 
-                        // â”€â”€ Restore Backup Button â”€â”€
+                        // ── Restore Backup Button ──
                         if (onRestoreBackupAndSignIn != null) {
                             CrimsonLiquidGlassButton(
                                 onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
@@ -329,7 +329,7 @@ fun LoginScreen(
                             )
                         }
 
-                        // â”€â”€ Downloads link â”€â”€
+                        // ── Downloads link ──
                         if (onOpenDownloads != null) {
                             androidx.compose.material3.TextButton(
                                 onClick = onOpenDownloads,
@@ -348,7 +348,7 @@ fun LoginScreen(
                             }
                         }
 
-                        // â”€â”€ Error display â”€â”€
+                        // ── Error display ──
                         val visibleError = errorMessage ?: restoreReadError
                         if (visibleError != null) {
                             androidx.compose.material3.Text(

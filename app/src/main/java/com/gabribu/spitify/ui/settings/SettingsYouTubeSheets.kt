@@ -264,12 +264,12 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 
-/** Controls which connected-account playlists appear in Gabribu_14. This is
+/** Controls which connected-account playlists appear in Spitify. This is
  * intentionally independent from importing and two-way sync. */
 /**
  * Lets the user pick which YouTube channel/profile answers inside the
  * current session. Cookies are identical for every channel (which is why a
- * cookie-only client always lands on the first one) â€” the choice is sent
+ * cookie-only client always lands on the first one) — the choice is sent
  * per-request as the InnerTube delegation flag instead.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -360,7 +360,7 @@ internal fun YouTubeChannelSheet(
 
                 else -> {
                     Text(
-                        "Each channel keeps its own sync mirrors â€” switching re-mirrors cleanly instead of mixing libraries.",
+                        "Each channel keeps its own sync mirrors — switching re-mirrors cleanly instead of mixing libraries.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp),
@@ -469,7 +469,7 @@ internal fun YouTubeLibraryVisibilitySheet(
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.set_yt_shown_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        "Choose which account playlists appear in Gabribu_14",
+                        "Choose which account playlists appear in Spitify",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

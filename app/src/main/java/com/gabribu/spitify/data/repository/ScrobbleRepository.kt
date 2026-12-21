@@ -33,12 +33,12 @@ import kotlinx.serialization.json.jsonObject
  * Reliability contract (the "scrobbling core must never visibly break"):
  * - Signed writes are serialized and paced, but a rate-limit hit NEVER fails
  *   instantly: the call waits out the shared [LastFmRateGuard] cooldown
- *   (bounded) and proceeds â€” the network layer's transparent retry usually
+ *   (bounded) and proceeds — the network layer's transparent retry usually
  *   resolves it before we even get here. If the wait budget expires, the
  *   scrobble is queued in [offlineQueue] and flushed automatically on the next
  *   write; nothing is dropped.
  * - Backoff state lives in the shared guard (single source of truth for the
- *   whole process) and is adaptive with jitter â€” no more fixed 30s process-wide
+ *   whole process) and is adaptive with jitter — no more fixed 30s process-wide
  *   kill switch that queued retries kept re-arming for minutes.
  * - [CancellationException] is never swallowed, so cancelled scopes actually
  *   stop instead of zombie-looping through failure paths.
@@ -156,7 +156,7 @@ class ScrobbleRepository @Inject constructor(
     private suspend fun flushPendingScrobbles() {
         if (offlineQueue.isEmpty()) return
         // Don't burn the wait budget of the CURRENT scrobble on flushing old
-        // ones during an active cooldown â€” they'll flush after it clears.
+        // ones during an active cooldown — they'll flush after it clears.
         if (rateGuard.cooldownRemainingMs > 0L) return
         while (offlineQueue.isNotEmpty()) {
             val pending = offlineQueue.peek() ?: break
@@ -189,12 +189,12 @@ class ScrobbleRepository @Inject constructor(
             }
 
             // A rate-limit cooldown is active: WAIT it out (bounded) instead of
-            // failing instantly â€” writes are background work and waiting keeps the
+            // failing instantly — writes are background work and waiting keeps the
             // scrobble alive. The guard's cooldown is adaptive and shared with the
             // network interceptor, so this window is short and self-healing.
             if (!rateGuard.suspendAwaitClearance(WRITE_COOLDOWN_WAIT_MS)) {
                 return@withLock Result.Failed(
-                    "Rate limit cooldown active â€” queued for retry",
+                    "Rate limit cooldown active — queued for retry",
                     retryable = true,
                 )
             }

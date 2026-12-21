@@ -10,8 +10,8 @@ import java.util.Locale
  *
  *  A cold-start crash that escapes every handler (native kill, graphics-layer
  *  failure, pre-provider fault) leaves no stack anywhere. These markers are
- *  flushed to disk at each startup stage, so the next launch â€” or a
- *  diagnostics export â€” shows exactly how far the dead process got.
+ *  flushed to disk at each startup stage, so the next launch — or a
+ *  diagnostics export — shows exactly how far the dead process got.
  *  Retention is [com.gabribu.spitify.diagnostics.core.Retention.KEEP_LAUNCHES];
  *  every call is exception-proof. */
 object StartupTrail {

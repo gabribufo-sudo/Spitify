@@ -134,7 +134,7 @@ class FeedViewModel @Inject constructor(
     private val _topGenres = MutableStateFlow<List<String>>(emptyList())
     val topGenres: StateFlow<List<String>> = _topGenres.asStateFlow()
 
-    /** Ids of Home sections the user hid in Settings â†’ Home sections. */
+    /** Ids of Home sections the user hid in Settings → Home sections. */
     val hiddenHomeSections: StateFlow<Set<String>> = settingsPreferences.settings
         .map { it.hiddenHomeSections }
         .distinctUntilChanged()
@@ -281,7 +281,7 @@ class FeedViewModel @Inject constructor(
         if (feedJob?.isActive == true || _uiState.value.isLoading) return
         // ON_START fires on every return from a pushed screen (artist, album,
         // playlist...). Reloading the whole feed each time kept the tabs in
-        // a near-constant loading state and hammered the network â€” only
+        // a near-constant loading state and hammered the network — only
         // refresh when there's nothing yet or the data is stale.
         val hasContent = _uiState.value.feedData.hasContent
         val stale = System.currentTimeMillis() - lastLoadedMillis > STALE_AFTER_MILLIS
@@ -370,8 +370,8 @@ class FeedViewModel @Inject constructor(
                     it.copy(isLoading = false, isFeedUpdating = false, isRefreshing = false, isRefreshIndicatorVisible = false, error = appContext.getString(com.gabribu.spitify.R.string.feed_update_error))
                 }
             } finally {
-                // Every exit above the success path â€” cancellation mid-load
-                // and the changed-identity guard â€” used to leave isRefreshing
+                // Every exit above the success path — cancellation mid-load
+                // and the changed-identity guard — used to leave isRefreshing
                 // true, and with it a pull-to-refresh spinner that spins over
                 // fully-loaded content. Only the job that still owns the state
                 // may clear it, so a newer feed job's flags are never reset.

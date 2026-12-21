@@ -193,7 +193,7 @@ object WaveWidgetViews {
             ?: views.setImageViewResource(R.id.wave_art, R.drawable.wave_widget_preview_art)
         val position = (state.progressAt().toDouble() * state.durationMs).toLong()
         views.setTextViewText(R.id.wave_time, if (state.hasTrack)
-            "${formatTime(position)} / ${formatTime(state.durationMs)}" else "â€” / â€”")
+            "${formatTime(position)} / ${formatTime(state.durationMs)}" else "— / —")
         views.setTextViewTextSize(R.id.wave_title, TypedValue.COMPLEX_UNIT_SP,
             if (layout == R.layout.widget_wave_library_compact) 11f
             else if (size.height < 128f) 12f else 13f)
@@ -224,7 +224,7 @@ object WaveWidgetViews {
                 art.recentArt[track.trackId]?.let {
                     views.setImageViewBitmap(images[index], WaveWidgetGraphics.circle(it))
                 } ?: views.setImageViewResource(images[index], R.drawable.wave_widget_recent_placeholder)
-                views.setCharSequence(viewId, "setContentDescription", "${track.title} Â· ${track.artist}")
+                views.setCharSequence(viewId, "setContentDescription", "${track.title} · ${track.artist}")
                 views.setOnClickPendingIntent(viewId,
                     WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_RECENT, track.trackId))
             }
@@ -241,7 +241,7 @@ object WaveWidgetViews {
                 art.nextArt[track.trackId]?.let {
                     views.setImageViewBitmap(nextImages[index], WaveWidgetGraphics.circle(it))
                 } ?: views.setImageViewResource(nextImages[index], R.drawable.wave_widget_recent_placeholder)
-                views.setCharSequence(viewId, "setContentDescription", "${track.title} Â· ${track.artist}")
+                views.setCharSequence(viewId, "setContentDescription", "${track.title} · ${track.artist}")
                 views.setOnClickPendingIntent(viewId,
                     WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_JUMP,
                         track.queueIndex.toString()))

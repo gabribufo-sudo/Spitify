@@ -93,7 +93,7 @@ class BiniLyricsApi @Inject constructor(
         params.forEach { (key, value) -> builder.addQueryParameter(key, value) }
         val request = Request.Builder()
             .url(builder.build())
-            .header("User-Agent", "Gabribu_14-Android/1.0 (https://example.invalid/gabribu14)")
+            .header("User-Agent", "Spitify-Android/1.0 (https://example.invalid/gabribu14)")
             .header("Accept", "application/json")
             .get()
             .build()
@@ -144,7 +144,7 @@ class BiniLyricsApi @Inject constructor(
         val ttml = try {
             val request = Request.Builder()
                 .url(documentUrl)
-                .header("User-Agent", "Gabribu_14-Android/1.0 (https://example.invalid/gabribu14)")
+                .header("User-Agent", "Spitify-Android/1.0 (https://example.invalid/gabribu14)")
                 .header("Accept", "application/xml, text/xml, */*")
                 .get()
                 .build()
@@ -176,7 +176,7 @@ class BiniLyricsApi @Inject constructor(
 
     companion object {
         /** Floor: exact title + artist agreement (3 + 2). Fuzzy-title hits
-         *  (1 + 2) never pass on their own â€” homonyms stay out. */
+         *  (1 + 2) never pass on their own — homonyms stay out. */
         private const val MIN_HIT_SCORE = 5
 
         fun scoreHit(hit: BiniHit, title: String, artist: String, durationSeconds: Int?): Int {

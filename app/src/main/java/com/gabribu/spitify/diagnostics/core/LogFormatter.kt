@@ -37,7 +37,7 @@ class LogFormatter(zone: TimeZone = TimeZone.getDefault()) {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
 
         /** Stand-in for a line break that would otherwise split a record. */
-        private const val NEWLINE_MARKER = "âŽ"
+        private const val NEWLINE_MARKER = "⏎"
     }
 
     private val zoneId: ZoneId = zone.toZoneId()
@@ -51,7 +51,7 @@ class LogFormatter(zone: TimeZone = TimeZone.getDefault()) {
     /** Pads a tag to the fixed column, truncating with an ellipsis when too wide. */
     private fun fitTag(tag: String): String = when {
         tag.length <= TAG_COLUMN -> tag.padEnd(TAG_COLUMN)
-        else -> tag.take(TAG_COLUMN - 1) + "â€¦"
+        else -> tag.take(TAG_COLUMN - 1) + "”¦"
     }
 
     /** The record's line followed by its indented throwable, if it has one. */

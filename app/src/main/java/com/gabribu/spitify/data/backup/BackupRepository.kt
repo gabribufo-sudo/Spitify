@@ -105,7 +105,7 @@ sealed interface BackupCheck {
 }
 
 /**
- * Faithful port of settings.js's Backup & Restore (Â§8.6): serializes the
+ * Faithful port of settings.js's Backup & Restore (§8.6): serializes the
  * entire local storage (all DataStore prefs, saved playlists, and explicit
  * recommendation exclusions) into one JSON file, and restores it with a
  * pre-restore snapshot so any failure mid-apply rolls back automatically
@@ -243,7 +243,7 @@ class BackupRepository @Inject constructor(
                 recommendationExclusionDao.clear()
                 recommendationExclusionDao.upsertAll(previousExclusions)
             } catch (rollbackError: Exception) {
-                // Nothing more we can safely do â€” surface the original failure.
+                // Nothing more we can safely do — surface the original failure.
             }
             RestoreResult.Failed(e.message ?: "Restore failed")
         }

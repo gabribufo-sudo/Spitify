@@ -18,7 +18,7 @@ import com.gabribu.spitify.diagnostics.core.LogTail
  *
  * The disk hand-off is a non-blocking enqueue. Nothing here opens a file,
  * formats a stack, or waits on I/O, which is what makes it safe to call from an
- * audio callback â€” see [LogQueue].
+ * audio callback — see [LogQueue].
  *
  * Safe to call before [install]: it degrades to plain logcat rather than
  * throwing, so a failure during early startup cannot cascade.
@@ -115,7 +115,7 @@ object AppLog {
     }
 
     private fun header(context: Context): String = buildString {
-        appendLine("Gabribu_14 ${versionName(context)} â€” operational log")
+        appendLine("Spitify ${versionName(context)} — operational log")
         appendLine("Session started ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())}")
     }
 

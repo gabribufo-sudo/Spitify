@@ -5,7 +5,7 @@ import androidx.compose.runtime.Immutable
 /**
  * Mirrors one entry of home.js's `_homeAllTracks`: a track that either came
  * from user.getrecenttracks (has [timestampMillis]) or was added from the
- * user's all-time top tracks to fill gaps (`extra` in home.js â€” no
+ * user's all-time top tracks to fill gaps (`extra` in home.js — no
  * timestamp, only used by the Most Played / period tabs).
  */
 @Immutable

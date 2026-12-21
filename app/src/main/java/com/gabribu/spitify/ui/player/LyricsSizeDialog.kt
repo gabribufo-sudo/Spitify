@@ -114,7 +114,7 @@ fun LyricsSizeDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         )
                         Text(
-                            "â™ª Never gonna give you up",
+                            "♪ Never gonna give you up",
                             fontSize = (22f * draftScale).sp,
                             lineHeight = (32f * draftScale).sp,
                             fontWeight = FontWeight.Bold,

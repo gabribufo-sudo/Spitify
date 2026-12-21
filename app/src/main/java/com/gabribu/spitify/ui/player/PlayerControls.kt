@@ -412,7 +412,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
         // capability + backdrop all hold. The old contentColor checked only
         // the *setting*, so setting-ON with an inactive effect (incapable
         // device, missing backdrop) rendered a white icon on the solid-white
-        // fallback below Ã¢â‚¬â€ the "whole white" play button. Gating content on
+        // fallback below — the "whole white" play button. Gating content on
         // the same active flag closes that mismatch for every path.
         val isPillGlassActive = LocalLiquidGlass.current &&
             isLiquidGlassBackdropSupported() &&
@@ -911,7 +911,7 @@ internal fun DeckWaveform(
 /**
  * SimpMusic's YouTube Music like button: a check when the song is liked on the
  * connected account, a plus when it is not, and nothing at all when there is
- * no account (or no YouTube id) â€” [liked] is null then. It toggles ONLY the
+ * no account (or no YouTube id) — [liked] is null then. It toggles ONLY the
  * YouTube Music like; the heart beside it is the local Liked Songs.
  */
 @Composable

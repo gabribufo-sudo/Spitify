@@ -58,7 +58,7 @@ class GenresViewModel @Inject constructor(
     init {
         loadGenres()
         // A genre tapped from any track's context menu app-wide (Home,
-        // Discover, Playlist, Search) â€” see GenreExplorer's doc comment.
+        // Discover, Playlist, Search) — see GenreExplorer's doc comment.
         // Consumed immediately so navigating back to this screen normally
         // doesn't reopen the sheet.
         genreExplorer.pendingGenre.value?.let { genre ->
@@ -154,7 +154,7 @@ class GenresViewModel @Inject constructor(
         }
     }
 
-    /** Â§5.3's "Start Mix" â€” instantly begins playback of the visible genre queue and saves to playlists. */
+    /** §5.3's "Start Mix" — instantly begins playback of the visible genre queue and saves to playlists. */
     fun startMix(genre: String) {
         val currentTracks = _uiState.value.detailTracks
         val isDiscover = _uiState.value.isDiscoverMode
@@ -192,7 +192,7 @@ class GenresViewModel @Inject constructor(
         }
     }
 
-    /** Â§5.5 "Discover More" â€” directly loads and displays 30-35 fresh undiscovered genre recommendations. */
+    /** §5.5 "Discover More" — directly loads and displays 30-35 fresh undiscovered genre recommendations. */
     fun discoverMore(genre: String) {
         if (_uiState.value.detailGenre != genre) return
         detailJob?.cancel()
@@ -215,7 +215,7 @@ class GenresViewModel @Inject constructor(
         }
     }
 
-    /** Â§5.4 "Explore This Genre" â€” reachable from any track's context menu app-wide. */
+    /** §5.4 "Explore This Genre" — reachable from any track's context menu app-wide. */
     fun exploreGenre(genre: String) {
         viewModelScope.launch {
             try {

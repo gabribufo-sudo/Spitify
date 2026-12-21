@@ -91,7 +91,7 @@ private val IconBadgeShape = RoundedCornerShape(14.dp)
 
 /**
  * Playlist generation itself (GenerateViewModel: mode selection, options,
- * track count, the generate call) is completely untouched here â€” this file
+ * track count, the generate call) is completely untouched here — this file
  * only changes how it's presented: expressive mode cards with icon badges
  * and press feedback, a cleaner options card, and Material 3 Expressive
  * typography/spacing throughout.
@@ -287,7 +287,7 @@ private fun iconFor(mode: GenerateMode): ImageVector = when (mode) {
 }
 
 /** Rotates through a few tonal container/content pairs so the mode list
- *  doesn't read as one flat column of identical badges â€” purely a visual
+ *  doesn't read as one flat column of identical badges — purely a visual
  *  rhythm device, no meaning attached to which mode gets which tone. */
 @Composable
 private fun badgeColorsFor(mode: ImageVector): Pair<Color, Color> {

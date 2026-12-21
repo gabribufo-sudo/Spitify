@@ -17,7 +17,7 @@ import javax.inject.Singleton
 /**
  * Bring-your-own-key: there is no shared Last.fm key anywhere in the app.
  * [apiKey]/[apiSecret] are blank until the user pastes their own key
- * (created at last.fm/api/account/create) in Settings â†’ Integrations.
+ * (created at last.fm/api/account/create) in Settings → Integrations.
  * Every Last.fm call site treats a blank key as "no key" and skips itself.
  */
 data class SessionData(
@@ -128,7 +128,7 @@ class SessionPreferences @Inject constructor(
         }
     }
 
-    /** Direct sign-in â€” no token, no session exchange: the verified
+    /** Direct sign-in — no token, no session exchange: the verified
      *  username is stored straight away as the signed-in identity. */
     suspend fun setSignedIn(username: String) {
         dataStore.edit {
@@ -138,7 +138,7 @@ class SessionPreferences @Inject constructor(
     }
 
     /** Stores a real Last.fm session key (`sk`) obtained via
-     *  auth.getMobileSession â€” the one signed call that needs a plaintext
+     *  auth.getMobileSession — the one signed call that needs a plaintext
      *  password, kept as a separate opt-in step from normal sign-in (see
      *  AuthRepository.obtainSessionKey) rather than required for everyone,
      *  since it's only needed to unlock scrobbling and track.scrobble.delete. */
@@ -156,7 +156,7 @@ class SessionPreferences @Inject constructor(
         }
     }
 
-    /** Settings' "Log Out" â€” matches settings.js's logoutApiCredentials():
+    /** Settings' "Log Out" — matches settings.js's logoutApiCredentials():
      *  clears username + API key/secret. Playlists and cached data are kept. */
     suspend fun logOutApiCredentials() {
         dataStore.edit {
@@ -167,7 +167,7 @@ class SessionPreferences @Inject constructor(
         }
     }
 
-    /** Settings' "Clear Session" â€” matches settings.js's clearAllData():
+    /** Settings' "Clear Session" — matches settings.js's clearAllData():
      *  a full wipe. Since ThemePreferences shares this same DataStore
      *  instance, this also resets theme/accent settings back to defaults,
      *  exactly like the original's localStorage.clear(). */

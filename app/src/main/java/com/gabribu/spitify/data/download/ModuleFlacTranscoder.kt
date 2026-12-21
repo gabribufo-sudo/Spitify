@@ -108,7 +108,7 @@ class ModuleFlacTranscoder @Inject constructor(
                                 .apply {
                                     val headers = descriptor.headers.toMutableMap()
                                     if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
-                                        headers["User-Agent"] = "Gabribu_14/5.0.0"
+                                        headers["User-Agent"] = "Spitify/5.0.0"
                                     }
                                     setLicenseRequestHeaders(headers)
                                 }

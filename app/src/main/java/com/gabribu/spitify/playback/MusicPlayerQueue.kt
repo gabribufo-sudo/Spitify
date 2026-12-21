@@ -183,7 +183,7 @@ internal fun MusicPlayer.appendToQueueEnd(items: List<MediaItem>) {
 
     /**
      * Under shuffle, an inserted timeline item lands at a random permutation
-     * spot Ã¢â‚¬â€ "Play next" wouldn't play next and "Add to queue" wouldn't play
+     * spot — "Play next" wouldn't play next and "Add to queue" wouldn't play
      * last. Splice [index] into the live shuffle permutation instead:
      * [last] = false puts it directly after the current track, true appends
      * it at the end of the play order. Main thread only.
@@ -397,7 +397,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
         resolvingMediaIds[expectedMediaId] = generation
         // Screen-off continuity: do NOT player.pause() here. Pausing drops
         // ExoPlayer's WAKE_MODE_NETWORK wake/wifi lock and lets refresh()
-        // flip state to not-playing, which releases the service wake lock Ã¢â‚¬â€
+        // flip state to not-playing, which releases the service wake lock —
         // then a locked-screen resolve stalls until unlock. The placeholder
         // at [index] has no audible output yet, and when jumping from a
         // different playing index keeping playback running avoids a silent

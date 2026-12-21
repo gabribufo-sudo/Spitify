@@ -11,19 +11,19 @@ import retrofit2.http.QueryMap
 /**
  * Last.fm exposes every method (auth, user, track, artist, chart, tag...)
  * through the same endpoint with a `method` query/form param, rather than
- * one REST path per resource â€” so a single generic GET/POST pair mirrors
+ * one REST path per resource — so a single generic GET/POST pair mirrors
  * lfmCall()/lfmCallSigned() from app.js. Feature modules add typed request
  * builders + response DTOs on top of this as they're migrated (Home, Discover,
  * etc.) rather than each needing a new Retrofit method here.
  */
 interface LastFmApiService {
 
-    /** Unsigned GET â€” used for reads that don't require a session (search,
+    /** Unsigned GET — used for reads that don't require a session (search,
      *  chart, artist/track info, auth.getToken). */
     @GET("2.0/")
     suspend fun get(@QueryMap params: Map<String, String>): Response<ResponseBody>
 
-    /** Signed POST â€” used for auth.getSession and any authenticated write
+    /** Signed POST — used for auth.getSession and any authenticated write
      *  (scrobble and love/unlove). Params must already include
      *  api_sig and format, added by the caller after signing. */
     @FormUrlEncoded

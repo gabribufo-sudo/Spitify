@@ -118,7 +118,7 @@ fun AlbumDetailScreen(
     val haptic = LocalHapticFeedback.current
 
     // System back / predictive-back gesture is owned by the wrapping
-    // PredictiveBackScreen in NavGraph (single handler per screen) â€” the
+    // PredictiveBackScreen in NavGraph (single handler per screen) — the
     // toolbar button below still pops directly via onBack.
 
     LaunchedEffect(albumTitle, artistName, browseId) {
@@ -289,7 +289,7 @@ fun AlbumDetailScreen(
                                     val metaText = listOfNotNull(
                                         data.releaseYear,
                                         data.durationText,
-                                    ).joinToString(" â€¢ ")
+                                    ).joinToString(" • ")
 
                                     if (metaText.isNotBlank()) {
                                         Spacer(Modifier.height(8.dp))
@@ -319,7 +319,7 @@ fun AlbumDetailScreen(
 
                             Spacer(Modifier.height(18.dp))
 
-                            // Hero Action Buttons (Shuffle â€¢ Save to Library â€¢ Large Play FAB)
+                            // Hero Action Buttons (Shuffle • Save to Library • Large Play FAB)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,

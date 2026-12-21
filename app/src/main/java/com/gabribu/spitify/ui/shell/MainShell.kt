@@ -217,7 +217,7 @@ private enum class MainTab(val labelRes: Int) {
 }
 
 /** Shared with any screen hosted inside [MainShell] so their scrolling
- *  lists know how much bottom content padding to reserve â€” the nav
+ *  lists know how much bottom content padding to reserve — the nav
  *  overlays content (it's not a Scaffold bottomBar reserving space), so
  *  each screen leaves this much room for its last item to clear it. */
 object FloatingNavDefaults {
@@ -281,7 +281,7 @@ fun MainShell(
     // Drive the dock selection from an explicit tab index instead of
     // pagerState.currentPage. currentPage flips mid-scroll (halfway through
     // animateScrollToPage), which re-triggers the pill width animation + the
-    // generator FAB enter/exit while the pager is still moving â€” the two
+    // generator FAB enter/exit while the pager is still moving — the two
     // competing size animations clip the dock (rectangular, limited) and let
     // the FAB draw over the pill. Updating immediately on tap and syncing from
     // settledPage on swipe keeps one clean transition.
@@ -1142,7 +1142,7 @@ private fun FloatingNavItem(
     )
     // Animate the pill padding instead of jumping it: combined with the label
     // expand below this gives one smooth width change. (Previously this
-    // Surface also had animateContentSize on top of the label expand â€” the two
+    // Surface also had animateContentSize on top of the label expand — the two
     // competing width animations clipped the pill to a rectangle and cut the
     // label mid-switch.)
     val horizontalPadding by animateDpAsState(
@@ -1336,7 +1336,7 @@ private fun JoinSupportDialog(
                     }
                 }
 
-                // Telegram Support: Gabribu_14
+                // Telegram Support: Spitify
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1377,7 +1377,7 @@ private fun JoinSupportDialog(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = "Gabribu_14 on Telegram",
+                                text = "Spitify on Telegram",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1426,7 +1426,7 @@ private fun JoinSupportDialog(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Gabribu_14 Discord",
+                                text = "Spitify Discord",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,

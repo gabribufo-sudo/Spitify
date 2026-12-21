@@ -20,7 +20,7 @@ private const val RECO_ARTIST_CAP = 2
 private const val RECO_ALBUM_CAP = 2
 private const val RECO_GENRE_CAP_RATIO = 0.35
 
-/** Port of _RECO_GENRE_NEIGHBORS â€” widens genre discovery without drifting
+/** Port of _RECO_GENRE_NEIGHBORS — widens genre discovery without drifting
  *  away from the user's taste. */
 private val RECO_GENRE_NEIGHBORS = mapOf(
     "indie rock" to "alternative rock", "alternative rock" to "indie rock",
@@ -35,7 +35,7 @@ private val RECO_GENRE_NEIGHBORS = mapOf(
     "trap" to "drill", "drill" to "trap", "drum and bass" to "jungle", "jungle" to "drum and bass",
 )
 
-/** One pooled candidate â€” port of the pool Map's `{ track, weight, tags, isPrimaryGenre }`. */
+/** One pooled candidate — port of the pool Map's `{ track, weight, tags, isPrimaryGenre }`. */
 private data class Candidate(
     var track: GeneratedTrack,
     var weight: Int,
@@ -52,7 +52,7 @@ private data class Scored(
     val score: Double,
 )
 
-/** Mutable per-run context threaded through the source pipeline â€” port of `ctx` in app.js. */
+/** Mutable per-run context threaded through the source pipeline — port of `ctx` in app.js. */
 private class RecoContext(
     val total: Int,
     val profile: TasteProfile,
@@ -87,7 +87,7 @@ private class RecoContext(
  * Selection is intentionally strict: explicit recommendation exclusions
  * never relax, and the source pipeline refills instead of returning them.
  *
- * [rawCall] is GenerateRepository's authenticated Last.fm call primitive â€”
+ * [rawCall] is GenerateRepository's authenticated Last.fm call primitive —
  * injected rather than duplicated so this engine and the simple fetch
  * modes share one signing/error path.
  */
@@ -108,7 +108,7 @@ class RecommendationEngine(
         return GenerateJson.namesOf(el)
     }
 
-    // â”€â”€ Scoring â€” exact port of _recoGemScore / _recoCommunityScore / _recoMatchBonus / _recoScore â”€â”€
+    // ── Scoring — exact port of _recoGemScore / _recoCommunityScore / _recoMatchBonus / _recoScore ──
 
     private fun gemScore(track: GeneratedTrack): Int {
         val n = track.listeners ?: return 0
@@ -177,7 +177,7 @@ class RecommendationEngine(
         return score
     }
 
-    // â”€â”€ Candidate sources â€” parallel ports matching Promise.allSettled in app.js â”€â”€
+    // ── Candidate sources — parallel ports matching Promise.allSettled in app.js ──
 
     private suspend fun srcSimilarTracks(ctx: RecoContext, cycle: Int) = coroutineScope {
         val pool = if (cycle == 1) ctx.profile.recentTracksRaw else ctx.profile.topTracksRaw
@@ -426,7 +426,7 @@ class RecommendationEngine(
         }
     }
 
-    // â”€â”€ Selection â€” progressive diversity relaxation, strict exclusions â”€â”€
+    // ── Selection — progressive diversity relaxation, strict exclusions ──
 
     private fun selectFinal(scored: List<Scored>, total: Int): List<GeneratedTrack> {
         val genreCap = maxOf(2, ceil(total * RECO_GENRE_CAP_RATIO).toInt())
@@ -517,7 +517,7 @@ class RecommendationEngine(
     /** Main entry point for a complete recommendation set. [blacklist] is
      *  strict; [familiarKeys] only lowers and caps already-saved songs.
      *  [youtubeCandidates] are YouTube Music-first discoveries (radio, mixes,
-     *  local seeds) that lead the pool at top weight â€” Last.fm sources refill
+     *  local seeds) that lead the pool at top weight — Last.fm sources refill
      *  around them rather than interleaving 50/50. */
     suspend fun run(
         total: Int,

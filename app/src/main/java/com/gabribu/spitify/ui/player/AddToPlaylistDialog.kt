@@ -1017,7 +1017,7 @@ private fun AddToOfflinePlaylistDialog(
                                     val count = playlist.trackUrls.size
                                     val countText = if (count == 1) "1 track" else "$count tracks"
                                     Text(
-                                        if (alreadyAdded) "$countText â€¢ Already added" else countText,
+                                        if (alreadyAdded) "$countText • Already added" else countText,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = if (alreadyAdded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,

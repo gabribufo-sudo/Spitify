@@ -8,7 +8,7 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Local listening-behavior stats per track â€” no Last.fm/YouTube account
+ * Local listening-behavior stats per track — no Last.fm/YouTube account
  * needed. Keyed the same way as GeneratedTrack.key ("$title|$artist",
  * lowercased) so it lines up with the rest of the recommendation pipeline.
  *
@@ -23,7 +23,7 @@ data class SongPlayStatsEntity(
     val artist: String = "",
     val videoId: String? = null,
     val artworkUrl: String? = null,
-    // Real accumulated listened duration, not just "saved somewhere" â€” the
+    // Real accumulated listened duration, not just "saved somewhere" — the
     // signal Nocturne's ForYouSuggestionEngine scores on.
     val totalPlayTimeMs: Long = 0L,
     val playCount: Int = 0,
@@ -39,7 +39,7 @@ interface SongPlayStatsDao {
     @Upsert
     suspend fun upsert(entity: SongPlayStatsEntity)
 
-    /** Most-listened tracks within a recency window â€” Nocturne's mostPlayedSongs(fromTimeStamp). */
+    /** Most-listened tracks within a recency window — Nocturne's mostPlayedSongs(fromTimeStamp). */
     @Query("SELECT * FROM song_play_stats WHERE lastPlayedAtMillis >= :sinceMillis ORDER BY totalPlayTimeMs DESC LIMIT :limit")
     suspend fun mostPlayedSince(sinceMillis: Long, limit: Int): List<SongPlayStatsEntity>
 

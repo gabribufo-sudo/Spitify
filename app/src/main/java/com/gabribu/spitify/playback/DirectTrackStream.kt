@@ -41,7 +41,7 @@ import java.nio.ByteOrder
  * policy routes such a track to the `direct_pcm_out` profile: an
  * AUDIO_OUTPUT_FLAG_DIRECT output that AudioFlinger never mixes, available on
  * the speaker, the jack, Bluetooth A2DP (encoded in the DSP) and more, at
- * 44.1â€“384 kHz. Apps cannot request that flag themselves; the policy grants it.
+ * 44.1–384 kHz. Apps cannot request that flag themselves; the policy grants it.
  *
  * Whether it was granted is tested, not assumed: AudioTrack refuses playback
  * rate changes on direct/offloaded tracks (INVALID_OPERATION), while a mixed
@@ -73,7 +73,7 @@ class DirectTrackStream(
     @Volatile private var dead = false
     @Volatile private var routedDeviceId: Int? = null
     private val routingListener = android.media.AudioRouting.OnRoutingChangedListener { router ->
-        // The track follows Android to a new device (Bluetooth on/off, jackâ€¦).
+        // The track follows Android to a new device (Bluetooth on/off, jack”¦).
         // The new output may be mixed: declare the stream lost so the sink
         // renegotiates and re-verifies instead of claiming "direct".
         val id = runCatching { router.routedDevice?.id }.getOrNull()

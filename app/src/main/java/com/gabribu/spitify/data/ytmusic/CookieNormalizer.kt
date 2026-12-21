@@ -112,13 +112,13 @@ object CookieNormalizer {
         }
 
         if (pairs.isEmpty()) {
-            throw IllegalArgumentException("No cookies found â€” paste a Cookie header, cookies.txt, or JSON")
+            throw IllegalArgumentException("No cookies found — paste a Cookie header, cookies.txt, or JSON")
         }
 
         val hasSapisid = SAPISID_KEYS.any { pairs.containsKey(it) }
         if (!hasSapisid) {
             throw IllegalArgumentException(
-                "Missing SAPISID â€” export cookies from music.youtube.com while signed in (need __Secure-3PAPISID or SAPISID)"
+                "Missing SAPISID — export cookies from music.youtube.com while signed in (need __Secure-3PAPISID or SAPISID)"
             )
         }
 

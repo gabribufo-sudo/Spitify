@@ -71,7 +71,7 @@ class OutputBufferSizing(private val speed: () -> Float) : DefaultAudioSink.Audi
  * plain platform PCM path.
  *
  * Bit-Perfect clean path: when requested, decoded PCM of ANY depth
- * (16/24/32-bit integer or Float) is handed to the platform sink untouched â€”
+ * (16/24/32-bit integer or Float) is handed to the platform sink untouched —
  * no Float conversion, no libsoxr resampler, no DSP container, no AudioFX.
  * The source sample rate therefore drives the opened AudioTrack directly.
  */
@@ -89,7 +89,7 @@ class NativeProcessingAudioSink(
 ) : AudioSink {
     private var activeDelegate: DefaultAudioSink = fallbackDelegate
     // Read on the main thread for the signal-path verdict, written on the
-    // renderer thread â€” volatile so bypass/stale reads never go stale.
+    // renderer thread — volatile so bypass/stale reads never go stale.
     @Volatile private var processingActive = false
     private var floatOutputDisabled = false
     private var nativePathDisabled = false
@@ -392,7 +392,7 @@ class NativeProcessingAudioSink(
     /**
      * Dedicated Bit-Perfect clean path for every PCM depth: the decoder's
      * buffer reaches AudioTrack with no Float conversion, no SRC and no DSP.
-     * Returns false when the device cannot open the source format directly â€”
+     * Returns false when the device cannot open the source format directly —
      * the caller then falls through to the DSP-bypassed compatibility path,
      * which the signal-path verdict must NOT report as bit-perfect.
      */
@@ -423,7 +423,7 @@ class NativeProcessingAudioSink(
                 }
                 safeResetProcessor()
                 // Platform BIT_PERFECT preference must be active BEFORE the
-                // AudioTrack opens â€” setting it after configure() leaves the
+                // AudioTrack opens — setting it after configure() leaves the
                 // first track on the shared mixer (192k -> 48k hijack).
                 configureUsbOutput(format, format.pcmEncoding, outputChannels)
                 mixerIgnoresVolume = usbOutput?.isConfigured() == true
@@ -945,7 +945,7 @@ class NativeProcessingAudioSink(
 
     /**
      * Bit-perfect direct path with workable volume. At unity gain the buffer
-     * passes untouched (bit-exact). Below unity â€” app volume, ducking, fades â€”
+     * passes untouched (bit-exact). Below unity — app volume, ducking, fades —
      * samples are scaled in software first, because a granted BIT_PERFECT
      * mixer bypass ignores AudioTrack volume: without this the volume keys
      * would go dead the moment raw output engages. Any scaling is observed
@@ -1179,7 +1179,7 @@ class NativeProcessingAudioSink(
         activeDelegate.getPlaybackParameters()
 
     override fun setSkipSilenceEnabled(skipSilenceEnabled: Boolean) {
-        // Silence-skipping deletes samples â€” invisible to the signal-path
+        // Silence-skipping deletes samples — invisible to the signal-path
         // verdict, so it must be enforced here rather than merely observed.
         val effective = if (bitPerfectRequested && skipSilenceEnabled) {
             Log.w(TAG, "BIT-PERFECT: skip-silence ignored (would remove samples)")
@@ -1210,7 +1210,7 @@ class NativeProcessingAudioSink(
 
     override fun setAuxEffectInfo(auxEffectInfo: AuxEffectInfo) {
         // Aux sends (reverb etc.) recolor PCM and are invisible to the
-        // verdict â€” never attach them while Bit-Perfect is requested. The app
+        // verdict — never attach them while Bit-Perfect is requested. The app
         // never sets an aux effect, so dropping the call keeps the chain none.
         if (bitPerfectRequested) return
         enhancedDelegate.setAuxEffectInfo(auxEffectInfo)
@@ -1294,7 +1294,7 @@ class NativeProcessingAudioSink(
 
     /**
      * True only when the ACTIVE AudioTrack configuration is the untouched
-     * direct path â€” requested AND configured direct AND still direct (no
+     * direct path — requested AND configured direct AND still direct (no
      * runtime recovery rerouted through conversion since).
      */
     fun isBitPerfectBypassActive(): Boolean =
@@ -1306,7 +1306,7 @@ class NativeProcessingAudioSink(
     fun isInternalDirectActive(): Boolean = internalActive
 
     /**
-     * The audio route changed (Bluetooth, jackâ€¦): a previous refusal or a lost
+     * The audio route changed (Bluetooth, jack”¦): a previous refusal or a lost
      * stream may not apply to the new output, so allow one fresh attempt at
      * the next buffer boundary.
      */
@@ -1401,7 +1401,7 @@ class NativeProcessingAudioSink(
      * Mid-track engage (toggle switched on, or back from Bluetooth to the
      * speaker/jack). Only at a clean buffer boundary: never while processed
      * output or an end-of-stream tail is still pending on the Android path.
-     * What the AudioTrack had queued is dropped â€” a short skip, once.
+     * What the AudioTrack had queued is dropped — a short skip, once.
      */
     private fun maybeAdoptInternalDirect() {
         if (!internalWanted || internalActive || internalStartFailed || usbExclusive || !hasConfigured) return
@@ -1596,7 +1596,7 @@ class NativeProcessingAudioSink(
             // Fail closed like a failed exclusive start below: an open
             // 44.1 kHz stream fed raw 88.2 kHz bytes is garbage, so tear the
             // half-opened session down and let the flow continue onto the
-            // mixer path. Never stall here â€” the render watchdog would sit
+            // mixer path. Never stall here — the render watchdog would sit
             // on silence.
             if (!setupExclusiveConverter(format, negotiatedRate)) {
                 Log.w(TAG, "Exclusive rate fallback conversion unavailable; leaving exclusive USB")
@@ -1670,7 +1670,7 @@ class NativeProcessingAudioSink(
      * Builds the native soxr conversion for exclusive rate fallback
      * (source -> target, e.g. 88.2 -> 44.1 kHz). Borrows the shared
      * processor the same way the AudioTrack native path does, then restores
-     * that path's output override â€” the instance keeps the conversion until
+     * that path's output override — the instance keeps the conversion until
      * its next reset/configure, and every path entry rebuilds it anyway.
      */
     private fun setupExclusiveConverter(source: Format, targetHz: Int): Boolean {
@@ -1729,7 +1729,7 @@ class NativeProcessingAudioSink(
      * fallback rate, straight into the USB queue (Float32, same path float
      * decoder output already takes). Mirrors the pending discipline of
      * [handleProcessedBuffer]: leftovers drain first and new input is only
-     * consumed once its output is fully written or stashed â€” never
+     * consumed once its output is fully written or stashed — never
      * double-fed on retry.
      */
     private fun handleExclusiveConvertedBuffer(buffer: ByteBuffer, presentationTimeUs: Long): Boolean {
@@ -1751,7 +1751,7 @@ class NativeProcessingAudioSink(
         if (exclusiveConvertSourceHz != source.sampleRate || processor.nativeOutputSampleRate != target) {
             // Seek/flush raced the converter; rebuild cheaply inline.
             // Failing closed here returns false and the render watchdog
-            // owns the worst case â€” never feed unconverted bytes.
+            // owns the worst case — never feed unconverted bytes.
             if (!setupExclusiveConverter(source, target)) return false
         }
         // The exclusive USB writer owns software gain for both raw and
@@ -1777,7 +1777,7 @@ class NativeProcessingAudioSink(
     }
 
     /** Best-effort soxr tail at end-of-stream: dropping it would audibly cut
-     *  reverb tails on every fallback track. Never blocks â€” leftovers drop
+     *  reverb tails on every fallback track. Never blocks — leftovers drop
      *  like the raw path already does today. */
     private fun drainExclusiveConverterTail() {
         val session = exclusiveUsb ?: return

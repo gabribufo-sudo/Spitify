@@ -15,7 +15,7 @@ import com.gabribu.spitify.data.music.isWideAspect
 enum class HomeCardVariant {
     /** Default square cover + title + info line. Songs, albums, playlists. */
     SQUARE,
-    /** 16:9 thumbnail + title + info ("Channel â€¢ 73M views"). Videos. */
+    /** 16:9 thumbnail + title + info ("Channel • 73M views"). Videos. */
     WIDE,
     /** Big square featured card with caption + scrim. "Your daily discover". */
     FEATURED,

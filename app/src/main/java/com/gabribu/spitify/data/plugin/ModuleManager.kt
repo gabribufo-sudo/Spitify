@@ -17,7 +17,7 @@ sealed interface ModuleInstallResult {
 }
 
 /**
- * Installs / lists / removes provider modules (.lwp packages) â€” JSON-only.
+ * Installs / lists / removes provider modules (.lwp packages) — JSON-only.
  *
  * Addon holds ONLY encrypted config.json (url+secret, LWP2); all logic in app.
  * No JS eval. Layout: filesDir/provider_modules/<moduleId>/module.lwp + store/.

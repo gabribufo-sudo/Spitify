@@ -32,7 +32,7 @@ object TtmlParser {
             }
             val document = factory.newDocumentBuilder().parse(InputSource(StringReader(ttml)))
             // Global clock correction (Metrolist parity): Apple TTML exports
-            // carry <head><metadata><audio lyricOffset="â€¦"/> shifting every
+            // carry <head><metadata><audio lyricOffset="”¦"/> shifting every
             // timestamp. Ignoring it offsets the whole song's sync.
             val offsetMs = readLyricOffset(document)
             val groupAgents = readGroupAgents(document)

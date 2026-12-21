@@ -8,7 +8,7 @@ import java.util.Locale
  * The provider module parses its own manifest format in JS and hands us a
  * [SegmentedStreamDescriptor] (baseUrl + per-chunk mediaRange list).
  * ExoPlayer's DashMediaSource needs MPD XML, so we re-emit exactly one
- * AdaptationSet/Representation with a SegmentList â€” chunk-by-chunk byte
+ * AdaptationSet/Representation with a SegmentList — chunk-by-chunk byte
  * ranges on the same CDN URL.
  *
  * Encrypted: emits Widevine ContentProtection + pssh so ExoPlayer routes

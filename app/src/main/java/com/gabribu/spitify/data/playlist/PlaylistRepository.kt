@@ -126,7 +126,7 @@ class PlaylistRepository @Inject constructor(
         }
     }
 
-    // Fire-and-forget scope for the public Downloads export copy â€” outlives
+    // Fire-and-forget scope for the public Downloads export copy — outlives
     // any single screen's viewModelScope (it's a Singleton), and its own
     // failure must never fail or delay save() itself.
     private val exportScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -191,7 +191,7 @@ class PlaylistRepository @Inject constructor(
     }
 
 
-    /** Newest first â€” matches _plRenderSaved()'s display order (the
+    /** Newest first — matches _plRenderSaved()'s display order (the
      *  original reverses its append-ordered array before rendering). */
     suspend fun getAll(): List<SavedPlaylist> {
         return try {
@@ -205,7 +205,7 @@ class PlaylistRepository @Inject constructor(
             // up on it.
             readAllOrNull("Playlist read retry failed")?.let { return it.toDomainSorted() }
             // Only a genuinely empty database may be repopulated from the
-            // public mirror â€” that is exactly what restoreIfDatabaseEmpty()
+            // public mirror — that is exactly what restoreIfDatabaseEmpty()
             // checks. A non-empty database means the read itself failed.
             val restored = orNull("Public mirror restore check failed") { publicMirror.restoreIfDatabaseEmpty() } ?: 0
             if (restored > 0) {
@@ -217,7 +217,7 @@ class PlaylistRepository @Inject constructor(
             // user's remote mirrors for every playlist merely missing from a
             // stale snapshot, the Liked Songs bootstrap stacks a duplicate
             // row, and save()'s dedupe stacks same-title siblings. Surface
-            // the failure instead so each caller skips the operation â€”
+            // the failure instead so each caller skips the operation —
             // display callers already catch a throwing read.
             throw error
         }
@@ -565,7 +565,7 @@ class PlaylistRepository @Inject constructor(
      * always take the id; rows pinned to [replaceVideoId] take it only when
      * that is exactly the dead id being replaced. Other existing ids are
      * never overwritten, and the queue is never reordered or dropped.
-     * Serialized through [saveMutex]; best-effort â€” returns rows updated.
+     * Serialized through [saveMutex]; best-effort — returns rows updated.
      */
     suspend fun pinVideoIdForSong(
         song: GeneratedTrack,
@@ -616,7 +616,7 @@ class PlaylistRepository @Inject constructor(
 
     suspend fun titles(): List<String> = getAll().map { it.title }
 
-    /** Order-preserving signature of a Discover feed's visible tracks â€” port
+    /** Order-preserving signature of a Discover feed's visible tracks — port
      *  of _discTrackSignature(): used to detect "this exact feed is already
      *  saved" before creating a duplicate. */
     fun discoverSignature(tracks: List<GeneratedTrack>): String =

@@ -11,8 +11,8 @@ import android.util.Log
  * 1. flushes the queued log so the lines leading up to the crash are on disk
  *    rather than sitting in a write buffer,
  * 2. writes a self-contained crash file including that lead-up,
- * 3. hands control to whatever handler was already installed â€” typically the
- *    system's â€” and then terminates.
+ * 3. hands control to whatever handler was already installed — typically the
+ *    system's — and then terminates.
  *
  * Every step is guarded: a failure to record a crash must never replace the
  * crash the user actually hit, nor prevent the process from dying.

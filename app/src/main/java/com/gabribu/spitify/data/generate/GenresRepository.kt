@@ -31,10 +31,10 @@ private const val TAG = "GenresRepository"
 data class GenreStat(val name: String, val count: Long, val percentOfTop: Float)
 
 /**
- * Faithful port of genres.js's data derivation (Â§5.2): tries user.getTopTags
+ * Faithful port of genres.js's data derivation (§5.2): tries user.getTopTags
  * first; if too sparse, derives from the user's top artists' own top tags,
- * weighted by artist playcount. Also owns Genre Detail's track list (Â§5.3),
- * "Discover More" (Â§5.5), and "Explore This Genre" (Â§5.4) â€” all of which
+ * weighted by artist playcount. Also owns Genre Detail's track list (§5.3),
+ * "Discover More" (§5.5), and "Explore This Genre" (§5.4) — all of which
  * reuse GenerateRepository's authenticated call path and taste profile.
  */
 @Singleton
@@ -54,7 +54,7 @@ class GenresRepository @Inject constructor(
     private val statsCache = ConcurrentHashMap<String, Pair<List<GenreStat>, Long>>()
 
     /** Whichever profile is currently being viewed on Home (a friend's, via
-     *  the friend-switcher, or your own by default) â€” same ViewingProfileState
+     *  the friend-switcher, or your own by default) — same ViewingProfileState
      *  GenerateRepository already reads, so tapping the stats card's arrow
      *  into Genres while viewing a friend shows THEIR genre breakdown, not
      *  always your own regardless of whose profile you're actually on. */
@@ -519,10 +519,10 @@ class GenresRepository @Inject constructor(
 
     }
 
-    /** Port of Â§5.5 Discover More: tag.gettoptracks (fresh random page) +
+    /** Port of §5.5 Discover More: tag.gettoptracks (fresh random page) +
      *  similar-artists-of-known-genre-artists' top tracks (or a cold-start
      *  tag.gettopartists seed if the user has no known artists in this
-     *  genre) + track.getsimilar for a few pool tracks â€” filtered against
+     *  genre) + track.getsimilar for a few pool tracks — filtered against
      *  the user's own top-200 all-time history, with an unfiltered fallback
      *  if filtering leaves too few. */
     suspend fun discoverMore(genre: String): List<GeneratedTrack> = coroutineScope {
@@ -626,11 +626,11 @@ class GenresRepository @Inject constructor(
     }
 
     /**
-     * Faithful port of Â§5.4's "Explore This Genre" (_doExploreGenrePlaylist):
+     * Faithful port of §5.4's "Explore This Genre" (_doExploreGenrePlaylist):
      * personalized single-genre playlist scored by taste-profile signals.
      * [sourceBoostArtists] mirrors the original's context-aware source boost
      * (e.g. recently-played artists get +4 when opened from a "recent"
-     * context) â€” optional, empty by default for contexts with no special
+     * context) — optional, empty by default for contexts with no special
      * source framing.
      */
     suspend fun explorePersonalizedGenre(genre: String, sourceBoostArtists: Set<String> = emptySet()): List<GeneratedTrack> = coroutineScope {

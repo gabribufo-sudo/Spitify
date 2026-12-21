@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * Every notable engine event (stream open/restart, route rebuilds, native
  * fallbacks, underrun storms, decoder failures) is appended to a small
- * bounded in-memory ring that is cheap enough to record unconditionally â€”
+ * bounded in-memory ring that is cheap enough to record unconditionally —
  * comparing a perfectly working phone against a problematic one then needs
  * no reproduction steps, just [snapshot]. Logcat output stays gated behind
  * debuggable builds so production logging remains clean and lightweight.
@@ -54,7 +54,7 @@ object PlaybackDiagnostics {
         val truncated = if (message.length <= MAX_MESSAGE_LENGTH) {
             message
         } else {
-            message.substring(0, MAX_MESSAGE_LENGTH) + "â€¦"
+            message.substring(0, MAX_MESSAGE_LENGTH) + "”¦"
         }
         synchronized(lock) {
             if (events.size >= MAX_EVENTS) events.pollFirst()

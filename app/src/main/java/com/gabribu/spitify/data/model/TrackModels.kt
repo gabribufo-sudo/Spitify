@@ -44,7 +44,7 @@ data class RecentTrack(
 ) {
     val isNowPlaying: Boolean get() = attr?.nowplaying == "true"
 
-    /** extralarge > large > medium > any real image Ã¢â‚¬â€ filtered to exclude
+    /** extralarge > large > medium > any real image — filtered to exclude
      *  Last.fm's own gray "no artwork" placeholder, matching every image
      *  read site in the original app exactly (see ArtworkNormalizer). */
     val artworkUrl: String?
@@ -89,7 +89,7 @@ data class TopArtistsEnvelope(val topartists: TopArtistsBody? = null)
 @Serializable
 data class TopAlbumsEnvelope(val topalbums: TopAlbumsBody? = null)
 
-// Ã¢â€â‚¬Ã¢â€â‚¬ user.getinfo Ã¢â‚¬â€ powers the big "Scrobbles" number and the listen-timer
+// ┝€┝€ user.getinfo — powers the big "Scrobbles" number and the listen-timer
 //    base (playcount * 210s, the same fixed per-track estimate home.js used).
 @Serializable
 data class UserInfoUser(
@@ -104,7 +104,7 @@ data class UserInfoEnvelope(
     val message: String? = null,
 )
 
-// Ã¢â€â‚¬Ã¢â€â‚¬ user.gettoptracks (period=overall, limit=50) Ã¢â‚¬â€ carries real playcounts,
+// ┝€┝€ user.gettoptracks (period=overall, limit=50) — carries real playcounts,
 //    used to (a) merge play counts onto matching Recent entries and (b) supply
 //    "Most Played" / period-tab entries that aren't in the last 50 scrobbles.
 @Serializable
@@ -137,7 +137,7 @@ data class TopTracksFullEnvelope(
     val message: String? = null,
 )
 
-// Ã¢â€â‚¬Ã¢â€â‚¬ track.getInfo Ã¢â‚¬â€ the actual first fallback tier _resolveTrackArt() uses:
+// ┝€┝€ track.getInfo — the actual first fallback tier _resolveTrackArt() uses:
 //    a dedicated per-track lookup for album art, tried only when the track
 //    didn't already carry a real (non-placeholder) image.
 @Serializable
@@ -156,11 +156,11 @@ data class TrackInfoEnvelope(
     val message: String? = null,
 )
 
-// Ã¢â€â‚¬Ã¢â€â‚¬ user.getfriends Ã¢â‚¬â€ unsigned, needs only api_key + user (the SIGNED-IN
+// ┝€┝€ user.getfriends — unsigned, needs only api_key + user (the SIGNED-IN
 //    user's own friends list). Powers the friend-switching feature: tap
 //    the username pill on Home, pick a friend, and every Home fetch below
 //    (recent tracks, stats, top tracks) is re-run for that friend's
-//    username instead Ã¢â‚¬â€ same idea as Pano Scrobbler's friend switching.
+//    username instead — same idea as Pano Scrobbler's friend switching.
 @Serializable
 @androidx.compose.runtime.Immutable
 data class FriendEntry(

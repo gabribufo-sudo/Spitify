@@ -100,7 +100,7 @@ data class SpotifyWebSearchResponse(
     }
 }
 
-/** `GET /v1/recommendations` â€” only the track fields the seed resolver needs. */
+/** `GET /v1/recommendations` — only the track fields the seed resolver needs. */
 @Serializable
 data class SpotifyRecommendationsResponse(
     val tracks: List<SpotifyWebSearchResponse.TracksContainer.TrackItem> = emptyList(),

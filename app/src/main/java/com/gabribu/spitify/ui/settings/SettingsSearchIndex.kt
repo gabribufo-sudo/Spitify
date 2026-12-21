@@ -277,7 +277,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "audio.stop_on_recents",
                     title = "Stop Playback When Swiped Away",
-                    subtitle = "Stop music when Gabribu_14 is removed from Recents",
+                    subtitle = "Stop music when Spitify is removed from Recents",
                     keywords = listOf(
                         "recents", "swipe", "swipe away", "stop playback", "background playback",
                         "continue playing", "task removed", "kill app", "close app"
@@ -381,7 +381,7 @@ object SettingsSearchIndex {
                     title = "Direct Qualcomm (experimental)",
                     subtitle = "Open direct_pcm_out via private Android AudioTrack C++ API (flag DIRECT, Android 10+)",
                     keywords = listOf(
-                        "qualcomm", "direct", "direct_pcm_out", "experimental", "expÃ©rimental",
+                        "qualcomm", "direct", "direct_pcm_out", "experimental", "expérimental",
                         "audiotrack", "uapp", "hires", "24-bit", "bypass",
                     ),
                     icon = Icons.Rounded.SpeakerPhone,
@@ -398,7 +398,7 @@ object SettingsSearchIndex {
                     title = "Software volume (USB DAC)",
                     subtitle = "Scale volume in the app instead of the DAC's hardware volume",
                     keywords = listOf(
-                        "volume", "software volume", "hardware volume", "dac", "logiciel", "matÃ©riel",
+                        "volume", "software volume", "hardware volume", "dac", "logiciel", "matériel",
                     ),
                     icon = Icons.Rounded.VolumeUp,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
@@ -499,10 +499,10 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "appearance.Spitify_theme",
-                    title = "Gabribu_14 Signature Theme",
+                    title = "Spitify Signature Theme",
                     subtitle = "Bespoke logo palette with Electric Lime and Obsidian Teal",
                     keywords = listOf(
-                        "gabribu_14 theme", "brand theme", "special theme", "logo theme", "lime",
+                        "Spitify theme", "brand theme", "special theme", "logo theme", "lime",
                         "teal", "obsidian", "electric lime", "iconic theme", "brand colors"
                     ),
                     icon = Icons.Rounded.AutoAwesome,
@@ -1092,7 +1092,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "youtube.shown_playlists",
                     title = "Show / Hide Account Playlists",
-                    subtitle = "Control which playlists from your YouTube account appear in Gabribu_14",
+                    subtitle = "Control which playlists from your YouTube account appear in Spitify",
                     keywords = listOf(
                         "show playlists", "hide playlists", "visibility", "account playlists",
                         "library visibility", "filter playlists"
@@ -1529,7 +1529,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "backup.restore",
                     title = "Restore from Backup",
-                    subtitle = "Import a previously saved Gabribu_14 backup file to restore settings & playlists",
+                    subtitle = "Import a previously saved Spitify backup file to restore settings & playlists",
                     keywords = listOf(
                         "restore", "import backup", "recover data", "load backup", "restore playlists",
                         "restore settings", "json restore"
@@ -1584,7 +1584,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "about.telegram_support",
                     title = "Telegram Updates & Support",
-                    subtitle = "Open Gabribu_14 Telegram for Spitify news, beta builds, and support",
+                    subtitle = "Open Spitify Telegram for Spitify news, beta builds, and support",
                     keywords = listOf(
                         "telegram", "support", "community", "chat", "gabribu 14", "help",
                         "updates channel", "news"

@@ -15,11 +15,11 @@ import kotlinx.coroutines.launch
 /**
  * The one now-playing widget: classic AppWidgetProvider + a single adaptive
  * RemoteViews layout. The binder hides elements per measured width
- * (compact / standard / expanded) â€” there is exactly one provider, one
+ * (compact / standard / expanded) — there is exactly one provider, one
  * layout, one snapshot, so a duplicate can never render.
  *
  * onUpdate always pushes fully-built content (or the empty state) with
- * every call guarded â€” no code path leaves the widget without content.
+ * every call guarded — no code path leaves the widget without content.
  */
 class NowPlayingWidgetReceiver : AppWidgetProvider() {
 

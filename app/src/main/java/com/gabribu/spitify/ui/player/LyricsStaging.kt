@@ -306,7 +306,7 @@ private fun stagedVocal(
 
 private val WHITESPACE = Regex("""\s+""")
 
-/** Drops one "( â€¦ )" pair only when it wraps the whole text. */
+/** Drops one "( ”¦ )" pair only when it wraps the whole text. */
 private fun unwrapParens(text: String): String {
     val t = text.trim()
     if (t.length < 3 || t.first() != '(' || t.last() != ')') return t
@@ -321,7 +321,7 @@ private fun unwrapParens(text: String): String {
     return t.substring(1, t.length - 1).trim()
 }
 
-/** Drops one wrapping "( â€¦ )" pair from backing-vocal parts, keeping one part per unit. */
+/** Drops one wrapping "( ”¦ )" pair from backing-vocal parts, keeping one part per unit. */
 private fun unwrapParens(parts: List<String>): List<String> {
     val firstIdx = parts.indexOfFirst { it.isNotBlank() }
     val lastIdx = parts.indexOfLast { it.isNotBlank() }
@@ -350,8 +350,8 @@ private fun unwrapParens(parts: List<String>): List<String> {
     return out
 }
 
-private const val CLOSING_PUNCT = ",.!?;:)]}â€¦%â€â€™Â»ã€ã€‚ï¼Œï¼ï¼Ÿï¼›ï¼šï¼‰ã€ã€ã€‘"
-private const val OPENING_PUNCT = "([{â€œâ€˜Â«Â¿Â¡ï¼ˆã€Œã€Žã€"
+private const val CLOSING_PUNCT = ",.!?;:)]}”¦%”'»、。，！？；：）」』】"
+private const val OPENING_PUNCT = "([{“”˜«¿¡（「『【"
 
 /** Scripts written without spaces between words. */
 private fun isSpaceless(c: Char): Boolean {
@@ -439,7 +439,7 @@ internal fun buildDisplayParts(authored: String?, units: List<LyricSyllable>): L
         lastContent = piece
         lastContentIdx = parts.lastIndex
     }
-    // Untimed trailing punctuation ("?", "â€¦", ")") stays on the last word.
+    // Untimed trailing punctuation ("?", "”¦", ")") stays on the last word.
     if (src.isNotEmpty() && cursor < src.length && lastContentIdx >= 0) {
         val rest = src.substring(cursor)
         if (rest.length <= 8 && rest.none { it.isLetterOrDigit() }) {

@@ -38,7 +38,7 @@ class AlbumRepository @Inject constructor(
         if (cleanTitle.isBlank()) throw java.io.IOException("Album title is empty.")
 
         // The whole resolve + load runs under one timeout so a stalled
-        // lookup can never leave the screen on its spinner forever â€” a
+        // lookup can never leave the screen on its spinner forever — a
         // timeout surfaces as an error with Retry instead.
         val loaded = kotlinx.coroutines.withTimeoutOrNull(25_000L) {
             var targetBrowseId = browseId?.takeIf {

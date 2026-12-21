@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
  * The old Glance widget used ActionCallback (runs inside Glance's own
  * service, needs Glance + Hilt on the path). The new widget is plain
  * RemoteViews, so every button is a broadcast PendingIntent back to its
- * own receiver â€” no library, nothing that can leave the widget loading.
+ * own receiver — no library, nothing that can leave the widget loading.
  */
 object WidgetActions {
     const val ACTION_TOGGLE = "com.gabribu.spitify.widget.action.TOGGLE"

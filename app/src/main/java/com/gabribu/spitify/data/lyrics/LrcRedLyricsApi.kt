@@ -10,7 +10,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Lyrics source backed by lrc.red â€” an archive of millions of tracks
+ * Lyrics source backed by lrc.red — an archive of millions of tracks
  * indexed directly by ISRC. Provides word-synced Apple TTML and enhanced LRC.
  */
 @Singleton
@@ -104,7 +104,7 @@ class LrcRedLyricsApi @Inject constructor(
     private suspend fun fetchUrl(url: String): String? {
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "Gabribu_14-Android/1.0 (https://example.invalid/gabribu14)")
+            .header("User-Agent", "Spitify-Android/1.0 (https://example.invalid/gabribu14)")
             .header("Accept", "*/*")
             .get()
             .build()

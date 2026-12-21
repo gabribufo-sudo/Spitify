@@ -38,7 +38,7 @@ object ArtistHelper {
     // "Track 16" / "Song 5" / "Side A - Track 3" style labels that InnerTube
     // sometimes exposes in the artist flex column for album tracks.
     private val TRACK_LABEL_PATTERN = Regex(
-        """^(?:side\s+[a-z\d]+\s*[\u2022\u00B7\-â€“]?\s*)?(?:track|song|part|no\.?|n\u00B0|#)\s*\d+\s*$""",
+        """^(?:side\s+[a-z\d]+\s*[\u2022\u00B7\-–]?\s*)?(?:track|song|part|no\.?|n\u00B0|#)\s*\d+\s*$""",
         RegexOption.IGNORE_CASE
     )
 
@@ -75,7 +75,7 @@ object ArtistHelper {
             lower.contains("monthly") ||
             // YouTube answers in the app's language: "44 k lectures", "1,2 M de vues".
             lower.contains("lecture") || lower.contains(" vue") ||
-            lower.contains("Ã©coute") || lower.contains("abonnÃ©") ||
+            lower.contains("écoute") || lower.contains("abonné") ||
             lower.contains(" fan") || lower == "fans" || lower.endsWith(" fans") ||
             lower.endsWith(" songs") || lower.endsWith(" song") ||
             lower.endsWith(" tracks") || lower.endsWith(" track")

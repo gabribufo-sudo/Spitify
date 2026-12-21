@@ -14,7 +14,7 @@ private val json = Json { ignoreUnknownKeys = true }
 
 /**
  * Thrown when a BotGuard endpoint answers in a shape no known parser handles.
- * The message carries only structural info (kinds, keys, sizes) â€” never
+ * The message carries only structural info (kinds, keys, sizes) — never
  * response content, which may embed session material.
  */
 class ChallengeFormatException(message: String) : IllegalArgumentException(message)
@@ -24,7 +24,7 @@ class ChallengeFormatException(message: String) : IllegalArgumentException(messa
  *
  * Legacy shape: a top-level array (optionally with a scrambled payload in
  * slot [1]). Newer server rollouts wrap the same challenge array inside an
- * object â€” the parser finds it structurally (an array carrying the program /
+ * object — the parser finds it structurally (an array carrying the program /
  * global-name string slots) instead of assuming a fixed envelope.
  */
 fun parseCreateChallenge(rawResponse: String): String {
@@ -136,7 +136,7 @@ private fun firstStringElement(element: JsonElement?): JsonElement {
 /**
  * Deep search for a challenge-shaped array: at least 6 slots with strings
  * at [4] (program) and [5] (global name). Falls back to the legacy
- * scrambled-payload pattern nested anywhere â€” any string that descrambles
+ * scrambled-payload pattern nested anywhere — any string that descrambles
  * into such an array.
  */
 private fun findChallengeArray(root: JsonElement): JsonArray? {
@@ -176,7 +176,7 @@ private fun findLegacyTokenArray(root: JsonElement): JsonArray? =
 /**
  * Named token + lifetime fields matched structurally: the most token-like
  * string (name hints, then length/charset) paired with a plausible lifetime
- * in seconds. Both are required â€” a guessed expiry would silently poison
+ * in seconds. Both are required — a guessed expiry would silently poison
  * the minter cache, so absence fails loudly instead.
  */
 private fun findIntegrityFields(root: JsonObject): Pair<String, Long>? {
@@ -210,7 +210,7 @@ private fun isTokenLike(text: String): Boolean {
     return text.all { it.isLetterOrDigit() || it == '+' || it == '/' || it == '=' || it == '-' || it == '_' || it == '.' }
 }
 
-/** Iterative depth-first walk with a node budget â€” hostile nesting can't blow the stack. */
+/** Iterative depth-first walk with a node budget — hostile nesting can't blow the stack. */
 private fun walkJson(root: JsonElement, budget: Int = 20_000): Sequence<JsonElement> = sequence {
     val stack = ArrayDeque<JsonElement>()
     stack.addLast(root)
@@ -252,7 +252,7 @@ private fun parseJsonElement(kind: String, rawResponse: String): JsonElement {
         ?: throw ChallengeFormatException("$kind response was not JSON (length=${rawResponse.length})")
 }
 
-/** Structural summary only â€” kinds, key names, sizes. Never content. */
+/** Structural summary only — kinds, key names, sizes. Never content. */
 private fun describeElement(element: JsonElement): String = when (element) {
     is JsonArray -> "array(size=${element.size})"
     is JsonObject -> {

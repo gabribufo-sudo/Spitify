@@ -127,7 +127,7 @@ class TrackDownloadManager @Inject constructor(
         const val EXTRA_DOWNLOAD_TITLE = "download_title"
         const val EXTRA_DOWNLOAD_ARTIST = "download_artist"
         const val EXTRA_NAVIGATE_TO = "navigate_to"
-        internal const val PUBLIC_DIR_NAME = "Gabribu_14"
+        internal const val PUBLIC_DIR_NAME = "Spitify"
         /** Legacy default kept for reading files downloaded before a custom folder was chosen. */
         internal const val LEGACY_PUBLIC_DIR_NAME = "Spitify"
         // 128 KB keeps per-connection buffers out of the large-object heap:
@@ -665,7 +665,7 @@ class TrackDownloadManager @Inject constructor(
                     forgetDownloadKey(key)
                     return
                 }
-                // Row is stale (file was deleted outside the app) â€” fall through
+                // Row is stale (file was deleted outside the app) — fall through
                 // and re-download; the unique trackKey index means the insert
                 // below will REPLACE this row instead of duplicating it.
             } else {
@@ -825,14 +825,14 @@ class TrackDownloadManager @Inject constructor(
                     null
                 }
 
-                // 1. Resolve source â€” respect user's download quality preference (Lossless tiers or YouTube Music)
+                // 1. Resolve source — respect user's download quality preference (Lossless tiers or YouTube Music)
                 val misc = runCatching { settingsPreferences.settings.first() }.getOrDefault(MiscSettings())
                 ensureDownloadStillAllowed()
                 // Downloads save exclusively to the app's private getExternalFilesDir(DIRECTORY_MUSIC).
                 val customTreeUri: Uri? = null
                 var resolvedUrl: String? = null
                 // Exact YouTube videoId that produced this download (when the
-                // YouTube path was used) â€” feeds the thumbnail fallback and
+                // YouTube path was used) — feeds the thumbnail fallback and
                 // honest logging at tagging time.
                 var resolvedYtVideoId: String? = videoId?.takeIf { it.isNotBlank() }
                 var mimeType = "audio/flac"
@@ -884,11 +884,11 @@ class TrackDownloadManager @Inject constructor(
                         "TrackDownloadManager",
                         "Lossless backend cooling down; '$finalTitle' goes straight to YouTube",
                     )
-                    updateStage("YouTube â€¢ lossless cooling down", notify = true)
+                    updateStage("YouTube • lossless cooling down", notify = true)
                 }
 
                 if (!isYouTubeRequested && !losslessMusicApi.isCoolingDown) {
-                    updateStage("Finding lossless streamâ€¦")
+                    updateStage("Finding lossless stream”¦")
                     // Single source of truth: same tier order as streaming
                     // (LosslessMusicApi.getQualityAttemptOrder). Rules:
                     // - YouTube requested: strict, never reaches here.
@@ -959,7 +959,7 @@ class TrackDownloadManager @Inject constructor(
                                     // A stereo rendition served for an Atmos
                                     // request is fine (flac codec); a genuine
                                     // spatial manifest on an incapable device
-                                    // is unplayable â€” cascade to stereo tiers.
+                                    // is unplayable — cascade to stereo tiers.
                                     if (!atmosCapable &&
                                         requestedDownloadQuality != LosslessMusicApi.QUALITY_DOLBY_ATMOS &&
                                         (manifestCodec.startsWith("ec-3") ||
@@ -1075,7 +1075,7 @@ class TrackDownloadManager @Inject constructor(
                                     // assumption. Tidal answers HI_RES/LOSSLESS with
                                     // FLAC-in-MP4 but LOW/HIGH with plain AAC (mp4a),
                                     // and the old code labelled every DASH download as
-                                    // FLAC and named it .m4a either way â€” so a lossless
+                                    // FLAC and named it .m4a either way — so a lossless
                                     // request could be stored as AAC while claiming FLAC.
                                     val manifestCodec = parsedDash.codec.ifBlank { s.codec.lowercase() }
                                     if (!atmosCapable &&
@@ -1168,7 +1168,7 @@ class TrackDownloadManager @Inject constructor(
                                     // A truncated segment list used to be kept
                                     // as a successful (short) file. Fail loudly
                                     // instead so the next tier or YouTube gets
-                                    // a chance â€” unless enough audio arrived
+                                    // a chance — unless enough audio arrived
                                     // that the manifest simply over-declared.
                                     if (dashResult.stoppedEarly) {
                                         val minBytes = if (durationMs > 0) {
@@ -1250,7 +1250,7 @@ class TrackDownloadManager @Inject constructor(
                                                         progressPercent = 0,
                                                         bytesDownloaded = downloadedBytes,
                                                         totalBytes = -1L,
-                                                        formatBadge = "$formatBadge â€¢ $mbDown",
+                                                        formatBadge = "$formatBadge • $mbDown",
                                                     ),
                                                 )
                                                 if (now - lastNotifTime >= 500L) {
@@ -1351,11 +1351,11 @@ class TrackDownloadManager @Inject constructor(
                     ytAttempt++
                     failedYtStream = null
                     try {
-                        updateStage("Finding YouTube streamâ€¦", notify = true)
+                        updateStage("Finding YouTube stream”¦", notify = true)
                         val lookupArtist = safeArtist?.trim()?.takeIf { it.isNotBlank() } ?: ""
                         // Same path as playback (SimpMusic/Metrolist/ArchiveTune style):
                         // explicit videoId first, then cached/broad search candidates.
-                        // Never single-shot strict match â€” search more, try each.
+                        // Never single-shot strict match — search more, try each.
                         // Budgeted so one wedged track cannot hold a
                         // download slot and stall the batch queue.
                         val ytResolveBudgetMs = 60_000L
@@ -1547,7 +1547,7 @@ class TrackDownloadManager @Inject constructor(
                                             progressPercent = 0,
                                             bytesDownloaded = downloadedBytes,
                                             totalBytes = -1L,
-                                            formatBadge = "$formatBadge â€¢ $mbDown",
+                                            formatBadge = "$formatBadge • $mbDown",
                                         ),
                                     )
                                     if (now - lastNotifTime >= 500L) {
@@ -1614,7 +1614,7 @@ class TrackDownloadManager @Inject constructor(
                         // network) so a playable song never shows a generic skip.
                         val reason = ytError.localizedMessage?.takeIf { it.isNotBlank() }
                             ?: "Stream unavailable"
-                        val shortReason = if (reason.length > 90) reason.take(90) + "â€¦" else reason
+                        val shortReason = if (reason.length > 90) reason.take(90) + "”¦" else reason
                         android.util.Log.w("TrackDownloadManager", "YouTube download failed for $title by $artist: $reason", ytError)
                         tempDownloadFile?.let { runCatching { if (it.exists()) it.delete() } }
                         tempDownloadFile = null
@@ -1675,7 +1675,7 @@ class TrackDownloadManager @Inject constructor(
                     // 2b. Tidal lossless DASH is FLAC carried inside MP4. Users who
                     // asked for FLAC expect a real .flac file, and an .m4a holding
                     // FLAC reads as "AAC" to players and tag tools. Unwrap the
-                    // container losslessly â€” STREAMINFO from the dfLa box plus the
+                    // container losslessly — STREAMINFO from the dfLa box plus the
                     // raw frames from every mdat; nothing is decoded or re-encoded,
                     // so 24-bit hi-res stays bit-exact. On failure the .m4a is kept
                     // rather than losing a completed download.
@@ -2016,11 +2016,11 @@ class TrackDownloadManager @Inject constructor(
                     )
                 }
                 val completedBadge = if (missingExtras.isEmpty()) formatBadge else {
-                    "$formatBadge â€¢ ${missingExtras.joinToString(" + ")}"
+                    "$formatBadge • ${missingExtras.joinToString(" + ")}"
                 }
                 runCatching { showCompletedNotification(notifId, finalTitle, finalArtist, completedBadge) }
             } catch (cancelled: CancellationException) {
-                // Cancelled or paused by user â€” clean up partial file
+                // Cancelled or paused by user — clean up partial file
                 destinationUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
                 destinationFile?.let { runCatching { if (it.exists()) it.delete() } }
                 runCatching { notificationManager?.cancel(notifId) }
@@ -2048,11 +2048,11 @@ class TrackDownloadManager @Inject constructor(
                         key = key,
                         title = title,
                         artist = artist,
-                        error = "Not enough memory â€” close other apps and download one song at a time",
+                        error = "Not enough memory — close other apps and download one song at a time",
                     ),
                 )
                 runCatching {
-                    showErrorNotification(notifId, key, title, artist, "Not enough memory â€” retry one song at a time")
+                    showErrorNotification(notifId, key, title, artist, "Not enough memory — retry one song at a time")
                 }
             } catch (error: Throwable) {
                 destinationUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }

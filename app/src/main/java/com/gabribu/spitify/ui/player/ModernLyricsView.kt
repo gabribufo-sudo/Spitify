@@ -175,7 +175,7 @@ fun ModernLyricsPanel(
     onLyricsStyleChange: (LyricsStyle) -> Unit = LocalLyricsStyleState.current.onStyleChange ?: {},
     modifier: Modifier = Modifier,
     /** Manual sync correction (ms, + = lyrics earlier). Applies to lyric
-     *  focus/highlight only Ã¢â‚¬â€ the seekbar below keeps true position. */
+     *  focus/highlight only — the seekbar below keeps true position. */
     lyricsOffsetMs: Long = 0L,
     controlsAutoHideSeconds: Int = 5,
     /** Controls auto-hide visibility state (hoisted or internally managed). */
@@ -421,13 +421,13 @@ fun ModernLyricsPanel(
                             )
                         } else if (targetState.isSynced && targetState.lines.isNotEmpty()) {
                             // Reference parity: one provider timestamp stays one
-                            // drawn row Ã¢â‚¬â€ long rows wrap visually via Text
+                            // drawn row — long rows wrap visually via Text
                             // soft-wrap on their own timestamp, never sliced
                             // into fabricated timed chunks.
                             val isWordSynced = targetState.isWordSynced ||
                                 remember(targetState.lines) { targetState.lines.any { it.hasSyllables } }
                             val isOverallRtl = remember(targetState.lines) {
-                                val meaningful = targetState.lines.filter { it.text.isNotBlank() && it.text != "Ã¢â„¢Âª" }
+                                val meaningful = targetState.lines.filter { it.text.isNotBlank() && it.text != "♪" }
                                 if (meaningful.isEmpty()) false
                                 else meaningful.count { it.isRtl } > meaningful.size / 2
                             }
@@ -554,7 +554,7 @@ fun ModernLyricsPanel(
                     }
                 }
             }
-            // Any tap while the buttons are hidden brings them back Ã¢â‚¬â€ and
+            // Any tap while the buttons are hidden brings them back — and
             // only that: it must not also seek to the lyric line underneath.
             if (!controlsVisible) {
                 Box(

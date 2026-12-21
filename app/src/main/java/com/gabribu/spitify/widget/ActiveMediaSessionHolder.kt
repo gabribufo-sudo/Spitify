@@ -6,12 +6,12 @@ import android.media.session.MediaController
  * The single most-recently-active [MediaController], shared in-process
  * between the playback service and the Now Playing widget's tap actions (play/pause, skip).
  *
- * Deliberately NOT persisted anywhere â€” a MediaController is only valid
+ * Deliberately NOT persisted anywhere — a MediaController is only valid
  * for the lifetime of the session it points to, so on process death this
  * naturally goes back to null until the service reconnects and rebinds a
  * live session. The widget's own displayed text/art/playing-state DOES
  * persist across process death (see [WidgetUpdater] / [WidgetSnapshot],
- * SharedPreferences-backed) â€” only the transport-control target
+ * SharedPreferences-backed) — only the transport-control target
  * lives here.
  */
 object ActiveMediaSessionHolder {

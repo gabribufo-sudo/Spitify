@@ -132,7 +132,7 @@ class SpitifyLyricsApi @Inject constructor(
                     isWordSynced = hasWordTiming,
                     plainLyrics = ttmlLines.joinToString("\n") { it.text },
                     isInstrumental = false,
-                    source = if (hasWordTiming) "Gabribu_14 (Word-Sync)" else "Gabribu_14 (Line-Sync)",
+                    source = if (hasWordTiming) "Spitify (Word-Sync)" else "Spitify (Line-Sync)",
                 )
             }
         }
@@ -155,7 +155,7 @@ class SpitifyLyricsApi @Inject constructor(
                 isWordSynced = false,
                 plainLyrics = lrcLines.joinToString("\n") { it.text },
                 isInstrumental = false,
-                source = "Gabribu_14 (Line-Sync)",
+                source = "Spitify (Line-Sync)",
             )
         }
 
@@ -167,7 +167,7 @@ class SpitifyLyricsApi @Inject constructor(
                 isWordSynced = false,
                 plainLyrics = content.trim(),
                 isInstrumental = false,
-                source = "Gabribu_14 (Plain)",
+                source = "Spitify (Plain)",
             )
         }
 
@@ -199,7 +199,7 @@ class SpitifyLyricsApi @Inject constructor(
     }
 
     companion object {
-        private const val USER_AGENT = "Gabribu_14-Android/1.0"
+        private const val USER_AGENT = "Spitify-Android/1.0"
     }
 }
 

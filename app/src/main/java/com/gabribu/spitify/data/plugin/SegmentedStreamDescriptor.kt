@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  *
  * Produced by an external provider module (.lwp `getPlayback()` call): one
  * [baseUrl] with N byte-range [segments] (chunk-by-chunk DASH) plus Widevine
- * [drm]. Decryption keys never leave the CDM â€” ExoPlayer + MediaDrm decrypts
+ * [drm]. Decryption keys never leave the CDM — ExoPlayer + MediaDrm decrypts
  * chunk-by-chunk and feeds clear PCM to the existing audio sink.
  */
 @Serializable

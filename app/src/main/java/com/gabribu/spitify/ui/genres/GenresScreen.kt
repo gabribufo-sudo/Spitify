@@ -64,8 +64,8 @@ import com.gabribu.spitify.ui.common.adaptiveContentWidth
 import com.gabribu.spitify.ui.player.LocalMiniPlayerScrollClearance
 
 /**
- * Faithful port of genres.js (Â§5): bar-chart genre list with a period
- * filter, and a Genre Detail bottom sheet (Â§5.3) with Start Mix / Discover
+ * Faithful port of genres.js (§5): bar-chart genre list with a period
+ * filter, and a Genre Detail bottom sheet (§5.3) with Start Mix / Discover
  * More actions and an infinite-scrolling, sortable track list reusing the
  * shared track context menu.
  */

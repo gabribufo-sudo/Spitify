@@ -281,7 +281,7 @@ val LocalSettingDetailViewer = staticCompositionLocalOf<((SettingDetailInfo) -> 
 internal val CardOuterShape = RoundedCornerShape(22.dp)
 internal val IconBadgeShape = RoundedCornerShape(14.dp)
 
-/** Where a row sits within a visually-connected group of settings rows â€”
+/** Where a row sits within a visually-connected group of settings rows —
  *  drives per-row corner radii so a multi-row group reads as one premium
  *  surface split into rows, not a stack of separate cards (see groupShape
  *  below and the GROUP_GAP spacing used between rows in a group's Column). */
@@ -305,7 +305,7 @@ internal fun groupShape(position: GroupPosition): RoundedCornerShape = when (pos
 }
 
 /** Wraps a fixed list of settings rows and assigns each one its
- *  GroupPosition automatically â€” SINGLE for a lone row, TOP/BOTTOM for the
+ *  GroupPosition automatically — SINGLE for a lone row, TOP/BOTTOM for the
  *  ends of a longer group, MIDDLE for everything between. Rows are stacked
  *  with a tiny GROUP_GAP rather than normal item spacing, so the group
  *  reads as one connected surface with rows peeking through a hairline gap

@@ -9,12 +9,12 @@ import java.util.Locale
  *
  * Previously these helpers lived inside [InnerTubeMusicApi] with a
  * Latin-only word pattern (`[^a-z0-9]+`), which reduced every non-Latin
- * query â€” Cyrillic, CJK, Arabic, â€¦ â€” to blank and broke matching for
+ * query — Cyrillic, CJK, Arabic, ”¦ — to blank and broke matching for
  * those scripts (issue #102). The word pattern is now Unicode-aware
  * (`\p{L}` letters + `\p{N}` numbers + `\p{M}` marks from any script) and
  * case folding uses [Locale.ROOT] so devices in locales like Turkish (where
- * `I` lowercases to `Ä±`) match identically everywhere. Marks ride along with
- * words because [normalize] strips diacritics only off Latin bases â€” Hindi
+ * `I` lowercases to `ı`) match identically everywhere. Marks ride along with
+ * words because [normalize] strips diacritics only off Latin bases — Hindi
  * matras, Thai vowels and the like are integral letters, not noise.
  */
 internal object TextMatch {
@@ -33,12 +33,12 @@ internal object TextMatch {
         // normalized to match [normalize] output. They feed the subset matcher
         // and [matchScore]'s unexpected-variant penalty like the English ones.
         "vivo", "acustico", "direct", "acoustique", "akustik", "canli",
-        "ãƒ©ã‚¤ãƒ–", "ã‚«ãƒãƒ¼", "ãƒªãƒŸãƒƒã‚¯ã‚¹", "ã‚¢ã‚³ãƒ¼ã‚¹ãƒ†ã‚£ãƒƒã‚¯",
-        "ë¼ì´ë¸Œ", "ì»¤ë²„", "ë¦¬ë¯¹ìŠ¤", "ì–´ì¿ ìŠ¤í‹±",
-        "Ù…Ø¨Ø§Ø´Ø±", "Ø±ÙŠÙ…ÙƒØ³",
-        "à¤²à¤¾à¤‡à¤µ", "à¤•à¤µà¤°", "à¤°à¥€à¤®à¤¿à¤•à¥à¤¸",
-        "çŽ°åœº", "ç¿»å”±", "æ··éŸ³",
-        "Ð»Ð°Ð¹Ð²", "ÐºÐ°Ð²ÐµÑ€", "Ñ€ÐµÐ¼Ð¸ÐºÑ",
+        "ライブ", "カバー", "リミックス", "アコースティック",
+        "라이브", "커버", "리믹스", "어쿠스틱",
+        "مباشر", "ريمكس",
+        "लाइव", "कवर", "रीमिक्स",
+        "现场", "翻唱", "混音",
+        "лайв", "кавер", "ремикс",
     )
     /**
      * Words that mark a *different recording* rather than different packaging.
@@ -55,12 +55,12 @@ internal object TextMatch {
         "flip", "mashup", "medley", "reprise", "acapella", "acappella", "orchestral",
         "symphonic", "concert",
         "vivo", "acustico", "acoustique", "akustik", "canli",
-        "ãƒ©ã‚¤ãƒ–", "ã‚«ãƒãƒ¼", "ãƒªãƒŸãƒƒã‚¯ã‚¹", "ã‚¢ã‚³ãƒ¼ã‚¹ãƒ†ã‚£ãƒƒã‚¯", "ã‚«ãƒ©ã‚ªã‚±",
-        "ë¼ì´ë¸Œ", "ì»¤ë²„", "ë¦¬ë¯¹ìŠ¤", "ì–´ì¿ ìŠ¤í‹±",
-        "Ù…Ø¨Ø§Ø´Ø±", "Ø±ÙŠÙ…ÙƒØ³",
-        "à¤²à¤¾à¤‡à¤µ", "à¤•à¤µà¤°", "à¤°à¥€à¤®à¤¿à¤•à¥à¤¸",
-        "çŽ°åœº", "ç¿»å”±", "æ··éŸ³",
-        "Ð»Ð°Ð¹Ð²", "ÐºÐ°Ð²ÐµÑ€", "Ñ€ÐµÐ¼Ð¸ÐºÑ",
+        "ライブ", "カバー", "リミックス", "アコースティック", "カラオケ",
+        "라이브", "커버", "리믹스", "어쿠스틱",
+        "مباشر", "ريمكس",
+        "लाइव", "कवर", "रीमिक्स",
+        "现场", "翻唱", "混音",
+        "лайв", "кавер", "ремикс",
     )
 
     /** Same-recording guard: takes must agree whichever side names one. */
@@ -112,8 +112,8 @@ internal object TextMatch {
     fun normalize(value: String): String {
         val lower = value.lowercase(Locale.ROOT)
         val nfd = Normalizer.normalize(lower, Normalizer.Form.NFD)
-        // Strip diacritics only off Latin bases (CafÃ© â†’ cafe). In other scripts
-        // marks are integral letters: Hindi matras (à¤¤à¥à¤® â†’ à¤¤à¤®), Thai vowels,
+        // Strip diacritics only off Latin bases (Café → cafe). In other scripts
+        // marks are integral letters: Hindi matras (तुम → तम), Thai vowels,
         // Arabic vocalization, Korean jamo (which NFKC below recomposes).
         // Stripping them merges distinct words across those languages.
         val stripped = nfd.replace(LATIN_DIACRITICS, "")
@@ -127,11 +127,11 @@ internal object TextMatch {
     /** Combining marks following a Latin base character. Java supports this
      *  bounded lookbehind; a leading stray mark falls through to NON_WORD. */
     private val LATIN_DIACRITICS = Regex("(?<=[A-Za-z])\\p{M}+")
-    private val ARABIC_ALEF = Regex("[Ø£Ø¥Ø¢Ù±]")
+    private val ARABIC_ALEF = Regex("[أإآٱ]")
     private val ARABIC_TASHKEEL = Regex("[\u064B-\u0655\u0670]")
 
     /** Standard Arabic search folding: hamza-alef variants have no NFD
-     *  decomposition, so mark-stripping alone never folds them (Ø£ stays Ø£).
+     *  decomposition, so mark-stripping alone never folds them (أ stays أ).
      *  Tashkeel (optional vocalization) is stripped; base letters are kept. */
     private fun foldArabic(value: String): String {
         if (value.none { it in '\u0600'..'\u06FF' }) return value
@@ -178,7 +178,7 @@ internal object TextMatch {
             val ratio = (minOf(normA.length, normB.length) * 100) / maxOf(normA.length, normB.length)
             // 4.0.0 used 45 for everything; 4.2.4 raised it to 75 to stop Latin
             // prefix confusion (Belong/Belonging at 66). Spaceless scripts
-            // (CJK/Thai/â€¦) legitimately overlap at modest ratios, so the 45 bar
+            // (CJK/Thai/”¦) legitimately overlap at modest ratios, so the 45 bar
             // applies only to strings carrying non-Latin letters.
             val bar = if (hasNonLatinLetter(normA) || hasNonLatinLetter(normB)) 45 else 75
             if (ratio >= bar) return maxOf(85, ratio)

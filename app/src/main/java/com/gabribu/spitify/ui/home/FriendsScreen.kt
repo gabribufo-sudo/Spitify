@@ -37,7 +37,7 @@ import com.gabribu.spitify.ui.common.safeHorizontalContentPadding
 private val FriendsContainerShape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
 /**
- * A real pushed screen now, not a Dialog/ModalBottomSheet â€” see the long
+ * A real pushed screen now, not a Dialog/ModalBottomSheet — see the long
  * comment trail this replaced in HomeScreen.kt's old FriendsSheet for the
  * full history. Every other pushed screen in this app (Settings, Search,
  * Discover, Genres) already renders correctly edge-to-edge
@@ -45,7 +45,7 @@ private val FriendsContainerShape = androidx.compose.foundation.shape.RoundedCor
  * Friends now just follows the same proven structure instead of being a
  * one-off overlay fighting Compose's Dialog/BottomSheet sizing quirks.
  *
- * Shares HomeViewModel with the Home tab (see NavGraph.kt â€” scoped to
+ * Shares HomeViewModel with the Home tab (see NavGraph.kt — scoped to
  * MainShell's own back stack entry) rather than owning its own state, so
  * switching to a friend's profile here is immediately reflected on Home
  * once you navigate back.
@@ -60,7 +60,7 @@ fun FriendsScreen(
 
     // Loads the friends list the first time this screen is reached, same
     // trigger openFriendsSheet() used to provide via the old sheet's open
-    // action â€” now driven by navigation arriving here instead.
+    // action — now driven by navigation arriving here instead.
     LaunchedEffect(Unit) {
         viewModel.openFriendsSheet()
     }
@@ -93,13 +93,13 @@ fun FriendsScreen(
         androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp + headerInset))
 
         // Wrapped in the app's own rounded "list container" surface, same
-        // idea as Home's own track list â€” but using a shape rounded ONLY
+        // idea as Home's own track list — but using a shape rounded ONLY
         // at the top (matching Home's own local override, not the theme
         // default's all-four-corners version): rounding the BOTTOM
         // corners too, on a box that's flush with the true screen edge,
         // clips those corners right at the physical edge and leaves a
         // small curved sliver of the plain screen background showing
-        // through in both bottom corners â€” exactly the persistent "gap
+        // through in both bottom corners — exactly the persistent "gap
         // near the nav gesture area" this was. Flush + square at the
         // bottom is what actually reads as genuinely edge-to-edge; the
         // "container's end" is instead made visible by real bottom
@@ -122,7 +122,7 @@ fun FriendsScreen(
                     // The actual bug: this Column never had a scroll
                     // modifier at all, so anything past whatever fit in
                     // one screen's worth of height was simply unreachable
-                    // â€” not a sizing issue this time, just a genuinely
+                    // — not a sizing issue this time, just a genuinely
                     // missing modifier from the Dialog-to-screen
                     // conversion.
                     .verticalScroll(androidx.compose.foundation.rememberScrollState()),

@@ -37,7 +37,7 @@ import kotlinx.coroutines.flow.map
  * Default ON, like the desktop client: presence is the feature people install a
  * music app's Discord integration for, and a missing key reads as `true` so
  * existing users start seeing their card without touching a switch. An
- * explicit OFF is stored durably and is never overwritten by anything else â€”
+ * explicit OFF is stored durably and is never overwritten by anything else —
  * only [setEnabled] writes this key.
  *
  * The key name matches the desktop client's pref (`lw_discord_rich_presence`) so

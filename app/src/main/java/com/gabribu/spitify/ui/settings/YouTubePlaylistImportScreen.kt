@@ -247,7 +247,7 @@ fun YouTubePlaylistImportScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                // TAB 0: The connected account's own library playlists â€”
+                // TAB 0: The connected account's own library playlists —
                 // select any and import them into Spitify.
                 if (state.selectedTab == ImportTab.LIBRARY) {
                     when {
@@ -307,7 +307,7 @@ fun YouTubePlaylistImportScreen(
                         else -> {
                             item {
                                 Text(
-                                    "${state.libraryPlaylists.size} playlist(s) on your account â€” pick any to import",
+                                    "${state.libraryPlaylists.size} playlist(s) on your account — pick any to import",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -474,7 +474,7 @@ fun YouTubePlaylistImportScreen(
                                     fontWeight = FontWeight.Bold,
                                 )
                                 Text(
-                                    "Paste any YouTube or YouTube Music playlist URL. Gabribu_14 resolves every track â€” no 100-song cap, full playlists import completely.",
+                                    "Paste any YouTube or YouTube Music playlist URL. Spitify resolves every track — no 100-song cap, full playlists import completely.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

@@ -18,12 +18,12 @@ import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val GENIUS_UA = "Gabribu_14"
+private const val GENIUS_UA = "Spitify"
 private const val SKIP_SELECTOR =
     "[data-exclude-from-selection=true], .LyricsHeader__Container, .SongBioPreview__Container, .InreadAd__Container, button, script, style"
 
-private val splitSeparatorRegex = Regex("""\s*[-â€“â€”:]\s*""")
-private val symbolNoiseRegex = Regex("""[â™ªâ™«â˜…â˜†ã€ã€‘ã€Šã€‹ã€Œã€~_]""")
+private val splitSeparatorRegex = Regex("""\s*[-–—:]\s*""")
+private val symbolNoiseRegex = Regex("""[♪♫★☆【】《》「」~_]""")
 private val prodSuffixRegex = Regex("""(?i)\b(?:prod(?:uced)?\.?(?:\s+by)?)\s+.*$""")
 private val tagNoiseRegex = Regex(
     """\s*[(\[]\s*(?:from|feat\.?|ft\.?|featuring|with|prod\.?|produced by|official|lyrical|video|audio|remix|music video|visualizer|mv|hd|4k|hq|full song)[^)\]]*[)\]]|""" +
@@ -231,7 +231,7 @@ class GeniusLyricsApi @Inject constructor(
             if (slug.contains("translation", ignoreCase = true) && !targetTitle.contains("translation")) {
                 points -= 30
             }
-            if (slug.contains("tÃ¼rkÃ§e", ignoreCase = true) || slug.contains("polskie-tlumaczenie", ignoreCase = true)) {
+            if (slug.contains("türkçe", ignoreCase = true) || slug.contains("polskie-tlumaczenie", ignoreCase = true)) {
                 points -= 40
             }
             if (slug.contains("tracklist", ignoreCase = true) || slug.contains("album-art", ignoreCase = true)) {

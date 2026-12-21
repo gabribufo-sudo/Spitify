@@ -355,7 +355,7 @@ fun LiquidGlassSurface(
     }
 }
 
-// â”€â”€ Interactive liquid glass core â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Interactive liquid glass core ──────────────────────────────────────────────
 // No custom RuntimeShader, no ambient infiniteTransition, no haptics,
 // no progressive blur, no always-on chromatic aberration.
 // Effect stack is drawInteractiveGlass.
@@ -412,7 +412,7 @@ fun isLiquidGlassEnabled(): Boolean = LocalLiquidGlass.current
 
 /**
  * Press/hold state holder for a single liquid-glass surface.
- * Responsive GlassInteraction: spring press 0â†’1,
+ * Responsive GlassInteraction: spring press 0→1,
  * observe-only drag so wrapped clicks keep working.
  */
 class GlassInteraction(
@@ -633,7 +633,7 @@ private object HeaderGlassRecipe {
 
 /**
  * lens-safe shape guard: kyant's lens effect (used by every interactive
- * glass surface) only accepts corner-based shapes â€” its SDF shader throws
+ * glass surface) only accepts corner-based shapes — its SDF shader throws
  * "Only RoundedRectangularShape or CornerBasedShape is supported" for a
  * plain [RectangleShape], which took the render pass down with it (the
  * MD3 navigation bar's glass chrome). Square shapes map to a zero-radius
@@ -812,9 +812,9 @@ fun LiquidGlassIconButton(
     }
 }
 
-// â”€â”€ Compat shims: keep old symbols compiling, route to interactive liquid glass â”€â”€
+// ── Compat shims: keep old symbols compiling, route to interactive liquid glass ──
 
-/** Kept for call-site compat; values are ignored â€” recipe is fixed. */
+/** Kept for call-site compat; values are ignored — recipe is fixed. */
 enum class LiquidGlassPreset {
     BottomNavigation,
     MiniPlayer,

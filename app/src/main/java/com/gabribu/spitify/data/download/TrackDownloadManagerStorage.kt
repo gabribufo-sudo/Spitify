@@ -732,7 +732,7 @@ internal suspend fun TrackDownloadManager.syncDownloadsFromStorageImpl() = withC
                     throw cancelled
                 } catch (oom: OutOfMemoryError) {
                     // One corrupt/huge file's metadata must not abort the
-                    // whole sync or kill the process â€” skip it.
+                    // whole sync or kill the process — skip it.
                     android.util.Log.e("TrackDownloadManager", "Skipping file after OOM: ${file.name}", oom)
                 } catch (e: Exception) {
                     android.util.Log.e("TrackDownloadManager", "Failed to import file: ${file.name}", e)

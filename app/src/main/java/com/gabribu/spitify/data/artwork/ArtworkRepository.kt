@@ -28,14 +28,14 @@ import javax.inject.Singleton
 private const val TAG = "ArtworkPipeline"
 private const val CRASH_TAG = "ArtworkCrash"
 
-/** 30 days â€” same TTL as the original's _ART_DISK_TTL. */
+/** 30 days — same TTL as the original's _ART_DISK_TTL. */
 private const val DISK_CACHE_TTL_MILLIS = 30L * 24 * 60 * 60 * 1000
 private const val MAX_ARTWORK_DB_ENTRIES = 1_000
 private const val ARTWORK_DB_CLEANUP_INTERVAL = 100
 private const val MAX_ARTWORK_MEMORY_ENTRIES = 600
 
-/** 30s per-track cooldown for the "Refresh Cover Art" force-refresh action â€”
- *  matches Â§1.7's spec exactly. */
+/** 30s per-track cooldown for the "Refresh Cover Art" force-refresh action —
+ *  matches §1.7's spec exactly. */
 private const val FORCE_REFRESH_COOLDOWN_MILLIS = 30_000L
 
 /**
@@ -43,8 +43,8 @@ private const val FORCE_REFRESH_COOLDOWN_MILLIS = 30_000L
  * Last.fm track.getInfo -> iTunes. No provider chain beyond what the
  * original app actually has.
  *
- * Every entry point here is wrapped so a failure anywhere in this pipeline â€”
- * a Room error, a network exception, a malformed response â€” is caught,
+ * Every entry point here is wrapped so a failure anywhere in this pipeline —
+ * a Room error, a network exception, a malformed response — is caught,
  * logged, and treated as "no artwork yet" (falls through to the fallback
  * icon). It NEVER rethrows: an artwork lookup failing must never crash the
  * screen it's running on.
@@ -94,7 +94,7 @@ class ArtworkRepository @Inject constructor(
     private val networkRaceSemaphore = Semaphore(8)
 
     /** Public entry point. Deliberately catches Throwable, not just
-     *  Exception â€” an artwork miss must never take the app down, full stop. */
+     *  Exception — an artwork miss must never take the app down, full stop. */
     suspend fun resolve(name: String, artist: String) {
         val key = if (name.startsWith("artist:")) name.trim().lowercase() else ArtworkNormalizer.cacheKey(name, artist)
         try {
@@ -133,7 +133,7 @@ class ArtworkRepository @Inject constructor(
     }
 
     private suspend fun resolveInternal(key: String, name: String, artist: String) {
-        // 1. Memory cache â€” instant, 0ms
+        // 1. Memory cache — instant, 0ms
         _resolved.value[key]?.let {
             if (it.isNotBlank()) return
         }
@@ -158,7 +158,7 @@ class ArtworkRepository @Inject constructor(
                 }
                 return
             }
-            // 2. Disk (Room) cache â€” persists across relaunches.
+            // 2. Disk (Room) cache — persists across relaunches.
             val cached = try {
                 cacheDao.get(key)
             } catch (e: Exception) {
@@ -496,7 +496,7 @@ class ArtworkRepository @Inject constructor(
         }
     }
 
-    // â”€â”€ Additions for Â§1.7 "Refresh Cover Art" + Â§4.2/Â§4.7 batch pre-warm â”€â”€
+    // ── Additions for §1.7 "Refresh Cover Art" + §4.2/§4.7 batch pre-warm ──
 
     private val lastForceRefresh = mutableMapOf<String, Long>()
     private val forceRefreshMutex = Mutex()
@@ -562,13 +562,13 @@ class ArtworkRepository @Inject constructor(
         }
     }
 
-    /** Fire-and-forget batch warm â€” used to pre-enrich the first few tracks
+    /** Fire-and-forget batch warm — used to pre-enrich the first few tracks
      *  of a newly-saved playlist so its cover grid isn't empty on first
-     *  render (Â§4.2, Â§4.7). Each item runs through the normal cached
+     *  render (§4.2, §4.7). Each item runs through the normal cached
      *  resolve() path, not forceRefresh(). */
     suspend fun enrichBatch(items: List<Pair<String, String>>) {
         // Chunk size matched to the OkHttp client's now-higher
-        // maxRequestsPerHost (see NetworkModule) â€” the old chunk of 5 was
+        // maxRequestsPerHost (see NetworkModule) — the old chunk of 5 was
         // sized for the previous default limit, artificially throttling
         // batch pre-warms even after the client itself could handle more.
         items.chunked(10).forEach { batch ->

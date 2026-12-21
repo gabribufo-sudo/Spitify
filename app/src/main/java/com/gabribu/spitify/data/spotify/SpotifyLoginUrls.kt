@@ -9,7 +9,7 @@
  * cookie that can never produce a personal access token.
  *
  * The canonical landing page is the accounts status page. Some flows append a
- * query string (`/en/status?flow_ctx=â€¦`), so an anchor that stops right
+ * query string (`/en/status?flow_ctx=”¦`), so an anchor that stops right
  * after "status" silently never matches.
  */
 internal object SpotifyLoginUrls {
@@ -17,7 +17,7 @@ internal object SpotifyLoginUrls {
     /** Post-login landing page. Optional locale segment and query string. */
     val STATUS_URL: Regex = Regex("^https://accounts\\.spotify\\.com/(?:[^/]+/)?status(?:\\?.*)?$")
 
-    /** Pages an anonymous visitor can reach â€” the session is not established here. */
+    /** Pages an anonymous visitor can reach — the session is not established here. */
     val ANONYMOUS_URL: Regex = Regex(
         "^https://accounts\\.spotify\\.com/(?:[^/]+/)?(?:login|signup|sign-up|reset-password|password-reset)(?:[/?#].*)?$",
     )

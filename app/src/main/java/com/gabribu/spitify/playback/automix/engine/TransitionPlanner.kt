@@ -290,7 +290,7 @@ object TransitionPlanner {
                 else -> cueOut + overlap
             },
             bassSwapRampMs = if (shape == MixShape.BASS_SWAP) 1_500L else 250L,
-            keyPair = keyPair(outro, intro)?.let { "${it.first} â†’ ${it.second}" },
+            keyPair = keyPair(outro, intro)?.let { "${it.first} → ${it.second}" },
             vocalSafe = !(outVocals == true && inVocals == true) && outVocals != null && inVocals != null,
         )
     }

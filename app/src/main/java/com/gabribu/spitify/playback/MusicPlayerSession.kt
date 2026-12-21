@@ -198,7 +198,7 @@ internal fun MusicPlayer.restorePlaybackSession(): Boolean {
 
     /**
      * Narrow gate for the dead-videoId rematch: only explicit unplayability
-     * (video removed, region-locked, no playable format) Ã¢â‚¬â€ never transient
+     * (video removed, region-locked, no playable format) — never transient
      * network trouble, which must reach the normal retry path untouched.
      */
 internal fun MusicPlayer.isDeadVideoIdFailure(error: Throwable): Boolean =

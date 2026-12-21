@@ -434,7 +434,7 @@ private fun ModuleRow(
             Column(Modifier.weight(1f)) {
                 Text(manifest.name.ifBlank { manifest.id }, fontWeight = FontWeight.Bold)
                 Text(
-                    "${manifest.version.ifBlank { "?" }} â€¢ ${manifest.capabilities.take(4).joinToString(", ")}",
+                    "${manifest.version.ifBlank { "?" }} • ${manifest.capabilities.take(4).joinToString(", ")}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

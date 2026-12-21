@@ -46,7 +46,7 @@ class ArtistRepository @Inject constructor(
         if (cleanName.isBlank()) throw java.io.IOException("Artist name is empty.")
 
         // The whole resolve + load runs under one timeout so a stalled
-        // lookup can never leave the screen on its spinner forever â€” a
+        // lookup can never leave the screen on its spinner forever — a
         // timeout surfaces as an error with Retry instead.
         val loaded = kotlinx.coroutines.withTimeoutOrNull(25_000L) {
             var targetBrowseId = browseId?.takeIf { it.startsWith("UC") }

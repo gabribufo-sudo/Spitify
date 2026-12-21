@@ -163,7 +163,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     // additionally stops an unexpected exception in any fire-and-forget
     // launch (scrobble, artwork, notification publish) from reaching the
     // default handler and killing the whole process mid-playback. These are
-    // swallowed on purpose â€” but they still reach the on-disk log, so a
+    // swallowed on purpose — but they still reach the on-disk log, so a
     // repeatedly failing subsystem is visible instead of invisible.
     internal val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
@@ -285,8 +285,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     // OEM media card, system UI) ends playback but must not
                     // destroy the session. Wiping the queue, the persisted
                     // session and the notification here turned a routine focus
-                    // hand-off â€” another app taking over the media card, which
-                    // some OEM skins report as a stop â€” into "the song
+                    // hand-off — another app taking over the media card, which
+                    // some OEM skins report as a stop — into "the song
                     // disappears and I have to reopen the app". The
                     // notification's own Stop action and ACTION_STOP still do
                     // the destructive stop.
@@ -379,7 +379,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             themeRepository.uiState.collectLatest { theme ->
                 val newPalette = NotificationPalette.from(theme.colorScheme)
                 // Only force a notification rebuild when the palette actually
-                // changed â€” unrelated DataStore settings also flow through this
+                // changed — unrelated DataStore settings also flow through this
                 // state and used to trigger pointless RemoteViews rebuilds.
                 if (newPalette != notificationPalette) {
                     notificationPalette = newPalette
@@ -494,7 +494,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     ): BrowserRoot? {
         if (mediaSession == null) return null
         // KWGT, Wear OS, Bluetooth companions and other third-party
-        // controllers connect here as ordinary user apps â€” NOT as system /
+        // controllers connect here as ordinary user apps — NOT as system /
         // car hosts. Returning null rejects the connection
         // (onConnectionFailed), which is why KWGT never listed Spitify as
         // a media app and its transport buttons did nothing. The browse tree

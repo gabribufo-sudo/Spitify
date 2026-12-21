@@ -8,7 +8,7 @@ import java.io.RandomAccessFile
  * structure (never raw byte search: ciphertext randomly contains 'senc').
  *
  * A track with no sample-encryption boxes anywhere is genuinely clear audio
- * and needs no license, no CDM, no transcode â€” it plays in any player.
+ * and needs no license, no CDM, no transcode — it plays in any player.
  * Used by the module download flow to skip the whole DRM chain when the
  * provider serves a track (or track version) unprotected.
  */

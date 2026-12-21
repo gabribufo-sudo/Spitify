@@ -1,5 +1,5 @@
 ﻿/*
- * WideCard: 16:9 thumbnail + title + info line ("Channel â€¢ 73M views").
+ * WideCard: 16:9 thumbnail + title + info line ("Channel • 73M views").
  */
 package com.gabribu.spitify.ui.feed.cards
 

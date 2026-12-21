@@ -369,7 +369,7 @@ internal fun EqualizerSheet(
                             )
                         }
                     }
-                    Text("Â±${EQ_MAX_DB.toInt()} dB â€¢ drag a band to fine-tune", style = MaterialTheme.typography.labelMedium,
+                    Text("±${EQ_MAX_DB.toInt()} dB • drag a band to fine-tune", style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth())
                 }

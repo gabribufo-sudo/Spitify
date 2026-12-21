@@ -29,7 +29,7 @@ class ArtworkViewModel @Inject constructor(
 
     fun resolve(name: String, artist: String) {
         viewModelScope.launch {
-            // ArtworkRepository.resolve() already never throws â€” this
+            // ArtworkRepository.resolve() already never throws — this
             // try/catch is a second line of defense, so that even a bug in
             // a future change to that contract can't crash the screen a
             // track row happens to be on.

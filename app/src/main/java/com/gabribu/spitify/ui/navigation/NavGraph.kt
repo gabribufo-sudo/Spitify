@@ -64,7 +64,7 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Thin bridge so SpitifyNavHost (a plain composable, no direct Hilt
  *  singleton access) can observe GenreExplorer's pending genre and
- *  navigate â€” same reasoning as MainShellViewModel's bridge to
+ *  navigate — same reasoning as MainShellViewModel's bridge to
  *  MixLauncher. */
 @HiltViewModel
 class GenreExplorerNavBridge @Inject constructor(genreExplorer: GenreExplorer) : ViewModel() {
@@ -177,7 +177,7 @@ fun SpitifyNavHost(
         }
     }
     // "Explore this genre" from any track's context menu, anywhere in the
-    // app â€” Home, Discover, Playlist, Search â€” routes here since Genres
+    // app — Home, Discover, Playlist, Search — routes here since Genres
     // is a pushed destination on THIS nav controller and none of those
     // screens hold a reference to it. See GenreExplorer's doc comment.
     val genreExplorerBridge: GenreExplorerNavBridge = hiltViewModel()
@@ -395,7 +395,7 @@ private fun RootNavHost(navController: NavHostController) {
 
         // Post-login container: Material3 bottom nav with Home/Generate/
         // Playlists as swipeable tabs. Settings, Search, and Discover are
-        // NOT tabs â€” they're pushed screens reached from Home's top app bar
+        // NOT tabs — they're pushed screens reached from Home's top app bar
         // (profile icon / search icon / discover icon), on this same root
         // nav controller, so they can pop back cleanly and (on log out /
         // clear session) return all the way to Login.
@@ -416,16 +416,16 @@ private fun RootNavHost(navController: NavHostController) {
             }
         }
 
-        // Friends is a real pushed screen (not a Dialog/ModalBottomSheet) â€”
+        // Friends is a real pushed screen (not a Dialog/ModalBottomSheet) —
         // both of those were tried first and both had the same underlying
         // problem: getting a Compose overlay to genuinely claim the full
         // real window (not just "as tall as its own content measured
         // itself to be", which is all either API reliably guarantees
         // without extra low-level workarounds) turned out to be fragile
         // enough, even after direct fixes, that it kept regressing. A
-        // normal NavHost destination gets full-screen sizing for free â€”
+        // normal NavHost destination gets full-screen sizing for free —
         // every other pushed screen here (Settings, Search, Discover,
-        // Genres) already renders correctly edge-to-edge â€”
+        // Genres) already renders correctly edge-to-edge —
         // so Friends now works exactly like those instead of being a
         // special case. It shares Home's own HomeViewModel (scoped to
         // MainShell's back stack entry) rather than getting a fresh one,
@@ -484,7 +484,7 @@ private fun RootNavHost(navController: NavHostController) {
         // Every pushed-on-top destination below is wrapped in
         // PredictiveBackScreen so Android's predictive back gesture (drag
         // in from the edge) scales/rounds/dims the screen in real time
-        // instead of using a canned pop transition â€” see its doc comment
+        // instead of using a canned pop transition — see its doc comment
         // for exactly what it does and does not animate. The screen's own
         // onBack (its toolbar back button) still pops directly; the wrap
         // only adds the gesture-driven path, it doesn't replace the
@@ -497,7 +497,7 @@ private fun RootNavHost(navController: NavHostController) {
                         navController.safePopBackStack(backStackEntry)
                         // Playlist tab already re-reads on resume (PlaylistViewModel's
                         // LifecycleResumeEffect), so popping back to MainShell is
-                        // sufficient â€” no separate "switch tab" signal is needed here
+                        // sufficient — no separate "switch tab" signal is needed here
                         // since MainShell always shows Playlists as one of its tabs
                         // and the user lands back wherever they left MainShell.
                     },
@@ -870,7 +870,7 @@ private fun LaunchGate() {
                 )
             }
             Spacer(Modifier.height(18.dp))
-            Text("Gabribu_14", style = MaterialTheme.typography.headlineSmall)
+            Text("Spitify", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(20.dp))
             ExpressiveLoadingIndicator(message = "Preparing your music")
         }

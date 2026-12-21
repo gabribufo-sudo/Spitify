@@ -7,7 +7,7 @@ class CanvasMatchingTest {
 
     @Test
     fun testNormalizeForMatch() {
-        val raw = "BeyoncÃ© - CRAZY IN LOVE (feat. JAY-Z)"
+        val raw = "Beyoncé - CRAZY IN LOVE (feat. JAY-Z)"
         val normalized = raw.normalizeForMatch()
         assertThat(normalized).isEqualTo("beyonce crazy in love feat jay z")
     }
@@ -29,7 +29,7 @@ class CanvasMatchingTest {
         val canvas = CanvasArtwork(
             url = "https://example.com/loop.mp4",
             title = "Crazy In Love",
-            artist = "BeyoncÃ© ft. Jay-Z",
+            artist = "Beyoncé ft. Jay-Z",
             album = "Dangerously in Love",
             source = CanvasSource.APPLE,
         )
@@ -67,7 +67,7 @@ class CanvasMatchingTest {
         val canvas = CanvasArtwork(
             url = "https://example.com/loop.mp4",
             title = "Crazy In Love",
-            artist = "BeyoncÃ©, Jay-Z",
+            artist = "Beyoncé, Jay-Z",
             album = "Dangerously in Love",
             source = CanvasSource.SPOTIFY,
         )
@@ -75,7 +75,7 @@ class CanvasMatchingTest {
         assertThat(
             canvas.matches(
                 wantTitle = "Crazy In Love",
-                wantArtist = "BeyoncÃ© ft. Jay-Z",
+                wantArtist = "Beyoncé ft. Jay-Z",
                 wantAlbum = "Dangerously In Love",
             ),
         ).isTrue()
@@ -84,7 +84,7 @@ class CanvasMatchingTest {
         assertThat(
             canvas.matches(
                 wantTitle = "Halo",
-                wantArtist = "BeyoncÃ©",
+                wantArtist = "Beyoncé",
                 wantAlbum = "Dangerously In Love",
             ),
         ).isFalse()
@@ -104,7 +104,7 @@ class CanvasMatchingTest {
         val canvas = CanvasArtwork(
             url = "https://example.com/loop.mp4",
             title = "Crazy In Love",
-            artist = "BeyoncÃ©",
+            artist = "Beyoncé",
             album = "Dangerously in Love",
             source = CanvasSource.SPOTIFY,
         )
@@ -120,7 +120,7 @@ class CanvasMatchingTest {
         assertThat(
             canvas.matches(
                 wantTitle = "Crazy In Love (feat. Jay-Z)",
-                wantArtist = "BeyoncÃ©",
+                wantArtist = "Beyoncé",
                 wantAlbum = "Dangerously in Love",
             ),
         ).isTrue()
@@ -145,4 +145,3 @@ class CanvasMatchingTest {
         ).isFalse()
     }
 }
-

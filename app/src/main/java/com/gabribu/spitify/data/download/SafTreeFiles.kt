@@ -8,12 +8,12 @@ import java.io.OutputStream
 
 /**
  * Storage Access Framework helpers for the user-chosen custom download
- * folder (Settings â†’ Downloads â†’ Download location).
+ * folder (Settings → Downloads → Download location).
  *
  * The folder is picked with ACTION_OPEN_DOCUMENT_TREE and its Uri is
  * persisted with takePersistableUriPermission, so it keeps working after
  * reboots and handles SD cards without hard-coded "/storage/XXXX-XXXX/"
- * paths. Framework DocumentsContract APIs only â€” no extra dependencies.
+ * paths. Framework DocumentsContract APIs only — no extra dependencies.
  */
 object SafTreeFiles {
 
@@ -57,7 +57,7 @@ object SafTreeFiles {
         }
     }
 
-    /** Human-readable label for settings, e.g. "SD card â€º Music/Gabribu_14".
+    /** Human-readable label for settings, e.g. "SD card ”º Music/Spitify".
      *  Null when the Uri is blank, malformed, or no longer accessible. */
     fun describeLocation(context: Context, uriString: String?): String? {
         val treeUri = parseTreeUri(uriString) ?: return null

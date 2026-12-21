@@ -38,7 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Deferred
 
-/** playcount * 210s â€” the same fixed avg-track-length estimate home.js used
+/** playcount * 210s — the same fixed avg-track-length estimate home.js used
  *  to derive a "total lifetime listening time" from a raw scrobble count. */
 private const val AVG_TRACK_SECONDS = 210L
 
@@ -95,7 +95,7 @@ class HomeRepository @Inject constructor(
         val checks = tracks.map { track ->
             async(Dispatchers.IO) {
                 playableCheckSemaphore.withPermit {
-                    // Same searches the old isPlayable gate paid â€” but the found
+                    // Same searches the old isPlayable gate paid — but the found
                     // videoId is kept on the row instead of discarded, so home
                     // taps resolve directly with zero play-time search. Default
                     // prefetch retained: it warms the top-2 stream cache per
@@ -143,7 +143,7 @@ class HomeRepository @Inject constructor(
     }
 
     /** Every fetch below takes an optional [username] override for viewing
-     *  a friend's profile (see fetchFriends/Â§ Home friend-switching). */
+     *  a friend's profile (see fetchFriends/§ Home friend-switching). */
     suspend fun fetchRecentTracks(
         page: Int = 1,
         limit: Int = 50,
@@ -424,7 +424,7 @@ class HomeRepository @Inject constructor(
         Result.failure(e)
     }
 
-    /** user.gettoptracks(period=overall, limit=50) â€” real playcounts, used
+    /** user.gettoptracks(period=overall, limit=50) — real playcounts, used
      *  for the Most Played tab and to merge counts onto Recent entries. */
     suspend fun fetchTopTracksOverall(limit: Int = 50, username: String? = null): Result<List<HomeTrack>> = fetchTopTracksForPeriod("overall", limit, username)
 
@@ -487,7 +487,7 @@ class HomeRepository @Inject constructor(
         Result.failure(e)
     }
 
-    /** user.gettopalbums â€” REAL albums from taste (name + artist + playcount
+    /** user.gettopalbums — REAL albums from taste (name + artist + playcount
      *  + image). This is the only Last.fm source the Home "Albums for you"
      *  shelf may use: per-track `album` strings from recent/top tracks are
      *  usually just the single name and open a whole different record. */
@@ -531,7 +531,7 @@ class HomeRepository @Inject constructor(
                 if (artist.isBlank() || artist.equals("Unknown artist", ignoreCase = true)) return@mapNotNull null
                 val playcount = obj["playcount"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
                 val imgArr = obj["image"] as? JsonArray
-                // Last.fm orders images small â†’ extralarge: take the LARGEST
+                // Last.fm orders images small → extralarge: take the LARGEST
                 // real image so the card never shows a tiny/blurry cover.
                 val bestImg = imgArr?.mapNotNull {
                     (it as? JsonObject)?.get("#text")?.jsonPrimitive?.contentOrNull?.takeIf(String::isNotBlank)
@@ -584,7 +584,7 @@ class HomeRepository @Inject constructor(
             val topTracksResult = topTracksDeferred.await()
 
             // Degrade gracefully: one flaky sub-request (stats/top-tracks, and
-            // now recents too) used to fail the ENTIRE Home payload â€” a single
+            // now recents too) used to fail the ENTIRE Home payload — a single
             // transient socket reset emptied the whole screen. Each surface
             // now falls back independently; only a session-level failure
             // (handled by requireSession() inside each fetch) still fails all.
@@ -599,7 +599,7 @@ class HomeRepository @Inject constructor(
             } else stats
             val topTracks = topTracksResult.getOrElse { emptyList<HomeTrack>() }
 
-            // Everything failed = genuinely offline â†’ surface a retryable
+            // Everything failed = genuinely offline → surface a retryable
             // failure. Any partial success renders what we have.
             if (recentResult.isFailure && statsResult.isFailure && topTracksResult.isFailure) {
                 Result.failure(
@@ -615,8 +615,8 @@ class HomeRepository @Inject constructor(
         Result.failure(e)
     }
 
-    /** user.getfriends â€” always the SIGNED-IN user's own friends list
-     *  (never a friend-of-a-friend's â€” Last.fm's `user` param here is
+    /** user.getfriends — always the SIGNED-IN user's own friends list
+     *  (never a friend-of-a-friend's — Last.fm's `user` param here is
      *  always the current session's username, unlike every fetch above). */
     suspend fun fetchFriends(limit: Int = 50): Result<List<FriendEntry>> = try {
         val session = requireSession()

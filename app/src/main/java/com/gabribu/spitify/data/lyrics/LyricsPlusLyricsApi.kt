@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val LYRICS_PLUS_UA = "Gabribu_14-Android/1.0 (https://example.invalid/gabribu14)"
+private const val LYRICS_PLUS_UA = "Spitify-Android/1.0 (https://example.invalid/gabribu14)"
 
 private val BACKEND_HOSTS = listOf(
     "https://lyricsplus.prjktla.my.id",

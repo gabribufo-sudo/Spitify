@@ -22,7 +22,7 @@ import javax.inject.Singleton
  *
  * Deliberately NOT based on AppCompatDelegate: the AppCompat backport only
  * works with an AppCompatActivity context on API <= 32 (per Google's docs),
- * while MainActivity is a FragmentActivity â€” the call can silently no-op.
+ * while MainActivity is a FragmentActivity — the call can silently no-op.
  * Instead:
  * - API 33+: framework [LocaleManager] is the authority (this is also what
  *   the system Settings -> App languages screen drives, so both pickers
@@ -34,7 +34,7 @@ import javax.inject.Singleton
  *
  * Storage is DataStore (source of truth for the UI) plus a tiny
  * SharedPreferences mirror committed synchronously, so `attachBaseContext`
- * â€” which runs before any coroutine could deliver DataStore â€” never reads
+ * — which runs before any coroutine could deliver DataStore — never reads
  * a stale value, even if the process died mid-write.
  */
 @Singleton
@@ -86,7 +86,7 @@ class AppLocaleManager @Inject constructor(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         try {
             val frameworkTag = withContext(Dispatchers.IO) { readFrameworkTag(appContext) }
-            // Empty framework list means "system" â€” adopt that too, so a
+            // Empty framework list means "system" — adopt that too, so a
             // system-side reset is reflected instead of sticking.
             val adopted = AppLanguage.fromTag(frameworkTag)
             val current = AppLanguage.fromTag(settingsPreferences.readLanguageTagSync())

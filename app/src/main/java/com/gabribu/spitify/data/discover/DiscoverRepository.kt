@@ -351,7 +351,7 @@ class DiscoverRepository @Inject constructor(
         while (explorationSeeds.size > MAX_EXPLORATION_SEEDS) explorationSeeds.removeFirst()
     }
 
-    /** Chunk-shuffled batch of [count] tracks for the feed â€” refills the
+    /** Chunk-shuffled batch of [count] tracks for the feed — refills the
      *  underlying pool transparently when running low. */
     suspend fun nextBatch(count: Int = 8): List<GeneratedTrack> = mutex.withLock {
         queue = generateRepository.filterRecommendationExclusions(queue).toMutableList()
@@ -392,7 +392,7 @@ class DiscoverRepository @Inject constructor(
         batch
     }
 
-    /** "Surprise Me" â€” one genuinely random track from a fresh pull,
+    /** "Surprise Me" — one genuinely random track from a fresh pull,
      *  distinct from the passive infinite-scroll batches. */
     suspend fun surpriseMe(): GeneratedTrack? = mutex.withLock {
         queue = generateRepository.filterRecommendationExclusions(queue).toMutableList()

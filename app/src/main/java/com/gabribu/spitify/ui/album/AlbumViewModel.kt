@@ -100,7 +100,7 @@ class AlbumViewModel @Inject constructor(
             musicPlayer.playQueue(
                 tracks,
                 startIndex.coerceIn(0, tracks.lastIndex),
-                sourceLabel = "${state.data.title} â€” ${state.data.artist}",
+                sourceLabel = "${state.data.title} — ${state.data.artist}",
             )
         }
     }
@@ -113,7 +113,7 @@ class AlbumViewModel @Inject constructor(
             musicPlayer.playQueue(
                 shuffled,
                 0,
-                sourceLabel = "${state.data.title} â€” ${state.data.artist}",
+                sourceLabel = "${state.data.title} — ${state.data.artist}",
             )
         }
     }
@@ -122,7 +122,7 @@ class AlbumViewModel @Inject constructor(
      * Whether [playlist] already holds this album: an exact track-identity
      * match, or any track overlap (a partial save from a progressive load).
      * Zero overlap means an unrelated user playlist that merely shares the
-     * title â€” saving proceeds and may create a same-title sibling, exactly
+     * title — saving proceeds and may create a same-title sibling, exactly
      * like [PlaylistRepository.save]'s own title+mode dedupe philosophy.
      */
     private fun isAlbumCopy(playlist: SavedPlaylist, albumTracks: List<GeneratedTrack>): Boolean {
@@ -131,7 +131,7 @@ class AlbumViewModel @Inject constructor(
         return playlist.tracks.any { it.key in albumKeys }
     }
 
-    /** Reconciles the save button with the library on every load emission â€”
+    /** Reconciles the save button with the library on every load emission —
      *  a previously saved album must reopen as saved, never offer a
      *  duplicate. Yields while a save is in flight (that flow owns state). */
     private suspend fun refreshSavedState(data: AlbumPageData) {
@@ -143,7 +143,7 @@ class AlbumViewModel @Inject constructor(
         }
     }
 
-    /** One-tap save of the whole album to the library (issue #79) â€” the
+    /** One-tap save of the whole album to the library (issue #79) — the
      *  album equivalent of the feed playlist detail's "Save to library".
      *  Idempotent: an already-saved album just flips to saved, so a
      *  progressive tracklist can never stack same-title duplicates. */
@@ -158,7 +158,7 @@ class AlbumViewModel @Inject constructor(
                 if (existing == null || !isAlbumCopy(existing, tracks)) {
                     playlistRepository.save(
                         title = data.title.ifBlank { "Album" },
-                        subtitle = "${data.artist.ifBlank { "YouTube Music" }} â€¢ ${tracks.size} tracks",
+                        subtitle = "${data.artist.ifBlank { "YouTube Music" }} • ${tracks.size} tracks",
                         mode = "custom",
                         tracks = tracks,
                     )

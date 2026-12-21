@@ -242,7 +242,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** YouTube Music account connection + playlist-sync state (Â§ YouTube Music). */
+    /** YouTube Music account connection + playlist-sync state (§ YouTube Music). */
     val ytConnection: StateFlow<com.gabribu.spitify.data.ytmusic.YtConnection> = ytAuthManager.connection
     val ytSyncState: StateFlow<com.gabribu.spitify.data.ytmusic.YtSyncState> = ytMusicSyncManager.state
     val ytSyncEnabled: StateFlow<Boolean> = ytMusicPreferences.syncEnabled
@@ -264,7 +264,7 @@ class SettingsViewModel @Inject constructor(
      *
      * No nudge to the publisher is needed: DiscordPresenceManager observes this
      * very preference, so writing it evaluates presence against the current
-     * playback state immediately â€” the card is hidden or shown now, not at the
+     * playback state immediately — the card is hidden or shown now, not at the
      * next track change.
      */
     val discordPresenceEnabled: StateFlow<Boolean> = discordPresencePreferences.enabled
@@ -363,7 +363,7 @@ class SettingsViewModel @Inject constructor(
         .withSettingsFallback("scrobbler preferences", ScrobblerSettings())
         .stateIn(viewModelScope, SettingsSharing, ScrobblerSettings())
 
-    /** Experimental 15-band equalizer state (Settings â†’ Experimental). */
+    /** Experimental 15-band equalizer state (Settings → Experimental). */
     val equalizer: StateFlow<EqualizerSettings> = equalizerPreferences.settings
         .withSettingsFallback("equalizer preferences", EqualizerSettings())
         .stateIn(viewModelScope, SettingsSharing, EqualizerSettings())
@@ -453,11 +453,11 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    // â”€â”€ Integrations / Scrobbling: Last.fm is optional and lives here, not
+    // ── Integrations / Scrobbling: Last.fm is optional and lives here, not
     //    in onboarding. Bring-your-own-key with no shared key: everyone
     //    pastes their own API key/secret (created at last.fm/api/account/
     //    create) before connecting. Connect/disconnect anytime; stats +
-    //    scrobbling degrade to local-first when disconnected. â”€â”€
+    //    scrobbling degrade to local-first when disconnected. ──
 
     val listenBrainzAccount: StateFlow<ScrobblerAccount> = extraScrobblerPreferences
         .account(ExtraService.LISTENBRAINZ)
@@ -631,7 +631,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    // â”€â”€ LAN Remote Library Merge â”€â”€
+    // ── LAN Remote Library Merge ──
     fun mergeLanLibraries(selectedPlaylists: List<String>) {
         launchSettingsAction("merge LAN libraries") {
             // TODO: Implement actual library merge with remote device
@@ -640,7 +640,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    // â”€â”€ Appearance (Â§8.2 / Â§8.3 / Â§8.4) â”€â”€
+    // ── Appearance (§8.2 / §8.3 / §8.4) ──
 
     fun setThemeMode(mode: ThemeMode) = launchSettingsAction("update theme mode") { themeRepository.setThemeMode(mode) }
     fun setSpitifyTheme(enabled: Boolean) = launchSettingsAction("update Spitify signature theme") { themeRepository.setSpitifyTheme(enabled) }
@@ -731,7 +731,7 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
     }
 
-    // â”€â”€ Music Haptics (Apple Music-style rhythm synchronization) â”€â”€
+    // ── Music Haptics (Apple Music-style rhythm synchronization) ──
 
     val isHardwareHapticGeneratorAvailable: Boolean
         get() = musicPlayer.hapticsController.isHardwareHapticGeneratorAvailable()
@@ -770,7 +770,7 @@ class SettingsViewModel @Inject constructor(
         musicPlayer.hapticsController.triggerPreviewPulse(intensity)
     }
 
-    // â”€â”€ USB exclusive output (direct DAC, default OFF) â”€â”€
+    // ── USB exclusive output (direct DAC, default OFF) ──
 
     val usbExclusiveEnabled: StateFlow<Boolean> =
         UsbExclusivePrefs.enabledFlow(context)
@@ -799,7 +799,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    // â”€â”€ Fork: internal direct output (mixer bypass without a USB DAC) â”€â”€
+    // ── Fork: internal direct output (mixer bypass without a USB DAC) ──
 
     val internalDirectEnabled: StateFlow<Boolean> =
         com.gabribu.spitify.playback.usb.InternalDirectPrefs.enabledFlow(context)
@@ -857,7 +857,7 @@ class SettingsViewModel @Inject constructor(
         com.gabribu.spitify.playback.usb.InternalDirectPrefs.setUsbVolumeMode(context, mode)
     }
 
-    // â”€â”€ Clarity output preset + spatial bypass â”€â”€
+    // ── Clarity output preset + spatial bypass ──
 
     fun setClarityPreset(preset: Int) = launchSettingsAction("update clarity preset") {
         val safe = preset.coerceIn(0, 3)
@@ -870,7 +870,7 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setClarityAtmosBypass(enabled)
     }
 
-    // â”€â”€ Loudness normalization (ReplayGain, default OFF) â”€â”€
+    // ── Loudness normalization (ReplayGain, default OFF) ──
 
     val loudness: StateFlow<com.gabribu.spitify.playback.LoudnessSettings> = loudnessPrefs.settings
         .withSettingsFallback("loudness normalization", com.gabribu.spitify.playback.LoudnessSettings())
@@ -1007,7 +1007,7 @@ class SettingsViewModel @Inject constructor(
         appLocaleManager.applyLanguage(language)
     }
 
-    // â”€â”€ Experimental: 15-band equalizer â”€â”€
+    // ── Experimental: 15-band equalizer ──
 
     fun setEqualizerEnabled(enabled: Boolean) {
         immediateEqEnabled = enabled
@@ -1015,7 +1015,7 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update the equalizer") { equalizerPreferences.setEnabled(enabled) }
     }
 
-    /** Selecting a preset also switches the EQ on â€” an off equalizer with a
+    /** Selecting a preset also switches the EQ on — an off equalizer with a
      *  fresh preset would read as a dead control. */
     fun applyEqPreset(name: String) {
         (
@@ -1054,14 +1054,14 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("delete the equalizer preset") { equalizerPreferences.deleteUserPreset(name) }
     }
 
-    /** Manual band drag â†’ saved into the active own preset, otherwise the curve becomes Custom. */
+    /** Manual band drag → saved into the active own preset, otherwise the curve becomes Custom. */
     fun setEqBandGain(bandIndex: Int, gainDb: Float) {
         if (bandIndex !in immediateEqGains.indices) return
         previewEqBandGain(bandIndex, gainDb)
         launchSettingsAction("update the equalizer band") { equalizerPreferences.setBandGain(bandIndex, gainDb) }
     }
 
-    // â”€â”€ Data management (Â§8.5) â”€â”€
+    // ── Data management (§8.5) ──
 
     fun clearRecommendationExclusions() {
         launchSettingsAction("clear exclusions") {
@@ -1099,7 +1099,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    // â”€â”€ Backup & Restore (Â§8.6) â”€â”€
+    // ── Backup & Restore (§8.6) ──
 
     fun exportBackup(uri: android.net.Uri, appVersionName: String) {
         viewModelScope.launch {
@@ -1162,9 +1162,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Called once the file picker returns raw file content â€” validates and
+    /** Called once the file picker returns raw file content — validates and
      *  stages the restore, showing a confirm dialog with the item count
-     *  before actually applying anything (Â§8.6). */
+     *  before actually applying anything (§8.6). */
     fun stagePendingRestore(content: String, uri: android.net.Uri) {
         launchSettingsAction("stage the restore") {
             val backup = try {
@@ -1254,11 +1254,11 @@ class SettingsViewModel @Inject constructor(
 
     fun dismissToast() = _uiState.update { it.copy(toastMessage = null) }
 
-    // â”€â”€ Diagnostics â”€â”€
+    // ── Diagnostics ──
 
     /** Builds a troubleshooting report (app/device info, notification-listener
      *  grant, widget snapshot + placed-widget count, persisted crash-guard
-     *  log, and this process's own logcat â€” readable without any permission)
+     *  log, and this process's own logcat — readable without any permission)
      *  and opens the system share sheet for it via the existing FileProvider
      *  export path. Runs off the main thread; failures surface as a toast
      *  through [launchSettingsAction]. */
@@ -1273,7 +1273,7 @@ class SettingsViewModel @Inject constructor(
 
     private suspend fun buildDiagnosticsReport(): String = withContext(Dispatchers.IO) {
         val sb = StringBuilder()
-        sb.appendLine("Gabribu_14 diagnostics")
+        sb.appendLine("Spitify diagnostics")
         sb.appendLine("time=${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())}")
         val versionName = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -1316,7 +1316,7 @@ class SettingsViewModel @Inject constructor(
 
     /** Dumps this process's logcat ring buffer. An app may always read its
      *  own logs without any permission; capped to the newest lines so the
-     *  share sheet stays responsive. Never throws â€” failures become a
+     *  share sheet stays responsive. Never throws — failures become a
      *  one-line note. */
     private fun readOwnLogcat(): String = runCatching {
         val pid = android.os.Process.myPid().toString()
@@ -1339,7 +1339,7 @@ class SettingsViewModel @Inject constructor(
     /** The retained crash reports, newest first.
      *
      *  `logcat` dies with the crashed process, so a post-restart export would
-     *  otherwise never show the actual stack â€” these files are the reason a
+     *  otherwise never show the actual stack — these files are the reason a
      *  crash survives process death. Falls back to the pre-4.3 crash log so an
      *  older crash is not lost. Never throws. */
     private fun readCrashReports(): String {
@@ -1366,10 +1366,10 @@ class SettingsViewModel @Inject constructor(
         const val LEGACY_CRASH_LOG = "Spitify_crash_guard.log"
     }
 
-    // â”€â”€ Scrobbler â”€â”€
+    // ── Scrobbler ──
 
     /** The master toggle only turns scrobbling on if a session key already
-     *  exists â€” track.scrobble/updateNowPlaying are signed calls this app
+     *  exists — track.scrobble/updateNowPlaying are signed calls this app
      *  can't make without one. If it's missing, this opens the password
      *  dialog instead of silently flipping a switch that wouldn't actually
      *  do anything yet; the toggle itself gets set once that succeeds. */
@@ -1384,7 +1384,7 @@ class SettingsViewModel @Inject constructor(
     fun setSubmitNowPlaying(enabled: Boolean) = launchSettingsAction("update Now Playing submission") { scrobblerPreferences.setSubmitNowPlaying(enabled) }
     fun setScrobblePercent(percent: Int) = launchSettingsAction("update the scrobble threshold") { scrobblerPreferences.setScrobblePercent(percent) }
 
-    // â”€â”€ YouTube Music account â”€â”€
+    // ── YouTube Music account ──
 
     /** Sync only turns on with a connected account; flipping it on triggers
      *  an immediate first mirror pass instead of waiting for the next tick. */
@@ -1515,7 +1515,7 @@ class SettingsViewModel @Inject constructor(
 
     /**
      * Switches the active YouTube channel inside the current session
-     * (cookies unchanged â€” the selection rides per-request). The library
+     * (cookies unchanged — the selection rides per-request). The library
      * refreshes for the new channel and sync mirrors are kept per channel,
      * so each channel re-mirrors cleanly instead of reconciling against
      * another channel's playlists.

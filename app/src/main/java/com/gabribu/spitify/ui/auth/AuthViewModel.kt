@@ -61,7 +61,7 @@ class AuthViewModel @Inject constructor(
         pendingRestoreContent = null
         val url = authRepository.authUrl()
         if (url == null) {
-            _webAuthState.value = WebAuthState.Error("Add your Last.fm API key in Settings â†’ Integrations first")
+            _webAuthState.value = WebAuthState.Error("Add your Last.fm API key in Settings → Integrations first")
             return
         }
         _webAuthState.value = WebAuthState.AwaitingApproval(url)
@@ -85,17 +85,17 @@ class AuthViewModel @Inject constructor(
             is BackupCheck.Valid -> {
                 val url = authRepository.authUrl()
                 if (url == null) {
-                    _webAuthState.value = WebAuthState.Error("Add your Last.fm API key in Settings â†’ Integrations first")
+                    _webAuthState.value = WebAuthState.Error("Add your Last.fm API key in Settings → Integrations first")
                     return
                 }
                 pendingRestoreContent = content
                 _webAuthState.value = WebAuthState.AwaitingApproval(url)
             }
             BackupCheck.UnsupportedSchema -> {
-                _webAuthState.value = WebAuthState.Error("This backup was created by a newer Gabribu_14 version")
+                _webAuthState.value = WebAuthState.Error("This backup was created by a newer Spitify version")
             }
             BackupCheck.Invalid -> {
-                _webAuthState.value = WebAuthState.Error("That file is not a valid Gabribu_14 backup")
+                _webAuthState.value = WebAuthState.Error("That file is not a valid Spitify backup")
             }
         }
     }
@@ -109,11 +109,11 @@ class AuthViewModel @Inject constructor(
     fun restoreBackupOnly(content: String) {
         when (backupRepository.checkBackup(content)) {
             BackupCheck.UnsupportedSchema -> {
-                _webAuthState.value = WebAuthState.Error("This backup was created by a newer Gabribu_14 version")
+                _webAuthState.value = WebAuthState.Error("This backup was created by a newer Spitify version")
                 return
             }
             BackupCheck.Invalid -> {
-                _webAuthState.value = WebAuthState.Error("That file is not a valid Gabribu_14 backup")
+                _webAuthState.value = WebAuthState.Error("That file is not a valid Spitify backup")
                 return
             }
             is BackupCheck.Valid -> Unit
@@ -128,10 +128,10 @@ class AuthViewModel @Inject constructor(
             ) {
                 is RestoreResult.Success -> WebAuthState.Idle
                 RestoreResult.UnsupportedSchema -> WebAuthState.Error(
-                    "This backup was created by a newer Gabribu_14 version",
+                    "This backup was created by a newer Spitify version",
                 )
                 RestoreResult.InvalidFile -> WebAuthState.Error(
-                    "That file is not a valid Gabribu_14 backup",
+                    "That file is not a valid Spitify backup",
                 )
                 is RestoreResult.Failed -> WebAuthState.Error(restoreResult.message)
             }
@@ -166,10 +166,10 @@ class AuthViewModel @Inject constructor(
                     ) {
                         is RestoreResult.Success -> WebAuthState.Idle
                         RestoreResult.UnsupportedSchema -> WebAuthState.Error(
-                            "This backup was created by a newer Gabribu_14 version",
+                            "This backup was created by a newer Spitify version",
                         )
                         RestoreResult.InvalidFile -> WebAuthState.Error(
-                            "That file is not a valid Gabribu_14 backup",
+                            "That file is not a valid Spitify backup",
                         )
                         is RestoreResult.Failed -> WebAuthState.Error(restoreResult.message)
                     }

@@ -245,7 +245,7 @@ class CsvPlaylistImporter @Inject constructor(
         val tNorm = normalize(targetTitle)
         // Rendition markers share TextMatch.VARIANT_WORDS with the playback
         // matcher (multilingual since the language fix); 'tribute' stays
-        // import-local â€” never a legitimate suffix, only a mismatch signal.
+        // import-local — never a legitimate suffix, only a mismatch signal.
         for (word in TextMatch.VARIANT_WORDS + "tribute") {
             if (tNorm.contains(word) && !sNorm.contains(word)) return false
         }
@@ -266,7 +266,7 @@ class CsvPlaylistImporter @Inject constructor(
         val clean = artist.removeSuffix(" - Topic").trim()
         if (clean.isBlank()) return title
         val escaped = Regex.escape(clean)
-        return title.replace(Regex("^(?i)\\s*$escaped\\s*[-â€“â€”:]\\s*"), "").trim()
+        return title.replace(Regex("^(?i)\\s*$escaped\\s*[-–—:]\\s*"), "").trim()
     }
 
     private fun splitArtists(artist: String): List<String> =
@@ -330,7 +330,7 @@ class CsvPlaylistImporter @Inject constructor(
 
     private fun normalize(value: String): String =
         Normalizer.normalize(value, Normalizer.Form.NFKC).lowercase(Locale.ROOT)
-            .replace(Regex("['â€™\"â€œâ€]"), "")
+            .replace(Regex("[''\"“”]"), "")
             .replace(Regex("[^\\p{L}\\p{M}\\p{N}]+"), " ").trim()
 
     private fun String.isUnknownArtistLabel(): Boolean =
@@ -551,7 +551,7 @@ class CsvPlaylistImporter @Inject constructor(
             return CsvRawTrack("", "", videoId = videoId)
         }
         // Strip leading track numbering: "1. ", "01. ", "1) ", "[1] ", "1 - "
-        val cleaned = trimmed.replace(Regex("^\\s*(?:\\[?\\d+[.)\\]]|\\d+\\s*[-â€“â€”])\\s*"), "").trim()
+        val cleaned = trimmed.replace(Regex("^\\s*(?:\\[?\\d+[.)\\]]|\\d+\\s*[-–—])\\s*"), "").trim()
         if (cleaned.isBlank()) return CsvRawTrack("", "")
 
         // Check for " by " separator
@@ -562,7 +562,7 @@ class CsvPlaylistImporter @Inject constructor(
             if (title.isNotBlank()) return CsvRawTrack(title = title, artist = artist)
         }
 
-        val separator = Regex("\\s+[-â€“â€”|:]\\s+").find(cleaned)
+        val separator = Regex("\\s+[-–—|:]\\s+").find(cleaned)
             ?: return CsvRawTrack(cleaned, "")
         return CsvRawTrack(
             title = cleaned.substring(separator.range.last + 1).trim(),
@@ -699,7 +699,7 @@ class CsvPlaylistImporter @Inject constructor(
             "artist name s", "artist names", "artist name", "artistname", "track artist",
             "track artists", "lead artist", "primary artist", "main artist", "channel title",
             "channel name", "track artist name", "artiste", "artistes", "artista", "artistas",
-            "interpret", "interpreten", "kuenstler", "kÃ¼nstler",
+            "interpret", "interpreten", "kuenstler", "künstler",
         )
         val SECONDARY_ARTIST_HEADERS = setOf(
             "artist s", "artist", "artists", "channel", "uploader", "author", "creator",

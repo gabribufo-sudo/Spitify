@@ -62,7 +62,7 @@ data class ReplayGainTags(
  * Pure ReplayGain-1.0 gain arithmetic: tag parsing plus the standard
  * correction computation (stored gain + preamp, clamped, peak-guarded).
  *
- * Only gain/peak tag math lives here â€” no loudness measurement, no filters,
+ * Only gain/peak tag math lives here — no loudness measurement, no filters,
  * no resampling. With no tags, or when [LoudnessMode.OFF] is selected, the
  * correction is exactly 0 dB so the signal passes through unchanged.
  */

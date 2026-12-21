@@ -538,9 +538,9 @@ internal fun SearchResultCard(
                 Text(
                     text = buildString {
                         if (result.entry.parentTab in connectorSettingsTabs) {
-                            append(stringResource(R.string.settings_connectors)).append(" â€º ")
+                            append(stringResource(R.string.settings_connectors)).append(" ”º ")
                         }
-                        append(result.entry.parentTab.title).append(" â€º ").append(result.entry.section)
+                        append(result.entry.parentTab.title).append(" ”º ").append(result.entry.section)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,

@@ -63,7 +63,7 @@ enum class InternalBackend {
     QUALCOMM_DIRECT,
     /** Vendor `direct_pcm_out` profile via a 24-bit AudioTrack (UAPP HiRes Direct recipe). */
     DIRECT_TRACK,
-    /** AAudio EXCLUSIVE (MMAP) stream â€” source rate, else 48 kHz, else device native. */
+    /** AAudio EXCLUSIVE (MMAP) stream — source rate, else 48 kHz, else device native. */
     MMAP,
 }
 
@@ -130,11 +130,11 @@ data class InternalDirectSession(
  * Two backends, tried in this order:
  *  1. [DirectTrackStream]: a 24-bit packed music AudioTrack at the source rate.
  *     Vendor policies (Qualcomm `direct_pcm_out`) put it on a DIRECT output
- *     that AudioFlinger never mixes â€” speaker, jack AND Bluetooth A2DP, 44.1 to
+ *     that AudioFlinger never mixes — speaker, jack AND Bluetooth A2DP, 44.1 to
  *     384 kHz. Verified per track (Android refuses rate changes on direct tracks).
  *  2. AAudio EXCLUSIVE (MMAP) via [InternalDirectStream]: writes into the HAL
  *     buffer. Opens at the source rate when the HAL accepts it, otherwise at
- *     48 kHz â€” the one rate every HAL accepts â€” and only then at whatever
+ *     48 kHz — the one rate every HAL accepts — and only then at whatever
  *     rate the device natively runs at (see [fallbackRates]). Whatever does
  *     not match the source costs one native soxr conversion.
  *
@@ -890,7 +890,7 @@ class InternalDirectOutput @Inject constructor(
          * 48 kHz comes first: it is the one rate every Android HAL accepts,
          * and the documented normal case for this backend ("MMAP ... often
          * fixed at 48 kHz, so 44.1 kHz sources get resampled"). The probe's
-         * own rate â€” the device's native primary output rate â€” comes LAST:
+         * own rate — the device's native primary output rate — comes LAST:
          * on a 44.1-primary HAL it would otherwise resample every source,
          * 48 kHz YouTube streams included, DOWN to 44.1. The probe rate is
          * still kept as the final attempt so a device that genuinely cannot

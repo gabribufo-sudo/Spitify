@@ -12,12 +12,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 data class ScrobblerSettings(
-    /** Master switch â€” the listener service only actually submits anything
+    /** Master switch — the listener service only actually submits anything
      *  when this is on AND Android's Notification Listener access has been
      *  granted (a separate OS-level permission the service can't request
      *  for itself, only be sent to Settings to grant). */
     val enabled: Boolean = false,
-    /** Mirrors Last.fm's own scrobble.updateNowPlaying call â€” shows "now
+    /** Mirrors Last.fm's own scrobble.updateNowPlaying call — shows "now
      *  playing" on your profile immediately, separate from the actual
      *  scrobble which only submits once the track has played long enough. */
     val submitNowPlaying: Boolean = true,
@@ -27,7 +27,7 @@ data class ScrobblerSettings(
      *  track must also be longer than 30s, and is capped at needing at
      *  most 4 minutes of playback regardless of this percent. */
     val scrobblePercent: Int = 50,
-    /** Package names to actually watch for now-playing/scrobble â€” empty
+    /** Package names to actually watch for now-playing/scrobble — empty
      *  means "not configured yet" (the service treats empty as "watch
      *  nothing" rather than silently watching everything, so a track
      *  never gets scrobbled from an app the user never explicitly chose). */

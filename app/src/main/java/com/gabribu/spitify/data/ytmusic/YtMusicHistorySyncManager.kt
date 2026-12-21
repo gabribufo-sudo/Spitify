@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
  * `ver=2`, `c=WEB_REMIX` and a random 16-char `cpn`. Merely fetching a song,
  * resolving its stream, or reading history registers nothing.
  *
- * Listening threshold (history-reporting ONLY â€” never fails, times out, or
+ * Listening threshold (history-reporting ONLY — never fails, times out, or
  * auto-skips playback): a listen qualifies after genuinely advancing playback
  * of max(30s, min(50% of duration, 4min)); unknown duration falls back to 90s.
  * This mirrors the Last.fm scrobble convention (half the track, capped at 4
@@ -53,7 +53,7 @@ import kotlinx.coroutines.withContext
  * - Submissions require the "Sync playback to YouTube Music history" switch
  *   (default ON) AND a currently connected account. The pending job captures
  *   the account snapshot at eligibility and aborts if the live connection no
- *   longer equals it â€” one account's listens are never written to another.
+ *   longer equals it — one account's listens are never written to another.
  * - Disabling the switch or disconnecting/switching accounts cancels
  *   in-flight work immediately.
  * - Retries are bounded (3 attempts, backoff) and account-scoped. Timeouts
@@ -62,7 +62,7 @@ import kotlinx.coroutines.withContext
  *   so a late replay would misattribute the listen time. Transient blips are
  *   covered by the in-memory retry; longer outages are dropped, never
  *   backfilled, never reordered.
- * - Nothing sensitive is logged: no cookies, auth headers, or tracking URLs â€”
+ * - Nothing sensitive is logged: no cookies, auth headers, or tracking URLs —
  *   only videoIds and status codes.
  *
  * Known protocol limitation: YouTube's "pause watch history" account setting
@@ -80,7 +80,7 @@ class YtMusicHistorySyncManager @Inject constructor(
 ) {
     @Volatile private var started = false
 
-    // â”€â”€ Session accounting (single-threaded: only mutated from the state collector) â”€â”€
+    // ── Session accounting (single-threaded: only mutated from the state collector) ──
     private var sessionKey: String? = null
     private var sessionEpoch = 0L
     private var lastPositionMs = 0L
@@ -285,7 +285,7 @@ class YtMusicHistorySyncManager @Inject constructor(
 
     /**
      * Strict YT match for tracks with no trusted videoId: reuses
-     * [InnerTubeMusicApi.findBestMatchOrNull] (title â‰¥72 / artist â‰¥50
+     * [InnerTubeMusicApi.findBestMatchOrNull] (title ≥72 / artist ≥50
      * similarity, unexpected remix/live-style variants penalised), then
      * additionally requires duration agreement and exact version-marker
      * parity so originals, remixes, live recordings, covers and sped-up
@@ -351,7 +351,7 @@ class YtMusicHistorySyncManager @Inject constructor(
         const val POSITION_JITTER_MS = 250L
         val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
 
-        /** Position reset below this (from far in) = restart/repeat â†’ new session. */
+        /** Position reset below this (from far in) = restart/repeat → new session. */
         const val RESTART_POSITION_MS = 3_000L
         const val RESTART_FLOOR_MS = 10_000L
 

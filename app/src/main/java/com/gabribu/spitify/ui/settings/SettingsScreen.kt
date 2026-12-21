@@ -495,7 +495,7 @@ fun SettingsScreen(
     val lastFmConnecting by viewModel.lastFmConnecting.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Last.fm web auth (Settings â†’ Integrations): open the auth URL in Custom
+    // Last.fm web auth (Settings → Integrations): open the auth URL in Custom
     // Tabs the moment SettingsViewModel produces one.
     androidx.compose.runtime.LaunchedEffect(lastFmAuthUrl) {
         lastFmAuthUrl?.let { url ->
@@ -549,12 +549,12 @@ fun SettingsScreen(
     val currentLanguage = remember(misc.appLanguageTag) { AppLanguage.fromTag(misc.appLanguageTag) }
 
     // Sends the user to Android's own Notification Listener access screen
-    // â€” the one permission this feature needs that the app can never grant
+    // — the one permission this feature needs that the app can never grant
 
     // "*/*" rather than "application/json": many document providers (Drive,
     // Downloads, some file managers) report a .json file as
     // application/octet-stream or text/plain, and GetContent's mime filter
-    // hides anything that doesn't match â€” the user's own backup file would
+    // hides anything that doesn't match — the user's own backup file would
     // silently not show up. Real validation happens right after the file is
     // read (stagePendingRestore), so being permissive here is safe.
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -573,7 +573,7 @@ fun SettingsScreen(
 
     // Lets the user pick exactly where the backup file is saved (SAF), so
     // it's guaranteed to be somewhere restoreLauncher's picker can browse
-    // back to later â€” unlike a silent write into app-private storage.
+    // back to later — unlike a silent write into app-private storage.
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) viewModel.exportBackup(uri, appVersionName(context))
     }
@@ -856,7 +856,7 @@ fun SettingsScreen(
                                             title = stringResource(R.string.set_cat_lib),
                                             subtitle = run {
                                                 val count = downloadCount
-                                                if (count > 0) "$count songs downloaded â€¢ Imports, Home layout" else "Home layout, Playlist imports, Downloads, Exclusions"
+                                                if (count > 0) "$count songs downloaded • Imports, Home layout" else "Home layout, Playlist imports, Downloads, Exclusions"
                                             },
                                             onClick = { activeTab = SettingsTab.LIBRARY },
                                             position = position,
@@ -1758,7 +1758,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = "Lyrics Background",
-                                subtitle = "Follows Now Playing â€¢ ${misc.nowPlayingBackgroundStyle.title}",
+                                subtitle = "Follows Now Playing • ${misc.nowPlayingBackgroundStyle.title}",
                                 onClick = { showNowPlayingBackgroundDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_rotating_background"),
@@ -1864,7 +1864,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = "Now Playing Design (Experimental)",
-                                subtitle = "${misc.nowPlayingDesign.title} â€¢ ${misc.nowPlayingDesign.subtitle}",
+                                subtitle = "${misc.nowPlayingDesign.title} • ${misc.nowPlayingDesign.subtitle}",
                                 onClick = { showNowPlayingDesignDialog = true },
                                 position = position,
                             )
@@ -1888,7 +1888,7 @@ fun SettingsScreen(
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = "Button Now playing",
                                 subtitle = if (misc.buttonNowPlayingEnabled) {
-                                    "Floating button mode active â€¢ Card hidden"
+                                    "Floating button mode active • Card hidden"
                                 } else {
                                     "Classic bottom now playing card"
                                 },
@@ -1982,7 +1982,7 @@ fun SettingsScreen(
                         else ->
                             if (!ytConnected) "Connect an account first"
                             else if (ytSyncEnabled) "Selected playlists mirror to your account, 24/7" + lastSyncSuffix(ytLastSyncAt)
-                            else "Keep your YT Music library in sync with Gabribu_14"
+                            else "Keep your YT Music library in sync with Spitify"
                     }
                     // Display name of the active channel: the picked entry when
                     // the channel list was loaded, otherwise the stored name.
@@ -2230,7 +2230,7 @@ fun SettingsScreen(
                                         iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         title = stringResource(R.string.settings_recommendations_title),
                                         subtitle = if (spotifyConnected) {
-                                            "${stringResource(misc.recommendationSource.titleRes)} â€¢ ${stringResource(misc.recommendationSource.subtitleRes)}"
+                                            "${stringResource(misc.recommendationSource.titleRes)} • ${stringResource(misc.recommendationSource.subtitleRes)}"
                                         } else {
                                             stringResource(R.string.settings_recommendations_sub_disconnected)
                                         },
@@ -2270,13 +2270,13 @@ fun SettingsScreen(
                                         val providerSubtitle = when (activeStatsProvider) {
                                             com.gabribu.spitify.ui.home.HomeStatsSource.LOCAL -> activeStatsProvider.label
                                             com.gabribu.spitify.ui.home.HomeStatsSource.LAST_FM ->
-                                                if (session.username.isNotBlank()) "${activeStatsProvider.label} â€¢ ${session.username}"
+                                                if (session.username.isNotBlank()) "${activeStatsProvider.label} • ${session.username}"
                                                 else activeStatsProvider.label
                                             com.gabribu.spitify.ui.home.HomeStatsSource.LISTENBRAINZ ->
-                                                if (listenBrainzAccount.user.isNotBlank()) "${activeStatsProvider.label} â€¢ ${listenBrainzAccount.user}"
+                                                if (listenBrainzAccount.user.isNotBlank()) "${activeStatsProvider.label} • ${listenBrainzAccount.user}"
                                                 else activeStatsProvider.label
                                             com.gabribu.spitify.ui.home.HomeStatsSource.LIBREFM ->
-                                                if (libreFmAccount.user.isNotBlank()) "${activeStatsProvider.label} â€¢ ${libreFmAccount.user}"
+                                                if (libreFmAccount.user.isNotBlank()) "${activeStatsProvider.label} • ${libreFmAccount.user}"
                                                 else activeStatsProvider.label
                                         }
                                         SettingsActionCard(
@@ -2991,22 +2991,22 @@ fun SettingsScreen(
                                         )
                                     } else {
                                         val flag = when (language) {
-                                            AppLanguage.ENGLISH -> "ðŸ‡ºðŸ‡¸"
-                                            AppLanguage.TURKISH -> "ðŸ‡¹ðŸ‡·"
-                                            AppLanguage.CHINESE_SIMPLIFIED -> "ðŸ‡¨ðŸ‡³"
-                                            AppLanguage.RUSSIAN -> "ðŸ‡·ðŸ‡º"
-                                            AppLanguage.PORTUGUESE_BRAZIL -> "ðŸ‡§ðŸ‡·"
-                                            AppLanguage.SPANISH -> "ðŸ‡ªðŸ‡¸"
-                                            AppLanguage.INDONESIAN -> "ðŸ‡®ðŸ‡©"
-                                            AppLanguage.HINDI -> "ðŸ‡®ðŸ‡³"
-                                            AppLanguage.GERMAN -> "ðŸ‡©ðŸ‡ª"
-                                            AppLanguage.FRENCH -> "ðŸ‡«ðŸ‡·"
-                                            AppLanguage.ITALIAN -> "ðŸ‡®ðŸ‡¹"
-                                            AppLanguage.JAPANESE -> "ðŸ‡¯ðŸ‡µ"
-                                            AppLanguage.KOREAN -> "ðŸ‡°ðŸ‡·"
-                                            AppLanguage.ARABIC -> "ðŸ‡¸ðŸ‡¦"
-                                            AppLanguage.VIETNAMESE -> "ðŸ‡»ðŸ‡³"
-                                            else -> "ðŸŒ"
+                                            AppLanguage.ENGLISH -> "🇺🇸"
+                                            AppLanguage.TURKISH -> "🇹🇷"
+                                            AppLanguage.CHINESE_SIMPLIFIED -> "🇨🇳"
+                                            AppLanguage.RUSSIAN -> "🇷🇺"
+                                            AppLanguage.PORTUGUESE_BRAZIL -> "🇧🇷"
+                                            AppLanguage.SPANISH -> "🇪🇸"
+                                            AppLanguage.INDONESIAN -> "🇮🇩"
+                                            AppLanguage.HINDI -> "🇮🇳"
+                                            AppLanguage.GERMAN -> "🇩🇪"
+                                            AppLanguage.FRENCH -> "🇫🇷"
+                                            AppLanguage.ITALIAN -> "🇮🇹"
+                                            AppLanguage.JAPANESE -> "🇯🇵"
+                                            AppLanguage.KOREAN -> "🇰🇷"
+                                            AppLanguage.ARABIC -> "🇸🇦"
+                                            AppLanguage.VIETNAMESE -> "🇻🇳"
+                                            else -> "🌐"
                                         }
                                         Text(
                                             flag,
@@ -3321,13 +3321,13 @@ fun SettingsScreen(
             Triple(
                 CELLULAR_QUALITY_AUTO,
                 "Auto",
-                "Adapts to your connection â€¢ Up to your Wi-Fi quality" to "AUTO",
+                "Adapts to your connection • Up to your Wi-Fi quality" to "AUTO",
             ).takeIf { editingCellularQuality },
-            Triple(28, "Dolby Atmos", "Spatial Immersive Audio â€¢ Master Audio" to "ATMOS"),
-            Triple(27, "Hi-Res Lossless", "Up to 24-bit / 192 kHz â€¢ Lossless FLAC" to "HI-RES"),
-            Triple(6, "CD Lossless", "16-bit / 44.1 kHz â€¢ Lossless FLAC" to "CD"),
-            Triple(5, "Standard Quality", "Up to 320 kbps â€¢ MP3 / AAC" to "320 kbps"),
-            Triple(-1, "YouTube Music", "128-256 kbps â€¢ YouTube Music AAC / Opus stream" to "YOUTUBE"),
+            Triple(28, "Dolby Atmos", "Spatial Immersive Audio • Master Audio" to "ATMOS"),
+            Triple(27, "Hi-Res Lossless", "Up to 24-bit / 192 kHz • Lossless FLAC" to "HI-RES"),
+            Triple(6, "CD Lossless", "16-bit / 44.1 kHz • Lossless FLAC" to "CD"),
+            Triple(5, "Standard Quality", "Up to 320 kbps • MP3 / AAC" to "320 kbps"),
+            Triple(-1, "YouTube Music", "128-256 kbps • YouTube Music AAC / Opus stream" to "YOUTUBE"),
             Triple(4, "Data Saver", "Low-bitrate audio to reduce mobile data use" to "DATA SAVER"),
         )
         val selectedQuality = if (editingCellularQuality) misc.cellularStreamingQuality else misc.wifiStreamingQuality
@@ -3393,7 +3393,7 @@ fun SettingsScreen(
                 }
 
                 Text(
-                    "YouTube Music plays strictly as-is (never upgrades). Dolby Atmos plays only when selected â€” otherwise it never plays. Atmos falls back to Hi-Res â†’ CD â†’ 320 kbps â†’ YouTube. Hi-Res steps down to lower lossless tiers, then YouTube last.",
+                    "YouTube Music plays strictly as-is (never upgrades). Dolby Atmos plays only when selected — otherwise it never plays. Atmos falls back to Hi-Res → CD → 320 kbps → YouTube. Hi-Res steps down to lower lossless tiers, then YouTube last.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                 )
@@ -3504,13 +3504,13 @@ fun SettingsScreen(
     if (showDownloadQualityDialog) {
         val downloadTiers = listOf(
             Triple(DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME, stringResource(R.string.settings_download_quality_select), "Choose a quality before each download" to "SELECT"),
-            Triple(28, "Dolby Atmos", "Spatial Immersive Audio â€¢ Master Audio" to "ATMOS"),
-            Triple(27, "Hi-Res Audio (Max)", "Up to 24-bit / 192 kHz â€¢ Studio Master FLAC" to "24-BIT / 192k"),
-            Triple(7, "Hi-Res Audio", "24-bit / 96 kHz â€¢ Studio FLAC" to "24-BIT / 96k"),
-            Triple(6, "CD Lossless", "16-bit / 44.1 kHz â€¢ Bit-Exact CD FLAC" to "16-BIT / 44.1k"),
-            Triple(5, "Standard Quality", "320 kbps â€¢ High-Bitrate MP3 / AAC" to "320 kbps"),
-            Triple(4, "Data Saver", "96 kbps â€¢ High Efficiency AAC" to "96 kbps"),
-            Triple(-1, "YouTube Music", "128-256 kbps â€¢ YouTube Music AAC / Opus stream" to "YOUTUBE"),
+            Triple(28, "Dolby Atmos", "Spatial Immersive Audio • Master Audio" to "ATMOS"),
+            Triple(27, "Hi-Res Audio (Max)", "Up to 24-bit / 192 kHz • Studio Master FLAC" to "24-BIT / 192k"),
+            Triple(7, "Hi-Res Audio", "24-bit / 96 kHz • Studio FLAC" to "24-BIT / 96k"),
+            Triple(6, "CD Lossless", "16-bit / 44.1 kHz • Bit-Exact CD FLAC" to "16-BIT / 44.1k"),
+            Triple(5, "Standard Quality", "320 kbps • High-Bitrate MP3 / AAC" to "320 kbps"),
+            Triple(4, "Data Saver", "96 kbps • High Efficiency AAC" to "96 kbps"),
+            Triple(-1, "YouTube Music", "128-256 kbps • YouTube Music AAC / Opus stream" to "YOUTUBE"),
         )
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -3574,7 +3574,7 @@ fun SettingsScreen(
                 }
 
                 Text(
-                    "YouTube Music downloads strictly as-is (never upgrades). Dolby Atmos downloads only when selected â€” otherwise it never downloads. Atmos falls back to Hi-Res â†’ CD â†’ 320 kbps â†’ YouTube. Hi-Res steps down to lower tiers, then YouTube last.",
+                    "YouTube Music downloads strictly as-is (never upgrades). Dolby Atmos downloads only when selected — otherwise it never downloads. Atmos falls back to Hi-Res → CD → 320 kbps → YouTube. Hi-Res steps down to lower tiers, then YouTube last.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                 )

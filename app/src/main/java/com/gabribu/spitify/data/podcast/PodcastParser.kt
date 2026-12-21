@@ -15,7 +15,7 @@ import kotlinx.serialization.json.contentOrNull
  * from YouTube Music's own ordering; nothing here re-ranks or filters it.
  *
  * Shapes handled:
- *  - show card: `musicTwoRowItemRenderer` (browse id `MPSPPLâ€¦`)
+ *  - show card: `musicTwoRowItemRenderer` (browse id `MPSPPL”¦`)
  *  - landing/show episode: `musicMultiRowListItemRenderer`
  *  - episode search row: `musicResponsiveListItemRenderer`
  */
@@ -162,7 +162,7 @@ object PodcastParser {
         val videoId = episodeVideoId(renderer) ?: return null
         val title = titleText(renderer)?.trim()?.takeIf { it.isNotBlank() } ?: return null
         val subtitleRuns = renderer.obj("subtitle")?.array("runs").orEmpty().mapNotNull { it.asText() }
-        val subtitleText = subtitleRuns.joinToString(" â€¢ ").trim()
+        val subtitleText = subtitleRuns.joinToString(" • ").trim()
         val meta = episodeMeta(subtitleText)
         return PodcastEpisode(
             videoId = videoId,

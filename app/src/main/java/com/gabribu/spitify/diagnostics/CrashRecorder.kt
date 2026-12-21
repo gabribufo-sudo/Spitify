@@ -21,7 +21,7 @@ import java.util.Locale
  * 1. **They outlive the process.** Each crash is a separate file written
  *    synchronously during the failure, so nothing depends on a queue draining,
  *    on logcat being readable, or on the next launch to collect anything.
- * 2. **They carry their own context** â€” app version, device, memory, storage,
+ * 2. **They carry their own context** — app version, device, memory, storage,
  *    the failing thread, the stack, and the log lines that preceded the failure.
  *    Without that lead-up a stack trace on its own usually cannot be reproduced.
  *

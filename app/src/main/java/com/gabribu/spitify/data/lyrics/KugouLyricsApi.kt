@@ -73,12 +73,12 @@ class KugouLyricsApi @Inject constructor(
     private val krcLineRegex = Regex("""^\[(\d+),(\d+)](.*)$""")
     private val krcSyllableRegex = Regex("""<(\d+),(\d+),\d+>([^<]*)""")
     private val creditLineRegex = Regex(
-        """(?i)^\s*(?:lyrics\s*by|written\s*by|composed\s*by|produced\s*by|arranged\s*by|recorded\s*(?:at|by)|mixed\s*by|remixed\s*by|mixing\s*(?:assistant|engineer)?|mastered\s*by|mastering|drums|guitar|bass|keyboards|strings|vocals?|ä½œ\s*è¯|ä½œ\s*æ›²|ç¼–\s*æ›²|åˆ¶\s*ä½œ(?:äºº)?|æ¼”\s*å”±|å½•\s*éŸ³|æ··\s*éŸ³|æ¯\s*å¸¦|å‰\s*ä»–|è´\s*æ–¯|é¼“)\s*[:ï¼š]"""
+        """(?i)^\s*(?:lyrics\s*by|written\s*by|composed\s*by|produced\s*by|arranged\s*by|recorded\s*(?:at|by)|mixed\s*by|remixed\s*by|mixing\s*(?:assistant|engineer)?|mastered\s*by|mastering|drums|guitar|bass|keyboards|strings|vocals?|作\s*词|作\s*曲|编\s*曲|制\s*作(?:人)?|演\s*唱|录\s*音|混\s*音|母\s*带|吉\s*他|贝\s*斯|鼓)\s*[:：]"""
     )
 
     private fun isCreditLine(text: String, isFirstLine: Boolean): Boolean {
         if (creditLineRegex.containsMatchIn(text)) return true
-        if (isFirstLine && (text.contains(" - ") || text.contains(" â€“ ") || text.contains(" â€” "))) {
+        if (isFirstLine && (text.contains(" - ") || text.contains(" – ") || text.contains(" — "))) {
             return true
         }
         return false
@@ -155,7 +155,7 @@ class KugouLyricsApi @Inject constructor(
                 ?: textMatched.firstOrNull()
                 ?: return@withContext null
 
-            // 2. Download KRC encrypted content (HTTPS â€” see search note above)
+            // 2. Download KRC encrypted content (HTTPS — see search note above)
             val downloadUrl = "https://lyrics.kugou.com/download".toHttpUrlOrNull()
                 ?.newBuilder()
                 ?.addQueryParameter("ver", "1")

@@ -216,7 +216,7 @@ class SyncedVideoViewModel @Inject constructor(
     private var loadJob: kotlinx.coroutines.Job? = null
     private var openedAwaitingLoad = false
 
-    /** Shared HTTP factory for video streams â€“ reused across cover and fullscreen players. */
+    /** Shared HTTP factory for video streams – reused across cover and fullscreen players. */
     val httpFactory: OkHttpDataSource.Factory = OkHttpDataSource.Factory(videoMediaHttp(appContext))
 
     private var _playerInitialized = false
@@ -307,7 +307,7 @@ class SyncedVideoViewModel @Inject constructor(
         currentAudioVideoId = videoId
 
         if (currentKey != null && currentKey != key) {
-            // Track changed â€“ reset video toggle and stop player
+            // Track changed – reset video toggle and stop player
             if (!justOpened) _isVideoActive.value = false
             if (_playerInitialized) {
                 player.stop()

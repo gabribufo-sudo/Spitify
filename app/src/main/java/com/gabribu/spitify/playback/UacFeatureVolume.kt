@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
  *
  * Analog/digital gain after the PCM payload stays bit-identical at any
  * listening level. [attach] only returns true when SET_CUR actually changes
- * GET_CUR â€” a successful control transfer alone is not proof the DAC
+ * GET_CUR — a successful control transfer alone is not proof the DAC
  * attenuates. Dongles without a real volume control fail closed so the
  * exclusive path can software-scale instead of claiming hardware volume.
  */

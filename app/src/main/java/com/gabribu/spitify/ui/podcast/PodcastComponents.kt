@@ -183,5 +183,5 @@ fun PodcastEpisodeRow(
 internal fun episodeSubtitle(episode: PodcastEpisode): String = listOfNotNull(
     episode.publishedLabel?.takeIf { it.isNotBlank() },
     episode.showTitle?.takeIf { it.isNotBlank() },
-).joinToString(" â€¢ ").ifBlank { "Podcast" }
+).joinToString(" • ").ifBlank { "Podcast" }
 

@@ -129,7 +129,7 @@ fun ExcludedSongsScreen(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Songs you mark â€œDon't recommend againâ€ will appear here. You can restore each one separately.",
+                        "Songs you mark “Don't recommend again” will appear here. You can restore each one separately.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -206,7 +206,7 @@ private fun ExcludedSongRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "$artist â€¢ Excluded $date",
+                    "$artist • Excluded $date",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

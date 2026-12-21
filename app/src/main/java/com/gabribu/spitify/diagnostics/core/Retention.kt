@@ -8,7 +8,7 @@ import java.io.File
  * Both channels are bounded: the user gets a fixed, predictable amount of
  * history and the app cannot fill a user's storage no matter how badly it
  * misbehaves. Every file name embeds a lexicographically sortable timestamp, so
- * sorting by name *is* sorting by time â€” which is what [prune] relies on.
+ * sorting by name *is* sorting by time — which is what [prune] relies on.
  */
 object Retention {
 

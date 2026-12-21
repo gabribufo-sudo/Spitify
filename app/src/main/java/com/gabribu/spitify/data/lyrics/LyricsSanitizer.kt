@@ -7,15 +7,15 @@ import org.jsoup.parser.Parser
 /**
  * Cleans provider payloads before anything reaches the lyrics views:
  *
- * - Credit, provider, contributor and metadata rows ("Written by â€¦",
- *   "Lyrics provided by â€¦", "[ar: â€¦]", "çº¯éŸ³ä¹ï¼Œè¯·æ¬£èµ") are dropped. They
+ * - Credit, provider, contributor and metadata rows ("Written by ”¦",
+ *   "Lyrics provided by ”¦", "[ar: ”¦]", "纯音乐，请欣赏") are dropped. They
  *   are never sung, so keeping them would put fake rows on the timeline and
  *   steal focus from real lines.
- * - Speaker labels ("Singer 2:", "[v2]", "Both:", "Name: â€¦") are stripped
+ * - Speaker labels ("Singer 2:", "[v2]", "Both:", "Name: ”¦") are stripped
  *   from the text and turned into a [VocalRole] so duets can be staged
  *   left / right / centre.
  *
- * Every rule here only removes whole rows or a leading label â€” timing of the
+ * Every rule here only removes whole rows or a leading label — timing of the
  * remaining rows is never touched, so sync is preserved exactly.
  */
 object LyricsSanitizer {
@@ -29,10 +29,10 @@ object LyricsSanitizer {
         IC,
     )
 
-    /** "Lyricist: â€¦", "Composerï¼šâ€¦", "ä½œè¯ : â€¦" style label rows. */
+    /** "Lyricist: ”¦", "Composer：”¦", "作词 : ”¦" style label rows. */
     private val CREDIT_LABEL = Regex(
         """^(?:lyricists?|lyrics|composers?|music|writers?|songwriters?|producers?|arrangers?|arrangement|mix(?:ing)?|master(?:ing)?|engineers?|vocals?\s*producer|publishers?|label|copyright|credits?|contributors?|source|provider|translators?|translation|transcriber|lrc\s*maker|title|artist|album|creator|author|length|offset|by|""" +
-            """ä½œè¯|ä½œè©ž|ä½œæ›²|ç¼–æ›²|ç·¨æ›²|è¯|è©ž|æ›²|åˆ¶ä½œäºº|è£½ä½œäºº|ç›‘åˆ¶|ç›£è£½|æ··éŸ³|æ¯å¸¦|æ¯å¸¶|å½•éŸ³|éŒ„éŸ³|å’Œå£°|å’Œè²|å‰ä»–|è´æ–¯|é¼“|å¼¦ä¹|å‡ºå“|å‘è¡Œ|ç™¼è¡Œ|ç­–åˆ’|ä¼åˆ’|ç»Ÿç­¹|ä½œè©žè€…|ä½œæ›²è€…|ç·¨æ›²è€…)\s*[:ï¼š].*$""",
+            """作词|作詞|作曲|编曲|編曲|词|詞|曲|制作人|製作人|监制|監製|混音|母带|母帶|录音|錄音|和声|和聲|吉他|贝斯|鼓|弦乐|出品|发行|發行|策划|企划|统筹|作詞者|作曲者|編曲者)\s*[:：].*$""",
         IC,
     )
 
@@ -52,17 +52,17 @@ object LyricsSanitizer {
         """^.*\b(?:lrclib|lyricfind|paxsenix|binilyrics|lyricsplus|megalobiz|betterlyrics|petitlyrics)\b.*$""",
         IC,
     )
-    private val COPYRIGHT_ROW = Regex("""^(?:Â©|\(c\)|copyright\b|â„—|all rights reserved).*$""", IC)
+    private val COPYRIGHT_ROW = Regex("""^(?:©|\(c\)|copyright\b|℗|all rights reserved).*$""", IC)
     private val NOT_FOR_COMMERCIAL = Regex("""^\**\s*(?:this lyrics? is not for commercial use|lyrics? (?:are|is) not (?:yet )?(?:available|synced)).*$""", IC)
 
     /** Provider filler notices for instrumentals / missing lyrics. */
     private val FILLER_ROW = Regex(
-        """^(?:çº¯éŸ³ä¹[ï¼Œ,\s]*è¯·æ¬£èµ.*|çº¯éŸ³ä¹.*|æ­¤æ­Œæ›²ä¸ºæ²¡æœ‰å¡«è¯çš„çº¯éŸ³ä¹.*|æ²¡æœ‰å¡«è¯.*|æš‚æ— æ­Œè¯.*|æ­Œè¯åŠ è½½ä¸­.*|ç„¡æ­Œè©ž.*|ã‚¤ãƒ³ã‚¹ãƒˆã‚¥ãƒ«ãƒ¡ãƒ³ã‚¿ãƒ«.*)$""",
+        """^(?:纯音乐[，,\s]*请欣赏.*|纯音乐.*|此歌曲为没有填词的纯音乐.*|没有填词.*|暂无歌词.*|歌词加载中.*|無歌詞.*|インストゥルメンタル.*)$""",
     )
 
     /** Section headers and stage directions that are not sung. */
     private val SECTION_HEADER = Regex(
-        """^[\[(]\s*(?:intro|outro|verse|pre[-\s]?chorus|post[-\s]?chorus|chorus|hook|bridge|refrain|interlude|break|drop|breakdown|instrumental|solo|guitar\s*solo|piano\s*solo|music|applause|cheering|beat\s*drop|spoken|skit)(?:\s*\d+)?(?:\s*[:\-â€“].*)?\s*[\])]$""",
+        """^[\[(]\s*(?:intro|outro|verse|pre[-\s]?chorus|post[-\s]?chorus|chorus|hook|bridge|refrain|interlude|break|drop|breakdown|instrumental|solo|guitar\s*solo|piano\s*solo|music|applause|cheering|beat\s*drop|spoken|skit)(?:\s*\d+)?(?:\s*[:\-–].*)?\s*[\])]$""",
         IC,
     )
     private val BARE_MARKER = Regex(
@@ -86,12 +86,12 @@ object LyricsSanitizer {
 
     /** Explicit role labels every provider convention agrees on. */
     private val ROLE_LABEL = Regex(
-        """^\s*(?:\[(v\d+|all|both|bg)]|(singer|vocalist|voice|artist|v)\s*(\d+)\s*[:ï¼š]|(both|all|chorus|together|everyone|unison)\s*[:ï¼š])\s*""",
+        """^\s*(?:\[(v\d+|all|both|bg)]|(singer|vocalist|voice|artist|v)\s*(\d+)\s*[:：]|(both|all|chorus|together|everyone|unison)\s*[:：])\s*""",
         IC,
     )
 
     /** "Name: lyric" speaker labels used by community LRC files. */
-    private val NAME_LABEL = Regex("""^\s*([\p{L}][\p{L}\p{N} .'â€™&,+\-]{0,24}?)\s*[:ï¼š]\s+(?=\S)""")
+    private val NAME_LABEL = Regex("""^\s*([\p{L}][\p{L}\p{N} .''&,+\-]{0,24}?)\s*[:：]\s+(?=\S)""")
     private val GROUP_NAME = Regex("""(?:&|\band\b|\bwith\b|,|\+|\bboth\b|\ball\b|\btogether\b|\bchorus\b)""", IC)
 
     private data class Label(val length: Int, val role: VocalRole)
@@ -123,7 +123,7 @@ object LyricsSanitizer {
 
     /**
      * Drops suppressed rows and turns speaker labels into roles. Name labels
-     * ("Kendrick: â€¦") only count when the song uses them consistently
+     * ("Kendrick: ”¦") only count when the song uses them consistently
      * (the same name at least twice, three labelled rows overall), so a lyric
      * that merely contains a colon is never rewritten.
      */
@@ -251,7 +251,7 @@ object LyricsSanitizer {
     /**
      * Picks the display text for a word-timed row. The authored text keeps
      * punctuation the provider's word list drops, but only when it spells the
-     * same characters as the timed words â€” markup leftovers, background
+     * same characters as the timed words — markup leftovers, background
      * vocals or translations would otherwise leak into the lead row, and
      * pretty-printed XML would leave runs of whitespace between words.
      */

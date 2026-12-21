@@ -15,7 +15,7 @@ internal fun playlistTrackDisplayIndices(
 ): List<Int> {
     val visible = folderTracks.toHashSet()
     val indices = tracks.indices.filter { tracks[it] in visible }
-    // Locale collation so "Ã‰mile" sorts with "E", like YouTube Music; unknowns always last.
+    // Locale collation so "Émile" sorts with "E", like YouTube Music; unknowns always last.
     val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
     fun by(text: (GeneratedTrack) -> String): Comparator<Int> =
         Comparator { a, b ->

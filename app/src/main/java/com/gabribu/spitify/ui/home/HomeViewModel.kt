@@ -87,7 +87,7 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val username: String = "",
-    /** The account whose data is currently loaded â€” equal to [username]
+    /** The account whose data is currently loaded — equal to [username]
      *  (the signed-in user) unless viewing a friend's profile via the
      *  friend-switcher (tap the username pill), in which case this is the
      *  friend's Last.fm username instead. Every list/stat on screen
@@ -130,7 +130,7 @@ data class HomeUiState(
 ) {
     val isViewingFriend: Boolean get() = viewingUsername.isNotBlank() && viewingUsername != username
 
-    /** Pinned friends first (stable within each group â€” user.getfriends'
+    /** Pinned friends first (stable within each group — user.getfriends'
      *  own order otherwise), for the friend-switcher sheet. */
     val sortedFriends: List<FriendEntry> get() = friends.sortedByDescending { it.name in pinnedFriends }
 }
@@ -147,7 +147,7 @@ sealed interface HomeRow {
     data class Artist(val artist: HomeArtistItem, val badge: String?) : HomeRow
 }
 
-/** Derives the display list for the current tab â€” instant, smooth, and accurate. */
+/** Derives the display list for the current tab — instant, smooth, and accurate. */
 fun HomeUiState.visibleRows(): List<HomeRow> {
     return when (sortMode) {
         HomeSortMode.RECENT -> {
@@ -249,7 +249,7 @@ private fun playCountBadge(count: Int): String? {
 private const val LISTEN_TICK_MS = 1_000L
 
 /** Bundles just the fields [HomeUiState.visibleRows] actually reads, so the
- *  background row-computation below only re-runs when one of them changes â€”
+ *  background row-computation below only re-runs when one of them changes —
  *  not on every unrelated uiState update (e.g. the friends sheet opening). */
 private data class RowsKey(
     val allTracks: List<HomeTrack>,
@@ -320,10 +320,10 @@ class HomeViewModel @Inject constructor(
 
     /** The current tab's rows, pre-computed off the main thread.
      *  [HomeUiState.visibleRows] filters/groups/sorts the full track
-     *  history â€” with thousands of scrobbles that's real CPU work, and
+     *  history — with thousands of scrobbles that's real CPU work, and
      *  running it inline inside a Compose `remember` block (as this used
      *  to) ran it on the UI thread every time a new track scrobbled in,
-     *  which is exactly when Last.fm polling ticks â€” causing a visible
+     *  which is exactly when Last.fm polling ticks — causing a visible
      *  stutter on Home right as a track changed. Recomputing it here on
      *  Dispatchers.Default and just handing the UI a finished list keeps
      *  that work off the frame budget entirely. */
@@ -477,11 +477,11 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Dynamic Now Playing Theme (Â§5): tells ThemeRepository what track is
+    /** Dynamic Now Playing Theme (§5): tells ThemeRepository what track is
      *  currently playing so it can resolve real artwork (through the same
      *  Last.fm -> iTunes fallback every other screen uses) and extract an
      *  accent color from it. Cheap and safe to call every time nowPlaying is
-     *  (re)computed, including from every poll tick â€” ThemeRepository
+     *  (re)computed, including from every poll tick — ThemeRepository
      *  dedupes on the track's cache key internally, so this only triggers
      *  real work when the track actually changes. */
     private fun notifyNowPlayingArtwork(track: HomeTrack?) {
@@ -699,7 +699,7 @@ class HomeViewModel @Inject constructor(
     }
 
     /** Genre chips from the taste profile (Last.fm tags or chart defaults for
-     *  guests). Never fails the Stats screen â€” empty means hide the row. */
+     *  guests). Never fails the Stats screen — empty means hide the row. */
     private fun preloadLocalTags() {
         if (_uiState.value.statsSource == HomeStatsSource.LOCAL) return
         statsScope.launch(Dispatchers.IO) {
@@ -1081,7 +1081,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Opens the friend-switcher sheet â€” lazily loads the signed-in user's
+    /** Opens the friend-switcher sheet — lazily loads the signed-in user's
      *  own friends list (user.getfriends) the first time it's opened. */
     fun openFriendsSheet() {
         if (_uiState.value.statsSource != HomeStatsSource.LAST_FM) return
@@ -1110,7 +1110,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { settingsPreferences.toggleFriendPinned(username) }
     }
 
-    /** Switches the whole Home screen over to a friend's data â€” every
+    /** Switches the whole Home screen over to a friend's data — every
      *  fetch (recent tracks, stats, top tracks for every period) re-runs
      *  for [friend]'s username instead of the signed-in one. */
     fun viewFriend(friend: FriendEntry) {
@@ -1175,7 +1175,7 @@ class HomeViewModel @Inject constructor(
                     error = null,
                     viewingUsername = username,
                     isLastFmConnected = connected,
-                    // Reset period caches from the previous account â€” the
+                    // Reset period caches from the previous account — the
                     // 7-day/30-day tabs would otherwise briefly show the
                     // last-viewed account's tracks under the new one's name.
                     topTracks7Days = emptyList(),

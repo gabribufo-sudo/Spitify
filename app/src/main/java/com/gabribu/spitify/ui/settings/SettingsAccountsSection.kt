@@ -492,7 +492,7 @@ internal fun LastFmIntegrationCard(
                     )
                     if (!isConnected) {
                         Text(
-                            "Optional â€¢ Stats use local listening when disconnected",
+                            "Optional • Stats use local listening when disconnected",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -515,7 +515,7 @@ internal fun LastFmIntegrationCard(
                 when {
                     awaitingApproval || connecting -> {
                         com.gabribu.spitify.ui.common.ExpressiveLoadingIndicator(
-                            message = if (connecting) "Connecting to Last.fmâ€¦" else "Waiting for approval in the browserâ€¦",
+                            message = if (connecting) "Connecting to Last.fm”¦" else "Waiting for approval in the browser”¦",
                         )
                         Spacer(Modifier.height(4.dp))
                         TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
@@ -528,7 +528,7 @@ internal fun LastFmIntegrationCard(
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(stringResource(R.string.set_lfm_connect)) }
                         Text(
-                            if (hasApiKey) "Approve in your browser. You can disconnect anytime â€” Stats keep working locally."
+                            if (hasApiKey) "Approve in your browser. You can disconnect anytime — Stats keep working locally."
                             else "Add your API key below first, then connect.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -538,7 +538,7 @@ internal fun LastFmIntegrationCard(
             }
 
             if (!isConnected) {
-                // â”€â”€ Bring-your-own-key (required, no shared key): Last.fm
+                // ── Bring-your-own-key (required, no shared key): Last.fm
                 //    rate-limits per API key, so each person adds their own key
                 //    here before connecting.
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

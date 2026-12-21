@@ -1055,7 +1055,7 @@ fun LocalMusicHub(
                                 pair.forEach { album ->
                                     LocalSquareGridCard(
                                         title = album.title,
-                                        subtitle = "${album.artist} â€¢ ${pluralStringCountSongs(album.tracks.size)}",
+                                        subtitle = "${album.artist} • ${pluralStringCountSongs(album.tracks.size)}",
                                         trackName = album.tracks.firstOrNull()?.name ?: album.title,
                                         trackArtist = album.artist,
                                         artworkUrl = album.artworkUrl,
@@ -1079,7 +1079,7 @@ fun LocalMusicHub(
                             val firstTrack = album.tracks.firstOrNull()
                             ExpressiveGroupTrackRow(
                                 title = album.title,
-                                subtitle = "${album.artist} â€¢ ${pluralStringCountSongs(album.tracks.size)}",
+                                subtitle = "${album.artist} • ${pluralStringCountSongs(album.tracks.size)}",
                                 position = groupPositionFor(index, filteredAlbums.size),
                                 onClick = {
                                     detailRoute = LocalDetailRoute.Album(album.key, album.title, album.artist)
@@ -1124,7 +1124,7 @@ fun LocalMusicHub(
                                 pair.forEach { artist ->
                                     LocalSquareGridCard(
                                         title = artist.name,
-                                        subtitle = "${artist.albumCount} albums â€¢ ${pluralStringCountSongs(artist.tracks.size)}",
+                                        subtitle = "${artist.albumCount} albums • ${pluralStringCountSongs(artist.tracks.size)}",
                                         trackName = artist.tracks.firstOrNull()?.name ?: artist.name,
                                         trackArtist = artist.name,
                                         artworkUrl = artist.artworkUrl,
@@ -1149,7 +1149,7 @@ fun LocalMusicHub(
                             val firstTrack = artist.tracks.firstOrNull()
                             ExpressiveGroupTrackRow(
                                 title = artist.name,
-                                subtitle = "${artist.albumCount} albums â€¢ ${pluralStringCountSongs(artist.tracks.size)}",
+                                subtitle = "${artist.albumCount} albums • ${pluralStringCountSongs(artist.tracks.size)}",
                                 position = groupPositionFor(index, filteredArtists.size),
                                 onClick = {
                                     detailRoute = LocalDetailRoute.Artist(artist.key, artist.name)
@@ -1226,7 +1226,7 @@ fun LocalMusicHub(
                         ) { index, folder ->
                             ExpressiveGroupTrackRow(
                                 title = folder.title,
-                                subtitle = "${folder.subtitle} â€¢ ${pluralStringCountSongs(folder.tracks.size)}",
+                                subtitle = "${folder.subtitle} • ${pluralStringCountSongs(folder.tracks.size)}",
                                 position = groupPositionFor(index, filteredFolders.size),
                                 onClick = {
                                     detailRoute = LocalDetailRoute.Folder(folder.key, folder.title)
@@ -1297,7 +1297,7 @@ fun LocalMusicHub(
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     )
                                     Text(
-                                        "${pluralStringCountSongs(offlineLikedTracks.size)} â€¢ ${stringResource(R.string.local_offline_likes_sub)}",
+                                        "${pluralStringCountSongs(offlineLikedTracks.size)} • ${stringResource(R.string.local_offline_likes_sub)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                                         maxLines = 1,
@@ -1826,7 +1826,7 @@ private fun LocalHeroHeader(
                     if (detailRoute == null && storageBytes > 0L) add(formatBytes(storageBytes))
                 }
                 Text(
-                    text = subtitleParts.joinToString(" â€¢ "),
+                    text = subtitleParts.joinToString(" • "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1962,7 +1962,7 @@ private fun LocalTrackListRow(
 
     ExpressiveGroupTrackRow(
         title = track.name,
-        subtitle = subtitleParts.joinToString(" â€¢ ").ifBlank { track.artist },
+        subtitle = subtitleParts.joinToString(" • ").ifBlank { track.artist },
         position = position,
         isPlaying = isPlaying || isSelected,
         onClick = onClick,
@@ -2670,7 +2670,7 @@ private fun sortLocalTracks(
 }
 
 /** Sort keys computed once per track. In the comparator, lowercase() ran on every
- *  comparison: nÂ·log n string copies per keystroke on a large library. Same order. */
+ *  comparison: n·log n string copies per keystroke on a large library. Same order. */
 private class LocalSortKey(val track: GeneratedTrack) {
     val name = track.name.lowercase()
     val artist by lazy(LazyThreadSafetyMode.NONE) { track.artist.lowercase() }

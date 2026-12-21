@@ -152,7 +152,7 @@ class SearchRepository @Inject constructor(
                     artworkUrl = episode.artworkUrl,
                     subtitle = listOfNotNull(episode.showTitle, episode.publishedLabel)
                         .filter(String::isNotBlank)
-                        .joinToString(" â€¢ ")
+                        .joinToString(" • ")
                         .ifBlank { "Podcast" },
                     videoId = episode.videoId,
                     entityId = episode.videoId,
@@ -203,7 +203,7 @@ class SearchRepository @Inject constructor(
                     artist = track.artist,
                     url = track.url,
                     artworkUrl = track.artworkUrl,
-                    subtitle = listOfNotNull(track.album?.takeIf { it.isNotBlank() }, ext).joinToString(" â€¢ "),
+                    subtitle = listOfNotNull(track.album?.takeIf { it.isNotBlank() }, ext).joinToString(" • "),
                     entityId = track.url,
                     durationMs = track.durationMs,
                     trackNumber = track.trackNumber,
@@ -273,7 +273,7 @@ class SearchRepository @Inject constructor(
                 }
             } else {
                 // No shared key: without a personal key there is no Last.fm
-                // fallback â€” the YT radio above (empty here) is the result.
+                // fallback — the YT radio above (empty here) is the result.
                 val apiKey = sessionPreferences.awaitLoadedSession().apiKey
                 if (apiKey.isBlank()) {
                     emptyList()

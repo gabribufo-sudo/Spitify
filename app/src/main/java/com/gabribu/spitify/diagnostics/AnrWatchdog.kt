@@ -13,7 +13,7 @@ import android.os.SystemClock
  * user never sends anything. Capturing the main thread's stack *at the moment of
  * the stall* is what makes the report actionable.
  *
- * The watchdog deliberately does not kill the process â€” deciding that is
+ * The watchdog deliberately does not kill the process — deciding that is
  * Android's job, not ours. It also re-arms only after the main thread responds,
  * so one stall yields one report rather than one per second.
  *

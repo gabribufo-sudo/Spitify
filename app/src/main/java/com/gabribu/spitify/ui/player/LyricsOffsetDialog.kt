@@ -76,7 +76,7 @@ fun LyricsOffsetDialog(
                         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
                     ) {
                         Text(
-                            "âˆ’1s",
+                            "−1s",
                             maxLines = 1,
                             softWrap = false,
                             style = MaterialTheme.typography.labelSmall,
@@ -91,7 +91,7 @@ fun LyricsOffsetDialog(
                         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
                     ) {
                         Text(
-                            "âˆ’250ms",
+                            "−250ms",
                             maxLines = 1,
                             softWrap = false,
                             style = MaterialTheme.typography.labelSmall,

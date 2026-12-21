@@ -95,7 +95,7 @@ fun NewReleasesScreen(
     var menuTrack by remember { mutableStateOf<YouTubeMusicTrack?>(null) }
 
     // System back / predictive-back gesture is owned by the wrapping
-    // PredictiveBackScreen in NavGraph (single handler per screen) â€” the
+    // PredictiveBackScreen in NavGraph (single handler per screen) — the
     // header back button still pops directly via onBack.
 
     // Infinite scroll trigger: when nearing bottom, load next batch

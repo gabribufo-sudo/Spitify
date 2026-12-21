@@ -131,7 +131,7 @@ class NativeAudioEngine @Inject constructor(
     }
 
     /** Thread-safe; native DSP crossfades wet/dry over exactly 50 ms.
-     *  Dropped while [systemFlattened] â€” external effects own the feed. */
+     *  Dropped while [systemFlattened] — external effects own the feed. */
     fun setStudioMasterClarity(enabled: Boolean) {
         if (systemFlattened) return
         withHandle(Unit) { nativeSetStudioMasterClarity(it, enabled) }
@@ -151,7 +151,7 @@ class NativeAudioEngine @Inject constructor(
         withHandle(false, ::nativeIsBitPerfect)
 
     /** Updates the native 15-band EQ; its gains are smoothed in C++.
-     *  Dropped while [systemFlattened] â€” external effects own the feed. */
+     *  Dropped while [systemFlattened] — external effects own the feed. */
     fun setEqualizer(enabled: Boolean, gainsDb: FloatArray) {
         if (systemFlattened) return
         require(gainsDb.size == EQUALIZER_BAND_COUNT) { "Expected 15 equalizer bands" }
@@ -408,7 +408,7 @@ class NativeAudioEngine @Inject constructor(
     val underrunCount: Long
         get() = withHandle(0L, ::nativeUnderrunCount)
 
-    /** Streams opened since process start â€” cumulative across stop/start cycles. */
+    /** Streams opened since process start — cumulative across stop/start cycles. */
     val streamOpenCount: Long
         get() = withHandle(0L, ::nativeStreamOpenCount)
 

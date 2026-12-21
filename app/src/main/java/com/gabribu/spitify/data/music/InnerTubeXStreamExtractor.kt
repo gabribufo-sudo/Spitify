@@ -348,7 +348,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
      * InnerTubeX's TokenProvider, backed by the app's own BotGuard minter
      * ([BotGuardTokenGenerator], the WebView engine the legacy resolver already
      * uses). Without one InnerTubeX rules out every client that needs a
-     * proof-of-origin token â€” the web clients â€” and falls back to token-free
+     * proof-of-origin token — the web clients — and falls back to token-free
      * ones, some of which YouTube cuts off a minute into the song.
      *
      * The token work runs as the body of the suspend call itself
@@ -402,12 +402,12 @@ class InnerTubeXStreamExtractor @Inject constructor(
     }
 
     /**
-     * Persistent, ENABLED player-config repository â€” what Metrolist ships.
+     * Persistent, ENABLED player-config repository — what Metrolist ships.
      *
      * It was `PlayerConfigRepository.disabled()`, which turns off InnerTubeX's
      * remote player table: getConfig() then returns null and signature/n
      * deciphering falls back to guessing names in YouTube's script. Signed-in
-     * clients (WEB_REMIX, TVHTML5 â€” the only ones that serve age-restricted
+     * clients (WEB_REMIX, TVHTML5 — the only ones that serve age-restricted
      * songs to a connected account) return CIPHERED formats, so a failed guess
      * meant every age-restricted song failed to play and to download.
      *

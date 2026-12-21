@@ -414,7 +414,7 @@ class HybridMediaServer @Inject constructor(
         const val PARALLEL = 6
         const val MAX_SESSIONS = 16
         const val READ_WAIT_MS = 30_000L
-        /** Upper bound for the initâ†’first-fragment gap we fetch as a segment index. */
+        /** Upper bound for the init→first-fragment gap we fetch as a segment index. */
         const val MAX_INDEX_GAP_BYTES = 256L * 1024
         /** CloudFront keeps idle keep-alive connections well beyond this. */
         const val PREWARM_INTERVAL_MS = 20_000L

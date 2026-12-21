@@ -63,7 +63,7 @@ class SpotifyPlaylistImporter @Inject constructor(
 
     /**
      * Pure parser: Spotify embed HTML in, parsed playlist out. Performs no
-     * network and never throws â€” unreadable input yields an empty [rows] list so
+     * network and never throws — unreadable input yields an empty [rows] list so
      * the caller can show a friendly "could not read that playlist" message.
      */
     internal fun parseEmbedPage(html: String, fallbackTitle: String = "Spotify Playlist"): ExternalPlaylistResult {

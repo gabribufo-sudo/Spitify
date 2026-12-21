@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">Spitify</string>
-    <string name="widget_name">Gabribu_14 Player</string>
+    <string name="widget_name">Spitify Player</string>
     <string name="widget_description">Artwork, track details and playback controls for every media app</string>
-    <string name="widget_obsidian_name">Gabribu_14 Obsidian Glass</string>
+    <string name="widget_obsidian_name">Spitify Obsidian Glass</string>
     <string name="widget_obsidian_description">Frosted obsidian glass player with translucent depth and crystal rim</string>
 
     <!-- Wave home-screen widgets -->
-    <string name="wave_widget_strip_name">Gabribu_14 Strip · 3×1–4×1</string>
+    <string name="wave_widget_strip_name">Spitify Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-cover player with like, previous, play, next and shuffle; resize between 3×1 and 4×1</string>
-    <string name="wave_widget_glass_name">Gabribu_14 Glass · 2×2</string>
+    <string name="wave_widget_glass_name">Spitify Glass · 2×2</string>
     <string name="wave_widget_glass_description">A fixed square glass player with cover colors, progress and playback controls</string>
-    <string name="wave_widget_circular_name">Gabribu_14 Wave Circular · 2×2</string>
+    <string name="wave_widget_circular_name">Spitify Wave Circular · 2×2</string>
     <string name="wave_widget_circular_description">A fixed circular cover with a wave ring and previous, play and next controls</string>
-    <string name="wave_widget_library_name">Gabribu_14 Library Grid</string>
+    <string name="wave_widget_library_name">Spitify Library Grid</string>
     <string name="wave_widget_library_description">Now playing, four recent tracks and quick access; resize between 3×2 and 4×2</string>
     <string name="wave_widget_recently_played">Recently played</string>
     <string name="wave_widget_coming_next">Coming next</string>
@@ -38,7 +38,7 @@
     <string name="wave_widget_playlist_recent">Recent</string>
     <string name="wave_widget_playlist_most_played">Most played</string>
     <string name="wave_widget_preview_title">Midnight Current</string>
-    <string name="wave_widget_preview_artist">Gabribu_14 Radio</string>
+    <string name="wave_widget_preview_artist">Spitify Radio</string>
     <string name="wave_widget_preview_next_one">Afterglow &#183; Lumen</string>
     <string name="wave_widget_preview_next_two">Low Tide &#183; Nocturne</string>
     <string name="wave_widget_preview_next_three">Signal Bloom &#183; Arc</string>
@@ -241,7 +241,7 @@
     <string name="settings_keep_lyrics_screen_awake">Keep Screen Awake on Lyrics</string>
     <string name="settings_keep_lyrics_screen_awake_desc">Prevent screen from turning off while viewing lyrics</string>
     <string name="settings_stop_on_recents">Stop Playback When Swiped Away</string>
-    <string name="settings_stop_on_recents_on">Removing Gabribu_14 from Recents stops playback</string>
+    <string name="settings_stop_on_recents_on">Removing Spitify from Recents stops playback</string>
     <string name="settings_stop_on_recents_off">Playback continues in the background after leaving Recents</string>
     <string name="settings_pause_on_zero_volume">Pause Playback at Volume 0</string>
     <string name="settings_pause_on_zero_volume_desc">Automatically pause playback when media volume reaches 0</string>
@@ -278,7 +278,7 @@
     <string name="storage_cache_last_cleared">Last cleared %1$s • %2$s freed</string>
     <string name="storage_cache_limit">Cache size limit</string>
     <string name="storage_cache_limit_summary">Selected cache limit: %1$s • Maximum available: %2$s. Oldest cached items are removed as needed; downloads are excluded.</string>
-    <string name="storage_quality_note">Artwork uses smaller thumbnails on mobile data. If a high-resolution cover is already cached, Gabribu_14 reuses it without downloading it again.</string>
+    <string name="storage_quality_note">Artwork uses smaller thumbnails on mobile data. If a high-resolution cover is already cached, Spitify reuses it without downloading it again.</string>
     <string name="storage_clear_cache">Clear cache</string>
     <string name="storage_clear_cache_title">Clear cached artwork and audio?</string>
     <string name="storage_clear_cache_message">This removes cached artwork and streamed audio. Downloaded music will stay on your device.</string>
@@ -306,7 +306,7 @@
     <string name="settings_check_updates">Check for Updates</string>
     <string name="settings_source_code">Source Code</string>
     <string name="settings_desktop_app">Download Desktop App</string>
-    <string name="about_made_by">Developed by Gabribu_14</string>
+    <string name="about_made_by">Developed by Spitify</string>
 
     <!-- Common dialog buttons -->
     <string name="common_cancel">Cancel</string>
@@ -515,7 +515,7 @@
     <string name="dialog_clear_all_text">This removes your credentials, playlists, downloaded songs, and cached data. This can\'t be undone.</string>
     <string name="dialog_clear_all_confirm">Clear Everything</string>
     <string name="dialog_disconnect_yt_title">Disconnect YouTube Music?</string>
-    <string name="dialog_disconnect_yt_text">Playlists already mirrored to your account stay there, but Gabribu_14 stops syncing and forgets the connection.</string>
+    <string name="dialog_disconnect_yt_text">Playlists already mirrored to your account stay there, but Spitify stops syncing and forgets the connection.</string>
     <string name="dialog_logout_title">Log out from Last.fm?</string>
     <string name="dialog_logout_text">Your playlists and cached data will be kept.</string>
 
@@ -690,7 +690,7 @@
     <string name="stats_no_data">No data available</string>
     <string name="stats_zero_plays">0 plays</string>
     <string name="stats_your_next_listen">Your next listen starts the story</string>
-    <string name="stats_play_local_or_sync">Play music in Gabribu_14, or save your ListenBrainz history from Settings → Scrobblers → ListenBrainz.</string>
+    <string name="stats_play_local_or_sync">Play music in Spitify, or save your ListenBrainz history from Settings → Scrobblers → ListenBrainz.</string>
     <string name="stats_no_dated_listens">No dated listens in this range. Try All Time or choose another source.</string>
     <string name="stats_listening_timeline">Listening timeline</string>
     <string name="stats_consecutive_days">Consecutive days with a dated listen</string>
@@ -1168,7 +1168,7 @@
     <string name="set_eq_enable">Enable Equalizer</string>
     <string name="set_eq_custom">Custom</string>
     <string name="set_yt_channel">YouTube Channel</string>
-    <string name="set_yt_channel_sub">Pick which channel\'s library, likes &amp; history Gabribu_14 uses</string>
+    <string name="set_yt_channel_sub">Pick which channel\'s library, likes &amp; history Spitify uses</string>
     <string name="set_yt_loading">Loading channels…</string>
     <string name="set_yt_empty_title">No channels found</string>
     <string name="set_yt_empty_sub">Check your connection, then try again.</string>
@@ -1206,15 +1206,15 @@
     <string name="set_usb_old">Requires Android 10 or newer</string>
     <string name="set_usb_on">Direct usbdevfs to the DAC • Bit-Perfect engages this automatically</string>
     <string name="set_usb_off">Off • Needs a USB DAC and Bit-Perfect (or this toggle)</string>
-    <string name="set_yt_hist_on">On • songs you listen to in Gabribu_14, including lossless &amp; downloads, appear in your YouTube Music history</string>
-    <string name="set_yt_hist_off">Off • listening in Gabribu_14 stays out of your YouTube Music history</string>
+    <string name="set_yt_hist_on">On • songs you listen to in Spitify, including lossless &amp; downloads, appear in your YouTube Music history</string>
+    <string name="set_yt_hist_off">Off • listening in Spitify stays out of your YouTube Music history</string>
     <string name="set_discord_title">Discord Rich Presence</string>
     <string name="set_discord_on">On • your track, quality and cover show on your Discord profile</string>
-    <string name="set_discord_off">Off • Gabribu_14 stays off your Discord profile</string>
+    <string name="set_discord_off">Off • Spitify stays off your Discord profile</string>
     <string name="set_discord_paused_title">Show When Paused</string>
     <string name="set_discord_paused_on">On • a Paused card stays up for up to 10 minutes</string>
     <string name="set_discord_paused_off">Off • the card clears as soon as you pause</string>
-    <string name="set_tg_sub">Join Gabribu_14 on Telegram</string>
+    <string name="set_tg_sub">Join Spitify on Telegram</string>
     <string name="set_discord_support">Discord Support</string>
     <string name="set_discord_support_sub">Join our Discord community</string>
     <string name="set_more_apps_sub">Join @MaterialYouApp on Telegram</string>
@@ -1239,9 +1239,9 @@
     <string name="toast_sync_fail">Playlist sync failed: %1$s</string>
     <string name="toast_synced">Synced %1$d playlist(s) from local JSON</string>
     <string name="toast_restored">Restored %1$d playlist(s)%2$s</string>
-    <string name="toast_newer_backup">This backup was made with a newer version of Gabribu_14</string>
-    <string name="toast_not_backup">That file doesn\'t look like a Gabribu_14 backup</string>
-    <string name="toast_not_json">That isn\'t a Gabribu_14 backup or playlist JSON</string>
+    <string name="toast_newer_backup">This backup was made with a newer version of Spitify</string>
+    <string name="toast_not_backup">That file doesn\'t look like a Spitify backup</string>
+    <string name="toast_not_json">That isn\'t a Spitify backup or playlist JSON</string>
     <string name="toast_empty_file">Selected file is empty or unreadable</string>
     <string name="toast_restore_fail">Restore failed: %1$s</string>
     <string name="toast_restore_read">Restore read error: %1$s</string>
@@ -1518,7 +1518,7 @@
     <string name="lyshare_mode_lyrics">Lyrics</string>
     <string name="lyshare_action_share">Share</string>
     <string name="lyshare_action_save">Save</string>
-    <string name="lyshare_saved_to_gallery">Saved to Pictures/Gabribu_14</string>
+    <string name="lyshare_saved_to_gallery">Saved to Pictures/Spitify</string>
     <string name="lyshare_save_failed">Couldn\'t save image</string>
     <string name="lyshare_share_failed">Couldn\'t share image</string>
     <string name="lyshare_button_cd">Share lyrics</string>
@@ -1533,7 +1533,7 @@
     <string name="lyshare_color_white">White</string>
     <string name="lyshare_color_black">Black</string>
     <string name="lyshare_color_accent">Accent</string>
-    <string name="lyshare_color_brand">Gabribu_14 Lime</string>
+    <string name="lyshare_color_brand">Spitify Lime</string>
     <string name="lyshare_accessibility_line_selected">Selected, line %1$d of %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Line %1$d of %2$d</string>
     <!-- Remaining screen strings -->
@@ -1658,8 +1658,8 @@
     <string name="autoeq_gain_label">Gain (dB)</string>
     <string name="autoeq_q_label">Q</string>
     <string name="signal_label_autoeq">AutoEQ</string>
-    <string name="signal_detail_autoeq">Correction applied by Gabribu_14 (changes the samples, Android mixer still bypassed)</string>
-    <string name="signal_verdict_direct_eq">Android mixer bypassed. Gabribu_14 applies your AutoEQ correction, then the samples go straight to the HAL.</string>
+    <string name="signal_detail_autoeq">Correction applied by Spitify (changes the samples, Android mixer still bypassed)</string>
+    <string name="signal_verdict_direct_eq">Android mixer bypassed. Spitify applies your AutoEQ correction, then the samples go straight to the HAL.</string>
     <string name="signal_direct_eq">DIRECT + EQ</string>
 
     <!-- Recommendations -->

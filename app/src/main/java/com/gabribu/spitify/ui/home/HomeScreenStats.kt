@@ -521,5 +521,5 @@ private fun CompactStat(label: String, value: Long, modifier: Modifier = Modifie
     }
 }
 
-private fun formatCount(value: Long): String = if (value <= 0) "â€”" else "%,d".format(value)
+private fun formatCount(value: Long): String = if (value <= 0) "—" else "%,d".format(value)
 

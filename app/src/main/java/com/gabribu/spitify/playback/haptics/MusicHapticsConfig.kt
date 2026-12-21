@@ -7,11 +7,11 @@ enum class MusicHapticsMode(val label: String, val subtitle: String) {
     ),
     BASS_AND_BEATS(
         label = "Bass & Beats",
-        subtitle = "Deep sub-bass drops and drum transients (40â€“130 Hz)"
+        subtitle = "Deep sub-bass drops and drum transients (40–130 Hz)"
     ),
     VOCALS_ONLY(
         label = "Vocals Only",
-        subtitle = "Follows lead vocal phrasing and emphasis (300â€“3,200 Hz)"
+        subtitle = "Follows lead vocal phrasing and emphasis (300–3,200 Hz)"
     );
 
     companion object {

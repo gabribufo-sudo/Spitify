@@ -177,7 +177,7 @@ class UsbDacMonitor @Inject constructor(
 
     /**
      * Asks the user for direct USB access to the audio peripheral. Needs no
-     * Activity â€” the grant returns to our private broadcast.
+     * Activity — the grant returns to our private broadcast.
      */
     fun requestPermission() {
         val manager = usbManager ?: return

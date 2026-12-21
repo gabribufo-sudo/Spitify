@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 
 /**
- * Square cover + title (1 line) + info line (1 line). The default native shelf card â€”
+ * Square cover + title (1 line) + info line (1 line). The default native shelf card —
  * used for songs, albums and playlists with uniform cover height and two-line text.
  */
 @Composable

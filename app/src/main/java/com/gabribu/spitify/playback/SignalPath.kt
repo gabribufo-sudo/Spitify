@@ -146,7 +146,7 @@ data class SignalPathReport(
     val volumeDetail: String = "0.0 dB",
     val dspSummary: String = "Float32 / PCM",
     val fidelityScore: Int = 100,
-    val dspScore: String = "â€”",
+    val dspScore: String = "—",
 ) {
     companion object {
         fun initial() = SignalPathReport(
@@ -154,7 +154,7 @@ data class SignalPathReport(
                 PathCheck(R.string.signal_stream, R.string.signal_detail_no_stream, passed = false),
             ),
             bitPerfect = false,
-            sourceLabel = "â€”",
+            sourceLabel = "—",
             sourceRateHz = null,
             sourceBitDepth = null,
             appRateHz = 0,
@@ -177,7 +177,7 @@ fun AudioManager.mixerRateHz(): Int = runCatching {
 fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
     val checks = mutableListOf<PathCheck>()
 
-    // 1 â€” Source format. Exclusive usbdevfs is clocked by the decoded PCM
+    // 1 — Source format. Exclusive usbdevfs is clocked by the decoded PCM
     // rate, so a missing container/tag rate still uses the exclusive output
     // rate rather than failing gold as "unknown".
     val src = i.sourceRateHz?.takeIf { it > 0 }
@@ -222,7 +222,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 2 â€” App resampler (libsoxr stage inside the native pipeline).
+    // 2 — App resampler (libsoxr stage inside the native pipeline).
     val app = i.appOutputRateHz.takeIf { it > 0 }
     if (src != null && app != null) {
         if (app == src) {
@@ -262,7 +262,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 3 â€” DSP chain (native DSP + AudioFX + crossfade mixer).
+    // 3 — DSP chain (native DSP + AudioFX + crossfade mixer).
     if (!i.dspBypassEnabled) {
         checks += PathCheck(
             R.string.signal_label_dsp,
@@ -283,7 +283,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 3b â€” AutoEQ / parametric EQ: a correction the user asked for. It runs
+    // 3b — AutoEQ / parametric EQ: a correction the user asked for. It runs
     // in Spitify before any direct output, so the mixer is still bypassed,
     // but the samples are no longer the source's.
     if (i.parametricEqActive) {
@@ -294,7 +294,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 4 â€” Tempo/pitch (resampling by definition when != 1x).
+    // 4 — Tempo/pitch (resampling by definition when != 1x).
     if (i.speed == 1f) {
         checks += PathCheck(
             R.string.signal_label_tempo,
@@ -310,7 +310,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 5 â€” App gain staging (fades, ducking and software volume all scale here).
+    // 5 — App gain staging (fades, ducking and software volume all scale here).
     // Under Poweramp definition, volume override does not fail bit-perfect.
     if (i.usbExclusiveActive && i.exclusiveHardwareVolume) {
         checks += PathCheck(
@@ -333,7 +333,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 6 â€” System gain staging (digital attenuation happens before the DAC,
+    // 6 — System gain staging (digital attenuation happens before the DAC,
     // unless the route uses fixed/hardware volume, which never scales PCM).
     if (i.usbExclusiveActive && i.exclusiveHardwareVolume) {
         checks += PathCheck(
@@ -374,7 +374,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 7 â€” Platform mixer. Gold requires exclusive usbdevfs; an Android
+    // 7 — Platform mixer. Gold requires exclusive usbdevfs; an Android
     // mixer BIT_PERFECT grant is never treated as verified bit-perfect.
     val plat = i.platformMixerRateHz.takeIf { it > 0 }
     val internal = i.internalDirect
@@ -442,7 +442,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // Fork â€” internal direct output: the route is the phone itself, so the
+    // Fork — internal direct output: the route is the phone itself, so the
     // USB DAC rows below do not apply. Report the wire format the endpoint
     // actually runs at and whether it can carry every source bit.
     if (internal != null) {
@@ -487,7 +487,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 8 â€” Output route must be the USB DAC.
+    // 8 — Output route must be the USB DAC.
     val dac = i.dac
     when {
         dac == null -> checks += PathCheck(
@@ -530,7 +530,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 9 â€” Exclusive clock verification. Mixer routing is never gold.
+    // 9 — Exclusive clock verification. Mixer routing is never gold.
     // When exclusive failed to start, name the reason (device/permission/
     // alt-setting/stream start) instead of the generic unverified line so
     // the failure is diagnosable from the dialog alone.
@@ -622,7 +622,7 @@ private fun finishReport(
     }
 
     val volDetail = when {
-        i.usbExclusiveActive && i.exclusiveHardwareVolume -> "Hardware Volume â€¢ 0.0 dB"
+        i.usbExclusiveActive && i.exclusiveHardwareVolume -> "Hardware Volume • 0.0 dB"
         i.appVolume == 1f -> "0.0 dB (Unity Gain)"
         else -> {
             val db = 20.0 * kotlin.math.log10(i.appVolume.toDouble().coerceAtLeast(0.0001))
@@ -631,9 +631,9 @@ private fun finishReport(
     }
 
     val dspSum = if (i.dspBypassEnabled && !i.crossfadeMixing && i.speed == 1f) {
-        "Float64/Float32 â€¢ No DSP"
+        "Float64/Float32 • No DSP"
     } else {
-        "Float32 â€¢ Active DSP"
+        "Float32 • Active DSP"
     }
 
     val fidelity = when {
@@ -644,7 +644,7 @@ private fun finishReport(
         else -> 65
     }
 
-    val dspScore = if (i.dspBypassEnabled && !i.crossfadeMixing && i.speed == 1f) "â€”" else "21"
+    val dspScore = if (i.dspBypassEnabled && !i.crossfadeMixing && i.speed == 1f) "—" else "21"
 
     return SignalPathReport(
         checks = checks,
@@ -773,7 +773,7 @@ class StreamHealthTracker {
         if (kotlin.math.abs(posDelta - wallDelta) > 1_500L) {
             // DASH/FLAC timelines jump by seconds while audio keeps playing.
             // Re-baseline (lastPosition already moved) but keep the last PPM.
-            // Clearing it here left lossless stuck on "measuringâ€¦".
+            // Clearing it here left lossless stuck on "measuring”¦".
             if (posDelta < -250L) glitchCount++
             return driftPpm
         }
@@ -790,7 +790,7 @@ class StreamHealthTracker {
      * Exclusive usbdevfs clock vs wall. Do not reuse [sample]: lossless
      * handleBuffer blocks for seconds inside USB write(), so the Java-visible
      * frame count jumps >1.5 s and the ExoPlayer seek detector stuck drift
-     * on "measuringâ€¦". Compare cumulative frames to wall from a baseline.
+     * on "measuring”¦". Compare cumulative frames to wall from a baseline.
      */
     fun sampleExclusive(framesWritten: Long, rateHz: Int, wallMs: Long, playing: Boolean): Double? {
         if (!playing) {

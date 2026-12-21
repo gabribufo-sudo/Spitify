@@ -4,7 +4,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Resolves a track through installed provider modules â€” one call per song.
+ * Resolves a track through installed provider modules — one call per song.
  *
  * JSON-only (LWP2) world: modules carry config (URL + secret) that the app
  * consumes natively in LosslessMusicApi, so there is nothing module-side to

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,7 +58,7 @@ import com.gabribu.spitify.ui.common.adaptiveContentWidth
 /**
  * Native-feeling YouTube Music sign-in: a WebView loads Google's own sign-in
  * flow (no embedded passwords, no OAuth project), and once music.youtube.com
- * has session cookies the app captures them via the system CookieManager â€”
+ * has session cookies the app captures them via the system CookieManager —
  * exactly how the browser itself persists a logged-in session. No cookie is
  * ever sent anywhere except back to YouTube's own endpoints.
  */
@@ -111,7 +112,7 @@ fun YouTubeLoginScreen(
                 .adaptiveContentWidth(maxWidth = 760.dp),
         ) {
         ExpressiveHeader(
-            title = "Connect YouTube Music",
+            title = "Connect YouTube",
             subtitle = "Sign in with your Google account",
             onBack = onBack,
             actions = {
@@ -300,7 +301,7 @@ fun YouTubeLoginScreen(
             }
         }
 
-        // Bottom helper bar â€” native pattern for embedded web flows.
+        // Bottom helper bar — native pattern for embedded web flows.
         Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,7 +313,7 @@ fun YouTubeLoginScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        "Gabribu_14 never sees your password â€” sign-in happens entirely inside Google's page.",
+                        "Spitify never sees your password \u2014 sign-in happens entirely inside Google's page.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -356,7 +357,7 @@ fun YouTubeLoginScreen(
                         },
                         enabled = webViewError == null && !state.verifying && state.connectedName == null,
                         shape = CircleShape,
-                        modifier = Modifier.weight(1.2f).height(46.dp),
+                        modifier = Modifier.weight(1.2f).heightIn(min = 48.dp),
                     ) {
                         if (state.verifying) {
                             CircularProgressIndicator(
@@ -367,7 +368,12 @@ fun YouTubeLoginScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.ytlogin_verifying))
                         } else {
-                            Text(stringResource(R.string.ytlogin_signed_in))
+                            Text(
+                                "Ho effettuato l'accesso",
+                                maxLines = 2,
+                                softWrap = true,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
                         }
                     }
                 }

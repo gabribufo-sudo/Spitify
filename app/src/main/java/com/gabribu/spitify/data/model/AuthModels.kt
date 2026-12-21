@@ -1,10 +1,10 @@
 ﻿package com.gabribu.spitify.data.model
 
 /** Screen-facing auth state. No browser/WebView step anywhere in this flow
- *  anymore â€” signing in is just API key + API secret + username, verified
+ *  anymore — signing in is just API key + API secret + username, verified
  *  with one unsigned Last.fm read call (user.getInfo). */
 sealed interface AuthState {
-    /** Not yet resolved â€” DataStore hasn't emitted its first read. Distinct
+    /** Not yet resolved — DataStore hasn't emitted its first read. Distinct
      *  from [SignedOut] on purpose: without this, the app can't tell "we
      *  haven't checked session state yet" from "we checked, you're logged
      *  out", and ends up flashing the login form on every launch even when

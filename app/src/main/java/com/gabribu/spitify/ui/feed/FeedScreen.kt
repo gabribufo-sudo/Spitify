@@ -236,9 +236,9 @@ fun FeedScreen(
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
     var menuTrack by remember { mutableStateOf<YouTubeMusicTrack?>(null) }
     var showDownloadControlSheet by remember { mutableStateOf(false) }
-    // Long-press (deep press) mini tray Ã¢â‚¬â€ 3-dot buttons keep the full sheet.
+    // Long-press (deep press) mini tray — 3-dot buttons keep the full sheet.
     var miniTrayTrack by remember { mutableStateOf<TrackMiniTrayData?>(null) }
-    // Sections hidden via Settings Ã¢â€ â€™ Home sections.
+    // Sections hidden via Settings ┠' Home sections.
     val hiddenSections by viewModel.hiddenHomeSections.collectAsStateWithLifecycle()
     val ytHidden by viewModel.ytMusicHiddenSections.collectAsStateWithLifecycle()
     val ytOrder by viewModel.ytMusicSectionsOrder.collectAsStateWithLifecycle()
@@ -1653,7 +1653,7 @@ fun FeedScreen(
                                             color = MaterialTheme.colorScheme.onSurface,
                                         )
                                         Text(
-                                            text = "Customize and re-enable sections in Settings â†’ Library & Content â†’ Home sections.",
+                                            text = "Customize and re-enable sections in Settings → Library & Content → Home sections.",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,

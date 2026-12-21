@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The one "refresh this" trigger with an actual in-flight loading state
- * (Playlist's Regenerate button) â€” a filled tonal container with the
+ * (Playlist's Regenerate button) — a filled tonal container with the
  * live accent color, spinning smoothly while refreshing and settling back
  * with a spring rather than snapping to rest.
  */

@@ -184,7 +184,7 @@ data class YtAccountInfo(
 internal const val LIKE_ENDPOINT = "like/like"
 internal const val REMOVE_LIKE_ENDPOINT = "like/removelike"
 
-/** `{"videoId": â€¦}` â€” the rate target shared by like and remove-like. */
+/** `{"videoId": ”¦}` — the rate target shared by like and remove-like. */
 internal fun likeTargetBody(videoId: String): kotlinx.serialization.json.JsonObject =
     buildJsonObject {
         put("videoId", videoId)
@@ -211,7 +211,7 @@ data class YtChannelOption(
     val pageId: String = "",
 )
 
-/** One item of an OWNED playlist, carrying its `setVideoId` â€” the unique
+/** One item of an OWNED playlist, carrying its `setVideoId` — the unique
  *  per-entry token required by ACTION_REMOVE_VIDEO edits. */
 data class YtOwnedPlaylistItem(
     val videoId: String,

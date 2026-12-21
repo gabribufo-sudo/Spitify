@@ -15,7 +15,7 @@ internal fun formatThrowable(throwable: Throwable): String {
     return if (text.length <= CRASH_TRACE_MAX_CHARS) {
         text
     } else {
-        text.take(CRASH_TRACE_MAX_CHARS) + "\nâ€¦ trace truncated"
+        text.take(CRASH_TRACE_MAX_CHARS) + "\n”¦ trace truncated"
     }
 }
 
@@ -39,10 +39,10 @@ internal fun formatOtherThreads(
         selected.forEach { (thread, frames) ->
             appendLine(formatThreadContext(thread))
             frames.take(maxFrames).forEach { frame -> appendLine("  at $frame") }
-            if (frames.size > maxFrames) appendLine("  â€¦ ${frames.size - maxFrames} more")
+            if (frames.size > maxFrames) appendLine("  ”¦ ${frames.size - maxFrames} more")
         }
         val omitted = traces.size - (if (skip != null && skip in traces) 1 else 0) - selected.size
-        if (omitted > 0) appendLine("â€¦ $omitted more threads")
+        if (omitted > 0) appendLine("”¦ $omitted more threads")
     }.trimEnd()
 }
 

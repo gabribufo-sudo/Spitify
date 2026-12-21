@@ -7,8 +7,8 @@ import java.io.File
 /**
  * Tracks whether the current session ended on its own terms.
  *
- * Android usually kills a process outright â€” a low-memory kill, a native
- * segfault, or the user swiping the app away â€” and none of those produce a
+ * Android usually kills a process outright — a low-memory kill, a native
+ * segfault, or the user swiping the app away — and none of those produce a
  * Java stack trace. Writing "running" at startup and "clean" at shutdown means
  * that finding a still-running marker on the *next* launch is proof the previous
  * session never got to shut down cleanly.

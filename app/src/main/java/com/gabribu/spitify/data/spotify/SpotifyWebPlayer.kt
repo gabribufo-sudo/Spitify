@@ -130,7 +130,7 @@ object SpotifyWebPlayer {
      * The one-time-password secrets the player carries, newest first.
      *
      * The player holds a short list of them and uses the newest. Each is a plain
-     * string â€” the quotes around it differ from entry to entry, and the string itself
+     * string — the quotes around it differ from entry to entry, and the string itself
      * can contain either kind of quote, so both are read and the escapes resolved.
      */
     fun secrets(script: String): List<Secret> {

@@ -31,12 +31,12 @@ enum class UsbVolumeMode(val id: String, val title: String, val subtitle: String
     SOFTWARE(
         id = "software",
         title = "Software Volume",
-        subtitle = "PCM scaled by the app â€¢ DAC hardware level parked at 0 dB",
+        subtitle = "PCM scaled by the app • DAC hardware level parked at 0 dB",
     ),
     FIXED(
         id = "fixed",
         title = "Fixed 100% (Bit-Perfect)",
-        subtitle = "Bypass all app volume scaling â€¢ Use your DAC's physical volume buttons",
+        subtitle = "Bypass all app volume scaling • Use your DAC's physical volume buttons",
     ),
     ;
 

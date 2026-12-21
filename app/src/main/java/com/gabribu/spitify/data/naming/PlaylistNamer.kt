@@ -4,13 +4,13 @@
  * Faithful port of app.js's playlist naming system (v4): every generated or
  * saved playlist gets a unique, premium-feeling 1-3 word name assembled from
  * large adjective/noun word banks (colors, weather, light, mood, space,
- * nature, mythology, time) â€” e.g. "Velvet Horizon", "Neon Mirage",
+ * nature, mythology, time) — e.g. "Velvet Horizon", "Neon Mirage",
  * "Arctic Dreams". Never appends numbers; if a composed name collides with
  * an existing title, another is composed from the same banks until unique.
  *
  * Used by every playlist-creation flow: Generate (all modes), Start Mix From
  * Track, Genre Detail's Start Mix / Discover More / Explore This Genre, and
- * Discover's Save As Playlist â€” exactly as in the original, so names stay
+ * Discover's Save As Playlist — exactly as in the original, so names stay
  * varied across the whole app rather than repeating within one mode/genre.
  */
 object PlaylistNamer {
@@ -71,7 +71,7 @@ object PlaylistNamer {
 
     /**
      * Generates a name guaranteed unique among [existingTitles] (case-
-     * insensitive, trimmed) â€” never appends numbers. Retries up to 80 times
+     * insensitive, trimmed) — never appends numbers. Retries up to 80 times
      * with 1-3 word compositions, then 200 more times widened to 3-word
      * combinations, before giving up (practically unreachable given the
      * bank sizes: tens of thousands of combinations).
@@ -90,7 +90,7 @@ object PlaylistNamer {
         return candidate
     }
 
-    /** Subtitle text shown under a playlist title â€” port of
+    /** Subtitle text shown under a playlist title — port of
      *  _generatePlaylistSubtitle(). [mode] matches PlaylistMode.storageValue. */
     fun subtitleFor(mode: String, tagInput: String? = null, seedTrackName: String? = null, seedArtistInput: String? = null): String =
         when (mode) {
