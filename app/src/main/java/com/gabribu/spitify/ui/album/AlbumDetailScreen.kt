@@ -689,6 +689,13 @@ fun AlbumDetailScreen(
             playableTrack = safeTrack,
             playbackSourceLabel = albumTitle,
             onDismiss = { selectedTrackMenu = null },
+            onPlayInSpitify = {
+                val tracks = (uiState as? AlbumUiState.Success)?.data?.tracks.orEmpty()
+                val index = tracks.indexOfFirst { it.title.equals(safeTrack.title, ignoreCase = true) }
+                if (tracks.isNotEmpty()) {
+                    viewModel.playAll(startIndex = if (index >= 0) index else 0)
+                }
+            },
         )
     }
 }

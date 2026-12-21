@@ -1255,6 +1255,13 @@ fun ArtistDetailScreen(
             playableTrack = track,
             playbackSourceLabel = artistName,
             onDismiss = { selectedTrackMenu = null },
+            onPlayInSpitify = {
+                val songs = (uiState as? ArtistUiState.Success)?.data?.topSongs.orEmpty()
+                val index = songs.indexOfFirst { it.title.equals(track.title, ignoreCase = true) }
+                if (songs.isNotEmpty()) {
+                    viewModel.playAll(startIndex = if (index >= 0) index else 0)
+                }
+            },
         )
     }
 }

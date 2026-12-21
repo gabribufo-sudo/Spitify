@@ -5357,8 +5357,26 @@ class MusicPlayer @Inject constructor(
     private fun extendRadioQueueIfNeeded(currentIndex: Int, forceIfAtEnd: Boolean = false) {
         if (!radioQueueActive || !autoplaySimilarEnabled || radioQueueLoadJob?.isActive == true) return
         val currentCount = player.mediaItemCount
-        val remaining = currentCount - currentIndex - 1
-        if (!forceIfAtEnd && (currentIndex < 0 || remaining > RADIO_QUEUE_REFILL_THRESHOLD)) return
+        if (currentCount <= 0 || currentIndex < 0) return
+
+        val timeline = if (playerDelegate.isInitialized()) player.currentTimeline else Timeline.EMPTY
+        val remaining = if (!timeline.isEmpty && player.shuffleModeEnabled) {
+            var count = 0
+            var next = timeline.getNextWindowIndex(currentIndex, player.repeatMode, true)
+            while (next != C.INDEX_UNSET && next != currentIndex && count < currentCount) {
+                count++
+                next = timeline.getNextWindowIndex(next, player.repeatMode, true)
+            }
+            count
+        } else {
+            currentCount - currentIndex - 1
+        }
+
+        // STRICT AUTOPLAY GUARD FOR ALBUMS & PLAYLISTS:
+        // Autoplay / Radio (similar songs) MUST NEVER trigger or append tracks while there are still
+        // unplayed tracks remaining in the queue (remaining > 0).
+        // It triggers ONLY when reaching the end of the queue (remaining <= 0 or forceIfAtEnd).
+        if (!forceIfAtEnd && remaining > 0) return
 
         if (!radioQueueMutex.tryLock()) {
             android.util.Log.d("MusicPlayer", "Radio queue extension already in progress; skipping concurrent trigger")
