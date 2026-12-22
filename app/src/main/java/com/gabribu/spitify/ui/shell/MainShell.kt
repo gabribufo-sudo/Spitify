@@ -410,8 +410,7 @@ fun MainShell(
 
     val backgroundColor = MaterialTheme.colorScheme.background
     val hideNavTabs = com.gabribu.spitify.ui.theme.LocalHideNavTabs.current
-    val useLiquidNavigation = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        LocalLiquidGlass.current && !hideNavTabs
+    val useLiquidNavigation = isLiquidGlassBackdropSupported() && !hideNavTabs
     val navigationLiquidState = if (useLiquidNavigation) rememberLiquidState() else null
     // Only one renderer records the pager for navigation. The bar is hosted by
     // PlayerHost as a sibling, never below its own liquefiable source.

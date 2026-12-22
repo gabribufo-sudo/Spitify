@@ -246,7 +246,7 @@ android {
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
         versionCode = 70
-        versionName = "5.8.5"
+        versionName = "5.8.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->

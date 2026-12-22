@@ -365,6 +365,8 @@ fun isDeviceGlassCapable(): Boolean {
     val view = LocalView.current
     if (view.isInEditMode) return false
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+    // API 37 overflows libhwui's RenderThread stack while preparing nested backdrop layers.
+    if (Build.VERSION.SDK_INT >= 37) return false
     if (!view.isHardwareAccelerated) return false
     val context = LocalContext.current
     val am = remember(context) {

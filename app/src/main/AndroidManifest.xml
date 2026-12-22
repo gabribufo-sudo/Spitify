@@ -195,7 +195,7 @@
         </activity>
 
         <!-- Dynamic App Icon Launcher Aliases -->
-        <!-- Spitify Original (Default): Neon Green S on Absolute Black -->
+        <!-- Spitify Original (Default): centered neon equalizer on black -->
         <activity-alias
             android:name=".MainActivityOriginal"
             android:enabled="true"
