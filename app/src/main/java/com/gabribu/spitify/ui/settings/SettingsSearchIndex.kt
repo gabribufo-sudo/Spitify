@@ -1240,33 +1240,19 @@ object SettingsSearchIndex {
             )
 
             // ==========================================
-            // TAB: WEAR OS
+            // TAB: DESKTOP REMOTE
             // ==========================================
             add(
                 SettingsEntry(
-                    id = "wear.devices",
-                    title = "Connected watch",
-                    subtitle = "View paired Wear OS watch status and sync",
-                    keywords = listOf("wear", "wear os", "watch", "smartwatch", "galaxy watch", "pixel watch"),
-                    icon = Icons.Rounded.Watch,
+                    id = "desktop.remote",
+                    title = "Collegamento Desktop",
+                    subtitle = "Control playback over Wi-Fi or LAN from Windows, macOS or Linux",
+                    keywords = listOf("desktop", "remote", "windows", "macos", "linux", "wi-fi", "lan", "pairing", "remote control"),
+                    icon = Icons.Rounded.SmartDisplay,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.WEAR_OS,
-                    section = "Watch",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "wear.sync",
-                    title = "Watch playlists",
-                    subtitle = "Choose which phone playlists appear on the watch",
-                    keywords = listOf("wear sync", "watch sync", "watch playlists"),
-                    icon = Icons.Rounded.CloudSync,
-                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.WEAR_OS,
-                    section = "Sync",
+                    parentTab = SettingsTab.DESKTOP_REMOTE,
+                    section = "Desktop Remote",
                     type = EntryType.ACTION,
                 )
             )

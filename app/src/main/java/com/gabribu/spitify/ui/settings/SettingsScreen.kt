@@ -329,12 +329,12 @@ enum class SettingsTab(
         subtitle = "Themes, Colors, Artwork, Lyrics",
         icon = Icons.Rounded.Palette,
     ),
-    WEAR_OS(
-        titleRes = R.string.set_cat_wear,
-        subtitleRes = R.string.set_cat_wear_sub,
-        title = "Wear OS Watch",
-        subtitle = "Remote playback and selected playlists",
-        icon = Icons.Filled.Watch,
+    DESKTOP_REMOTE(
+        titleRes = R.string.settings_desktop_remote_title,
+        subtitleRes = R.string.settings_desktop_remote_sub,
+        title = "Collegamento Desktop",
+        subtitle = "Control Spitify over Wi-Fi or LAN from Windows, macOS or Linux",
+        icon = Icons.Rounded.SmartDisplay,
     ),
     CONNECTORS(
         titleRes = R.string.settings_connectors,
@@ -405,13 +405,6 @@ enum class SettingsTab(
         title = "Now Playing",
         subtitle = "Background, Monet colors, seekbar and canvas",
         icon = Icons.Rounded.PlayCircle,
-    ),
-    LAN_REMOTE(
-        titleRes = R.string.settings_lan_remote_title,
-        subtitleRes = R.string.settings_lan_remote_sub,
-        title = "LAN Remote Control",
-        subtitle = "QR pairing, library merge & remote playback",
-        icon = Icons.Rounded.SmartDisplay,
     ),
 }
 
@@ -777,7 +770,7 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Services & Add-ons")
-                                SettingsGroup(rowCount = 3) { index, position ->
+                                SettingsGroup(rowCount = 4) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
                                             icon = Icons.Rounded.Extension,
@@ -799,12 +792,12 @@ fun SettingsScreen(
                                             position = position,
                                         )
                                         2 -> SettingsActionCard(
-                                            icon = Icons.Filled.Watch,
+                                            icon = SettingsTab.DESKTOP_REMOTE.icon,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            title = stringResource(R.string.set_cat_wear),
-                                            subtitle = stringResource(R.string.set_cat_wear_sub),
-                                            onClick = { activeTab = SettingsTab.WEAR_OS },
+                                            title = stringResource(R.string.settings_desktop_remote_title),
+                                            subtitle = stringResource(R.string.settings_desktop_remote_sub),
+                                            onClick = { activeTab = SettingsTab.DESKTOP_REMOTE },
                                             position = position,
                                         )
                                         3 -> SettingsActionCard(
@@ -957,13 +950,13 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsTab.LAN_REMOTE -> {
+                    SettingsTab.DESKTOP_REMOTE -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel(stringResource(R.string.settings_lan_remote_title))
+                                SectionLabel(stringResource(R.string.settings_desktop_remote_title))
                                 val lanRemote = viewModel.lanRemoteServer
-                                val isRunning = lanRemote.isRunning.value
-                                val address = lanRemote.serverAddress.value
+                                val isRunning by lanRemote.isRunning.collectAsStateWithLifecycle()
+                                val address by lanRemote.serverAddress.collectAsStateWithLifecycle()
                                 val rowCount = if (isRunning) 3 else 2
                                 SettingsGroup(rowCount = rowCount) { index, position ->
                                     when (index) {
@@ -2142,9 +2135,6 @@ fun SettingsScreen(
 
         }
 
-                    SettingsTab.WEAR_OS -> {
-                        item { WearOsSettingsPanel(viewModel) }
-                    }
                     SettingsTab.SPOTIFY -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

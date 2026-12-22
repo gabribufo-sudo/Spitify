@@ -182,10 +182,8 @@
     <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
-    <string name="settings_lan_remote_title">LAN Remote Control</string>
-    <string name="settings_lan_remote_sub">Control playback from another device on the same Wi-Fi network</string>
-    <string name="settings_lan_remote_enable">Enable LAN Remote Control</string>
-    <string name="settings_lan_remote_enable_sub">Start a local HTTP server to control playback from another device on the same Wi-Fi</string>
+    <string name="settings_lan_remote_enable">Abilita Collegamento Desktop</string>
+    <string name="settings_lan_remote_enable_sub">Avvia un server locale per controllare la riproduzione da un computer sulla stessa rete Wi-Fi o LAN</string>
     <string name="settings_lan_remote_port">Server Port</string>
     <string name="settings_lan_remote_port_sub">TCP port for the LAN remote control server (default: 8765)</string>
     <string name="settings_lan_remote_address">Server Address</string>
@@ -1706,8 +1704,8 @@
     <string name="dl_queue_empty">No active downloads</string>
     <string name="dl_queue_empty_sub">Tracks queued for offline listening will appear here</string>
     <string name="dl_open_control_cd">Downloads</string>
-    <string name="set_cat_wear">Wear OS</string>
-    <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
+    <string name="settings_desktop_remote_title">Collegamento Desktop</string>
+    <string name="settings_desktop_remote_sub">Controlla Spitify via Wi-Fi o LAN da Windows, macOS e Linux</string>
 
     <!-- App Updates -->
     <string name="updates_channel_name">App Updates</string>

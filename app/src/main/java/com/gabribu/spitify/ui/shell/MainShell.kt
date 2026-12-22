@@ -859,145 +859,28 @@ private fun FloatingNavBar(
 ) {
     val liquidGlass = LocalLiquidGlass.current
     val md3NavBar = LocalMd3NavBar.current
-    val glassHoverIndex = remember(liquidGlass) { mutableStateOf<Int?>(null) }
     val glassNavBounds = remember { mutableStateMapOf<Int, Rect>() }
     val dockInteraction = remember { MutableInteractionSource() }
-    val fabInteraction = remember { MutableInteractionSource() }
-    
-    if (!md3NavBar) {
-        if (!liquidGlass) {
-            NavigationBar(
-                modifier = modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    val selected = selectedIndex == index
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { onSelect(index) },
-                        icon = { Icon(tab.icon(selected), contentDescription = null) },
-                        label = {
-                            Text(
-                                text = androidx.compose.ui.res.stringResource(tab.labelRes),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
-            return
-        }
-        val navContainerColor = liquidGlassContainerColor(
-            MaterialTheme.colorScheme.surfaceContainer,
-            enabled = liquidGlass,
-            backdrop = backdrop,
-        )
-        Surface(
-            modifier = modifier
-                .fillMaxWidth()
-                .then(
-                    if (liquidGlass) {
-                        // Zero-radius CornerBasedShape, NOT RectangleShape: the
-                        // glass lens SDF only accepts corner-based shapes and
-                        // crashes the render pass for a plain rectangle.
-                        Modifier.liquidGlassChrome(
-                            RoundedCornerShape(0.dp),
-                            liquidGlass,
-                            LiquidGlassPreset.BottomNavigation,
-                            backdrop,
-                            interactionSource = dockInteraction,
-                        )
-                    } else {
-                        Modifier
-                    }
-                ),
-            shape = RoundedCornerShape(0.dp),
-            color = navContainerColor,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            tonalElevation = if (liquidGlass) 0.dp else 3.dp,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(66.dp)
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    tabs.forEachIndexed { index, tab ->
-                        val onClick = { onSelect(index) }
-                        val selected = selectedIndex == index
-                        val indicatorColor by animateColorAsState(
-                            targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(
-                                alpha = if (liquidGlass) 0.35f else 1f,
-                            ) else Color.Transparent,
-                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            label = "md3IndicatorColor_$index",
-                        )
-                        val indicatorWidth by animateDpAsState(
-                            targetValue = if (selected) 64.dp else 32.dp,
-                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                            label = "md3IndicatorWidth_$index",
-                        )
-                        val iconTint by animateColorAsState(
-                            targetValue = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            label = "md3IconTint_$index",
-                        )
-                        val labelColor by animateColorAsState(
-                            targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            label = "md3LabelColor_$index",
-                        )
 
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clickable(
-                                    interactionSource = remember(index) { MutableInteractionSource() },
-                                    indication = androidx.compose.material3.ripple(bounded = false, radius = 32.dp),
-                                    onClick = onClick,
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .height(32.dp)
-                                    .width(indicatorWidth)
-                                    .clip(CircleShape)
-                                    .background(indicatorColor),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = tab.icon(selected),
-                                    contentDescription = null,
-                                    tint = iconTint,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = androidx.compose.ui.res.stringResource(tab.labelRes),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = labelColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+    if (!md3NavBar && !liquidGlass) {
+        NavigationBar(
+            modifier = modifier.fillMaxWidth(),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                val selected = selectedIndex == index
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelect(index) },
+                    icon = { Icon(tab.icon(selected), contentDescription = null) },
+                    label = {
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(tab.labelRes),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
             }
         }
         return

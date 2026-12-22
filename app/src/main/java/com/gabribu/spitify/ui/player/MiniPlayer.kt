@@ -480,19 +480,15 @@ internal fun MiniPlayer(
     val density = LocalDensity.current
     val swipeThresholds = remember(density) { miniPlayerSwipeThresholds(density) }
     val isTablet = isTabletOrWideScreen()
-    val shape = if (edgeToEdge && !isTablet) RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp) else RoundedCornerShape(100)
-    val positionedModifier = if (isGlass && edgeToEdge && !isTablet) {
-        modifier.fillMaxWidth()
-    } else {
-        modifier
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-            )
-            .padding(horizontal = 14.dp)
-            .padding(bottom = if (isTablet && edgeToEdge) 14.dp else bottomPadding)
-            .widthIn(max = 680.dp)
-            .fillMaxWidth()
-    }
+    val shape = RoundedCornerShape(28.dp)
+    val positionedModifier = modifier
+        .windowInsetsPadding(
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+        )
+        .padding(horizontal = 14.dp)
+        .padding(bottom = if (isTablet && edgeToEdge) 14.dp else bottomPadding)
+        .widthIn(max = 680.dp)
+        .fillMaxWidth()
     Box(
         modifier = positionedModifier
             .then(
@@ -715,13 +711,22 @@ internal fun MiniPlayer(
 
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = if (liquidGlass) {
+                    liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                },
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 tonalElevation = 0.dp,
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .collapseHeight(72.dp, 56.dp, compactProgress)
+                    .liquidGlassChrome(
+                        shape = CircleShape,
+                        enabled = liquidGlass,
+                        preset = LiquidGlassPreset.FloatingControls,
+                    )
                     .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
                 Row(
