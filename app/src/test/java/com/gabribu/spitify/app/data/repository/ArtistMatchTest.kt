@@ -24,7 +24,7 @@ class ArtistMatchTest {
 
     @Test
     fun toleratesCaseAccentsAndPunctuation() {
-        assertEquals("UCb", pickArtistMatch(listOf(artist("BeyoncÃ©", "UCb")), "beyonce")?.browseId)
+        assertEquals("UCb", pickArtistMatch(listOf(artist("Beyoncé", "UCb")), "beyonce")?.browseId)
         assertEquals("UCac", pickArtistMatch(listOf(artist("ACDC", "UCac")), "AC/DC")?.browseId)
     }
 }

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Regression tests for [distinctPlaylistSongs] â€” the display boundary that
+ * Regression tests for [distinctPlaylistSongs] — the display boundary that
  * collapses a fetched playlist's repeated songs.
  *
  * Bug: with a YouTube account connected, every playlist opened from search

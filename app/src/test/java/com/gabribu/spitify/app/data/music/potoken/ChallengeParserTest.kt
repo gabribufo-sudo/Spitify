@@ -98,7 +98,7 @@ class ChallengeParserTest {
                 parseCreateChallenge(raw)
                 fail("expected ChallengeFormatException for $raw")
             } catch (error: ChallengeFormatException) {
-                // Expected â€” message must never echo response content.
+                // Expected — message must never echo response content.
                 assertFalse(error.message.orEmpty().contains(raw))
             }
         }

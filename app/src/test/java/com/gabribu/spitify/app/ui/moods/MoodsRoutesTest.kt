@@ -9,7 +9,7 @@ class MoodsRoutesTest {
     @Test
     fun categoryArgumentsSurviveOneDecodeIncludingOpaqueParamsAndNonLatinLabels() {
         val tile = MoodTile(
-            label = "à¤†à¤°à¤¾à¤® & Chill / focus?",
+            label = "आराम & Chill / focus?",
             colorArgb = 0xFFCC0000,
             browseId = "FEmusic_moods_and_genres_category",
             params = "opaque+/value==%2F&next=?",

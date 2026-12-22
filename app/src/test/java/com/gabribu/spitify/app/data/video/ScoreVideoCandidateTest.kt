@@ -102,7 +102,7 @@ class ScoreVideoCandidateTest {
 
     @Test
     fun nonLatinTitlesMatch() {
-        assertThat(score("à¤¤à¥à¤® à¤¹à¥€ à¤¹à¥‹ (Official Video)", "T-Series", wantedTitle = "à¤¤à¥à¤® à¤¹à¥€ à¤¹à¥‹", wantedArtist = "T-Series"))
+        assertThat(score("तुम ही हो (Official Video)", "T-Series", wantedTitle = "तुम ही हो", wantedArtist = "T-Series"))
             .isAtLeast(MIN_VIDEO_CANDIDATE_SCORE)
     }
 

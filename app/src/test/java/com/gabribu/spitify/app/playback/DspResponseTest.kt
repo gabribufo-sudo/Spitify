@@ -20,7 +20,7 @@ import org.junit.Test
  * What is exercised here and why: the production DSP ([DspProcessor] in
  * cpp) is JNI-only and cannot run in local unit tests, so these tests
  * cover the JVM-testable Kotlin equivalents in `playback.analysis`
- * instead â€” a [DspMath.JvmBiquad] mirror of each biquad stage shape, the
+ * instead — a [DspMath.JvmBiquad] mirror of each biquad stage shape, the
  * [DspMath.BitPerfectBypass] passthrough, the [DspMath.JvmLimiter]
  * ceiling, and the analysis math itself (peak/RMS/clip/DC from
  * [DspMath.analyzeWindow] and [OutputTap], plus ReplayGain dB arithmetic).

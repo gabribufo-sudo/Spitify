@@ -21,12 +21,12 @@ class PlaylistSuggestionsFilterTest {
             "Suggested songs",
             "Suggestions for you",
             "Recommended songs",
-            "VorschlÃ¤ge",
+            "Vorschläge",
             "Sugerencias",
             "Recommandations",
-            "Ð ÐµÐºÐ¾Ð¼ÐµÐ½Ð´Ð°Ñ†Ð¸Ð¸",
-            "ì¶”ì²œ",
-            "ãŠã™ã™ã‚",
+            "Рекомендации",
+            "추천",
+            "おすすめ",
         )
 
         for (title in titles) {

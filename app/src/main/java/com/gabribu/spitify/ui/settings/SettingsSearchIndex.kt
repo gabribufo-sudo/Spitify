@@ -1582,14 +1582,13 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
-                    id = "about.telegram_support",
-                    title = "Telegram Updates & Support",
-                    subtitle = "Open Spitify Telegram for Spitify news, beta builds, and support",
+                    id = "about.official_website",
+                    title = "Official Spitify Website",
+                    subtitle = "Visit the official website for updates and project information",
                     keywords = listOf(
-                        "telegram", "support", "community", "chat", "gabribu 14", "help",
-                        "updates channel", "news"
+                        "official website", "website", "spitify", "updates", "news", "support", "help"
                     ),
-                    icon = Icons.AutoMirrored.Rounded.Send,
+                    icon = Icons.Rounded.Language,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.ABOUT,
@@ -1599,31 +1598,15 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
-                    id = "about.discord_support",
-                    title = "Discord Support",
-                    subtitle = "Join our Discord community server for support and feedback",
+                    id = "about.community_discussions",
+                    title = "Community Discussions",
+                    subtitle = "Open Spitify's GitHub discussions for support and feedback",
                     keywords = listOf(
-                        "discord", "community", "chat", "support", "feedback", "server", "discussion"
+                        "community", "discussion", "github", "support", "feedback", "questions", "help"
                     ),
                     icon = Icons.Rounded.Group,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.ABOUT,
-                    section = "About & Community",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "about.more_apps",
-                    title = "More Apps from Clash Projects",
-                    subtitle = "Join @MaterialYouApp on Telegram to discover other applications",
-                    keywords = listOf(
-                        "more apps", "material you app", "other apps", "clash projects", "developer"
-                    ),
-                    icon = Icons.Rounded.AutoAwesome,
-                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.ABOUT,
                     section = "About & Community",
                     type = EntryType.ACTION,

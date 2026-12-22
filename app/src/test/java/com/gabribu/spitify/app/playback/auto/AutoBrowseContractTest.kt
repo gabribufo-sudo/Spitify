@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.provider.MediaStore
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 class AutoBrowseContractTest {
     @Test fun pageClampsSizeAndNeverThrowsForBadPage() {
@@ -19,26 +21,28 @@ class AutoBrowseContractTest {
         assertThat(AutoBrowseContract.identity(track)).isNotEqualTo(AutoBrowseContract.identity(track.copy(videoId = "xyz")))
     }
 
-    @Test fun rootContainsOnlyTheFourDriverSafeTabs() {
+    @Test fun rootContainsOnlyTheFiveDriverSafeTabs() {
         assertThat(AutoBrowseContract.ROOT_TABS.map { it.first }).containsExactly(
             AutoBrowseContract.RECENT,
+            AutoBrowseContract.FAVORITES,
             AutoBrowseContract.LIBRARY,
-            AutoBrowseContract.SPEED_DIAL,
+            AutoBrowseContract.SEARCH,
             AutoBrowseContract.PODCASTS,
         ).inOrder()
-        assertThat(AutoBrowseContract.ROOT_TABS.map { it.first }.distinct()).hasSize(4)
+        assertThat(AutoBrowseContract.ROOT_TABS.map { it.first }.distinct()).hasSize(5)
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
 class AutoVoiceRequestTest {
     @Test fun structuredArtistRequestUsesArtistFocus() {
         val extras = Bundle().apply {
             putString(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/artist")
-            putString(MediaStore.EXTRA_MEDIA_ARTIST, "BjÃ¶rk")
+            putString(MediaStore.EXTRA_MEDIA_ARTIST, "Björk")
         }
         val request = AutoVoiceRequest.from(null, extras)
         assertThat(request.focus).isEqualTo(AutoVoiceRequest.Focus.ARTIST)
-        assertThat(request.query).isEqualTo("BjÃ¶rk")
+        assertThat(request.query).isEqualTo("Björk")
     }
 
     @Test fun emptyRequestHasEmptyQueryForResume() {
@@ -49,11 +53,11 @@ class AutoVoiceRequestTest {
     @Test fun songAndPlaylistRequestsUseStructuredSearchTerms() {
         val song = AutoVoiceRequest.from(null, Bundle().apply {
             putString(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/audio")
-            putString(MediaStore.EXTRA_MEDIA_TITLE, "JÃ³ga")
-            putString(MediaStore.EXTRA_MEDIA_ARTIST, "BjÃ¶rk")
+            putString(MediaStore.EXTRA_MEDIA_TITLE, "Jóga")
+            putString(MediaStore.EXTRA_MEDIA_ARTIST, "Björk")
         })
         assertThat(song.focus).isEqualTo(AutoVoiceRequest.Focus.SONG)
-        assertThat(song.query).isEqualTo("JÃ³ga BjÃ¶rk")
+        assertThat(song.query).isEqualTo("Jóga Björk")
 
         val playlist = AutoVoiceRequest.from(null, Bundle().apply {
             putString(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/playlist")

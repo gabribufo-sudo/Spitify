@@ -18,10 +18,10 @@ class NewReleasesConsistencyTest {
     @Test
     fun localizedSearchQueries_returnsLanguageAppropriateTerms() {
         val jaQueries = getLocalizedSearchQueries("ja", 2026)
-        assertThat(jaQueries.first()).isEqualTo("æ–°æ›² 2026")
+        assertThat(jaQueries.first()).isEqualTo("新曲 2026")
 
         val esQueries = getLocalizedSearchQueries("es", 2026)
-        assertThat(esQueries.first()).isEqualTo("mÃºsica nueva 2026")
+        assertThat(esQueries.first()).isEqualTo("música nueva 2026")
 
         val deQueries = getLocalizedSearchQueries("de", 2026)
         assertThat(deQueries.first()).isEqualTo("neue musik 2026")
@@ -30,7 +30,7 @@ class NewReleasesConsistencyTest {
         assertThat(frQueries.first()).isEqualTo("nouvelle musique 2026")
 
         val koQueries = getLocalizedSearchQueries("ko", 2026)
-        assertThat(koQueries.first()).isEqualTo("ì‹ ê³¡ 2026")
+        assertThat(koQueries.first()).isEqualTo("신곡 2026")
 
         val enQueries = getLocalizedSearchQueries("en", 2026)
         assertThat(enQueries.first()).isEqualTo("new music 2026")

@@ -252,7 +252,7 @@ class InternalDirectSignalPathTest {
     fun fallbackRatesPrefer48kHzOverTheDeviceNativeRate() {
         // A 44.1-primary HAL probes at 44100. The device still opens 48 kHz
         // (the one rate every HAL accepts), so it must be tried BEFORE the
-        // probe rate â€” otherwise a 96 kHz source gets resampled DOWN to
+        // probe rate — otherwise a 96 kHz source gets resampled DOWN to
         // 44.1 for no reason the user asked for.
         assertThat(InternalDirectOutput.fallbackRates(96_000, 44_100))
             .containsExactly(48_000, 44_100)

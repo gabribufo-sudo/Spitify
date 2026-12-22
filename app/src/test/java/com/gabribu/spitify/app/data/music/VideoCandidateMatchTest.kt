@@ -71,7 +71,7 @@ class VideoCandidateMatchTest {
 
     @Test
     fun matchesNonLatinTitles() {
-        assertTrue(matches("à¤¤à¥à¤® à¤¹à¥€ à¤¹à¥‹ | Official Video", channel = "à¤…à¤°à¤¿à¤œà¥€à¤¤ à¤¸à¤¿à¤‚à¤¹", song = "à¤¤à¥à¤® à¤¹à¥€ à¤¹à¥‹", artist = "à¤…à¤°à¤¿à¤œà¥€à¤¤ à¤¸à¤¿à¤‚à¤¹"))
+        assertTrue(matches("तुम ही हो | Official Video", channel = "अरिजीत सिंह", song = "तुम ही हो", artist = "अरिजीत सिंह"))
     }
 
     @Test

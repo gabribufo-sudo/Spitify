@@ -24,7 +24,7 @@ internal class WearPhoneRequests(private val endpoint: WearPhoneEndpoint) {
 
     suspend fun receive(nodeId: String, path: String, bytes: ByteArray) {
         // Data Layer authenticates the sender; reverse discovery can lag behind delivery.
-        if (!path.startsWith("/Spitify/") || bytes.size > 90_000) return
+        if (!path.startsWith("/spitify/") || bytes.size > 90_000) return
         val raw = bytes.toString(Charsets.UTF_8)
         when (path) {
             WearableProtocol.PATH_VISIBILITY -> endpoint.setVisible(nodeId, json.decodeFromString<WearVisibility>(raw).isVisible)

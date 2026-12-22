@@ -50,7 +50,7 @@ class LogFormatterTest {
             LogRecord(instant, LogLevel.WARN, "A".repeat(40), "main", "msg"),
         )
 
-        assertTrue(line.contains("A".repeat(19) + "â€¦"))
+        assertTrue(line.contains("A".repeat(19) + "…"))
         assertTrue(!line.contains("A".repeat(20)))
     }
 
@@ -61,7 +61,7 @@ class LogFormatterTest {
         )
 
         assertEquals(1, line.lines().size)
-        assertTrue(line.endsWith("firstâŽsecondâŽthird"))
+        assertTrue(line.endsWith("first⏎second⏎third"))
     }
 
     @Test

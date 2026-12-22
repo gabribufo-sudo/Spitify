@@ -23,7 +23,7 @@ class AndroidAutoNowPlayingTest {
 
     @Test
     fun subtitleShowsTheLyricElseArtistAndBadge() {
-        assertThat(carSubtitle("Daft Punk", "24/96kHz", null)).isEqualTo("Daft Punk Â· 24/96kHz")
+        assertThat(carSubtitle("Daft Punk", "24/96kHz", null)).isEqualTo("Daft Punk · 24/96kHz")
         assertThat(carSubtitle("Daft Punk", "AUDIO", null)).isEqualTo("Daft Punk")
         assertThat(carSubtitle("", "24/96kHz", null)).isEqualTo("24/96kHz")
         assertThat(carSubtitle("Daft Punk", "24/96kHz", "One more time")).isEqualTo("One more time")

@@ -61,8 +61,8 @@ class MoodTileSizingTest {
     fun largeFontScalesAndFractionalDensitiesKeepLatinAndRtlLabelsComplete() {
         val labels = listOf(
             "Feel good music for every moment",
-            "Ù…ÙˆØ³ÙŠÙ‚Ù‰ Ù‡Ø§Ø¯Ø¦Ø© Ù„Ù„Ø§Ø³ØªØ±Ø®Ø§Ø¡ ÙÙŠ Ø§Ù„Ù…Ø³Ø§Ø¡",
-            "Ù…ÙˆØ³ÙŠÙ‚Ù‰ Ø¹Ø±Ø¨ÙŠØ© & Jazz",
+            "موسيقى هادئة للاسترخاء في المساء",
+            "موسيقى عربية & Jazz",
         )
         for (pixelDensity in listOf(1f, 1.05f, 1.15f, 1.25f, 2.625f, 3.5f)) {
             for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
@@ -84,7 +84,7 @@ class MoodTileSizingTest {
     fun enlargedLabelsReducePageColumnsAndFitEveryTileOnNarrowPages() {
         val labels = listOf(
             "Dance and electronic music for a peaceful late evening",
-            "Ù…ÙˆØ³ÙŠÙ‚Ù‰ Ù‡Ø§Ø¯Ø¦Ø© Ù„Ù„Ø§Ø³ØªØ±Ø®Ø§Ø¡ ÙÙŠ Ø§Ù„Ù…Ø³Ø§Ø¡",
+            "موسيقى هادئة للاسترخاء في المساء",
             "Romance",
             "Feel good",
             "Workout",

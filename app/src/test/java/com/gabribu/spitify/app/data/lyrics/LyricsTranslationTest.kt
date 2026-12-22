@@ -68,26 +68,26 @@ class LyricsTranslationTest {
         val payload = LyricsTranslation.batches(slots).single().payload
         val marker = "[#0001#]"
         val response =
-            """[[["Ù…Ø±Ø­Ø¨Ø§","Hello",null,null,10],["\n$marker\n","\n$marker\n",null,null,10],["Ø§Ù„Ø¹Ø§Ù„Ù…","World",null,null,10]],null,"en"]"""
+            """[[["مرحبا","Hello",null,null,10],["\n$marker\n","\n$marker\n",null,null,10],["العالم","World",null,null,10]],null,"en"]"""
         val answer = LyricsTranslation.parseTranslatedAnswer(response, slots.size, payload.length)
         assertThat(answer).isNotNull()
-        assertThat(answer!!.translations).containsExactly("Ù…Ø±Ø­Ø¨Ø§", "Ø§Ù„Ø¹Ø§Ù„Ù…").inOrder()
+        assertThat(answer!!.translations).containsExactly("مرحبا", "العالم").inOrder()
         assertThat(answer.sourceLanguage).isEqualTo("en")
     }
 
     @Test
     fun parseTranslatedAnswer_toleratesDigitTransformedSpacedAndCorruptedPuaMarkers() {
         val slots = listOf(
-            LyricsTranslation.TextSlot(0, "ä½ å¥½", sectionHeader = false),
-            LyricsTranslation.TextSlot(1, "ä¸–ç•Œ", sectionHeader = false),
+            LyricsTranslation.TextSlot(0, "你好", sectionHeader = false),
+            LyricsTranslation.TextSlot(1, "世界", sectionHeader = false),
         )
         val spaced = "[[[\"Hello [# 0001#] World\",\"\"]]]"
         assertThat(LyricsTranslation.parseTranslatedAnswer(spaced, slots.size, 10)?.translations)
             .containsExactly("Hello", "World").inOrder()
 
-        val arabicDigits = "[[[\"Ù…Ø±Ø­Ø¨Ø§ [#Ù Ù Ù Ù¡#] Ø§Ù„Ø¹Ø§Ù„Ù…\",\"\"]]]"
+        val arabicDigits = "[[[\"مرحبا [#٠٠٠١#] العالم\",\"\"]]]"
         assertThat(LyricsTranslation.parseTranslatedAnswer(arabicDigits, slots.size, 10)?.translations)
-            .containsExactly("Ù…Ø±Ø­Ø¨Ø§", "Ø§Ù„Ø¹Ø§Ù„Ù…").inOrder()
+            .containsExactly("مرحبا", "العالم").inOrder()
 
         val corruptedPua = "[[[\"Hello\uE0000001\uE000World\",\"\"]]]"
         assertThat(LyricsTranslation.parseTranslatedAnswer(corruptedPua, slots.size, 10)?.translations)
@@ -114,13 +114,13 @@ class LyricsTranslationTest {
 
     @Test
     fun parseRomanizedAnswer_readsSegmentThreeAndRequiresSource() {
-        val response = """[[["ä½ å¥½",null,"nÇ hÇŽo","nÇ hÇŽo",10]],null,"zh-CN"]"""
+        val response = """[[["你好",null,"nǐ hǎo","nǐ hǎo",10]],null,"zh-CN"]"""
         val answer = LyricsTranslation.parseRomanizedAnswer(response, 1, 10)
         assertThat(answer).isNotNull()
-        assertThat(answer!!.translations).containsExactly("nÇ hÇŽo")
+        assertThat(answer!!.translations).containsExactly("nǐ hǎo")
         assertThat(answer.sourceLanguage).isEqualTo("zh-CN")
 
-        val noSource = """[[["ä½ å¥½",null,"nÇ hÇŽo","nÇ hÇŽo",10]],null,""]"""
+        val noSource = """[[["你好",null,"nǐ hǎo","nǐ hǎo",10]],null,""]"""
         assertThat(LyricsTranslation.parseRomanizedAnswer(noSource, 1, 10)).isNull()
     }
 

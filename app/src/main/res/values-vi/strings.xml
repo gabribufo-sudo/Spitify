@@ -995,11 +995,10 @@
     <string name="set_discord_title">Discord Rich Presence</string>
     <string name="set_discord_on">Bật • bài hát, chất lượng và ảnh bìa hiển thị trên hồ sơ Discord của bạn</string>
     <string name="set_discord_off">Tắt • Spitify không hiển thị trên hồ sơ Discord của bạn</string>
-    <string name="set_tg_sub">Tham gia Spitify trên Telegram</string>
-    <string name="set_discord_support">Hỗ trợ Discord</string>
-    <string name="set_discord_support_sub">Tham gia cộng đồng Discord của chúng tôi</string>
-    <string name="set_more_apps_sub">Tham gia @MaterialYouApp trên Telegram</string>
-    <string name="toast_no_browser_tg">Không có trình duyệt hoặc ứng dụng Telegram tương thích</string>
+    <string name="set_website_sub">Truy cập trang web chính thức của Spitify</string>
+    <string name="set_community_discussions">Thảo luận cộng đồng</string>
+    <string name="set_community_discussions_sub">Truy cập thảo luận chính thức của Spitify trên GitHub</string>
+    <string name="toast_no_browser_website">Không có trình duyệt để mở trang web Spitify</string>
     <string name="toast_no_browser">Không có trình duyệt tương thích</string>
     <string name="toast_no_browser_plain">Không có trình duyệt nào</string>
     <string name="toast_no_browser_lfm">Không có trình duyệt để kết nối Last.fm</string>

@@ -24,7 +24,7 @@ class NavigationAppearancePreferencesTest {
 
         preferences.setMd3NavBar(true)
 
-        assertEquals(true, store.data.first()[booleanPreferencesKey("lw_md3NavBar")])
+        assertEquals(true, store.data.first()[booleanPreferencesKey("sp_md3NavBar")])
         // A fresh consumer must read the saved choice, not a local switch state.
         assertTrue(ThemePreferences(store).prefs.first().md3NavBar)
         preferences.setMd3NavBar(false)

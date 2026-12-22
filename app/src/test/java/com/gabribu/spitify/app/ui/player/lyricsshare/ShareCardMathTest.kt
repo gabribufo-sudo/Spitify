@@ -62,13 +62,13 @@ class ShareCardMathTest {
         val longTitle = "A".repeat(100)
         val maxChars = 40
         val truncated = if (longTitle.length > maxChars) {
-            longTitle.take(maxChars - 1) + "â€¦"
+            longTitle.take(maxChars - 1) + "…"
         } else {
             longTitle
         }
 
         assertThat(truncated).hasLength(40)
-        assertThat(truncated).endsWith("â€¦")
+        assertThat(truncated).endsWith("…")
     }
 }
 

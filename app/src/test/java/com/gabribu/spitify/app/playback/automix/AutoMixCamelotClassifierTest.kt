@@ -38,10 +38,10 @@ class AutoMixCamelotClassifierTest {
         assertEquals(CamelotKey("3A"), bFlatMin)
 
         // Unicode sharps and flats
-        val fSharpUnicode = AutoMixCamelotClassifier.parseToCamelotKey("Fâ™¯m")
+        val fSharpUnicode = AutoMixCamelotClassifier.parseToCamelotKey("F♯m")
         assertEquals(CamelotKey("11A"), fSharpUnicode)
 
-        val bFlatUnicode = AutoMixCamelotClassifier.parseToCamelotKey("Bâ™­ min")
+        val bFlatUnicode = AutoMixCamelotClassifier.parseToCamelotKey("B♭ min")
         assertEquals(CamelotKey("3A"), bFlatUnicode)
     }
 

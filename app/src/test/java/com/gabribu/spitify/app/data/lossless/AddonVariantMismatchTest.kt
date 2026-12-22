@@ -58,10 +58,10 @@ class AddonVariantMismatchTest {
         val searchJson = """
             {"tracks":[
                 {"id":"1","title":"Shape of You","artist":"Ed Sheeran","album":"Shape of You (Instrumental)","duration":233,"audioQuality":"LOSSLESS"},
-                {"id":"2","title":"Shape of You (A Cappella)","artist":"Ed Sheeran","album":"Ã·","duration":233,"audioQuality":"LOSSLESS"},
-                {"id":"3","title":"Shape of You (8D Audio)","artist":"Ed Sheeran","album":"Ã·","duration":233,"audioQuality":"LOSSLESS"},
-                {"id":"4","title":"Shape of You (Off Vocal)","artist":"Ed Sheeran","album":"Ã·","duration":233,"audioQuality":"LOSSLESS"},
-                {"id":"5","title":"Shape of You","artist":"Ed Sheeran Karaoke","album":"Ã·","duration":233,"audioQuality":"LOSSLESS"}
+                {"id":"2","title":"Shape of You (A Cappella)","artist":"Ed Sheeran","album":"÷","duration":233,"audioQuality":"LOSSLESS"},
+                {"id":"3","title":"Shape of You (8D Audio)","artist":"Ed Sheeran","album":"÷","duration":233,"audioQuality":"LOSSLESS"},
+                {"id":"4","title":"Shape of You (Off Vocal)","artist":"Ed Sheeran","album":"÷","duration":233,"audioQuality":"LOSSLESS"},
+                {"id":"5","title":"Shape of You","artist":"Ed Sheeran Karaoke","album":"÷","duration":233,"audioQuality":"LOSSLESS"}
             ]}
         """.trimIndent()
         val server = startServer(searchJson)
@@ -72,7 +72,7 @@ class AddonVariantMismatchTest {
                 title = "Shape of You",
                 artist = "Ed Sheeran",
                 expectedDurationSeconds = 233,
-                expectedAlbum = "Ã·",
+                expectedAlbum = "÷",
                 preferredQuality = LosslessMusicApi.QUALITY_CD_LOSSLESS,
             )
             assertNull("Must reject instrumental, acapella, 8D, off-vocal, and karaoke candidates", resolved)

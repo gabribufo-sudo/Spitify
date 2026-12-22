@@ -257,11 +257,11 @@ class ShareCardRendererTest {
         val spec = ShareCardSpec(
             mode = CardMode.Lyrics,
             lines = listOf(
-                ShareLine("à¤¤à¥‚ à¤¹à¥€ à¤®à¥‡à¤°à¥€ à¤®à¤‚à¤œà¤¼à¤¿à¤², à¤ªà¤¹à¤šà¤¾à¤¨ à¤­à¥€ à¤¤à¥‚", isRtl = false),
-                ShareLine("à¤¤à¥‡à¤°à¥‡ à¤¬à¤¿à¤¨à¤¾ à¤œà¤¼à¤¿à¤‚à¤¦à¤—à¥€ à¤¸à¥‡ à¤•à¥‹à¤ˆ à¤¶à¤¿à¤•à¤µà¤¾ à¤¤à¥‹ à¤¨à¤¹à¥€à¤‚", isRtl = false),
+                ShareLine("तू ही मेरी मंज़िल, पहचान भी तू", isRtl = false),
+                ShareLine("तेरे बिना ज़िंदगी से कोई शिकवा तो नहीं", isRtl = false),
             ),
-            title = "à¤¤à¥‡à¤°à¥‡ à¤¬à¤¿à¤¨à¤¾",
-            artist = "à¤²à¤¤à¤¾ à¤®à¤‚à¤—à¥‡à¤¶à¤•à¤°",
+            title = "तेरे बिना",
+            artist = "लता मंगेशकर",
             targetWidth = 720,
         )
 
@@ -275,11 +275,11 @@ class ShareCardRendererTest {
         val spec = ShareCardSpec(
             mode = CardMode.Lyrics,
             lines = listOf(
-                ShareLine("Ø£Ø±Ø§Ùƒ Ø¹ØµÙŠ Ø§Ù„Ø¯Ù…Ø¹ Ø´ÙŠÙ…ØªÙƒ Ø§Ù„ØµØ¨Ø±", isRtl = true),
-                ShareLine("Ø£Ù…Ø§ Ù„Ù„Ù‡ÙˆÙ‰ Ù†Ù‡ÙŠ Ø¹Ù„ÙŠÙƒ ÙˆÙ„Ø§ Ø£Ù…Ø±", isRtl = true),
+                ShareLine("أراك عصي الدمع شيمتك الصبر", isRtl = true),
+                ShareLine("أما للهوى نهي عليك ولا أمر", isRtl = true),
             ),
-            title = "Ø£Ø±Ø§Ùƒ Ø¹ØµÙŠ Ø§Ù„Ø¯Ù…Ø¹",
-            artist = "Ø£Ù… ÙƒÙ„Ø«ÙˆÙ…",
+            title = "أراك عصي الدمع",
+            artist = "أم كلثوم",
             isRtl = true,
             targetWidth = 720,
         )
@@ -294,10 +294,10 @@ class ShareCardRendererTest {
         val spec = ShareCardSpec(
             mode = CardMode.Lyrics,
             lines = listOf(
-                ShareLine("å¤œã«é§†ã‘ã‚‹ æ²ˆã‚€ã‚ˆã†ã«æº¶ã‘ã¦ã‚†ãã‚ˆã†ã«", isRtl = false),
-                ShareLine("åºƒãŒã‚‹ç©ºã®æžœã¦ã«ä½•ãŒã‚ã‚‹ã®ã ã‚ã†", isRtl = false),
+                ShareLine("夜に駆ける 沈むように溶けてゆくように", isRtl = false),
+                ShareLine("広がる空の果てに何があるのだろう", isRtl = false),
             ),
-            title = "å¤œã«é§†ã‘ã‚‹",
+            title = "夜に駆ける",
             artist = "YOASOBI",
             targetWidth = 720,
         )

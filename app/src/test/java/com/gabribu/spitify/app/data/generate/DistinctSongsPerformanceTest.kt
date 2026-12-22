@@ -29,7 +29,7 @@ class DistinctSongsPerformanceTest {
         val samples = listOf(
             "", " ", "a", " a ", "a  b", "a\tb", "a \t\n b", "  Round  2 ",
             "x\u000By", "x\u000Cy", "x\ry", "no-change", "a b c", "trail \t",
-            "Â nbspÂ ", "aÂ Â b",
+            " nbsp ", "a  b",
         )
         for (s in samples) {
             assertEquals("for [$s]", s.trim().replace(regex, " "), s.normalizeTrackText())

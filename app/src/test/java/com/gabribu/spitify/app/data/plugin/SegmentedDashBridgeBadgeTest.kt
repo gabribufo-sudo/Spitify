@@ -59,7 +59,7 @@ class SegmentedDashBridgeBadgeTest {
     @Test
     fun omittedBitDepthDoesNotClaimSixteenBit() {
         // The descriptor defaulted bitDepth to 16, so a module that simply never
-        // reported a depth was asserting one â€” and at 44.1/48kHz nothing
+        // reported a depth was asserting one — and at 44.1/48kHz nothing
         // contradicted it, so the fabricated 16 reached the badge. An absent
         // field must now mean unknown, and only a real >16-bit report or a
         // >48kHz rate may earn "UHD".

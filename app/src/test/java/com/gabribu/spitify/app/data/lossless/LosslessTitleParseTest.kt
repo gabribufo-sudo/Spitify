@@ -69,9 +69,9 @@ class LosslessTitleParseTest {
         val cases = listOf(
             listOf("Help! - Remastered 2009", "The Beatles", "Help! (Remastered 2009)", "Help! (Remastered 2009)"),
             listOf("Meditation - Crazy We R Remix", "Le Son Vert, Crazy We R", "Meditation (Remixes)", "Meditation (Crazy We R Remix)"),
-            listOf("Fleurs FanÃ©es - Version acoustique", "Candice", "Fleurs FanÃ©es (Version acoustique)", "Fleurs FanÃ©es (Version Acoustique)"),
-            listOf("Reggae Sun Scoop - Official 2014 Anthem", "NaÃ¢man, Fatbabs, SunSka", "REGGAE SUN SCOOP (Reggae Sun Ska nthem)", "Reggae Sun Scoop (Official 2014 Anthem)"),
-            listOf("Le tÃ©lÃ©phone cÃ©llulaire - Ne m'appelle plus", "Les clopes", "Les clopes", "Le tÃ©lÃ©phone cÃ©llulaire (Ne m'appelle plus)"),
+            listOf("Fleurs Fanées - Version acoustique", "Candice", "Fleurs Fanées (Version acoustique)", "Fleurs Fanées (Version Acoustique)"),
+            listOf("Reggae Sun Scoop - Official 2014 Anthem", "Naâman, Fatbabs, SunSka", "REGGAE SUN SCOOP (Reggae Sun Ska nthem)", "Reggae Sun Scoop (Official 2014 Anthem)"),
+            listOf("Le téléphone céllulaire - Ne m'appelle plus", "Les clopes", "Les clopes", "Le téléphone céllulaire (Ne m'appelle plus)"),
         )
         val wrong = cases.mapNotNull { (title, artist, album, tidal) ->
             val wanted = LosslessMusicApi.parseTitle(title, artist, album, headIsTitle = true)

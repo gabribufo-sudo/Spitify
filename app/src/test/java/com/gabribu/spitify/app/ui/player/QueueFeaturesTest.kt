@@ -9,7 +9,7 @@ class QueueFeaturesTest {
     private fun makeTrack(title: String, durationMs: Long?): PlayableTrack =
         PlayableTrack(title = title, artist = "Artist", durationMs = durationMs)
 
-    // â”€â”€ FEATURE A: QUEUE LOCK TESTS â”€â”€
+    // ── FEATURE A: QUEUE LOCK TESTS ──
 
     @Test
     fun queueLock_defaultsToUnlocked() {
@@ -41,7 +41,7 @@ class QueueFeaturesTest {
         assertThat(canReorderWhenUnlocked).isTrue()
     }
 
-    // â”€â”€ FEATURE B: QUEUE STATS FORMATTER TESTS â”€â”€
+    // ── FEATURE B: QUEUE STATS FORMATTER TESTS ──
 
     @Test
     fun queueStats_emptyQueue_returnsZeroSongs() {
@@ -117,7 +117,7 @@ class QueueFeaturesTest {
         assertThat(result).isEqualTo("2 songs")
     }
 
-    // â”€â”€ FEATURE C: LOGIN POPUP PREFERENCE AND VISIBILITY LOGIC â”€â”€
+    // ── FEATURE C: LOGIN POPUP PREFERENCE AND VISIBILITY LOGIC ──
 
     private fun shouldShowLoginPrompt(
         isConnected: Boolean,

@@ -48,11 +48,11 @@ class KaraokeLineSplitterTest {
     @Test
     fun renderedSyllableContents_noSpacingForSpacelessLines() {
         val syllables = listOf(
-            LyricSyllable(timeMs = 0L, durationMs = 100L, text = "ä½ "),
-            LyricSyllable(timeMs = 100L, durationMs = 100L, text = "å¥½"),
+            LyricSyllable(timeMs = 0L, durationMs = 100L, text = "你"),
+            LyricSyllable(timeMs = 100L, durationMs = 100L, text = "好"),
         )
         assertThat(renderedSyllableContents(syllables, needsSpacing = false))
-            .containsExactly("ä½ ", "å¥½")
+            .containsExactly("你", "好")
             .inOrder()
     }
 
@@ -136,10 +136,10 @@ class KaraokeLineSplitterTest {
 
     @Test
     fun splitKaraokeToFit_spacelessLine_splitsByCharacter() {
-        val syllables = "ä½ å¥½ä¸–ç•Œå’Œå¹³".mapIndexed { index, char ->
+        val syllables = "你好世界和平".mapIndexed { index, char ->
             LyricSyllable(timeMs = index * 200L, durationMs = 150L, text = char.toString())
         }
-        val line = LyricLine(timeMs = 0L, durationMs = 1200L, text = "ä½ å¥½ä¸–ç•Œå’Œå¹³", syllables = syllables)
+        val line = LyricLine(timeMs = 0L, durationMs = 1200L, text = "你好世界和平", syllables = syllables)
         val result = line.splitKaraokeToFit(30f, measure10)
         assertThat(result.size).isAtLeast(2)
         result.forEach { chunk ->

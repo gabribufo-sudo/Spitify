@@ -38,7 +38,7 @@ import org.junit.rules.TemporaryFolder
  * into the account playlist. A wrong guess landed as a song the user never
  * added; the next sync pass then imported it locally, duplicating/phantom
  * songs on both sides. The sync path already refuses such pushes
- * (push-guard in YtMusicSyncManager) â€” the direct-add path must too.
+ * (push-guard in YtMusicSyncManager) — the direct-add path must too.
  */
 class YtRemoteAddGuardTest {
 
@@ -90,7 +90,7 @@ class YtRemoteAddGuardTest {
         withTimeout(10_000) { manager.libraryReady.first { it } }
         val dir = File(tmp.root, "yt_remote_playlists").apply { mkdirs() }
         File(dir, "$localId.json").writeText(
-            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music â€¢ Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":0,"tracks":[],"cachedAtMillis":0,"playlistContentVersion":2}""",
+            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music • Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":0,"tracks":[],"cachedAtMillis":0,"playlistContentVersion":2}""",
         )
     }
 
@@ -124,7 +124,7 @@ class YtRemoteAddGuardTest {
         // Already present remotely: same videoId must be refused as duplicate.
         val dir = File(tmp.root, "yt_remote_playlists")
         File(dir, "$localId.json").writeText(
-            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music â€¢ Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":1,"tracks":[{"name":"Known Song","artist":"Known Artist","url":"dQw4w9WgXcQ"}],"cachedAtMillis":0,"playlistContentVersion":2}""",
+            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music • Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":1,"tracks":[{"name":"Known Song","artist":"Known Artist","url":"dQw4w9WgXcQ"}],"cachedAtMillis":0,"playlistContentVersion":2}""",
         )
         val track = GeneratedTrack(name = "Known Song", artist = "Known Artist", url = "dQw4w9WgXcQ")
 

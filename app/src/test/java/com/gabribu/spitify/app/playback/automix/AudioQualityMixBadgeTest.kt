@@ -43,11 +43,11 @@ class AudioQualityMixBadgeTest {
         val telemetry = DeckBlendTelemetry(
             phase = BlendPhase.BLENDING,
             syncedBpm = 126.4f,
-            harmonicKeyPair = "8A â†’ 9A",
+            harmonicKeyPair = "8A → 9A",
             activeTransitionStyle = TransitionStyle.HARMONIC_BEATMIX,
         )
 
-        assertEquals("8A â†’ 9A", telemetry.harmonicKeyPair)
+        assertEquals("8A → 9A", telemetry.harmonicKeyPair)
         assertEquals(126.4f, telemetry.syncedBpm ?: 0f, 0.01f)
         assertEquals(TransitionStyle.HARMONIC_BEATMIX, telemetry.activeTransitionStyle)
     }

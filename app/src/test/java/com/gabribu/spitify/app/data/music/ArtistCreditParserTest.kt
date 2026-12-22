@@ -34,8 +34,8 @@ class ArtistCreditParserTest {
         val runs = listOf(
             artistRun("Arijit Singh", "UC1"), text(", "),
             artistRun("Shreya Ghoshal", "UC2"), text(" & "),
-            artistRun("Pritam", "UC3"), text(" â€¢ "),
-            artistRun("Some Album", "MPREb_1"), text(" â€¢ "), text("2024"),
+            artistRun("Pritam", "UC3"), text(" • "),
+            artistRun("Some Album", "MPREb_1"), text(" • "), text("2024"),
         ).joinToString(",")
         val el = json.parseToJsonElement(
             """{ "playlistPanelVideoRenderer": { "videoId": "v1",
@@ -68,7 +68,7 @@ class ArtistCreditParserTest {
         val el = json.parseToJsonElement(
             """{ "playlistPanelVideoRenderer": { "videoId": "v3",
                  "title": { "runs": [{ "text": "Song" }] },
-                 "longBylineText": { "runs": [ ${artistRun("Adele", "UCx")}, ${text(" â€¢ ")}, ${text("25")} ] } } }"""
+                 "longBylineText": { "runs": [ ${artistRun("Adele", "UCx")}, ${text(" • ")}, ${text("25")} ] } } }"""
         )
         assertEquals("Adele", api.parsePlaylistPanelItem(el)!!.artist)
     }
@@ -78,7 +78,7 @@ class ArtistCreditParserTest {
         val el = json.parseToJsonElement(
             """{ "playlistPanelVideoRenderer": { "videoId": "v4",
                  "title": { "runs": [{ "text": "Song" }] },
-                 "longBylineText": { "runs": [ ${text("Song")}, ${text(" â€¢ ")}, ${text("A & B")}, ${text(" â€¢ ")}, ${text("1.2M views")} ] } } }"""
+                 "longBylineText": { "runs": [ ${text("Song")}, ${text(" • ")}, ${text("A & B")}, ${text(" • ")}, ${text("1.2M views")} ] } } }"""
         )
         assertEquals("A & B", api.parsePlaylistPanelItem(el)!!.artist)
     }

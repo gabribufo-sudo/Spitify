@@ -92,9 +92,9 @@ class CardTokensTest {
         val testCases = listOf(
             Triple("Short", "Artist", false),
             Triple("Very long title exceeding single line limit and needing ellipsis", "Long artist list", false),
-            Triple("à¤¦à¤¿à¤² à¤¸à¤‚à¤­à¤² à¤œà¤¾ à¤œà¤¼à¤°à¤¾ - à¤«à¤¿à¤° à¤®à¥‹à¤¹à¤¬à¥à¤¬à¤¤ à¤•à¤°à¤¨à¥‡ à¤šà¤²à¤¾ à¤¹à¥ˆ", "à¤…à¤°à¤¿à¤œà¥€à¤¤ à¤¸à¤¿à¤‚à¤¹", false),
-            Triple("à¤¦à¥‡à¤µà¤¾ à¤¶à¥à¤°à¥€ à¤—à¤£à¥‡à¤¶à¤¾ - à¤¦à¥‡à¤µà¤¾ à¤¤à¥à¤à¥à¤¯à¤¾ à¤šà¤°à¤£à¥€", "à¤…à¤œà¤¯-à¤…à¤¤à¥à¤²", false),
-            Triple("à®•à®¾à®¤à®²à¯ à®°à¯‹à®œà®¾à®µà¯‡ à®Žà®™à¯à®•à¯‡ à®Žà®™à¯à®•à¯‡", "à®Žà®¸à¯. à®ªà®¿. à®ªà®¾à®²à®šà¯à®ªà¯à®ªà®¿à®°à®®à®£à®¿à®¯à®®à¯", false),
+            Triple("दिल संभल जा ज़रा - फिर मोहब्बत करने चला है", "अरिजीत सिंह", false),
+            Triple("देवा श्री गणेशा - देवा तुझ्या चरणी", "अजय-अतुल", false),
+            Triple("காதல் ரோஜாவே எங்கே எங்கே", "எஸ். பி. பாலசுப்பிரமணியம்", false),
             Triple("Short Title", null, true),
             Triple("Long Title Without Info", "", true),
         )

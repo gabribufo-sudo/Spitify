@@ -7,15 +7,15 @@ class LyricsRtlTest {
 
     @Test
     fun isRtlText_arabicPhrases_returnTrue() {
-        assertThat(isRtlText("Ø­Ø¨ÙŠØ¨ÙŠ ÙŠØ§ Ù†ÙˆØ± Ø§Ù„Ø¹ÙŠÙ†")).isTrue()
-        assertThat(isRtlText("ÙŠØ§ Ù…Ø³Ø§ÙØ± ÙˆØ­Ø¯Ùƒ")).isTrue()
-        assertThat(isRtlText("Ø§Ù†Øª Ø¹Ù…Ø±ÙŠ")).isTrue()
+        assertThat(isRtlText("حبيبي يا نور العين")).isTrue()
+        assertThat(isRtlText("يا مسافر وحدك")).isTrue()
+        assertThat(isRtlText("انت عمري")).isTrue()
     }
 
     @Test
     fun isRtlText_hebrewAndFarsi_returnTrue() {
-        assertThat(isRtlText("×©×œ×•× ×¢×œ×™×›×")).isTrue()
-        assertThat(isRtlText("Ø§ÛŒ Ø§ÛŒØ±Ø§Ù† Ø§ÛŒ Ù…Ø±Ø² Ù¾Ø±Ú¯Ù‡Ø±")).isTrue()
+        assertThat(isRtlText("שלום עליכם")).isTrue()
+        assertThat(isRtlText("ای ایران ای مرز پرگهر")).isTrue()
     }
 
     @Test
@@ -29,22 +29,22 @@ class LyricsRtlTest {
     fun isRtlText_indicScriptsAreLeftToRight() {
         // Gurmukhi, Devanagari and friends are bidi class L: treating one as
         // RTL mirrors its layout direction and offsets the whole line.
-        assertThat(isRtlText("à¨¤à©‚à©° à¨¤à©‚à¨‚ à¨¤à©‚ à¨µà¨šà¨¦à©‡ à¨¨à©‡à©œà©‡")).isFalse()
-        assertThat(isRtlText("à¤®à¥ˆà¤‚ à¤¤à¥‡ra à¤¨à¤¹à¥€à¤‚ à¤¹à¤¾à¤")).isFalse()
-        assertThat(isRtlText("à®‡à®¤à®¯à®®à¯ thudikkuthu")).isFalse()
+        assertThat(isRtlText("ਤੂੰ ਤੂਂ ਤੂ ਵਚਦੇ ਨੇੜੇ")).isFalse()
+        assertThat(isRtlText("मैं तेra नहीं हाँ")).isFalse()
+        assertThat(isRtlText("இதயம் thudikkuthu")).isFalse()
     }
 
     @Test
     fun isRtlText_arabicWithLeadingSymbolsAndPunctuation_returnsTrue() {
-        assertThat(isRtlText("â™ª Ø­Ø¨ÙŠØ¨ÙŠ â™ª")).isTrue()
-        assertThat(isRtlText("(Ø­Ø¨ÙŠØ¨ÙŠ ÙŠØ§ Ù†ÙˆØ± Ø§Ù„Ø¹ÙŠÙ†)")).isTrue()
-        assertThat(isRtlText("1. Ø­Ø¨ÙŠØ¨ÙŠ")).isTrue()
-        assertThat(isRtlText("2024 Ø³Ù†Ø© Ø³Ø¹ÙŠØ¯Ø©")).isTrue()
+        assertThat(isRtlText("♪ حبيبي ♪")).isTrue()
+        assertThat(isRtlText("(حبيبي يا نور العين)")).isTrue()
+        assertThat(isRtlText("1. حبيبي")).isTrue()
+        assertThat(isRtlText("2024 سنة سعيدة")).isTrue()
     }
 
     @Test
     fun isRtlText_mixedEnglishAndArabic_dominantArabicReturnsTrue() {
-        assertThat(isRtlText("DJ Snake Ø­Ø¨ÙŠØ¨ÙŠ ÙŠØ§ Ù†ÙˆØ± Ø§Ù„Ø¹ÙŠÙ†")).isTrue()
+        assertThat(isRtlText("DJ Snake حبيبي يا نور العين")).isTrue()
     }
 
     @Test
@@ -52,7 +52,7 @@ class LyricsRtlTest {
         assertThat(isRtlText(null)).isFalse()
         assertThat(isRtlText("")).isFalse()
         assertThat(isRtlText("   ")).isFalse()
-        assertThat(isRtlText("â™ªâ™ªâ™ª")).isFalse()
+        assertThat(isRtlText("♪♪♪")).isFalse()
         assertThat(isRtlText("12345")).isFalse()
         assertThat(isRtlText("... !?")).isFalse()
     }
@@ -61,12 +61,12 @@ class LyricsRtlTest {
     fun lyricLine_isRtl_respectsTextAndSyllables() {
         val arabicLine = LyricLine(
             timeMs = 1000L,
-            text = "Ø­Ø¨ÙŠØ¨ÙŠ ÙŠØ§ Ù†ÙˆØ± Ø§Ù„Ø¹ÙŠÙ†",
+            text = "حبيبي يا نور العين",
             syllables = listOf(
-                LyricSyllable(timeMs = 1000L, durationMs = 500L, text = "Ø­Ø¨ÙŠØ¨ÙŠ "),
-                LyricSyllable(timeMs = 1500L, durationMs = 500L, text = "ÙŠØ§ "),
-                LyricSyllable(timeMs = 2000L, durationMs = 500L, text = "Ù†ÙˆØ± "),
-                LyricSyllable(timeMs = 2500L, durationMs = 500L, text = "Ø§Ù„Ø¹ÙŠÙ†"),
+                LyricSyllable(timeMs = 1000L, durationMs = 500L, text = "حبيبي "),
+                LyricSyllable(timeMs = 1500L, durationMs = 500L, text = "يا "),
+                LyricSyllable(timeMs = 2000L, durationMs = 500L, text = "نور "),
+                LyricSyllable(timeMs = 2500L, durationMs = 500L, text = "العين"),
             ),
         )
         assertThat(arabicLine.isRtl).isTrue()
@@ -85,7 +85,7 @@ class LyricsRtlTest {
             timeMs = 1000L,
             text = "",
             syllables = listOf(
-                LyricSyllable(timeMs = 1000L, durationMs = 500L, text = "Ø­Ø¨ÙŠØ¨ÙŠ"),
+                LyricSyllable(timeMs = 1000L, durationMs = 500L, text = "حبيبي"),
             ),
         )
         assertThat(emptyTextWithArabicSyllable.isRtl).isTrue()

@@ -313,7 +313,7 @@ class LocalMusicFeaturesTest {
         assertThat(parsedFlac.sourceLabel).isEqualTo("Embedded FLAC")
         assertThat(parsedFlac.text).contains("Vorbis synced")
 
-        // 4. MP4 moov -> udta -> meta -> ilst -> Â©lyr
+        // 4. MP4 moov -> udta -> meta -> ilst -> ©lyr
         val lyricBytes = "MP4 verse".toByteArray(Charsets.UTF_8)
         val dataBox = wrapMp4("data", ByteArray(8) + lyricBytes)
         val lyrBox = ByteArrayOutputStream().apply {

@@ -51,7 +51,7 @@ class LogFormatter(zone: TimeZone = TimeZone.getDefault()) {
     /** Pads a tag to the fixed column, truncating with an ellipsis when too wide. */
     private fun fitTag(tag: String): String = when {
         tag.length <= TAG_COLUMN -> tag.padEnd(TAG_COLUMN)
-        else -> tag.take(TAG_COLUMN - 1) + "”¦"
+        else -> tag.take(TAG_COLUMN - 1) + "…"
     }
 
     /** The record's line followed by its indented throwable, if it has one. */

@@ -138,7 +138,9 @@ private const val BACKING_ATTACH_WINDOW_MS = 3_000L
 
 private fun LyricLine.isMarker(): Boolean {
     val t = text.trim()
-    return (t.isEmpty() || t.all { it == '♀' || it == '♂' || it == '…' || it == '.' || it.isWhitespace() }) &&
+    return (t.isEmpty() || t.all {
+        it == '♀' || it == '♂' || it == '…' || it == '♪' || it == '♫' || it == '♬' || it == '.' || it.isWhitespace()
+    }) &&
         syllables.none { s -> s.text.any { it.isLetterOrDigit() } }
 }
 

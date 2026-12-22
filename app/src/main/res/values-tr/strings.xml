@@ -848,11 +848,10 @@
     <string name="set_discord_title">Discord Zengin Durum</string>
     <string name="set_discord_on">Açık • parçanız, kalite ve kapak Discord profilinizde görünür</string>
     <string name="set_discord_off">Kapalı • Spitify Discord profilinizde görünmez</string>
-    <string name="set_tg_sub">Telegram’da Spitify’e katılın</string>
-    <string name="set_discord_support">Discord Desteği</string>
-    <string name="set_discord_support_sub">Discord topluluğumuza katılın</string>
-    <string name="set_more_apps_sub">Telegram’da @MaterialYouApp’e katılın</string>
-    <string name="toast_no_browser_tg">Uyumlu tarayıcı veya Telegram uygulaması yok</string>
+    <string name="set_website_sub">Resmi Spitify web sitesini ziyaret edin</string>
+    <string name="set_community_discussions">Topluluk Tartışmaları</string>
+    <string name="set_community_discussions_sub">GitHub\'daki resmi Spitify tartışmalarını ziyaret edin</string>
+    <string name="toast_no_browser_website">Spitify web sitesini açacak tarayıcı bulunamadı</string>
     <string name="toast_no_browser">Uyumlu tarayıcı yok</string>
     <string name="toast_no_browser_plain">Tarayıcı yok</string>
     <string name="toast_no_browser_lfm">Last.fm bağlamak için tarayıcı yok</string>

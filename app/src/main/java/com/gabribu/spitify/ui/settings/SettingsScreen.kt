@@ -777,7 +777,7 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Services & Add-ons")
-                                SettingsGroup(rowCount = 4) { index, position ->
+                                SettingsGroup(rowCount = 3) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
                                             icon = Icons.Rounded.Extension,
@@ -2599,46 +2599,32 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_updates_support),
-                                subtitle = stringResource(R.string.set_tg_sub),
+                                subtitle = stringResource(R.string.set_website_sub),
                                 onClick = {
-                                    val telegramIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.invalid/gabribu14/telegram"))
-                                    if (!startActivitySafely(context, telegramIntent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_tg))
+                                    val websiteIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://spitify-website.vercel.app/"))
+                                    if (!startActivitySafely(context, websiteIntent)) {
+                                        viewModel.showToast(context.getString(R.string.toast_no_browser_website))
                                     }
                                 },
                                 position = position,
-                                isHighlighted = (highlightedSettingId == "about.telegram_support"),
+                                isHighlighted = (highlightedSettingId == "about.official_website"),
                             )
                             1 -> SettingsActionCard(
                                 icon = Icons.Rounded.Group,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.set_discord_support),
-                                subtitle = stringResource(R.string.set_discord_support_sub),
+                                title = stringResource(R.string.set_community_discussions),
+                                subtitle = stringResource(R.string.set_community_discussions_sub),
                                 onClick = {
-                                    val discordIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.invalid/gabribu14/community/discord"))
-                                    if (!startActivitySafely(context, discordIntent)) {
+                                    val discussionsIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gabribufo-sudo/Spitify/discussions"))
+                                    if (!startActivitySafely(context, discussionsIntent)) {
                                         viewModel.showToast(context.getString(R.string.toast_no_browser))
                                     }
                                 },
                                 position = position,
-                                isHighlighted = (highlightedSettingId == "about.discord_support"),
+                                isHighlighted = (highlightedSettingId == "about.community_discussions"),
                             )
                             2 -> SettingsActionCard(
-                                icon = Icons.Rounded.AutoAwesome,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_more_from_us),
-                                subtitle = stringResource(R.string.set_more_apps_sub),
-                                onClick = {
-                                    if (!openTelegramChannel(context, "MaterialYouApp")) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_tg))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.more_apps"),
-                            )
-                            3 -> SettingsActionCard(
                                 icon = Icons.Rounded.Code,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,

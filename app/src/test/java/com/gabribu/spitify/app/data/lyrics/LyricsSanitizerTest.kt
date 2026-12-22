@@ -13,12 +13,12 @@ class LyricsSanitizerTest {
             "Synced by someone",
             "[ar: Someone]",
             "Composer: Someone",
-            "ä½œè¯ : æŸäºº",
-            "çº¯éŸ³ä¹ï¼Œè¯·æ¬£èµ",
+            "作词 : 某人",
+            "纯音乐，请欣赏",
             "[Chorus]",
             "(Verse 2: Artist)",
             "Genius",
-            "Â© 2024 Some Label",
+            "© 2024 Some Label",
         ).forEach { assertThat(LyricsSanitizer.shouldSuppress(it)).isTrue() }
     }
 
@@ -30,7 +30,7 @@ class LyricsSanitizerTest {
             "You're a genius, baby",
             "Music is my life",
             "(ooh, yeah)",
-            "â™ª",
+            "♪",
             "",
         ).forEach { assertThat(LyricsSanitizer.shouldSuppress(it)).isFalse() }
     }
@@ -102,11 +102,11 @@ class LyricsSanitizerTest {
 
     @Test
     fun sanitizePlain_rendersUntimedHtmlParagraphsAsLyrics() {
-        val html = "<div><p>à¤²à¥‹à¤—à¥‹à¤‚ à¤•à¥‹ à¤²à¤—à¤¤à¤¾ à¤¹à¥ˆ à¤¸à¥à¤²à¤à¤¾ à¤¹à¥‚à¤</p><p>à¤•à¤¿à¤¤à¤¨à¥‡ à¤¸à¤µà¤¾à¤²à¥‹à¤‚ à¤®à¥‡à¤‚ à¤‰à¤²à¤à¤¾ à¤¹à¥‚à¤</p></div>" +
-            "<div><p>à¤®à¤¿à¤²à¤¨à¥€ à¤µà¥‹ à¤®à¤‚à¤œà¤¼à¤¿à¤² à¤¤à¥‹ à¤¬à¤¾à¤•à¥€ à¤¹à¥ˆ</p><p>à¤°à¤¸à¥à¤¤à¥‡ à¤ªà¥‡ à¤¹à¥‚à¤, à¤¯à¥‡ à¤¹à¥€ à¤•à¤¾à¤«à¥€ à¤¹à¥ˆ</p></div>"
+        val html = "<div><p>लोगों को लगता है सुलझा हूँ</p><p>कितने सवालों में उलझा हूँ</p></div>" +
+            "<div><p>मिलनी वो मंज़िल तो बाकी है</p><p>रस्ते पे हूँ, ये ही काफी है</p></div>"
         assertThat(LyricsSanitizer.sanitizePlain(html)).isEqualTo(
-            "à¤²à¥‹à¤—à¥‹à¤‚ à¤•à¥‹ à¤²à¤—à¤¤à¤¾ à¤¹à¥ˆ à¤¸à¥à¤²à¤à¤¾ à¤¹à¥‚à¤\nà¤•à¤¿à¤¤à¤¨à¥‡ à¤¸à¤µà¤¾à¤²à¥‹à¤‚ à¤®à¥‡à¤‚ à¤‰à¤²à¤à¤¾ à¤¹à¥‚à¤\n\n" +
-                "à¤®à¤¿à¤²à¤¨à¥€ à¤µà¥‹ à¤®à¤‚à¤œà¤¼à¤¿à¤² à¤¤à¥‹ à¤¬à¤¾à¤•à¥€ à¤¹à¥ˆ\nà¤°à¤¸à¥à¤¤à¥‡ à¤ªà¥‡ à¤¹à¥‚à¤, à¤¯à¥‡ à¤¹à¥€ à¤•à¤¾à¤«à¥€ à¤¹à¥ˆ",
+            "लोगों को लगता है सुलझा हूँ\nकितने सवालों में उलझा हूँ\n\n" +
+                "मिलनी वो मंज़िल तो बाकी है\nरस्ते पे हूँ, ये ही काफी है",
         )
     }
 

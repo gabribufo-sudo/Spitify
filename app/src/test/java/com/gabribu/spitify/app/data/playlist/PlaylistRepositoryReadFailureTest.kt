@@ -82,7 +82,7 @@ class PlaylistRepositoryReadFailureTest {
     }
 
     /** Transient failure (e.g. the locked database a sync write leaves behind)
-     *  must surface as the real failure â€” never as a stale mirror snapshot. */
+     *  must surface as the real failure — never as a stale mirror snapshot. */
     @Test
     fun transientReadFailureThrowsInsteadOfServingStaleMirror() = runTest {
         coEvery { dao.getAll() } throws IllegalStateException("database locked")

@@ -681,7 +681,7 @@ internal fun AboutCard(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Telegram Button
+                // Official website
                 Surface(
                     shape = ExpressivePillShape,
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f),
@@ -689,7 +689,12 @@ internal fun AboutCard(
                         .fillMaxWidth()
                         .weight(1f)
                         .padding(end = 6.dp)
-                        .clickable { openTelegramChannel(context, "SpitifyMusic") }
+                        .clickable {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://spitify-website.vercel.app/"))
+                            if (!startActivitySafely(context, intent)) {
+                                android.widget.Toast.makeText(context, context.getString(R.string.toast_no_browser_plain), android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -704,14 +709,14 @@ internal fun AboutCard(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Telegram",
+                            text = "Website",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
-                // Discord Button
+                // Community discussions
                 Surface(
                     shape = ExpressivePillShape,
                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.15f),
@@ -720,7 +725,7 @@ internal fun AboutCard(
                         .weight(1f)
                         .padding(start = 6.dp)
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/4YvYPa5DRX"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gabribufo-sudo/Spitify/discussions"))
                             if (!startActivitySafely(context, intent)) {
                                 android.widget.Toast.makeText(context, context.getString(R.string.toast_no_browser_plain), android.widget.Toast.LENGTH_SHORT).show()
                             }
@@ -739,7 +744,7 @@ internal fun AboutCard(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Discord",
+                            text = "Discussions",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.secondary,
@@ -751,24 +756,7 @@ internal fun AboutCard(
     }
 }
 
-internal fun openTelegramChannel(context: android.content.Context, handleOrUrl: String): Boolean {
-    val username = handleOrUrl
-        .removePrefix("https://t.me/")
-        .removePrefix("http://t.me/")
-        .removePrefix("@")
-        .trim()
-    val tgIntent = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=$username")).apply {
-        setPackage("org.telegram.messenger")
-    }
-    val genericTgIntent = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=$username"))
-    val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$username"))
-    return startActivitySafely(context, tgIntent) ||
-        startActivitySafely(context, genericTgIntent) ||
-        startActivitySafely(context, webIntent)
-}
-
-/** OEM Settings/browser components are optional and occasionally broken on
- * custom ROMs. Never let an external activity failure escape a click event. */
+/** A missing external URL handler should not escape a click event. */
 internal fun startActivitySafely(context: android.content.Context, intent: Intent): Boolean {
     val safeIntent = Intent(intent).apply {
         if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -776,7 +764,7 @@ internal fun startActivitySafely(context: android.content.Context, intent: Inten
     return try {
         context.startActivity(safeIntent)
         true
-    } catch (_: Exception) {
+    } catch (_: android.content.ActivityNotFoundException) {
         false
     } catch (_: LinkageError) {
         false

@@ -52,7 +52,7 @@ class QualityBadgeTest {
     @Test
     fun flacCodecWithoutLosslessFlagStillShowsDepthRate() {
         // Decoder path used to publish codec=FLAC + 1411 kbps with isLossless=false,
-        // which rendered as the truncated "FLAC 1411 kâ€¦" pill.
+        // which rendered as the truncated "FLAC 1411 k…" pill.
         assertThat(
             qualityBadgeLabel(
                 MusicPlayerState(
@@ -255,7 +255,7 @@ audioCodec = "24/192kHz",
         // At or below 48kHz an unknown depth must never fabricate "24-BIT" (or
         // "16-BIT"): 16-bit/44.1kHz and 24-bit/44.1kHz are both extremely
         // common, so the rate alone proves nothing. Hi-res rates are handled by
-        // the opposite assumption â€” see unknownDepthAtHiResResolvesToTwentyFour.
+        // the opposite assumption — see unknownDepthAtHiResResolvesToTwentyFour.
         assertThat(
             qualityBadgeLabel(MusicPlayerState(isLossless = true, samplingRateKHz = 44.1)),
         ).isEqualTo("44.1kHz FLAC")

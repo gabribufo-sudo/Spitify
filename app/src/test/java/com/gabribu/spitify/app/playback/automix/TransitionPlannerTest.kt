@@ -201,7 +201,7 @@ class TransitionPlannerTest {
         ) as MixPlan
         assertTrue(plan.beatLocked)
         assertEquals(4 * 4 * 60_000.0 / 124, plan.overlapMs.toDouble(), 2.0)
-        assertEquals("8A â†’ 3B", plan.keyPair)
+        assertEquals("8A → 3B", plan.keyPair)
     }
 
     @Test

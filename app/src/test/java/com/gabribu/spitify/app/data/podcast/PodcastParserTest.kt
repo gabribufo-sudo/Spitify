@@ -99,7 +99,7 @@ class PodcastParserTest {
                           {
                             "musicMultiRowListItemRenderer": {
                               "title": { "runs": [ { "text": "Episode 12" } ] },
-                              "subtitle": { "runs": [ { "text": "902K views â€¢ 18h ago" } ] },
+                              "subtitle": { "runs": [ { "text": "902K views • 18h ago" } ] },
                               "onTap": { "watchEndpoint": { "videoId": "abcdefghijk" } },
                               "playbackProgress": {
                                 "musicPlaybackProgressRenderer": {
@@ -153,7 +153,7 @@ class PodcastParserTest {
                           {
                             "musicMultiRowListItemRenderer": {
                               "title": { "runs": [ { "text": "Pilot" } ] },
-                              "subtitle": { "runs": [ { "text": "1.2K views â€¢ Oct 9" } ] },
+                              "subtitle": { "runs": [ { "text": "1.2K views • Oct 9" } ] },
                               "onTap": { "watchEndpoint": { "videoId": "pilotvideoid" } }
                             }
                           }
@@ -200,7 +200,7 @@ class PodcastParserTest {
                                     },
                                     {
                                       "musicResponsiveListItemFlexColumnRenderer": {
-                                        "text": { "runs": [ { "text": "18h ago â€¢ Deep Dive" } ] }
+                                        "text": { "runs": [ { "text": "18h ago • Deep Dive" } ] }
                                       }
                                     }
                                   ],

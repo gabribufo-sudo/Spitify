@@ -41,7 +41,7 @@ class SavedPlaylistDaoTest {
             append('[')
             repeat(12_000) { index ->
                 if (index > 0) append(',')
-                append("""{"name":"Song ðŸŽµ $index","artist":"Artist ðŸŽ¶","url":"https://music.youtube.com/watch?v=id$index","image":"https://lh3.googleusercontent.com/cover_$index=w544-h544-l90-rj","album":"Album","durationMs":210000}""")
+                append("""{"name":"Song 🎵 $index","artist":"Artist 🎶","url":"https://music.youtube.com/watch?v=id$index","image":"https://lh3.googleusercontent.com/cover_$index=w544-h544-l90-rj","album":"Album","durationMs":210000}""")
             }
             append(']')
         }
@@ -71,7 +71,7 @@ class SavedPlaylistDaoTest {
         assertThat(dao.getNewestByMode("liked")).isEqualTo(liked)
         assertThat(dao.getNewestByMode("custom")).isEqualTo(small)
 
-        val updatedJson = """[{"name":"Newly Liked â¤ï¸","artist":"New","url":"https://music.youtube.com/watch?v=new1"},""" +
+        val updatedJson = """[{"name":"Newly Liked ❤️","artist":"New","url":"https://music.youtube.com/watch?v=new1"},""" +
             bigTracksJson.drop(1)
         assertThat(dao.updateTracksIfUnchanged(1L, "stale", updatedJson)).isEqualTo(0)
         assertThat(dao.updateTracksIfUnchanged(1L, bigTracksJson, updatedJson)).isEqualTo(1)

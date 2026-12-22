@@ -818,11 +818,10 @@
     <string name="set_discord_title">कलह समृद्ध उपस्थिति</string>
     <string name="set_discord_on">• आपका ट्रैक, गुणवत्ता और कवर आपके डिस्कॉर्ड प्रोफ़ाइल पर दिखाई देता है</string>
     <string name="set_discord_off">बंद • Spitify आपकी डिस्कॉर्ड प्रोफ़ाइल से दूर रहता है</string>
-    <string name="set_tg_sub">टेलीग्राम पर Spitify से जुड़ें</string>
-    <string name="set_discord_support">कलह समर्थन</string>
-    <string name="set_discord_support_sub">हमारे डिस्कोर्ड समुदाय में शामिल हों</string>
-    <string name="set_more_apps_sub">टेलीग्राम पर @MaterialYouApp से जुड़ें</string>
-    <string name="toast_no_browser_tg">कोई संगत ब्राउज़र या टेलीग्राम ऐप उपलब्ध नहीं है</string>
+    <string name="set_website_sub">Spitify की आधिकारिक वेबसाइट पर जाएँ</string>
+    <string name="set_community_discussions">समुदाय चर्चा</string>
+    <string name="set_community_discussions_sub">GitHub पर Spitify की आधिकारिक चर्चाएँ देखें</string>
+    <string name="toast_no_browser_website">Spitify वेबसाइट खोलने के लिए ब्राउज़र उपलब्ध नहीं है</string>
     <string name="toast_no_browser">कोई संगत ब्राउज़र उपलब्ध नहीं है</string>
     <string name="toast_no_browser_plain">कोई ब्राउज़र उपलब्ध नहीं है</string>
     <string name="toast_no_browser_lfm">Last.fm को कनेक्ट करने के लिए कोई ब्राउज़र उपलब्ध नहीं है</string>

@@ -78,7 +78,7 @@ class DiscordPresenceTest {
         val activity = DiscordPresence.buildActivity(state(), NOW_MS)
         assertEquals(2, activity["type"]?.jsonPrimitive?.int) // 2 = Listening
         // The compact member-list line renders "Listening to " + name, so the
-        // name carries the track to read "Listening to Spitify Â· <song>".
+        // name carries the track to read "Listening to Spitify · <song>".
         assertEquals("Spitify \u00B7 Sunglasses at Night", str(activity, "name"))
         assertEquals("Sunglasses at Night", str(activity, "details"))
         assertEquals("Moondrop \u00B7 Hi-Res Lossless \u00B7 24-bit \u00B7 96 kHz", str(activity, "state"))
@@ -104,7 +104,7 @@ class DiscordPresenceTest {
                 state(isLossless = false, bitDepth = null, samplingRateKHz = null, audioCodec = null, bitrateKbps = 128),
             ),
         )
-        // Spatial is reported only when the codec says so â€” and the lossless
+        // Spatial is reported only when the codec says so — and the lossless
         // tier still stands on its own.
         assertEquals(
             "Lossless \u00B7 48 kHz \u00B7 ATMOS",
@@ -129,7 +129,7 @@ class DiscordPresenceTest {
             str(DiscordPresence.buildActivity(state(), NOW_MS)["assets"], "large_image"),
         )
         // A local file path cannot be fetched by Discord, and neither can a
-        // missing one â€” both fall back to the same hosted logo as desktop.
+        // missing one — both fall back to the same hosted logo as desktop.
         assertEquals(
             DiscordPresence.DISCORD_LOGO_URL,
             str(
@@ -281,7 +281,7 @@ class DiscordPresenceTest {
     @Test
     fun signatureTracksTheTextTheCardShowsNotJustTheVideoId() {
         // Two entries can share a video id and still differ in what the card
-        // renders â€” a re-added track under an edited title, a local file that
+        // renders — a re-added track under an edited title, a local file that
         // inherited one. The throttle must not swallow that change.
         assertFalse(
             DiscordPresence.signature(state(track = track(title = "Different"))) ==
@@ -338,7 +338,7 @@ class DiscordPresenceTest {
         val stalled = state(isPlaying = false, isBuffering = true)
         val activity = DiscordPresence.buildActivity(stalled, NOW_MS)
         val assets = activity["assets"]!!.jsonObject
-        // The brand badge is constant â€” only the play state and bar must not
+        // The brand badge is constant — only the play state and bar must not
         // read as "paused" during a stall.
         assertEquals(DiscordPresence.DISCORD_LOGO_URL, assets["small_image"]?.jsonPrimitive?.content)
         // The countdown bar stays up while the buffer refills, so the card

@@ -124,7 +124,7 @@ class HomeShelfParserTest {
                             "subtitle": {
                                 "runs": [
                                     { "text": "Playlist" },
-                                    { "text": " â€¢ " },
+                                    { "text": " • " },
                                     { "text": "YouTube Music" }
                                 ]
                             },
@@ -375,7 +375,7 @@ class HomeShelfParserTest {
                             "subtitle": {
                                 "runs": [
                                     { "text": "675K views" },
-                                    { "text": " â€¢ " },
+                                    { "text": " • " },
                                     { "text": "4d ago" }
                                 ]
                             },
@@ -384,7 +384,7 @@ class HomeShelfParserTest {
                                     "playbackProgressPercentage": "50.0",
                                     "durationText": {
                                         "runs": [
-                                            { "text": " â€¢ " },
+                                            { "text": " • " },
                                             { "text": "1 hr 6 min" }
                                         ]
                                     }
@@ -420,7 +420,7 @@ class HomeShelfParserTest {
         assertThat(ep?.title).isEqualTo("Paris Is Burning | Regulating AI")
         assertThat(ep?.showName).isEqualTo("The GoodFellows")
         assertThat(ep?.showBrowseId).isEqualTo("MPSPPLKruweaZqDNetb7uwJF1vS0mzmaTe8Kzg")
-        assertThat(ep?.subtitle).isEqualTo("675K views â€¢ 4d ago")
+        assertThat(ep?.subtitle).isEqualTo("675K views • 4d ago")
         assertThat(ep?.durationText).isEqualTo("1 hr 6 min")
         assertThat(ep?.progressFraction).isEqualTo(0.5f)
         assertThat(ep?.artworkUrl).isEqualTo("https://i.ytimg.com/vi/YXdBzRQUdnQ/800x450.jpg")

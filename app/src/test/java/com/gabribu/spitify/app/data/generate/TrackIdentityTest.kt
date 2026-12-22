@@ -9,7 +9,7 @@ import org.junit.Test
  * Regression tests for Liked Songs duplication: the same song arrived with a
  * different identity depending on source (heart-tap has url="", YT import
  * carries ?v=..., sync matches by videoId), so every re-import stacked
- * another copy â€” including onto the YouTube side via sync push.
+ * another copy — including onto the YouTube side via sync push.
  */
 class TrackIdentityTest {
 

@@ -21,10 +21,10 @@ class ReleaseNotesTextTest {
 
         assertEquals(
             "What's new\n" +
-                "â€¢  Bold change with code\n" +
-                "    â€¢  nested link\n" +
+                "•  Bold change with code\n" +
+                "    •  nested link\n" +
                 "\n" +
-                "â€•â€•â€•\n" +
+                "”•”•”•\n" +
                 "Plain line",
             releaseNotesText(notes).text,
         )

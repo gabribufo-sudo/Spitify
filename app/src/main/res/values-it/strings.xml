@@ -938,11 +938,10 @@
     <string name="set_discord_title">Discord Rich Presence</string>
     <string name="set_discord_on">Attivo • brano, qualità e copertina compaiono sul profilo Discord</string>
     <string name="set_discord_off">Disattivo • Spitify non compare sul profilo Discord</string>
-    <string name="set_tg_sub">Unisciti a Spitify su Telegram</string>
-    <string name="set_discord_support">Supporto Discord</string>
-    <string name="set_discord_support_sub">Entra nella community Discord</string>
-    <string name="set_more_apps_sub">Unisciti a @MaterialYouApp su Telegram</string>
-    <string name="toast_no_browser_tg">Nessun browser o app Telegram compatibile disponibile</string>
+    <string name="set_website_sub">Visita il sito ufficiale di Spitify</string>
+    <string name="set_community_discussions">Discussioni della community</string>
+    <string name="set_community_discussions_sub">Visita le discussioni ufficiali di Spitify su GitHub</string>
+    <string name="toast_no_browser_website">Nessun browser disponibile per aprire il sito Spitify</string>
     <string name="toast_no_browser">Nessun browser compatibile disponibile</string>
     <string name="toast_no_browser_plain">Nessun browser disponibile</string>
     <string name="toast_no_browser_lfm">Nessun browser disponibile per collegare Last.fm</string>

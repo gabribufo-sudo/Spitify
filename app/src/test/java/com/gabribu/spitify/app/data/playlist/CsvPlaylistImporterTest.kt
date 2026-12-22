@@ -38,10 +38,10 @@ class CsvPlaylistImporterTest {
 
     @Test
     fun preservesNonLatinIdentity() {
-        val source = CsvRawTrack("à¤¤à¥à¤® à¤¹à¥€ à¤¹à¥‹", "à¤…à¤°à¤¿à¤œà¥€à¤¤ à¤¸à¤¿à¤‚à¤¹")
+        val source = CsvRawTrack("तुम ही हो", "अरिजीत सिंह")
         val target = track("abcdefghijk", source.title, source.artist)
         assertTrue(importer.isExactMatch(source, target))
-        assertFalse(importer.isExactMatch(source, target.copy(title = "à¤•à¥‡à¤¸à¤°à¤¿à¤¯à¤¾")))
+        assertFalse(importer.isExactMatch(source, target.copy(title = "केसरिया")))
     }
 
     @Test

@@ -14,20 +14,20 @@ class TextMatchTest {
 
     @Test
     fun normalizeKeepsCyrillic() {
-        assertEquals("Ð°Ð½Ð½Ð° Ð³ÐµÑ€Ð¼Ð°Ð½", TextMatch.normalize("ÐÐ½Ð½Ð° Ð“ÐµÑ€Ð¼Ð°Ð½"))
+        assertEquals("анна герман", TextMatch.normalize("Анна Герман"))
     }
 
     @Test
     fun normalizeKeepsCjkAndArabic() {
-        assertEquals("å‘¨æ°ä¼¦", TextMatch.normalize("å‘¨æ°ä¼¦"))
-        // Combining hamza is stripped like other marks, so Ø£/Ø§ match alike.
-        assertEquals("Ø§Ù… ÙƒÙ„Ø«ÙˆÙ…", TextMatch.normalize("Ø£Ù… ÙƒÙ„Ø«ÙˆÙ…"))
+        assertEquals("周杰伦", TextMatch.normalize("周杰伦"))
+        // Combining hamza is stripped like other marks, so أ/ا match alike.
+        assertEquals("ام كلثوم", TextMatch.normalize("أم كلثوم"))
     }
 
     @Test
     fun normalizeStripsDiacriticsButKeepsBaseLetters() {
-        assertEquals("cafe", TextMatch.normalize("CafÃ©"))
-        assertEquals("beyonce", TextMatch.normalize("BeyoncÃ©"))
+        assertEquals("cafe", TextMatch.normalize("Café"))
+        assertEquals("beyonce", TextMatch.normalize("Beyoncé"))
     }
 
     @Test
@@ -35,9 +35,9 @@ class TextMatchTest {
         val previous = Locale.getDefault()
         Locale.setDefault(Locale("tr", "TR"))
         try {
-            // Without Locale.ROOT, "I".lowercase() is "Ä±" in Turkish.
+            // Without Locale.ROOT, "I".lowercase() is "ı" in Turkish.
             assertEquals("i", TextMatch.normalize("I"))
-            assertEquals("Ð°Ð½Ð½Ð°", TextMatch.normalize("ÐÐÐÐ"))
+            assertEquals("анна", TextMatch.normalize("АННА"))
         } finally {
             Locale.setDefault(previous)
         }
@@ -45,22 +45,22 @@ class TextMatchTest {
 
     @Test
     fun tokensSplitCyrillicWords() {
-        assertEquals(setOf("Ð°Ð½Ð½Ð°", "Ð³ÐµÑ€Ð¼Ð°Ð½"), TextMatch.tokens("ÐÐ½Ð½Ð° Ð“ÐµÑ€Ð¼Ð°Ð½"))
+        assertEquals(setOf("анна", "герман"), TextMatch.tokens("Анна Герман"))
     }
 
     @Test
     fun similarityScoresIdenticalCyrillicAtMax() {
-        assertEquals(100, TextMatch.similarity("ÐÐ½Ð½Ð° Ð“ÐµÑ€Ð¼Ð°Ð½", "ÐÐ½Ð½Ð° Ð“ÐµÑ€Ð¼Ð°Ð½"))
-        assertTrue(TextMatch.similarity("ÐÐ½Ð½Ð° Ð“ÐµÑ€Ð¼Ð°Ð½", "Ð’Ð»Ð°Ð´Ð¸Ð¼Ð¸Ñ€ Ð’Ñ‹ÑÐ¾Ñ†ÐºÐ¸Ð¹") < 100)
+        assertEquals(100, TextMatch.similarity("Анна Герман", "Анна Герман"))
+        assertTrue(TextMatch.similarity("Анна Герман", "Владимир Высоцкий") < 100)
     }
 
     @Test
     fun matchScorePrefersExactCyrillicCandidate() {
-        val exact = YouTubeMusicTrack("vid1", "ÐÐ°Ð´ÐµÐ¶Ð´Ð°", "ÐÐ½Ð½Ð° Ð“ÐµÑ€Ð¼Ð°Ð½")
-        val other = YouTubeMusicTrack("vid2", "ÐšÐ°Ñ‚ÑŽÑˆÐ°", "Ð’Ð»Ð°Ð´Ð¸Ð¼Ð¸Ñ€ Ð’Ñ‹ÑÐ¾Ñ†ÐºÐ¸Ð¹")
+        val exact = YouTubeMusicTrack("vid1", "Надежда", "Анна Герман")
+        val other = YouTubeMusicTrack("vid2", "Катюша", "Владимир Высоцкий")
         assertTrue(
-            TextMatch.matchScore(exact, "ÐÐ°Ð´ÐµÐ¶Ð´Ð°", "ÐÐ½Ð½Ð° Ð“ÐµÑ€Ð¼Ð°Ð½") >
-                TextMatch.matchScore(other, "ÐÐ°Ð´ÐµÐ¶Ð´Ð°", "ÐÐ½Ð½Ð° Ð“ÐµÑ€Ð¼Ð°Ð½"),
+            TextMatch.matchScore(exact, "Надежда", "Анна Герман") >
+                TextMatch.matchScore(other, "Надежда", "Анна Герман"),
         )
     }
 
@@ -74,34 +74,34 @@ class TextMatchTest {
     @Test
     fun arabicHamzaFoldsToBareAlef() {
         // U+0623 has no NFD decomposition, so mark-stripping alone never folds
-        // it: searching Ø£Ù… must match Ø§Ù….
-        assertEquals("Ø§Ù… ÙƒÙ„Ø«ÙˆÙ…", TextMatch.normalize("Ø£Ù… ÙƒÙ„Ø«ÙˆÙ…"))
+        // it: searching أم must match ام.
+        assertEquals("ام كلثوم", TextMatch.normalize("أم كلثوم"))
     }
 
     @Test
     fun hindiVowelSignsAreNotStripped() {
-        // Matras are integral letters: à¤¤à¥à¤® and à¤¤à¤® are different words.
-        assertEquals("à¤¤à¥à¤® à¤¹à¥€ à¤¹à¥‹", TextMatch.normalize("à¤¤à¥à¤® à¤¹à¥€ à¤¹à¥‹"))
-        assertTrue(TextMatch.normalize("à¤¤à¥à¤® à¤¹à¥€ à¤¹à¥‹") != TextMatch.normalize("à¤¤à¤® à¤¹à¥€ à¤¹à¥‹"))
+        // Matras are integral letters: तुम and तम are different words.
+        assertEquals("तुम ही हो", TextMatch.normalize("तुम ही हो"))
+        assertTrue(TextMatch.normalize("तुम ही हो") != TextMatch.normalize("तम ही हो"))
     }
 
     @Test
     fun koreanStaysComposed() {
         // NFD explodes 5 syllables into ~14 jamo, distorting every ratio and
         // token measure built on the normalized form.
-        assertEquals(5, TextMatch.normalize("ë°©íƒ„ì†Œë…„ë‹¨").length)
+        assertEquals(5, TextMatch.normalize("방탄소년단").length)
     }
 
     @Test
     fun thaiVowelsAreNotStripped() {
-        assertEquals("à¸„à¸­à¸™à¹€à¸ªà¸´à¸£à¹Œà¸•", TextMatch.normalize("à¸„à¸­à¸™à¹€à¸ªà¸´à¸£à¹Œà¸•"))
+        assertEquals("คอนเสิร์ต", TextMatch.normalize("คอนเสิร์ต"))
     }
 
     @Test
     fun cjkContainmentMeetsNonLatinBar() {
-        // Spaceless overlap at ratio 60: accepted for CJK (4.0.0 bar 45)â€¦
-        assertTrue(TextMatch.similarity("å¤œã«é§†ã‘ã‚‹", "ã«é§†ã‘ã‚‹") >= 72)
-        // â€¦while Latin prefix confusion at ratio 66 stays rejected (4.2.4 bar 75).
+        // Spaceless overlap at ratio 60: accepted for CJK (4.0.0 bar 45)…
+        assertTrue(TextMatch.similarity("夜に駆ける", "に駆ける") >= 72)
+        // …while Latin prefix confusion at ratio 66 stays rejected (4.2.4 bar 75).
         assertTrue(TextMatch.similarity("Belonging", "Belong") < 72)
     }
 

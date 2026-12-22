@@ -29,8 +29,8 @@ class LyricsStagingTest {
 
     @Test
     fun displayParts_spacelessScriptsGetNoSpaces() {
-        val parts = buildDisplayParts(null, listOf(syl(0, 100, "ä½ "), syl(100, 100, "å¥½")))
-        assertThat(parts.joinToString("")).isEqualTo("ä½ å¥½")
+        val parts = buildDisplayParts(null, listOf(syl(0, 100, "你"), syl(100, 100, "好")))
+        assertThat(parts.joinToString("")).isEqualTo("你好")
     }
 
     @Test
@@ -112,7 +112,7 @@ class LyricsStagingTest {
     fun stage_introSkipsLeadingMarkerRows() {
         val stage = buildLyricsStage(
             listOf(
-                LyricLine(timeMs = 0L, durationMs = 6000L, text = "â™ª"),
+                LyricLine(timeMs = 0L, durationMs = 6000L, text = "♪"),
                 LyricLine(timeMs = 6_000L, durationMs = 2000L, text = "First line"),
             ),
         )
