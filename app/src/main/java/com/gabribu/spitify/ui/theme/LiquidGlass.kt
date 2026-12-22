@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -365,8 +366,6 @@ fun isDeviceGlassCapable(): Boolean {
     val view = LocalView.current
     if (view.isInEditMode) return false
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-    // API 37 overflows libhwui's RenderThread stack while preparing nested backdrop layers.
-    if (Build.VERSION.SDK_INT >= 37) return false
     if (!view.isHardwareAccelerated) return false
     val context = LocalContext.current
     val am = remember(context) {
@@ -378,7 +377,7 @@ fun isDeviceGlassCapable(): Boolean {
 
 @Composable
 fun isLiquidGlassBackdropSupported(): Boolean =
-    LocalLiquidGlass.current && isDeviceGlassCapable()
+    LocalLiquidGlass.current && Build.VERSION.SDK_INT < 37 && isDeviceGlassCapable()
 
 @Composable
 fun Modifier.liquidGlassSource(
@@ -396,7 +395,17 @@ fun liquidGlassContainerColor(
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
 ): Color = if (enabled && isLiquidGlassBackdropSupported() && backdrop != null) {
     if (color.isSpecified && color.alpha < 0.95f) color else Color.Transparent
-} else color
+} else if (
+    enabled &&
+    LocalLiquidGlass.current &&
+    Build.VERSION.SDK_INT >= 37 &&
+    isDeviceGlassCapable() &&
+    color.isSpecified
+) {
+    color.copy(alpha = color.alpha * 0.72f)
+} else {
+    color
+}
 
 @Composable
 fun liquidGlassContainerColor(
@@ -584,7 +593,14 @@ fun Modifier.headerLiquidGlass(
     backdrop: Backdrop,
     shape: Shape,
 ): Modifier {
-    if (!LocalLiquidGlass.current || !isLiquidGlassBackdropSupported()) return this
+    if (!LocalLiquidGlass.current) return this
+    if (!isLiquidGlassBackdropSupported()) {
+        return if (Build.VERSION.SDK_INT >= 37 && isDeviceGlassCapable()) {
+            this.liquidGlassFallback(shape)
+        } else {
+            this
+        }
+    }
     val isDark = LocalIsDarkTheme.current
     return this.drawBackdrop(
         backdrop = backdrop,
@@ -644,6 +660,52 @@ private object HeaderGlassRecipe {
 internal fun lensSafeGlassShape(shape: Shape): Shape =
     if (shape == RectangleShape) RoundedCornerShape(0.dp) else shape
 
+@Composable
+private fun Modifier.liquidGlassFallback(shape: Shape): Modifier {
+    if (!LocalLiquidGlass.current || Build.VERSION.SDK_INT < 37 || !isDeviceGlassCapable()) {
+        return this
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
+    }
+
+    val colors = MaterialTheme.colorScheme
+    val isDark = LocalIsDarkTheme.current
+    return this
+        .clip(shape)
+        .background(
+            colors.surfaceContainerHigh.copy(alpha = if (isDark) 0.34f else 0.24f),
+            shape,
+        )
+        .background(
+            Brush.verticalGradient(
+                0f to Color.White.copy(alpha = if (isDark) 0.14f else 0.32f),
+                0.48f to colors.surface.copy(alpha = if (isDark) 0.08f else 0.12f),
+                1f to colors.surfaceContainerHigh.copy(alpha = if (isDark) 0.16f else 0.08f),
+            ),
+            shape,
+        )
+        .background(
+            Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = if (isDark) 0.08f else 0.18f),
+                    Color.Transparent,
+                    colors.surfaceVariant.copy(alpha = 0.04f),
+                ),
+            ),
+            shape,
+        )
+        .border(
+            1.dp,
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = if (isDark) 0.30f else 0.62f),
+                    Color.White.copy(alpha = if (isDark) 0.10f else 0.28f),
+                ),
+            ),
+            shape,
+        )
+}
+
 /** Interactive liquidGlass: static surfaces use fixed mid-luminance. */
 @Composable
 fun Modifier.liquidGlass(
@@ -659,9 +721,7 @@ fun Modifier.liquidGlass(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
     }
     if (!isLiquidGlassBackdropSupported()) {
-        return this
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
+        return this.liquidGlassFallback(shape)
     }
     val isDark = forceDark || LocalIsDarkTheme.current
     val interaction = rememberGlassInteraction()
@@ -688,9 +748,7 @@ fun Modifier.liquidGlass(
     forceDark: Boolean = false,
 ): Modifier {
     if (!LocalLiquidGlass.current || !isLiquidGlassBackdropSupported()) {
-        return this
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
+        return this.liquidGlassFallback(shape)
     }
     val isDark = forceDark || LocalIsDarkTheme.current
     val interaction = rememberGlassInteraction()
@@ -719,9 +777,7 @@ fun LiquidGlassContainer(
 ) {
     if (backdrop == null || !isLiquidGlassBackdropSupported()) {
         Box(
-            modifier = modifier
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f)),
+            modifier = modifier.liquidGlassFallback(shape),
             contentAlignment = contentAlignment,
             content = content,
         )
@@ -744,9 +800,7 @@ fun LiquidGlassActionPill(
 ) {
     if (backdrop == null || !isLiquidGlassBackdropSupported()) {
         Row(
-            modifier = modifier
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f)),
+            modifier = modifier.liquidGlassFallback(shape),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
@@ -858,9 +912,15 @@ fun Modifier.liquidGlassChrome(
     onPointerPosition: ((Offset?) -> Unit)? = null,
     forceDark: Boolean = false,
 ): Modifier {
-    if (!enabled || !preset.isGlassTarget() || backdrop == null || !isLiquidGlassBackdropSupported()) {
-        return this
+    if (!enabled || !preset.isGlassTarget() || !LocalLiquidGlass.current) return this
+    if (!isLiquidGlassBackdropSupported()) {
+        return if (Build.VERSION.SDK_INT >= 37 && isDeviceGlassCapable()) {
+            this.liquidGlassFallback(shape)
+        } else {
+            this
+        }
     }
+    if (backdrop == null) return this
     // PlayerControls and FloatingControls in Now Playing always use dark-glass
     // styling matching dark mode so they remain crisp and legible against immersive media backdrops.
     val shouldForceDark = forceDark ||

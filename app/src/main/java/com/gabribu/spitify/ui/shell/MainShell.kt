@@ -211,9 +211,9 @@ class MainShellViewModel @Inject constructor(
 
 private enum class MainTab(val labelRes: Int) {
     FEED(com.gabribu.spitify.R.string.nav_feed),
-    METRONOME(com.gabribu.spitify.R.string.nav_metronome),
     STATS(com.gabribu.spitify.R.string.nav_stats),
     PLAYLISTS(com.gabribu.spitify.R.string.nav_playlists),
+    METRONOME(com.gabribu.spitify.R.string.nav_metronome),
 }
 
 /** Shared with any screen hosted inside [MainShell] so their scrolling
@@ -980,7 +980,7 @@ private fun FloatingNavBar(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = tab.icon(),
+                                    imageVector = tab.icon(selected),
                                     contentDescription = null,
                                     tint = iconTint,
                                     modifier = Modifier.size(24.dp),
@@ -1193,7 +1193,11 @@ private fun FloatingNavItem(
 
 private fun MainTab.icon(selected: Boolean = true): ImageVector = when (this) {
     MainTab.FEED -> if (selected) Icons.Rounded.Home else Icons.Rounded.Home
-    MainTab.METRONOME -> com.gabribu.spitify.ui.common.MetronomeIcons.Metronome
+    MainTab.METRONOME -> if (selected) {
+        com.gabribu.spitify.ui.common.MetronomeIcons.MetronomeFilled
+    } else {
+        com.gabribu.spitify.ui.common.MetronomeIcons.MetronomeOutlined
+    }
     MainTab.STATS -> if (selected) Icons.Rounded.Leaderboard else Icons.Rounded.Leaderboard
     MainTab.PLAYLISTS -> if (selected) Icons.AutoMirrored.Rounded.QueueMusic else Icons.AutoMirrored.Rounded.QueueMusic
 }

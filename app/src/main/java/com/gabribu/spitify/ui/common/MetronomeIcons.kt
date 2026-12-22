@@ -18,74 +18,116 @@ import kotlin.math.cos
  */
 object MetronomeIcons {
 
-    val Metronome: ImageVector by lazy {
+    val MetronomeFilled: ImageVector by lazy {
         ImageVector.Builder(
-            name = "PyramidalMetronome",
+            name = "MetronomeFilled",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
             viewportWidth = 24f,
             viewportHeight = 24f,
         ).apply {
-            // Pyramid body (trapezoid)
+            path(
+                fill = SolidColor(Color.Black),
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(8.7f, 3f)
+                curveTo(8.8f, 2.4f, 9.3f, 2f, 10f, 2f)
+                lineTo(14f, 2f)
+                curveTo(14.7f, 2f, 15.2f, 2.4f, 15.3f, 3f)
+                lineTo(19f, 19f)
+                curveTo(19.2f, 19.9f, 18.6f, 20.5f, 17.8f, 20.5f)
+                lineTo(6.2f, 20.5f)
+                curveTo(5.4f, 20.5f, 4.8f, 19.9f, 5f, 19f)
+                close()
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 3f)
+                lineTo(15.3f, 11f)
+            }
             path(
                 fill = SolidColor(Color.Black),
             ) {
-                moveTo(6f, 19f)
-                lineTo(18f, 19f)
-                lineTo(16f, 7f)
-                lineTo(8f, 7f)
+                moveTo(13.8f, 11f)
+                curveTo(13.8f, 10.2f, 14.5f, 9.5f, 15.3f, 9.5f)
+                curveTo(16.1f, 9.5f, 16.8f, 10.2f, 16.8f, 11f)
+                curveTo(16.8f, 11.8f, 16.1f, 12.5f, 15.3f, 12.5f)
+                curveTo(14.5f, 12.5f, 13.8f, 11.8f, 13.8f, 11f)
                 close()
             }
-            // Front panel accent
-            path(
-                fill = SolidColor(Color.Black),
-            ) {
-                moveTo(8.5f, 17f)
-                lineTo(15.5f, 17f)
-                lineTo(14f, 9f)
-                lineTo(10f, 9f)
-                close()
-            }
-            // Pendulum rod
             path(
                 stroke = SolidColor(Color.Black),
                 strokeLineWidth = 1.5f,
                 strokeLineCap = StrokeCap.Round,
             ) {
-                moveTo(12f, 7f)
-                lineTo(12f, 14f)
-            }
-            // Pendulum weight (bob)
-            path(
-                fill = SolidColor(Color.Black),
-            ) {
-                moveTo(10f, 14f)
-                curveTo(10f, 14.8f, 10.7f, 15.5f, 11.5f, 15.5f)
-                curveTo(12.3f, 15.5f, 13f, 14.8f, 13f, 14f)
-                curveTo(13f, 13.2f, 12.3f, 12.5f, 11.5f, 12.5f)
-                curveTo(10.7f, 12.5f, 10f, 13.2f, 10f, 14f)
-                close()
-            }
-            // Tempo scale marks on front
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 0.8f,
-                strokeLineCap = StrokeCap.Round,
-            ) {
-                moveTo(9.5f, 11.5f)
-                lineTo(10.5f, 11.5f)
-                moveTo(13.5f, 11.5f)
-                lineTo(14.5f, 11.5f)
-                moveTo(9.5f, 13f)
-                lineTo(10.5f, 13f)
-                moveTo(13.5f, 13f)
-                lineTo(14.5f, 13f)
+                moveTo(8.4f, 14f)
+                lineTo(10f, 14f)
+                moveTo(8f, 16f)
+                lineTo(10.5f, 16f)
             }
         }.build()
     }
 
-    /** Filled variant for active/selected states (same as main for this icon). */
-    val MetronomeFilled: ImageVector = Metronome
+    val MetronomeOutlined: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "MetronomeOutlined",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(8.7f, 3f)
+                curveTo(8.8f, 2.4f, 9.3f, 2f, 10f, 2f)
+                lineTo(14f, 2f)
+                curveTo(14.7f, 2f, 15.2f, 2.4f, 15.3f, 3f)
+                lineTo(19f, 19f)
+                curveTo(19.2f, 19.9f, 18.6f, 20.5f, 17.8f, 20.5f)
+                lineTo(6.2f, 20.5f)
+                curveTo(5.4f, 20.5f, 4.8f, 19.9f, 5f, 19f)
+                close()
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 3f)
+                lineTo(15.3f, 11f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+            ) {
+                moveTo(8f, 14f)
+                lineTo(10f, 14f)
+                moveTo(7.5f, 16.5f)
+                lineTo(10.5f, 16.5f)
+            }
+            path(
+                fill = SolidColor(Color.Black),
+            ) {
+                moveTo(13.8f, 11f)
+                curveTo(13.8f, 10.2f, 14.5f, 9.5f, 15.3f, 9.5f)
+                curveTo(16.1f, 9.5f, 16.8f, 10.2f, 16.8f, 11f)
+                curveTo(16.8f, 11.8f, 16.1f, 12.5f, 15.3f, 12.5f)
+                curveTo(14.5f, 12.5f, 13.8f, 11.8f, 13.8f, 11f)
+                close()
+            }
+        }.build()
+    }
+
+    val Metronome: ImageVector get() = MetronomeFilled
 
     /** Compact variant for small spaces (toolbar, chips). */
     val MetronomeCompact: ImageVector by lazy {

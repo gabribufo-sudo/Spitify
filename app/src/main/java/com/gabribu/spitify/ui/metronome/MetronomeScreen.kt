@@ -294,7 +294,7 @@ fun MetronomeScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = MetronomeIcons.Metronome,
+                                imageVector = MetronomeIcons.MetronomeFilled,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(24.dp)
