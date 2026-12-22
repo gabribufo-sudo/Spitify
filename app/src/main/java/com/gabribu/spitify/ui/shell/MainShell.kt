@@ -133,7 +133,6 @@ import com.gabribu.spitify.ui.theme.drawInteractiveGlass
 import com.gabribu.spitify.ui.theme.liquidGlass
 import com.gabribu.spitify.ui.theme.rememberGlassInteraction
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.nio.IntBuffer
@@ -430,19 +429,10 @@ fun MainShell(
 
     Box(Modifier.fillMaxSize()) {
         val feedIndex = tabs.indexOf(MainTab.FEED)
-        // Warm adjacent tabs after the launch frame, then retain them. Waiting for
-        // the first tap to compose both made the dock's selection visibly stall.
-        var warmedTabCount by remember { mutableIntStateOf(0) }
-        LaunchedEffect(Unit) {
-            delay(100)
-            warmedTabCount = tabs.size - 1
-        }
-        val retainedTabCount = if (selectedTabIndex != feedIndex || pagerState.isScrollInProgress) {
-            tabs.size - 1
-        } else warmedTabCount
         HorizontalPager(
             state = pagerState,
-            beyondViewportPageCount = retainedTabCount,
+            // Composing every tab at launch stalls startup and overbuilds the render tree.
+            beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxSize()
                 .then(if (chromeCollapse != null) Modifier.nestedScroll(chromeCollapse.connection) else Modifier)
                 .then(

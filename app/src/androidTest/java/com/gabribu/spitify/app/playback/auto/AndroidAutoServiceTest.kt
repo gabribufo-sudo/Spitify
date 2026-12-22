@@ -90,7 +90,10 @@ class AndroidAutoServiceTest {
         assertEquals("auto:root", browser.root)
         assertTrue(browser.extras?.getBoolean("android.media.browse.SEARCH_SUPPORTED") == true)
         val tabs = children(browser, browser.root)
-        assertEquals(listOf("auto:recent", "auto:library", "auto:speed-dial", "auto:podcasts"), tabs.map { it.mediaId })
+        assertEquals(
+            listOf("auto:recent", "auto:favorites", "auto:library", "auto:search", "auto:podcasts"),
+            tabs.map { it.mediaId },
+        )
         assertTrue(tabs.all { it.isBrowsable && !it.description.title.isNullOrBlank() &&
             !it.description.subtitle.isNullOrBlank() && it.description.iconUri != null })
         assertTrue(children(browser, "auto:unknown").isEmpty())
@@ -156,7 +159,8 @@ class AndroidAutoServiceTest {
         awaitState("Shuffle did not switch off") { controller?.shuffleMode == PlaybackStateCompat.SHUFFLE_MODE_NONE }
         controls.skipToQueueItem(queue[1].queueId)
         awaitState("Queue selection did not reach the player") {
-            controller?.metadata?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) == queue[1].description.title.toString()
+            controller?.metadata?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) == queue[1].description.title.toString() &&
+                controller?.playbackState?.activeQueueItemId == queue[1].queueId
         }
         controls.pause()
         awaitState("Second track did not pause") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PAUSED }
