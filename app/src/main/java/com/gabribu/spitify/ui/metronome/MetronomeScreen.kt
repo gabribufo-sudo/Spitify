@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -13,10 +14,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +46,8 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -62,30 +68,39 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gabribu.core.analysis.DownloadedTrackProvider
 import com.gabribu.core.analysis.TrackProvider
 import com.gabribu.spitify.ui.common.MetronomeIcons
 import com.gabribu.spitify.ui.common.adaptiveContentWidth
+import com.gabribu.spitify.ui.player.InstrumentMixerPanel
+import com.gabribu.spitify.ui.player.LocalPlayerLyricsState
+import com.gabribu.spitify.ui.player.ProStudioSheet
+import com.gabribu.spitify.ui.player.ProStudioTab
 import com.gabribu.spitify.ui.player.BeatMode
 import com.gabribu.spitify.ui.player.ClickSound
 import com.gabribu.spitify.ui.player.InternalTrackAnalyzer
 import com.gabribu.spitify.ui.player.LocalMusicPlayer
 import com.gabribu.spitify.ui.player.Media3PositionClock
+import com.gabribu.spitify.playback.NativeAudioEngine
 import com.gabribu.spitify.ui.player.PrecisionMetronomeEngine
 import com.gabribu.spitify.ui.player.Subdivision
 import com.gabribu.spitify.ui.player.TapTempoDetector
@@ -94,6 +109,9 @@ import com.gabribu.spitify.ui.theme.LiquidGlassPreset
 import com.gabribu.spitify.ui.theme.LocalLiquidGlass
 import com.gabribu.spitify.ui.theme.liquidGlassChrome
 import com.gabribu.spitify.ui.theme.liquidGlassContainerColor
+import com.gabribu.spitify.ui.settings.SettingsViewModel
+import com.gabribu.spitify.ui.settings.EqualizerDialog
+import com.gabribu.spitify.ui.settings.autoeq.AutoEqDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -108,13 +126,17 @@ import kotlin.math.sin
  * click timbres, vibration and screen flash.
  */
 @Composable
-fun MetronomeScreen(
+fun ProStudioScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val player = LocalMusicPlayer.current
     val playerState by player.state.collectAsState()
+    val settingsViewModel: SettingsViewModel = hiltViewModel()
+    val settings by settingsViewModel.misc.collectAsStateWithLifecycle()
+    val equalizer by settingsViewModel.equalizer.collectAsStateWithLifecycle()
+    val lyricsState = LocalPlayerLyricsState.current
     val isPlaying = playerState.isPlaying
     val currentTrack = playerState.current
 
@@ -134,6 +156,15 @@ fun MetronomeScreen(
     var metronomeRunning by remember { mutableStateOf(false) }
     var litBeat by remember { mutableIntStateOf(-1) }
     var pendulumAngle by remember { mutableFloatStateOf(0f) }
+    var beatPulseId by remember { mutableIntStateOf(0) }
+    var beatGlow by remember { mutableFloatStateOf(0.04f) }
+    val animatedBeatGlow by animateFloatAsState(beatGlow, tween(120), label = "beatGlassGlow")
+    var showEqualizer by remember { mutableStateOf(false) }
+    var showAutoEq by remember { mutableStateOf(false) }
+    var showMixer by remember { mutableStateOf(false) }
+    var mixerEngine by remember { mutableStateOf<NativeAudioEngine?>(null) }
+    var showProTools by remember { mutableStateOf(false) }
+    var proToolsTab by remember { mutableStateOf(ProStudioTab.LOOP_PITCH) }
 
     // Toggles
     var vibrationEnabled by remember { mutableStateOf(true) }
@@ -205,6 +236,7 @@ fun MetronomeScreen(
                 positionMs = { if (isSyncedWithTrack) playheadClock.positionMs() else SystemClock.elapsedRealtime() },
                 onBeatCallback = { beatIdx, isAccent ->
                     litBeat = beatIdx
+                    beatPulseId++
 
                     // Trigger vibration
                     if (vibrationEnabled && vibrator?.hasVibrator() == true) {
@@ -251,6 +283,14 @@ fun MetronomeScreen(
 
     val liquidGlass = LocalLiquidGlass.current
     val scrollState = rememberScrollState()
+
+    LaunchedEffect(beatPulseId, metronomeRunning) {
+        if (metronomeRunning && beatPulseId > 0) {
+            beatGlow = 0.28f
+            delay(120L)
+        }
+        beatGlow = 0.04f
+    }
 
     Box(
         modifier = modifier
@@ -303,13 +343,13 @@ fun MetronomeScreen(
                     }
                     Column {
                         Text(
-                            text = "Metronomo",
+                            text = "Pro Studio",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "Studio Precision Engine",
+                            text = "Strumenti audio avanzati",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -322,22 +362,27 @@ fun MetronomeScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .liquidGlassChrome(
-                        RoundedCornerShape(28.dp),
+                    .metronomeGlassSurface(
+                        shape = RoundedCornerShape(28.dp),
                         enabled = liquidGlass,
-                        preset = LiquidGlassPreset.Card
+                        glow = animatedBeatGlow,
+                        base = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        accent = MaterialTheme.colorScheme.primary,
                     ),
                 shape = RoundedCornerShape(28.dp),
-                color = liquidGlassContainerColor(
-                    MaterialTheme.colorScheme.surfaceContainerHigh,
-                    enabled = liquidGlass
-                ),
+                color = Color.Transparent,
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    Text(
+                        text = "Metronomo",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     // Canvas Pendolo Oscillante
                     Box(
                         modifier = Modifier
@@ -513,16 +558,15 @@ fun MetronomeScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .liquidGlassChrome(
-                        RoundedCornerShape(28.dp),
+                    .metronomeGlassSurface(
+                        shape = RoundedCornerShape(28.dp),
                         enabled = liquidGlass,
-                        preset = LiquidGlassPreset.Card
+                        glow = animatedBeatGlow,
+                        base = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        accent = MaterialTheme.colorScheme.primary,
                     ),
                 shape = RoundedCornerShape(28.dp),
-                color = liquidGlassContainerColor(
-                    MaterialTheme.colorScheme.surfaceContainerHigh,
-                    enabled = liquidGlass
-                ),
+                color = Color.Transparent,
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
@@ -1009,8 +1053,242 @@ fun MetronomeScreen(
                     )
                 }
             }
+
+            StudioSectionCard(
+                title = "Equalizzatore",
+                description = "Preset rapidi e controlli Pro a 15 bande",
+                liquidGlass = liquidGlass,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (equalizer.enabled) "Attivo" else "Disattivato",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Switch(
+                        checked = equalizer.enabled,
+                        onCheckedChange = settingsViewModel::setEqualizerEnabled,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("Default", "Studio Master", "Rock", "Pop", "Jazz", "Classical").forEach { preset ->
+                        FilterChip(
+                            selected = equalizer.presetName == preset,
+                            onClick = { settingsViewModel.applyEqPreset(preset) },
+                            label = { Text(preset, maxLines = 1) },
+                        )
+                    }
+                }
+                OutlinedButton(
+                    onClick = { showEqualizer = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Rounded.GraphicEq, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Equalizzatore Pro")
+                }
+            }
+
+            StudioSectionCard(
+                title = "Mixer Strumenti",
+                description = "Voce, batteria, basso e altri restano al livello originale e non silenziati finché non li modifichi.",
+                liquidGlass = liquidGlass,
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        val nativeEngine = player.nativeAudioEngine.get()
+                        if (nativeEngine.isAvailable) {
+                            mixerEngine = nativeEngine
+                            showMixer = true
+                        } else {
+                            Toast.makeText(context, "Mixer Stem non disponibile per questo output audio", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Rounded.GraphicEq, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Apri Mixer Stem")
+                }
+            }
+
+            StudioSectionCard(
+                title = "Pitch, Velocità e Accordatore",
+                description = "Controlli di riproduzione, accordatura e strumenti di analisi.",
+                liquidGlass = liquidGlass,
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        proToolsTab = ProStudioTab.LOOP_PITCH
+                        showProTools = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Rounded.Speed, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Pitch e velocità")
+                }
+                OutlinedButton(
+                    onClick = {
+                        proToolsTab = ProStudioTab.CHORDS_TUNER
+                        showProTools = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Rounded.MusicNote, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Accordi e accordatore")
+                }
+                OutlinedButton(
+                    onClick = {
+                        proToolsTab = ProStudioTab.RTA_LUFS
+                        showProTools = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Rounded.GraphicEq, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Analisi audio e strumenti avanzati")
+                }
+            }
         }
     }
+
+    if (showEqualizer) {
+        EqualizerDialog(
+            onDismiss = { showEqualizer = false },
+            onOpenAutoEq = { showEqualizer = false; showAutoEq = true },
+        )
+    }
+    if (showAutoEq) {
+        AutoEqDialog(
+            onDismiss = { showAutoEq = false },
+            onOpenGraphicEq = { showAutoEq = false; showEqualizer = true },
+        )
+    }
+    if (showMixer && mixerEngine != null) {
+        InstrumentMixerPanel(
+            nativeEngine = checkNotNull(mixerEngine),
+            onDismiss = { showMixer = false; mixerEngine = null },
+            isVisible = true,
+            includeQuickEq = false,
+        )
+    }
+    if (showProTools) {
+        ProStudioSheet(
+            onDismiss = { showProTools = false },
+            player = player,
+            state = playerState,
+            progressState = player.progressState,
+            lyricsState = lyricsState,
+            settings = settings,
+            onUpdateTunerRefHz = settingsViewModel::setProStudioTunerRefHz,
+            initialTab = proToolsTab,
+        )
+    }
+}
+
+@Composable
+private fun StudioSectionCard(
+    title: String,
+    description: String,
+    liquidGlass: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(28.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassChrome(shape, enabled = liquidGlass, preset = LiquidGlassPreset.Card),
+        shape = shape,
+        color = liquidGlassContainerColor(
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            enabled = liquidGlass,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                content()
+            },
+        )
+    }
+}
+
+private fun Modifier.metronomeGlassSurface(
+    shape: RoundedCornerShape,
+    enabled: Boolean,
+    glow: Float,
+    base: Color,
+    accent: Color,
+): Modifier {
+    val glassBrush = if (enabled) {
+        Brush.verticalGradient(
+            listOf(
+                base.copy(alpha = 0.82f),
+                accent.copy(alpha = 0.18f),
+                base.copy(alpha = 0.72f),
+            ),
+        )
+    } else {
+        Brush.verticalGradient(listOf(base, base))
+    }
+    val rimBrush = if (enabled) {
+        Brush.horizontalGradient(
+            listOf(
+                Color.White.copy(alpha = 0.34f),
+                accent.copy(alpha = 0.28f),
+                Color.White.copy(alpha = 0.16f),
+            ),
+        )
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                accent.copy(alpha = 0.14f),
+                accent.copy(alpha = 0.14f),
+            ),
+        )
+    }
+    return clip(shape)
+        .background(glassBrush)
+        .drawBehind {
+            if (enabled) {
+                drawRoundRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(accent.copy(alpha = glow), Color.Transparent),
+                        center = Offset(size.width / 2f, 0f),
+                        radius = size.maxDimension * 0.9f,
+                    ),
+                    cornerRadius = CornerRadius(28.dp.toPx()),
+                )
+                drawLine(
+                    brush = rimBrush,
+                    start = Offset(24.dp.toPx(), 1.dp.toPx()),
+                    end = Offset(size.width - 24.dp.toPx(), 1.dp.toPx()),
+                    strokeWidth = 1.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+        .border(width = 1.dp, brush = rimBrush, shape = shape)
 }
 
 /**

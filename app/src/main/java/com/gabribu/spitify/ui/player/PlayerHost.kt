@@ -338,6 +338,10 @@ val LocalMusicPlayer = staticCompositionLocalOf<MusicPlayer> {
     error("MusicPlayer is only available inside PlayerHost")
 }
 
+val LocalPlayerLyricsState = staticCompositionLocalOf<LyricsUiState> {
+    LyricsUiState.Idle
+}
+
 val LocalAddToPlaylist = staticCompositionLocalOf<(PlayableTrack) -> Unit> {
     error("Add-to-playlist is only available inside PlayerHost")
 }
@@ -385,6 +389,7 @@ fun PlayerHost(
         rememberAutoMixWaveforms(autoMixView, viewModel.player, autoMixQueue)
     }
     val playbackState by viewModel.player.stateWithoutProgress.collectAsStateWithLifecycle()
+    val playerLyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val activeDownloads by viewModel.activeDownloads.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
     var currentTab by rememberSaveable { mutableStateOf(FullPlayerTab.NOW_PLAYING) }
@@ -561,6 +566,7 @@ fun PlayerHost(
     }
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
+        LocalPlayerLyricsState provides playerLyricsState,
         LocalAddToPlaylist provides requestAddToPlaylist,
         LocalMiniPlayerScrollClearance provides if (miniPlayerInUse) 98.dp else 0.dp,
         LocalMiniPlayerSnackbarClearance provides if (miniPlayerVisible) {

@@ -110,7 +110,7 @@ enum class BeatMode(val label: String) {
 
 /**
  * Sample-accurate metronome using AudioTrack in MODE_STREAM with real-time PCM sample generation.
- * Uses a high-priority audio thread with exact sample counting at 48kHz for sub-millisecond precision.
+ * Uses a high-priority audio thread with exact sample counting at 44.1kHz for sub-millisecond precision.
  * Supports 20-300 BPM, any time signature, subdivisions, and automatic tempo detection.
  */
 internal class PrecisionMetronomeEngine {
@@ -119,7 +119,7 @@ internal class PrecisionMetronomeEngine {
     @Volatile private var scheduledStopNs = 0L
 
     // Audio configuration
-    private val sampleRate = 48000
+    private val sampleRate = 44_100
     private val channelConfig = AudioFormat.CHANNEL_OUT_MONO
     private val encoding = AudioFormat.ENCODING_PCM_16BIT
 
@@ -132,7 +132,7 @@ internal class PrecisionMetronomeEngine {
         val durationMs: Int,
         val decayMs: Int,
         val frequency2: Double = 0.0,
-        val sampleRate: Int = 48000
+        val sampleRate: Int = 44_100
     )
 
     fun start(
@@ -291,7 +291,7 @@ internal class PrecisionMetronomeEngine {
 
     private fun makeClicks(clickSound: ClickSound, subdivision: Subdivision): ClickSet {
         fun tone(frequency: Double, amplitude: Double, durationMs: Int, decayMs: Int = 0, frequency2: Double = 0.0): ShortArray {
-            val key = ClickKey(frequency, amplitude, durationMs, decayMs, frequency2)
+            val key = ClickKey(frequency, amplitude, durationMs, decayMs, frequency2, sampleRate)
             return clickCache.getOrPut(key) {
                 val count = sampleRate * durationMs / 1000
                 ShortArray(count) { i ->

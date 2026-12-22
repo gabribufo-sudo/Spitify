@@ -121,7 +121,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-private enum class ProStudioTab(val label: String) {
+internal enum class ProStudioTab(val label: String) {
     LOOP_PITCH("Loop & Pitch"),
     CHORDS_TUNER("Accordi & Tuner"),
     RTA_LUFS("RTA & LUFS"),
@@ -144,6 +144,7 @@ internal fun ProStudioSheet(
     lyricsState: LyricsUiState,
     settings: MiscSettings,
     onUpdateTunerRefHz: (Float) -> Unit,
+    initialTab: ProStudioTab = ProStudioTab.LOOP_PITCH,
 ) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
@@ -158,7 +159,7 @@ internal fun ProStudioSheet(
         player.currentAudioSessionId()
     }
 
-    var selectedTab by remember { mutableStateOf(ProStudioTab.LOOP_PITCH) }
+    var selectedTab by remember { mutableStateOf(initialTab) }
     var showStageMode by remember { mutableStateOf(false) }
 
     // Live audio-session analyzer for Chords, 31-band RTA, Oscilloscope, Goniometer & LUFS

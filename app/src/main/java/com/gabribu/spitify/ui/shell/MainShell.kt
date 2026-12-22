@@ -213,7 +213,7 @@ private enum class MainTab(val labelRes: Int) {
     FEED(com.gabribu.spitify.R.string.nav_feed),
     STATS(com.gabribu.spitify.R.string.nav_stats),
     PLAYLISTS(com.gabribu.spitify.R.string.nav_playlists),
-    METRONOME(com.gabribu.spitify.R.string.nav_metronome),
+    PRO_STUDIO(com.gabribu.spitify.R.string.nav_pro_studio),
 }
 
 /** Shared with any screen hosted inside [MainShell] so their scrolling
@@ -473,7 +473,7 @@ fun MainShell(
                             onOpenYouTubeLogin = onOpenYouTubeLogin,
                             feedTapEvents = feedTapEvents,
                         )
-                        MainTab.METRONOME -> com.gabribu.spitify.ui.metronome.MetronomeScreen()
+                        MainTab.PRO_STUDIO -> com.gabribu.spitify.ui.metronome.ProStudioScreen()
                         MainTab.STATS -> HomeScreen(
                             onOpenSettings = { showAccountMenu = true },
                             onOpenSearch = onOpenSearch,
@@ -1193,10 +1193,10 @@ private fun FloatingNavItem(
 
 private fun MainTab.icon(selected: Boolean = true): ImageVector = when (this) {
     MainTab.FEED -> if (selected) Icons.Rounded.Home else Icons.Rounded.Home
-    MainTab.METRONOME -> if (selected) {
-        com.gabribu.spitify.ui.common.MetronomeIcons.MetronomeFilled
+    MainTab.PRO_STUDIO -> if (selected) {
+        com.gabribu.spitify.ui.common.ProStudioIcons.TuneFilled
     } else {
-        com.gabribu.spitify.ui.common.MetronomeIcons.MetronomeOutlined
+        com.gabribu.spitify.ui.common.ProStudioIcons.TuneOutlined
     }
     MainTab.STATS -> if (selected) Icons.Rounded.Leaderboard else Icons.Rounded.Leaderboard
     MainTab.PLAYLISTS -> if (selected) Icons.AutoMirrored.Rounded.QueueMusic else Icons.AutoMirrored.Rounded.QueueMusic

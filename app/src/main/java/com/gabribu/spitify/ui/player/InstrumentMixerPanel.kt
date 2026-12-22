@@ -54,6 +54,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -91,6 +92,7 @@ fun InstrumentMixerPanel(
     onDismiss: () -> Unit,
     isVisible: Boolean,
     modifier: Modifier = Modifier,
+    includeQuickEq: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
     val liquidGlassEnabled = LocalLiquidGlass.current
@@ -115,8 +117,6 @@ fun InstrumentMixerPanel(
     var stemMutes by remember { mutableStateOf(BooleanArray(4) { false }) }
     var stemSolos by remember { mutableStateOf(BooleanArray(4) { false }) }
     var soloMode by remember { mutableStateOf(false) }
-    var showQuickEq by remember { mutableStateOf(true) }
-
     // EQ state
     val eqPresets = arrayOf("Piatto", "Rock", "Pop", "Jazz", "Classica", "Bass Boost", "Vocal Boost", "AutoEQ Cuffie")
     var selectedEqPreset by remember { mutableStateOf(0) }
@@ -146,6 +146,13 @@ fun InstrumentMixerPanel(
                 stemMutes = BooleanArray(4) { false }
                 stemSolos = BooleanArray(4) { false }
                 soloMode = false
+            }
+        }
+    }
+    DisposableEffect(nativeEngine) {
+        onDispose {
+            if (nativeEngine.isAvailable) {
+                nativeEngine.setStemMixerEnabled(false)
             }
         }
     }
@@ -264,7 +271,7 @@ fun InstrumentMixerPanel(
                         color = scheme.onSurface,
                     )
                     Text(
-                        "4-Stem Instrument Separation + Quick EQ",
+                        if (includeQuickEq) "4-Stem Instrument Separation + Quick EQ" else "4-Stem Instrument Separation",
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
                     )
@@ -368,15 +375,14 @@ fun InstrumentMixerPanel(
                 }
             }
 
-            // Divider
-            androidx.compose.material3.HorizontalDivider(
-                modifier = Modifier.fillMaxWidth(),
-                color = scheme.outlineVariant.copy(alpha = 0.3f),
-                thickness = 1.dp,
-            )
+            if (includeQuickEq) {
+                androidx.compose.material3.HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = scheme.outlineVariant.copy(alpha = 0.3f),
+                    thickness = 1.dp,
+                )
 
-            // === QUICK EQ SECTION ===
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -393,6 +399,7 @@ fun InstrumentMixerPanel(
                         onCheckedChange = { eqEnabled = it },
                         modifier = Modifier.padding(start = 8.dp),
                     )
+                    }
                 }
 
                 // Preset selector

@@ -1015,6 +1015,12 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update the equalizer") { equalizerPreferences.setEnabled(enabled) }
     }
 
+    fun setProStudioTunerRefHz(hz: Float) {
+        launchSettingsAction("update the tuner reference") {
+            settingsPreferences.setProStudioTunerRefHz(hz)
+        }
+    }
+
     /** Selecting a preset also switches the EQ on — an off equalizer with a
      *  fresh preset would read as a dead control. */
     fun applyEqPreset(name: String) {
