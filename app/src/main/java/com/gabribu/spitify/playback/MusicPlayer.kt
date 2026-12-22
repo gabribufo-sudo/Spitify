@@ -5376,7 +5376,7 @@ class MusicPlayer @Inject constructor(
         // Autoplay / Radio (similar songs) MUST NEVER trigger or append tracks while there are still
         // unplayed tracks remaining in the queue (remaining > 0).
         // It triggers ONLY when reaching the end of the queue (remaining <= 0 or forceIfAtEnd).
-        if (!forceIfAtEnd && remaining > 0) return
+        if (!shouldExtendRadioQueue(remaining, forceIfAtEnd)) return
 
         if (!radioQueueMutex.tryLock()) {
             android.util.Log.d("MusicPlayer", "Radio queue extension already in progress; skipping concurrent trigger")
@@ -9934,6 +9934,9 @@ internal val SEARCH_TITLE_VARIANT = Regex(
     RegexOption.IGNORE_CASE,
 )
 internal val SEARCH_TITLE_NON_CHARACTER = Regex("[^\\p{L}\\p{N}]+")
+
+internal fun shouldExtendRadioQueue(remainingTracks: Int, forceIfAtEnd: Boolean): Boolean =
+    forceIfAtEnd || remainingTracks <= 0
 
 
 

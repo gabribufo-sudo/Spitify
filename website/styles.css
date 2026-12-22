@@ -1311,34 +1311,6 @@ code:not(pre code) {
   font-variation-settings: 'FILL' 0;
 }
 
-.telegram-btn {
-  background: linear-gradient(135deg, rgba(0, 136, 204, 0.18), rgba(0, 109, 176, 0.25));
-  border: 1px solid rgba(0, 136, 204, 0.35);
-  color: #0088cc;
-}
-
-.telegram-btn:hover {
-  background: linear-gradient(135deg, rgba(0, 136, 204, 0.3), rgba(0, 109, 176, 0.4));
-  border-color: #0088cc;
-  color: #00aaff;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 136, 204, 0.3);
-}
-
-.discord-btn {
-  background: linear-gradient(135deg, rgba(88, 101, 242, 0.18), rgba(67, 81, 230, 0.25));
-  border: 1px solid rgba(88, 101, 242, 0.35);
-  color: #5865f2;
-}
-
-.discord-btn:hover {
-  background: linear-gradient(135deg, rgba(88, 101, 242, 0.3), rgba(67, 81, 230, 0.4));
-  border-color: #5865f2;
-  color: #7289da;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(88, 101, 242, 0.3);
-}
-
 @media (max-width: 540px) {
   .footer-community {
     width: 100%;

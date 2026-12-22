@@ -598,12 +598,10 @@ internal fun MiniPlayer(
                 color = Color.Transparent,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
-                modifier = Modifier.fillMaxWidth().then(
-                    if (backdrop != null) {
-                        Modifier.liquidGlass(backdrop, luminance, shape)
-                    } else Modifier
-                )
-                .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlass(backdrop, luminance, shape)
+                    .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
                 Column(
                     modifier = if (edgeToEdge) {
@@ -663,7 +661,7 @@ internal fun MiniPlayer(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(46.dp).collapseScale(0.85f, compactProgress),
+                            modifier = Modifier.size(48.dp).collapseScale(0.85f, compactProgress),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (state.isBuffering) {
@@ -689,7 +687,7 @@ internal fun MiniPlayer(
                             ),
                             modifier = Modifier
                                 .padding(start = 8.dp)
-                                .size(46.dp)
+                                .size(48.dp)
                                 .collapseScale(0.85f, compactProgress),
                         ) {
                             Icon(
@@ -783,7 +781,7 @@ internal fun MiniPlayer(
                         shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
                         color = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(42.dp).collapseScale(0.9f, compactProgress),
+                        modifier = Modifier.size(48.dp).collapseScale(0.9f, compactProgress),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (state.isBuffering) {
@@ -811,7 +809,7 @@ internal fun MiniPlayer(
                         ),
                         modifier = Modifier
                             .padding(start = 6.dp)
-                            .size(42.dp)
+                            .size(48.dp)
                             .collapseScale(0.9f, compactProgress),
                     ) {
                         Icon(

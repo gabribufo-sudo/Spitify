@@ -1875,7 +1875,7 @@ internal fun FullPlayer(
                                                                 Icons.Rounded.FastRewind,
                                                                 contentDescription = stringResource(com.gabribu.spitify.R.string.player_seek_back_cd),
                                                                 tint = Color.White,
-                                                                modifier = Modifier.size(28.dp),
+                                                                modifier = Modifier.size(48.dp),
                                                             )
                                                         }
                                                     }

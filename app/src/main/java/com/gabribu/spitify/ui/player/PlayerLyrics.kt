@@ -403,7 +403,7 @@ private fun LyricsGlassButton(icon: ImageVector, contentDescription: String, onC
         onClick = hapticClick(action = onClick),
         interactionSource = interaction,
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

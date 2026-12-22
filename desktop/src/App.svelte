@@ -180,7 +180,7 @@
 
     <div class="sidebar-bottom">
       <div class="profile-mark">G</div>
-      <div class="profile-copy"><strong>Gabribu_14</strong><span>Spitify for Windows</span></div>
+      <div class="profile-copy"><strong>Spitify</strong><span>Spitify for Windows</span></div>
     </div>
   </aside>
 

@@ -61,7 +61,7 @@ class UsbAudioStream(
                 dataInterval, feedbackPacketSize, feedbackInterval, continuousFeedback, bufferMs,
         )
         if (nativeHandle == 0L) {
-            Log.e(TAG, "nativeUsbAudioCreate returned 0 â€” check logcat for native errors")
+            Log.e(TAG, "nativeUsbAudioCreate returned 0 — check logcat for native errors")
         }
     }
 
@@ -131,7 +131,7 @@ class UsbAudioStream(
      *
      * The native layer pads the input bit depth to the DAC's bit depth using
      * lossless integer operations (shift left, zero-fill LSBs). This is the
-     * true bit-perfect path â€” zero float math in the entire pipeline.
+     * true bit-perfect path — zero float math in the entire pipeline.
      *
      * @param pcmBuffer Raw PCM bytes (interleaved, little-endian)
      * @param encoding  Media3 PCM encoding constant (C.ENCODING_PCM_16BIT, etc.)
@@ -236,7 +236,7 @@ class UsbAudioStream(
         @JvmStatic
         external fun nativeUsbSpeed(fd: Int): Int
 
-        /** "full" (USB 1.1, 1 ms frames), "high" (USB 2.0, 125 Âµs microframes)â€¦ */
+        /** "full" (USB 1.1, 1 ms frames), "high" (USB 2.0, 125 µs microframes)… */
         fun usbSpeedName(fd: Int): String = when (runCatching { nativeUsbSpeed(fd) }.getOrDefault(-1)) {
             1 -> "low"
             2 -> "full"

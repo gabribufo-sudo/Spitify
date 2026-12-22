@@ -13,10 +13,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.net.InetAddress
+import java.io.IOException
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -46,19 +48,21 @@ class LanRemoteServer @Inject constructor(
 
     private var serverJob: Job? = null
     private var serverSocket: ServerSocket? = null
+    private val serverGeneration = AtomicLong()
 
+    @Synchronized
     fun start() {
-        if (_isRunning.value) return
+        if (_isRunning.value || serverJob?.isActive == true) return
+        val generation = serverGeneration.incrementAndGet()
         _pairingToken.value = generatePairingToken()
         serverJob = appScope.launch(Dispatchers.IO) {
-            runServer()
+            runServer(generation)
         }
-        _isRunning.value = true
-        updateAddress()
-        Log.i(TAG, "LAN Remote Server started on port $DEFAULT_PORT")
     }
 
+    @Synchronized
     fun stop() {
+        serverGeneration.incrementAndGet()
         serverJob?.cancel()
         serverJob = null
         try {
@@ -87,45 +91,56 @@ class LanRemoteServer @Inject constructor(
         _pairedDeviceName.value = null
     }
 
-    private fun runServer() {
+    private fun runServer(generation: Long) {
+        val executor = Executors.newCachedThreadPool()
+        var boundSocket: ServerSocket? = null
         try {
-            serverSocket = ServerSocket(DEFAULT_PORT)
-            serverSocket?.setReuseAddress(true)
-            val executor = Executors.newCachedThreadPool()
+            val socket = ServerSocket().apply {
+                reuseAddress = true
+                bind(InetSocketAddress(DEFAULT_PORT))
+            }
+            boundSocket = socket
+            if (generation != serverGeneration.get()) return
+            serverSocket = socket
+            _isRunning.value = true
+            updateAddress()
+            Log.i(TAG, "LAN Remote Server started on port $DEFAULT_PORT")
 
             while (!Thread.currentThread().isInterrupted) {
-                val clientSocket = serverSocket?.accept() ?: break
+                val clientSocket = socket.accept()
                 executor.execute { handleClient(clientSocket) }
             }
         } catch (e: Exception) {
-            if (!Thread.currentThread().isInterrupted) {
+            if (!Thread.currentThread().isInterrupted && generation == serverGeneration.get()) {
                 Log.e(TAG, "Server error", e)
             }
         } finally {
             try {
-                serverSocket?.close()
+                boundSocket?.close()
             } catch (_: Exception) {}
+            executor.shutdownNow()
+            if (generation == serverGeneration.get()) {
+                if (serverSocket === boundSocket) serverSocket = null
+                _isRunning.value = false
+                _serverAddress.value = null
+                _pairingToken.value = null
+                _pairedDeviceName.value = null
+            }
         }
     }
 
     private fun handleClient(socket: Socket) {
-        socket.use { s ->
-            s.setSoTimeout(5000)
-            val input = s.getInputStream()
-            val output = s.getOutputStream()
-
-            val request = StringBuilder()
-            val buffer = ByteArray(1024)
-            var bytesRead: Int
-            while (input.read(buffer).also { bytesRead = it } > 0) {
-                request.append(String(buffer, 0, bytesRead))
-                if (request.toString().contains("\r\n\r\n")) break
+        try {
+            socket.use { s ->
+                s.soTimeout = 5000
+                val request = readRemoteHttpRequest(s.getInputStream())
+                val response = handleRequest(request)
+                val output = s.getOutputStream()
+                output.write(response.toByteArray(Charsets.UTF_8))
+                output.flush()
             }
-
-            val requestStr = request.toString()
-            val response = handleRequest(requestStr)
-            output.write(response.toByteArray())
-            output.flush()
+        } catch (error: IOException) {
+            Log.d(TAG, "Remote client disconnected or timed out before completing its request", error)
         }
     }
 
@@ -264,14 +279,15 @@ class LanRemoteServer @Inject constructor(
 
     private fun httpResponse(code: Int, body: String, contentType: String = "text/plain"): String {
         val statusLine = "HTTP/1.1 $code ${when (code) { 200 -> "OK"; 400 -> "Bad Request"; 401 -> "Unauthorized"; 404 -> "Not Found"; 500 -> "Internal Error"; else -> "Error" }}"
-        return "$statusLine\r\nContent-Type: $contentType\r\nContent-Length: ${body.length}\r\n\r\n$body"
+        val bodyLength = body.toByteArray(Charsets.UTF_8).size
+        return "$statusLine\r\nContent-Type: $contentType\r\nContent-Length: $bodyLength\r\n\r\n$body"
     }
 
     private fun updateAddress() {
         val wifiManager = context.getSystemService(Context.WIFI_SERVICE) as WifiManager
         val ipAddress = wifiManager.connectionInfo.ipAddress
         if (ipAddress != 0) {
-            val ip = InetAddress.getByName(ipAddress.toString())
+            val ip = ipv4AddressFromLittleEndianInt(ipAddress)
             _serverAddress.value = "http://${ip.hostAddress}:$DEFAULT_PORT"
         }
     }

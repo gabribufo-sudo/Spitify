@@ -338,7 +338,7 @@ fun YouTubeLoginScreen(
                         onClick = { showCookieDialog = true },
                         enabled = !state.verifying && state.connectedName == null,
                         shape = CircleShape,
-                        modifier = Modifier.weight(1f).height(46.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     ) {
                         Icon(
                             Icons.Rounded.Key,

@@ -23,7 +23,7 @@ import android.util.Log
  * - Open the device and extract endpoint/interface info
  * - Provide the file descriptor and endpoint addresses to [UsbAudioStream]
  *
- * This class does NOT perform audio I/O â€” that's handled by the native layer
+ * This class does NOT perform audio I/O — that's handled by the native layer
  * via [UsbAudioStream].
  *
  * @author DecentPlayer project
@@ -302,7 +302,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
         Log.i(TAG, "Claimed AudioStreaming interface ${streamingInterface.id} force=true: $claimed " +
                 "(alt=${streamingInterface.alternateSetting}, endpoints=${streamingInterface.endpointCount})")
         if (!claimed) {
-            Log.e(TAG, "Failed to claim streaming interface â€” kernel driver may still be active")
+            Log.e(TAG, "Failed to claim streaming interface — kernel driver may still be active")
             lastOpenError = "Android kept the DAC (interface ${streamingInterface.id} could not be claimed)"
             conn.close()
             return null
@@ -415,7 +415,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
 
         Log.i(TAG, "Performing REAL USBDEVFS_RESET on fd=$fd...")
 
-        // Real USB port reset via native ioctl â€” resets DAC clock state
+        // Real USB port reset via native ioctl — resets DAC clock state
         val ret = UsbAudioStream.nativeUsbReset(fd)
         Log.i(TAG, "USBDEVFS_RESET result: $ret")
 
@@ -425,7 +425,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
         cachedDeviceInfo = null
         claimedInterface = null
         claimedControlInterface = null
-        // DO NOT close connection â€” the fd from reset+native claim must be reused
+        // DO NOT close connection — the fd from reset+native claim must be reused
         // The next openDevice() will see connection != null and skip re-opening
     }
 
@@ -697,12 +697,12 @@ class UsbAudioDevice private constructor(private val context: Context) {
     /**
      * Parse the USB Audio Class version from the AudioControl interface header descriptor.
      *
-     * Reads the `bcdADC` field (bytes 3â€“4 of the AC Header CS_INTERFACE descriptor,
+     * Reads the `bcdADC` field (bytes 3–4 of the AC Header CS_INTERFACE descriptor,
      * subtype 0x01) to distinguish UAC 1.0 (0x0100) from UAC 2.0 (0x0200).
      *
-     * - UAC 1.0 â†’ returns 100 (simple USB headsets, e.g. Apple EarPods USB-C)
-     * - UAC 2.0 â†’ returns 200 (audiophile DACs with Clock Source entities)
-     * - Unknown  â†’ returns 0
+     * - UAC 1.0 → returns 100 (simple USB headsets, e.g. Apple EarPods USB-C)
+     * - UAC 2.0 → returns 200 (audiophile DACs with Clock Source entities)
+     * - Unknown  → returns 0
      *
      * This is used to gate UAC 2.0-only features (exclusive isochronous output,
      * SET_CUR clock control) away from simple headsets that do not implement them.
@@ -726,7 +726,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
                 inAudioControl = (bInterfaceClass == 1 && bInterfaceSubClass == 1)
             }
 
-            // CS_INTERFACE (0x24) inside AudioControl â€” subtype 0x01 = AC Header
+            // CS_INTERFACE (0x24) inside AudioControl — subtype 0x01 = AC Header
             if (inAudioControl && bDescriptorType == 0x24 && bLength >= 5) {
                 val bDescriptorSubtype = raw[i + 2].toInt() and 0xFF
                 if (bDescriptorSubtype == 0x01) {
