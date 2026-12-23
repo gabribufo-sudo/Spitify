@@ -377,7 +377,7 @@ fun isDeviceGlassCapable(): Boolean {
 
 @Composable
 fun isLiquidGlassBackdropSupported(): Boolean =
-    LocalLiquidGlass.current && Build.VERSION.SDK_INT < 37 && isDeviceGlassCapable()
+    LocalLiquidGlass.current && isDeviceGlassCapable()
 
 @Composable
 fun Modifier.liquidGlassSource(
@@ -398,7 +398,6 @@ fun liquidGlassContainerColor(
 } else if (
     enabled &&
     LocalLiquidGlass.current &&
-    Build.VERSION.SDK_INT >= 37 &&
     isDeviceGlassCapable() &&
     color.isSpecified
 ) {
@@ -595,7 +594,7 @@ fun Modifier.headerLiquidGlass(
 ): Modifier {
     if (!LocalLiquidGlass.current) return this
     if (!isLiquidGlassBackdropSupported()) {
-        return if (Build.VERSION.SDK_INT >= 37 && isDeviceGlassCapable()) {
+        return if (isDeviceGlassCapable()) {
             this.liquidGlassFallback(shape)
         } else {
             this
@@ -662,7 +661,7 @@ internal fun lensSafeGlassShape(shape: Shape): Shape =
 
 @Composable
 private fun Modifier.liquidGlassFallback(shape: Shape): Modifier {
-    if (!LocalLiquidGlass.current || Build.VERSION.SDK_INT < 37 || !isDeviceGlassCapable()) {
+    if (!LocalLiquidGlass.current || !isDeviceGlassCapable()) {
         return this
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
@@ -914,7 +913,7 @@ fun Modifier.liquidGlassChrome(
 ): Modifier {
     if (!enabled || !preset.isGlassTarget() || !LocalLiquidGlass.current) return this
     if (!isLiquidGlassBackdropSupported()) {
-        return if (Build.VERSION.SDK_INT >= 37 && isDeviceGlassCapable()) {
+        return if (isDeviceGlassCapable()) {
             this.liquidGlassFallback(shape)
         } else {
             this

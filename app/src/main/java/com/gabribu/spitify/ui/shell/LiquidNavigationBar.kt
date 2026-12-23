@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -215,7 +217,21 @@ private fun LiquidNavigationBarContent(
             }
             // A has an opaque theme background. This covers the clearer source copy
             // completely, including the antialiased edges of text and icons.
-            Box(Modifier.matchParentSize().background(surfaceColor, CircleShape).navigationRail(pageState, railTint))
+            Box(
+                Modifier.matchParentSize()
+                    .background(surfaceColor, CircleShape)
+                    .border(
+                        1.dp,
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (isDark) 0.35f else 0.65f),
+                                Color.White.copy(alpha = if (isDark) 0.12f else 0.28f),
+                            ),
+                        ),
+                        CircleShape,
+                    )
+                    .navigationRail(pageState, railTint)
+            )
             Box(
                 Modifier.fillMaxSize().padding(4.dp).selectableGroup()
                     .pointerInput(count, isRtl, lensPx, tabPx) {
@@ -329,6 +345,16 @@ internal fun LiquidNavigationPill(
     Box(
         modifier.railShadow()
             .background(MaterialTheme.colorScheme.surface, CircleShape)
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (isDark) 0.35f else 0.65f),
+                        Color.White.copy(alpha = if (isDark) 0.12f else 0.28f),
+                    ),
+                ),
+                CircleShape,
+            )
             .navigationRail(liquidState, railTint(isDark))
             .clip(CircleShape)
             .clickable(onClick = onClick),

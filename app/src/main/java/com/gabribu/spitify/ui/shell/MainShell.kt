@@ -288,11 +288,12 @@ fun MainShell(
     var selectedTabIndex by remember { mutableIntStateOf(pagerState.currentPage) }
     var liquidNavigationJob by remember { mutableStateOf<Job?>(null) }
     var liquidNavigationRequest by remember { mutableIntStateOf(0) }
-    LaunchedEffect(pagerState.settledPage, pagerState.isScrollInProgress, liquidNavigationJob) {
-        if (!pagerState.isScrollInProgress && liquidNavigationJob?.isActive != true &&
-            selectedTabIndex != pagerState.settledPage
-        ) {
-            selectedTabIndex = pagerState.settledPage
+    LaunchedEffect(pagerState.currentPage, pagerState.settledPage, pagerState.isScrollInProgress, liquidNavigationJob) {
+        if (liquidNavigationJob?.isActive != true) {
+            val targetPage = if (!pagerState.isScrollInProgress) pagerState.settledPage else pagerState.currentPage
+            if (selectedTabIndex != targetPage) {
+                selectedTabIndex = targetPage
+            }
         }
     }
     val musicPlayer = com.gabribu.spitify.ui.player.LocalMusicPlayer.current
