@@ -87,6 +87,7 @@ internal data class TunerReading(
 internal class ProStudioSessionAnalyzer {
     private val _telemetry = MutableStateFlow(ProStudioAudioTelemetry())
     val telemetry: StateFlow<ProStudioAudioTelemetry> = _telemetry.asStateFlow()
+    @Volatile var onFftFrame: ((ByteArray) -> Unit)? = null
 
     @Volatile var sensitivity: Float = 1.0f
     @Volatile var peakHoldEnabled: Boolean = true
@@ -155,6 +156,7 @@ internal class ProStudioSessionAnalyzer {
                         ) {
                             if (fft != null) {
                                 processFft(fft, (samplingRate / 1000).coerceAtLeast(8000))
+                                onFftFrame?.invoke(fft)
                             }
                         }
                     },

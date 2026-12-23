@@ -6,6 +6,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.widget.Toast
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,6 +71,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -77,6 +79,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -97,8 +100,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gabribu.spitify.data.local.MiscSettings
+import com.gabribu.spitify.playback.NativeAudioEngine
 import com.gabribu.spitify.playback.AbLoopState
 import com.gabribu.spitify.playback.BackingExportResult
 import com.gabribu.spitify.playback.BackingTrackExporter
@@ -108,6 +113,17 @@ import com.gabribu.spitify.playback.MusicPlayerState
 import com.gabribu.spitify.playback.PlaybackProgressState
 import com.gabribu.spitify.playback.ProStudioSessionAnalyzer
 import com.gabribu.spitify.playback.StemExportSettings
+import com.gabribu.spitify.ui.settings.SettingsViewModel
+import com.gabribu.spitify.ui.settings.EqualizerDialog
+import com.gabribu.spitify.ui.settings.autoeq.AutoEqDialog
+import com.gabribu.spitify.ui.player.BeatMode
+import com.gabribu.spitify.ui.player.ClickSound
+import com.gabribu.spitify.ui.player.Media3PositionClock
+import com.gabribu.spitify.ui.player.PrecisionMetronomeEngine
+import com.gabribu.spitify.ui.player.PrecisionTempoAnalyzer
+import com.gabribu.spitify.ui.player.Subdivision
+import com.gabribu.spitify.ui.player.TempoResult
+import com.gabribu.spitify.ui.player.InstrumentMixerPanel
 import com.gabribu.spitify.ui.common.ProStudioIcons
 import com.gabribu.spitify.ui.theme.LocalIsDarkTheme
 import com.gabribu.spitify.ui.theme.LocalLiquidGlass
@@ -119,10 +135,15 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 
 internal enum class ProStudioTab(val label: String) {
+    SMART_SYNC("Smart Sync"),
     LOOP_PITCH("Loop & Pitch"),
+    EQUALIZER("Equalizzatore"),
+    MIXER("Mixer Stem"),
     CHORDS_TUNER("Accordi & Tuner"),
     RTA_LUFS("RTA & LUFS"),
     STAGE_EXPORT("Palco & Export"),
@@ -144,9 +165,10 @@ internal fun ProStudioSheet(
     lyricsState: LyricsUiState,
     settings: MiscSettings,
     onUpdateTunerRefHz: (Float) -> Unit,
-    initialTab: ProStudioTab = ProStudioTab.LOOP_PITCH,
+    initialTab: ProStudioTab = ProStudioTab.SMART_SYNC,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
     val glassEnabled = LocalLiquidGlass.current
@@ -155,12 +177,30 @@ internal fun ProStudioSheet(
 
     val progress by progressState.collectAsStateWithLifecycle()
     val abLoop by player.abLoopState.collectAsStateWithLifecycle()
+    val settingsViewModel: SettingsViewModel = hiltViewModel()
+    val equalizer by settingsViewModel.equalizer.collectAsStateWithLifecycle()
     val audioSessionId = remember(state.current?.videoId, state.isPlaying) {
         player.currentAudioSessionId()
     }
+    val trackKey = state.current?.videoId ?: state.current?.playbackUrl ?: state.current?.title
+    val tempoAnalyzer = remember(trackKey) { PrecisionTempoAnalyzer(samplePeriodMs = 40L) }
+    val syncPositionClock = remember { Media3PositionClock() }
+    val syncMetronome = remember { PrecisionMetronomeEngine() }
+    val captureAnchorPositionMs = remember(trackKey) { AtomicLong(-1L) }
 
     var selectedTab by remember { mutableStateOf(initialTab) }
     var showStageMode by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
+    var showAutoEq by remember { mutableStateOf(false) }
+    var showInstrumentMixer by remember { mutableStateOf(false) }
+    var smartTempoResult by remember(trackKey) { mutableStateOf<TempoResult?>(null) }
+    var smartSyncAnalyzing by remember(trackKey) { mutableStateOf(false) }
+    var smartSyncError by remember(trackKey) { mutableStateOf<String?>(null) }
+    var smartMetronomeRunning by remember(trackKey) { mutableStateOf(false) }
+    var smartBpm by remember(trackKey) { mutableIntStateOf(120) }
+    var smartMeter by remember(trackKey) { mutableIntStateOf(4) }
+    var smartOffsetMs by remember(trackKey) { mutableIntStateOf(0) }
+    var mixerEngine by remember { mutableStateOf<NativeAudioEngine?>(null) }
 
     // Live audio-session analyzer for Chords, 31-band RTA, Oscilloscope, Goniometer & LUFS
     val sessionAnalyzer = remember { ProStudioSessionAnalyzer() }
@@ -194,6 +234,13 @@ internal fun ProStudioSheet(
         if (granted && audioSessionId > 0) {
             sessionAnalyzer.start(audioSessionId)
         }
+        if (granted && selectedTab == ProStudioTab.SMART_SYNC) {
+            tempoAnalyzer.clear()
+            captureAnchorPositionMs.set(-1L)
+            smartTempoResult = null
+            smartSyncError = null
+            smartSyncAnalyzing = true
+        }
         if (granted && selectedTab == ProStudioTab.CHORDS_TUNER && !tunerListening) {
             tunerListening = micTuner.start()
         }
@@ -208,8 +255,99 @@ internal fun ProStudioSheet(
         }
     }
 
+    LaunchedEffect(selectedTab, hasRecordAudioPermission.value, state.isPlaying, trackKey) {
+        if (selectedTab == ProStudioTab.SMART_SYNC && hasRecordAudioPermission.value &&
+            state.isPlaying && smartTempoResult == null && !smartSyncAnalyzing
+        ) {
+            tempoAnalyzer.clear()
+            captureAnchorPositionMs.set(-1L)
+            smartSyncError = null
+            smartSyncAnalyzing = true
+        }
+    }
+
+    DisposableEffect(sessionAnalyzer, selectedTab, smartSyncAnalyzing, tempoAnalyzer, captureAnchorPositionMs) {
+        sessionAnalyzer.onFftFrame =
+            if (selectedTab == ProStudioTab.SMART_SYNC && smartSyncAnalyzing) {
+                { fft ->
+                    captureAnchorPositionMs.compareAndSet(-1L, syncPositionClock.positionMs())
+                    tempoAnalyzer.addSpectrum(fft)
+                }
+            } else {
+                null
+            }
+        onDispose { sessionAnalyzer.onFftFrame = null }
+    }
+
+    LaunchedEffect(selectedTab, smartSyncAnalyzing, hasRecordAudioPermission.value, state.isPlaying) {
+        if (selectedTab == ProStudioTab.SMART_SYNC && smartSyncAnalyzing &&
+            hasRecordAudioPermission.value && state.isPlaying
+        ) {
+            var seconds = 0
+            while (seconds < 15 && smartTempoResult == null) {
+                val result = tempoAnalyzer.analyze()
+                val anchor = captureAnchorPositionMs.get()
+                if (result != null && anchor >= 0L) {
+                    val alignedResult = result.copy(firstBeatOffsetMs = anchor + result.firstBeatOffsetMs)
+                    smartTempoResult = alignedResult
+                    smartBpm = alignedResult.bpm
+                    smartMeter = alignedResult.beatsPerBar
+                    smartSyncAnalyzing = false
+                    break
+                }
+                delay(1_000L)
+                seconds++
+            }
+            if (smartTempoResult == null) {
+                smartSyncError = "Analisi non riuscita. Verifica che il brano stia riproducendo audio."
+                smartSyncAnalyzing = false
+            }
+        }
+    }
+
+    LaunchedEffect(player, state.isPlaying) {
+        while (state.isPlaying) {
+            syncPositionClock.update(player.currentPositionMs())
+            delay(8L)
+        }
+    }
+
+    DisposableEffect(syncMetronome) {
+        onDispose { syncMetronome.stop() }
+    }
+
+    LaunchedEffect(smartMetronomeRunning, smartBpm, smartMeter, smartOffsetMs, state.isPlaying, smartTempoResult) {
+        if (smartMetronomeRunning && state.isPlaying && smartTempoResult != null) {
+            syncMetronome.start(
+                bpm = smartBpm,
+                beatsPerBar = smartMeter,
+                subdivision = Subdivision.QUARTER,
+                clickSound = ClickSound.WOOD,
+                beatModes = List(smartMeter) { index ->
+                    if (index == 0) BeatMode.ACCENT else BeatMode.NORMAL
+                },
+                firstBeatOffsetMs = smartTempoResult!!.firstBeatOffsetMs + smartOffsetMs,
+                playing = { state.isPlaying },
+                positionMs = syncPositionClock::positionMs,
+                onError = { error ->
+                    scope.launch {
+                        smartMetronomeRunning = false
+                        Toast.makeText(
+                            context,
+                            "Metronomo audio non disponibile: ${error.message}",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                },
+            )
+        } else {
+            syncMetronome.stop()
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
+            sessionAnalyzer.onFftFrame = null
             sessionAnalyzer.stop()
             micTuner.stop()
         }
@@ -374,12 +512,63 @@ internal fun ProStudioSheet(
                             label = "proStudioTabBody",
                         ) { tab ->
                             when (tab) {
+                                ProStudioTab.SMART_SYNC -> SmartSyncTab(
+                                    trackTitle = state.current?.title,
+                                    trackArtist = state.current?.artist,
+                                    tempoResult = smartTempoResult,
+                                    bpm = smartBpm,
+                                    meter = smartMeter,
+                                    offsetMs = smartOffsetMs,
+                                    isPlaying = state.isPlaying,
+                                    isAnalyzing = smartSyncAnalyzing,
+                                    error = smartSyncError,
+                                    hasPermission = hasRecordAudioPermission.value,
+                                    metronomeRunning = smartMetronomeRunning,
+                                    onAnalyze = {
+                                        if (!hasRecordAudioPermission.value) {
+                                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        } else {
+                                            tempoAnalyzer.clear()
+                                            captureAnchorPositionMs.set(-1L)
+                                            smartTempoResult = null
+                                            smartSyncError = null
+                                            smartMetronomeRunning = false
+                                            smartSyncAnalyzing = true
+                                        }
+                                    },
+                                    onBpmChange = { smartBpm = it.coerceIn(30, 300) },
+                                    onMeterChange = { smartMeter = it },
+                                    onOffsetChange = { smartOffsetMs = it },
+                                    onToggleMetronome = { smartMetronomeRunning = !smartMetronomeRunning },
+                                )
                                 ProStudioTab.LOOP_PITCH -> LoopAndPitchTab(
                                     player = player,
                                     state = state,
                                     progress = progress,
                                     abLoop = abLoop,
                                     settings = settings,
+                                )
+                                ProStudioTab.EQUALIZER -> EqualizerTab(
+                                    enabled = equalizer.enabled,
+                                    presetName = equalizer.presetName,
+                                    onEnabledChange = settingsViewModel::setEqualizerEnabled,
+                                    onApplyPreset = settingsViewModel::applyEqPreset,
+                                    onOpenEqualizer = { showEqualizer = true },
+                                )
+                                ProStudioTab.MIXER -> MixerTab(
+                                    onOpenMixer = {
+                                        val nativeEngine = player.nativeAudioEngine.get()
+                                        if (nativeEngine.isAvailable) {
+                                            mixerEngine = nativeEngine
+                                            showInstrumentMixer = true
+                                        } else {
+                                            Toast.makeText(
+                                                context,
+                                                "Mixer Stem non disponibile per questo output audio",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    },
                                 )
                                 ProStudioTab.CHORDS_TUNER -> ChordsAndTunerTab(
                                     detectedChord = telemetry.detectedChord,
@@ -422,6 +611,27 @@ internal fun ProStudioSheet(
         }
     }
 
+    if (showEqualizer) {
+        EqualizerDialog(
+            onDismiss = { showEqualizer = false },
+            onOpenAutoEq = { showEqualizer = false; showAutoEq = true },
+        )
+    }
+    if (showAutoEq) {
+        AutoEqDialog(
+            onDismiss = { showAutoEq = false },
+            onOpenGraphicEq = { showAutoEq = false; showEqualizer = true },
+        )
+    }
+    if (showInstrumentMixer && mixerEngine != null) {
+        InstrumentMixerPanel(
+            nativeEngine = checkNotNull(mixerEngine),
+            onDismiss = { showInstrumentMixer = false; mixerEngine = null },
+            isVisible = true,
+            includeQuickEq = false,
+        )
+    }
+
     if (showStageMode) {
         ProStudioStageModeDialog(
             onDismiss = { showStageMode = false },
@@ -433,6 +643,210 @@ internal fun ProStudioSheet(
             keepScreenOn = settings.proStudioStageKeepScreenOn,
             fontScale = settings.proStudioStageFontScale,
         )
+    }
+}
+
+@Composable
+private fun SmartSyncTab(
+    trackTitle: String?,
+    trackArtist: String?,
+    tempoResult: TempoResult?,
+    bpm: Int,
+    meter: Int,
+    offsetMs: Int,
+    isPlaying: Boolean,
+    isAnalyzing: Boolean,
+    error: String?,
+    hasPermission: Boolean,
+    metronomeRunning: Boolean,
+    onAnalyze: () -> Unit,
+    onBpmChange: (Int) -> Unit,
+    onMeterChange: (Int) -> Unit,
+    onOffsetChange: (Int) -> Unit,
+    onToggleMetronome: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val meterChoices = listOf("2/4" to 2, "3/4" to 3, "4/4" to 4, "5/4" to 5, "6/8" to 6, "7/8" to 7, "12/8" to 12)
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = scheme.surfaceContainerHigh.copy(alpha = 0.74f),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Metronomo Automatico Sincronizzato", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    text = listOfNotNull(trackTitle, trackArtist?.takeIf(String::isNotBlank)).joinToString(" · ")
+                        .ifBlank { "Riproduci un brano per avviare Smart Sync." },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                )
+                Text(
+                    text = when {
+                        isAnalyzing -> "Analisi dello spettro audio in corso…"
+                        error != null -> error
+                        tempoResult != null -> "Stima audio: ${tempoResult.bpm} BPM · ${tempoResult.beatsPerBar} battiti · confidenza ${(tempoResult.confidence * 100).toInt()}%"
+                        !hasPermission -> "Consenti l'accesso audio per analizzare il ritmo reale del brano."
+                        !isPlaying -> "Avvia la riproduzione per rilevare BPM e battito."
+                        else -> "Il ritmo verrà rilevato dall'audio in riproduzione."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (error != null) scheme.error else scheme.onSurfaceVariant,
+                )
+                if (isAnalyzing) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                Button(
+                    onClick = onAnalyze,
+                    enabled = trackTitle != null && isPlaying && !isAnalyzing,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (hasPermission) "Analizza BPM e misura" else "Consenti e analizza")
+                }
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = scheme.surfaceContainerHigh.copy(alpha = 0.74f),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Tempo e allineamento", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(onClick = { onBpmChange(bpm - 1) }) { Text("−") }
+                    Text("$bpm BPM", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    OutlinedButton(onClick = { onBpmChange(bpm + 1) }) { Text("+") }
+                }
+                Slider(
+                    value = bpm.toFloat(),
+                    onValueChange = { onBpmChange(it.toInt()) },
+                    valueRange = 30f..300f,
+                )
+                Text("Battiti per misura", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    meterChoices.forEach { (label, beats) ->
+                        FilterChip(
+                            selected = meter == beats,
+                            onClick = { onMeterChange(beats) },
+                            label = { Text(label, maxLines = 1) },
+                        )
+                    }
+                }
+                Text("Micro-offset: ${if (offsetMs >= 0) "+" else ""}${offsetMs} ms", style = MaterialTheme.typography.labelLarge)
+                Slider(
+                    value = offsetMs.toFloat(),
+                    onValueChange = { onOffsetChange(it.toInt()) },
+                    valueRange = -500f..500f,
+                )
+                Button(
+                    onClick = onToggleMetronome,
+                    enabled = tempoResult != null && isPlaying,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (metronomeRunning) "Ferma Smart Sync" else "Avvia metronomo sincronizzato")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EqualizerTab(
+    enabled: Boolean,
+    presetName: String,
+    onEnabledChange: (Boolean) -> Unit,
+    onApplyPreset: (String) -> Unit,
+    onOpenEqualizer: () -> Unit,
+) {
+    val presets = listOf(
+        "Studio Flat" to "Default",
+        "Rock" to "Rock",
+        "Pop" to "Pop",
+        "Jazz" to "Jazz",
+        "Classica" to "Classical",
+        "Bass Boost" to "Bass Heavy",
+    )
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.74f),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Equalizzatore", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Preset rapidi e controllo Pro a 15 bande", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = enabled, onCheckedChange = onEnabledChange)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    presets.forEach { (label, preset) ->
+                        FilterChip(
+                            selected = presetName == preset,
+                            onClick = { onApplyPreset(preset) },
+                            label = { Text(label, maxLines = 1) },
+                        )
+                    }
+                }
+                OutlinedButton(onClick = onOpenEqualizer, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.GraphicEq, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Apri equalizzatore Pro")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MixerTab(onOpenMixer: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.74f),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Mixer Strumenti (Stem)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "Voce, batteria, basso e accompagnamento partono ai livelli originali. Il mixer si attiva solo quando lo apri.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onOpenMixer, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.GraphicEq, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Apri Mixer Stem")
+            }
+        }
     }
 }
 

@@ -7,9 +7,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -20,7 +18,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,17 +35,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.LinkOff
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -58,12 +51,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,22 +75,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.gabribu.core.analysis.DownloadedTrackProvider
-import com.gabribu.core.analysis.TrackProvider
 import com.gabribu.spitify.ui.common.MetronomeIcons
 import com.gabribu.spitify.ui.common.adaptiveContentWidth
-import com.gabribu.spitify.ui.player.InstrumentMixerPanel
-import com.gabribu.spitify.ui.player.LocalPlayerLyricsState
-import com.gabribu.spitify.ui.player.ProStudioSheet
-import com.gabribu.spitify.ui.player.ProStudioTab
 import com.gabribu.spitify.ui.player.BeatMode
 import com.gabribu.spitify.ui.player.ClickSound
-import com.gabribu.spitify.ui.player.InternalTrackAnalyzer
-import com.gabribu.spitify.ui.player.LocalMusicPlayer
-import com.gabribu.spitify.ui.player.Media3PositionClock
-import com.gabribu.spitify.playback.NativeAudioEngine
 import com.gabribu.spitify.ui.player.PrecisionMetronomeEngine
 import com.gabribu.spitify.ui.player.Subdivision
 import com.gabribu.spitify.ui.player.TapTempoDetector
@@ -109,39 +87,22 @@ import com.gabribu.spitify.ui.theme.LiquidGlassPreset
 import com.gabribu.spitify.ui.theme.LocalLiquidGlass
 import com.gabribu.spitify.ui.theme.liquidGlassChrome
 import com.gabribu.spitify.ui.theme.liquidGlassContainerColor
-import com.gabribu.spitify.ui.settings.SettingsViewModel
-import com.gabribu.spitify.ui.settings.EqualizerDialog
-import com.gabribu.spitify.ui.settings.autoeq.AutoEqDialog
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Professional Studio Metronome Screen with Liquid Glass aesthetics.
- * Features sample-accurate audio clock, oscillating pendulum, beat LED indicators,
- * classical tempo markings, internal track analysis sync, tap tempo with stability analysis,
- * click timbres, vibration and screen flash.
+ * Independent manual metronome with a sample-accurate PCM clock and Liquid Glass controls.
  */
 @Composable
-fun ProStudioScreen(
+fun MetronomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val player = LocalMusicPlayer.current
-    val playerState by player.state.collectAsState()
-    val settingsViewModel: SettingsViewModel = hiltViewModel()
-    val settings by settingsViewModel.misc.collectAsStateWithLifecycle()
-    val equalizer by settingsViewModel.equalizer.collectAsStateWithLifecycle()
-    val lyricsState = LocalPlayerLyricsState.current
-    val isPlaying = playerState.isPlaying
-    val currentTrack = playerState.current
 
     val engine = remember { PrecisionMetronomeEngine() }
-    val playheadClock = remember { Media3PositionClock() }
     val tapDetector = remember { TapTempoDetector() }
 
     // State variables
@@ -159,30 +120,13 @@ fun ProStudioScreen(
     var beatPulseId by remember { mutableIntStateOf(0) }
     var beatGlow by remember { mutableFloatStateOf(0.04f) }
     val animatedBeatGlow by animateFloatAsState(beatGlow, tween(120), label = "beatGlassGlow")
-    var showEqualizer by remember { mutableStateOf(false) }
-    var showAutoEq by remember { mutableStateOf(false) }
-    var showMixer by remember { mutableStateOf(false) }
-    var mixerEngine by remember { mutableStateOf<NativeAudioEngine?>(null) }
-    var showProTools by remember { mutableStateOf(false) }
-    var proToolsTab by remember { mutableStateOf(ProStudioTab.LOOP_PITCH) }
-
     // Toggles
     var vibrationEnabled by remember { mutableStateOf(true) }
     var flashEnabled by remember { mutableStateOf(false) }
     var flashAlpha by remember { mutableFloatStateOf(0f) }
 
-    // Song Sync State
-    var isSyncedWithTrack by remember { mutableStateOf(false) }
-    var internalAnalyzing by remember { mutableStateOf(false) }
-    var internalResult by remember { mutableStateOf<InternalTrackAnalyzer.TrackAnalysisResult?>(null) }
-    var firstBeatOffsetMs by remember { mutableLongStateOf(0L) }
-
     // Tap metrics
     var tapMetrics by remember { mutableStateOf(tapDetector.getPrecisionMetrics()) }
-
-    // Track Analyzer
-    val downloadedTrackDao = remember { player.downloadedTrackDao.get() }
-    val internalAnalyzer = remember { InternalTrackAnalyzer(context, player, downloadedTrackDao) }
 
     // Vibrator helper
     val vibrator = remember(context) {
@@ -195,35 +139,10 @@ fun ProStudioScreen(
         }
     }
 
-    // Update playhead position when playing
-    LaunchedEffect(player, isPlaying) {
-        while (isPlaying) {
-            playheadClock.update(player.currentPositionMs())
-            delay(8L)
-        }
-    }
-
-    // Background track analysis when track changes
-    LaunchedEffect(currentTrack?.videoId ?: currentTrack?.title) {
-        if (currentTrack != null) {
-            internalAnalyzing = true
-            withContext(Dispatchers.IO) {
-                val result = internalAnalyzer.analyzeCurrentTrack()
-                if (result != null) {
-                    internalResult = result
-                }
-            }
-            internalAnalyzing = false
-        } else {
-            internalResult = null
-            isSyncedWithTrack = false
-        }
-    }
-
     // Engine Lifecycle & Beat Callback
     DisposableEffect(Unit) { onDispose { engine.stop() } }
 
-    LaunchedEffect(metronomeRunning, bpm, beatsPerBar, subdivision, clickSound, beatModes, isSyncedWithTrack, isPlaying) {
+    LaunchedEffect(metronomeRunning, bpm, beatsPerBar, subdivision, clickSound, beatModes) {
         if (metronomeRunning) {
             engine.start(
                 bpm = bpm,
@@ -231,9 +150,7 @@ fun ProStudioScreen(
                 subdivision = subdivision,
                 clickSound = clickSound,
                 beatModes = beatModes,
-                firstBeatOffsetMs = if (isSyncedWithTrack) firstBeatOffsetMs else 0L,
-                playing = { if (isSyncedWithTrack) isPlaying else true },
-                positionMs = { if (isSyncedWithTrack) playheadClock.positionMs() else SystemClock.elapsedRealtime() },
+                positionMs = { SystemClock.elapsedRealtime() },
                 onBeatCallback = { beatIdx, isAccent ->
                     litBeat = beatIdx
                     beatPulseId++
@@ -262,14 +179,24 @@ fun ProStudioScreen(
                             flashAlpha = 0f
                         }
                     }
-                }
+                },
+                onError = { error ->
+                    scope.launch {
+                        metronomeRunning = false
+                        Toast.makeText(
+                            context,
+                            "Metronomo audio non disponibile: ${error.message}",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                },
             )
 
             // Oscillating pendulum animation loop
             val startTimeNs = SystemClock.elapsedRealtimeNanos()
             while (metronomeRunning) {
                 val elapsedNs = SystemClock.elapsedRealtimeNanos() - startTimeNs
-                val beatPeriodNs = (60_000_000_000.0 / bpm.coerceIn(20, 300)).toDouble()
+                val beatPeriodNs = (60_000_000_000.0 / bpm.coerceIn(30, 300)).toDouble()
                 val phase = (elapsedNs % (2.0 * beatPeriodNs)) / beatPeriodNs
                 pendulumAngle = (sin(phase * PI) * 25.0).toFloat()
                 delay(12L)
@@ -343,13 +270,13 @@ fun ProStudioScreen(
                     }
                     Column {
                         Text(
-                            text = "Pro Studio",
+                            text = "Metronomo Manuale",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "Strumenti audio avanzati",
+                            text = "Studio indipendente dalla riproduzione",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -469,8 +396,8 @@ fun ProStudioScreen(
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         repeat(beatsPerBar) { index ->
@@ -618,7 +545,7 @@ fun ProStudioScreen(
                     ) {
                         listOf(-5, -1, 1, 5).forEach { step ->
                             Surface(
-                                onClick = { bpm = (bpm + step).coerceIn(20, 300) },
+                                onClick = { bpm = (bpm + step).coerceIn(30, 300) },
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
                                 modifier = Modifier.size(46.dp)
@@ -638,8 +565,8 @@ fun ProStudioScreen(
                     // Slider Regolazione Continua
                     Slider(
                         value = bpm.toFloat(),
-                        onValueChange = { bpm = it.toInt().coerceIn(20, 300) },
-                        valueRange = 20f..300f,
+                        onValueChange = { bpm = it.toInt().coerceIn(30, 300) },
+                        valueRange = 30f..300f,
                         colors = SliderDefaults.colors(
                             thumbColor = MaterialTheme.colorScheme.primary,
                             activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -648,92 +575,7 @@ fun ProStudioScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
                     )
 
-                    // Card "Analisi Interna Brano"
-                    if (currentTrack != null) {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                                    modifier = Modifier.size(42.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.MusicNote,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                }
 
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = currentTrack.title,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = if (internalAnalyzing) "Analisi BPM in corso..."
-                                        else internalResult?.let { "${it.bpm} BPM · ${it.key ?: "N/D"} · Stabilità ${(it.rhythmStability * 100).toInt()}%" }
-                                            ?: "BPM brano non ancora analizzato",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
-                                }
-
-                                Surface(
-                                    onClick = {
-                                        if (isSyncedWithTrack) {
-                                            isSyncedWithTrack = false
-                                        } else {
-                                            internalResult?.let { res ->
-                                                bpm = res.bpm
-                                                firstBeatOffsetMs = res.firstBeatOffsetMs
-                                                beatsPerBar = res.beatsPerBar
-                                                isSyncedWithTrack = true
-                                            } ?: run {
-                                                isSyncedWithTrack = true
-                                            }
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (isSyncedWithTrack) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isSyncedWithTrack) Icons.Rounded.Link else Icons.Rounded.LinkOff,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                            tint = if (isSyncedWithTrack) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = if (isSyncedWithTrack) "Sincronizzato" else "Sincronizza",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isSyncedWithTrack) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
 
@@ -764,10 +606,10 @@ fun ProStudioScreen(
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf("2/4", "3/4", "4/4", "5/4", "6/8", "7/8").forEach { ts ->
+                        listOf("2/4", "3/4", "4/4", "5/4", "6/8", "7/8", "12/8").forEach { ts ->
                             val b = ts.substringBefore("/").toInt()
                             val selected = beatsPerBar == b
 
@@ -778,7 +620,7 @@ fun ProStudioScreen(
                                 },
                                 shape = RoundedCornerShape(16.dp),
                                 color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.widthIn(min = 48.dp)
                             ) {
                                 Box(
                                     modifier = Modifier.padding(vertical = 10.dp),
@@ -866,7 +708,7 @@ fun ProStudioScreen(
                     Surface(
                         onClick = {
                             val detected = tapDetector.tap()
-                            bpm = detected
+                            bpm = detected.coerceIn(30, 300)
                             tapMetrics = tapDetector.getPrecisionMetrics()
                         },
                         shape = RoundedCornerShape(20.dp),
@@ -1054,183 +896,10 @@ fun ProStudioScreen(
                 }
             }
 
-            StudioSectionCard(
-                title = "Equalizzatore",
-                description = "Preset rapidi e controlli Pro a 15 bande",
-                liquidGlass = liquidGlass,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = if (equalizer.enabled) "Attivo" else "Disattivato",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Switch(
-                        checked = equalizer.enabled,
-                        onCheckedChange = settingsViewModel::setEqualizerEnabled,
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf("Default", "Studio Master", "Rock", "Pop", "Jazz", "Classical").forEach { preset ->
-                        FilterChip(
-                            selected = equalizer.presetName == preset,
-                            onClick = { settingsViewModel.applyEqPreset(preset) },
-                            label = { Text(preset, maxLines = 1) },
-                        )
-                    }
-                }
-                OutlinedButton(
-                    onClick = { showEqualizer = true },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Rounded.GraphicEq, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Equalizzatore Pro")
-                }
-            }
 
-            StudioSectionCard(
-                title = "Mixer Strumenti",
-                description = "Voce, batteria, basso e altri restano al livello originale e non silenziati finché non li modifichi.",
-                liquidGlass = liquidGlass,
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        val nativeEngine = player.nativeAudioEngine.get()
-                        if (nativeEngine.isAvailable) {
-                            mixerEngine = nativeEngine
-                            showMixer = true
-                        } else {
-                            Toast.makeText(context, "Mixer Stem non disponibile per questo output audio", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Rounded.GraphicEq, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Apri Mixer Stem")
-                }
-            }
-
-            StudioSectionCard(
-                title = "Pitch, Velocità e Accordatore",
-                description = "Controlli di riproduzione, accordatura e strumenti di analisi.",
-                liquidGlass = liquidGlass,
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        proToolsTab = ProStudioTab.LOOP_PITCH
-                        showProTools = true
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Rounded.Speed, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Pitch e velocità")
-                }
-                OutlinedButton(
-                    onClick = {
-                        proToolsTab = ProStudioTab.CHORDS_TUNER
-                        showProTools = true
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Rounded.MusicNote, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Accordi e accordatore")
-                }
-                OutlinedButton(
-                    onClick = {
-                        proToolsTab = ProStudioTab.RTA_LUFS
-                        showProTools = true
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(Icons.Rounded.GraphicEq, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Analisi audio e strumenti avanzati")
-                }
-            }
         }
     }
 
-    if (showEqualizer) {
-        EqualizerDialog(
-            onDismiss = { showEqualizer = false },
-            onOpenAutoEq = { showEqualizer = false; showAutoEq = true },
-        )
-    }
-    if (showAutoEq) {
-        AutoEqDialog(
-            onDismiss = { showAutoEq = false },
-            onOpenGraphicEq = { showAutoEq = false; showEqualizer = true },
-        )
-    }
-    if (showMixer && mixerEngine != null) {
-        InstrumentMixerPanel(
-            nativeEngine = checkNotNull(mixerEngine),
-            onDismiss = { showMixer = false; mixerEngine = null },
-            isVisible = true,
-            includeQuickEq = false,
-        )
-    }
-    if (showProTools) {
-        ProStudioSheet(
-            onDismiss = { showProTools = false },
-            player = player,
-            state = playerState,
-            progressState = player.progressState,
-            lyricsState = lyricsState,
-            settings = settings,
-            onUpdateTunerRefHz = settingsViewModel::setProStudioTunerRefHz,
-            initialTab = proToolsTab,
-        )
-    }
-}
-
-@Composable
-private fun StudioSectionCard(
-    title: String,
-    description: String,
-    liquidGlass: Boolean,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val shape = RoundedCornerShape(28.dp)
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .liquidGlassChrome(shape, enabled = liquidGlass, preset = LiquidGlassPreset.Card),
-        shape = shape,
-        color = liquidGlassContainerColor(
-            MaterialTheme.colorScheme.surfaceContainerHigh,
-            enabled = liquidGlass,
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                content()
-            },
-        )
-    }
 }
 
 private fun Modifier.metronomeGlassSurface(

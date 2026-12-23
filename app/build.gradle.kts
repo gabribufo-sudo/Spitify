@@ -245,8 +245,8 @@ android {
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
-        versionCode = 74
-        versionName = "5.8.9"
+        versionCode = 75
+        versionName = "5.9.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -622,6 +622,7 @@ val prepareNativeBridge = tasks.register<PrepareNativeBridgeTask>("prepareNative
 
 val copyArtifactsToDesktop = tasks.register("copyArtifactsToDesktop") {
     val layoutRef = layout
+    val releaseVersionName = android.defaultConfig.versionName.orEmpty()
     doLast {
         val userHome = System.getProperty("user.home") ?: "C:/Users/gabri"
         val desktopDir = File(userHome, "Desktop")
@@ -649,10 +650,10 @@ val copyArtifactsToDesktop = tasks.register("copyArtifactsToDesktop") {
             try {
                 if (target.exists() || target.mkdirs()) {
                     if (apkFile != null) {
-                        apkFile.copyTo(File(target, "Spitify-v5.8.1.apk"), overwrite = true)
+                        apkFile.copyTo(File(target, "Spitify-v$releaseVersionName.apk"), overwrite = true)
                     }
                     if (aabFile != null) {
-                        aabFile.copyTo(File(target, "Spitify-v5.8.1-PlayStore.aab"), overwrite = true)
+                        aabFile.copyTo(File(target, "Spitify-v$releaseVersionName-PlayStore.aab"), overwrite = true)
                     }
                 }
             } catch (_: Exception) {

@@ -111,7 +111,7 @@ enum class BeatMode(val label: String) {
 /**
  * Sample-accurate metronome using AudioTrack in MODE_STREAM with real-time PCM sample generation.
  * Uses a high-priority audio thread with exact sample counting at 44.1kHz for sub-millisecond precision.
- * Supports 20-300 BPM, any time signature, subdivisions, and automatic tempo detection.
+ * Supports 30-300 BPM, any time signature, subdivisions, and automatic tempo detection.
  */
 internal class PrecisionMetronomeEngine {
 
@@ -145,17 +145,27 @@ internal class PrecisionMetronomeEngine {
         playing: () -> Boolean = { true },
         positionMs: () -> Long = { SystemClock.elapsedRealtime() },
         onBeatCallback: ((beatIndex: Int, isAccent: Boolean) -> Unit)? = null, // beatIndex (0-based within bar)
+        onError: ((Exception) -> Unit)? = null,
     ) {
         stop()
         worker = Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-            val output = createTrack()
+            val output = try {
+                createTrack()
+            } catch (exception: Exception) {
+                android.util.Log.e("PrecisionMetronome", "Unable to create PCM output", exception)
+                onError?.invoke(exception)
+                return@Thread
+            }
             if (output.state != AudioTrack.STATE_INITIALIZED) {
                 output.release()
+                val exception = IllegalStateException("AudioTrack was not initialized")
+                android.util.Log.e("PrecisionMetronome", exception.message ?: "AudioTrack initialization failed")
+                onError?.invoke(exception)
                 return@Thread
             }
 
-            val intervalNs = (60_000_000_000.0 / bpm.coerceIn(20, 300)).toLong()
+            val intervalNs = (60_000_000_000.0 / bpm.coerceIn(30, 300)).toLong()
             val samplesPerBeat = (sampleRate * 60.0 / bpm).toLong()
             val samplesPerSubdivision = samplesPerBeat / subdivision.divisions
 
@@ -265,15 +275,16 @@ internal class PrecisionMetronomeEngine {
     }
 
     private fun createTrack(): AudioTrack {
-        val minBytes = AudioTrack.getMinBufferSize(
+        val requestedMinBytes = AudioTrack.getMinBufferSize(
             sampleRate, channelConfig, encoding,
-        ).coerceAtLeast(4096)
+        )
+        check(requestedMinBytes > 0) { "AudioTrack does not support 44.1 kHz mono PCM" }
+        val minBytes = requestedMinBytes.coerceAtLeast(4096)
         return AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .setFlags(AudioAttributes.FLAG_LOW_LATENCY or AudioAttributes.FLAG_HW_AV_SYNC)
                     .build(),
             )
             .setAudioFormat(
@@ -285,7 +296,7 @@ internal class PrecisionMetronomeEngine {
             )
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setBufferSizeInBytes(minBytes)
-            .setPerformanceMode(if (Build.VERSION.SDK_INT >= 26) AudioTrack.PERFORMANCE_MODE_LOW_LATENCY else AudioTrack.PERFORMANCE_MODE_NONE)
+            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_NONE)
             .build()
     }
 

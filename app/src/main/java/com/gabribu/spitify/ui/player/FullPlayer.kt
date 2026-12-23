@@ -155,7 +155,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
-import com.gabribu.spitify.ui.common.MetronomeIcons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -521,8 +520,6 @@ internal fun FullPlayer(
         }
     }
     var showTrackMenu by remember(track.videoId, track.title) { mutableStateOf(false) }
-    var showMetronome by remember(track.videoId) { mutableStateOf(false) }
-    LaunchedEffect(currentTab) { if (currentTab != FullPlayerTab.NOW_PLAYING) showMetronome = false }
     var showSignalPath by remember { mutableStateOf(false) }
     val autoMixUi = remember { AutoMixPopupState() }
     val autoMixTracks = remember(state.queue, track) {
@@ -1270,27 +1267,25 @@ internal fun FullPlayer(
                                     }
                                 }
                                 if (currentTab == FullPlayerTab.NOW_PLAYING) {
-                                    if (proStudioSettings.proStudioShortcutEnabled) {
-                                        LiquidGlassSurface(
-                                            onClick = hapticClick { showProStudio = true },
-                                            shape = CircleShape,
-                                            color = if (abLoopState.enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                            else liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
-                                            contentColor = if (abLoopState.enabled) MaterialTheme.colorScheme.primary
-                                            else (if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)),
-                                            glassModifier = Modifier.liquidGlassChrome(
-                                                CircleShape,
-                                                LocalLiquidGlass.current,
-                                                LiquidGlassPreset.FloatingControls,
-                                            ),
-                                            modifier = Modifier.size(44.dp),
-                                        ) {
-                                            Icon(
-                                                com.gabribu.spitify.ui.common.ProStudioIcons.TuningForkWave,
-                                                "Pro Studio & Strumenti Esperti",
-                                                modifier = Modifier.size(22.dp),
-                                            )
-                                        }
+                                    LiquidGlassSurface(
+                                        onClick = hapticClick { showProStudio = true },
+                                        shape = CircleShape,
+                                        color = if (abLoopState.enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                        else liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                                        contentColor = if (abLoopState.enabled) MaterialTheme.colorScheme.primary
+                                        else (if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)),
+                                        glassModifier = Modifier.liquidGlassChrome(
+                                            CircleShape,
+                                            LocalLiquidGlass.current,
+                                            LiquidGlassPreset.FloatingControls,
+                                        ),
+                                        modifier = Modifier.size(44.dp),
+                                    ) {
+                                        Icon(
+                                            com.gabribu.spitify.ui.common.ProStudioIcons.TuningForkWave,
+                                            "Pro Studio & Strumenti Esperti",
+                                            modifier = Modifier.size(22.dp),
+                                        )
                                     }
                                     LiquidGlassSurface(
                                         onClick = hapticClick { showInstrumentMixer = true },
@@ -1305,20 +1300,6 @@ internal fun FullPlayer(
                                         modifier = Modifier.size(44.dp),
                                     ) {
                                         Icon(Icons.Rounded.Tune, "Console Mixer", modifier = Modifier.size(22.dp))
-                                    }
-                                    LiquidGlassSurface(
-                                        onClick = hapticClick { showMetronome = true },
-                                        shape = CircleShape,
-                                        color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
-                                        contentColor = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f),
-                                        glassModifier = Modifier.liquidGlassChrome(
-                                            CircleShape,
-                                            LocalLiquidGlass.current,
-                                            LiquidGlassPreset.FloatingControls,
-                                        ),
-                                        modifier = Modifier.size(44.dp),
-                                    ) {
-                                        Icon(MetronomeIcons.Metronome, "Metronomo di precisione", modifier = Modifier.size(22.dp))
                                     }
                                 }
                                 LiquidGlassSurface(
@@ -2156,14 +2137,6 @@ internal fun FullPlayer(
                 }
             }
         }
-    }
-    if (showMetronome && currentTab == FullPlayerTab.NOW_PLAYING) {
-        PrecisionMetronomeSheet(
-            onDismiss = { showMetronome = false },
-            player = player,
-            isPlaying = state.isPlaying,
-            trackKey = "${state.currentIndex}:${track.internalTrackId ?: track.videoId ?: track.playbackUrl ?: track.title}",
-        )
     }
     if (showTrackMenu) {
         TrackContextMenuSheet(
