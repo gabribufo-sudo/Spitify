@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.gabribu.spitify</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Spitify</name>
+  <summary>Native YouTube Music client and desktop remote companion</summary>
+  <description>
+    <p>
+      Spitify is a native YouTube Music client with offline downloads, local device audio, Spotify canvas and imports, Last.fm scrobbling, podcasts, Jam rooms, Discord Rich Presence, Google Cast, Android Auto, Glance widgets, and Bit-Perfect USB DAC output.
+    </p>
+    <p>
+      This desktop version includes LAN remote controls to synchronize playback and queue with your Android device.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.gabribu.spitify.desktop</launchable>
+  <url type="homepage">https://github.com/gabribufo-sudo/Spitify</url>
+  <url type="bugtracker">https://github.com/gabribufo-sudo/Spitify/issues</url>
+  <provides>
+    <binary>spitify</binary>
+  </provides>
+  <releases>
+    <release version="5.9.0" date="2026-03-30">
+      <description>
+        <p>Align Desktop LAN Remote with Android v5.9.0, improve packaging, fix macOS codesign and add Flathub support.</p>
+      </description>
+    </release>
+  </releases>
+</component>

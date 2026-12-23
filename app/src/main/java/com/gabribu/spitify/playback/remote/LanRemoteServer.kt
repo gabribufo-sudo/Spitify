@@ -2,6 +2,7 @@ package com.gabribu.spitify.playback.remote
 
 import android.content.Context
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.util.Log
 import com.gabribu.spitify.data.local.db.AppDatabase
 import com.gabribu.spitify.data.local.db.SavedPlaylistEntity
@@ -15,10 +16,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.net.InetSocketAddress
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.ServerSocket
+import java.net.SocketException
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
+import org.json.JSONArray
+import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,6 +39,9 @@ class LanRemoteServer @Inject constructor(
     companion object {
         private const val TAG = "LanRemoteServer"
         private const val DEFAULT_PORT = 8765
+        private const val DISCOVERY_PORT = 8766
+        private const val DISCOVERY_REQUEST = "SPITIFY_DISCOVER_V1"
+        private const val DISCOVERY_SERVICE = "spitify-remote"
     }
 
     private val _isRunning = MutableStateFlow(false)
@@ -48,6 +58,7 @@ class LanRemoteServer @Inject constructor(
 
     private var serverJob: Job? = null
     private var serverSocket: ServerSocket? = null
+    private var discoverySocket: DatagramSocket? = null
     private val serverGeneration = AtomicLong()
 
     @Synchronized
@@ -69,6 +80,10 @@ class LanRemoteServer @Inject constructor(
             serverSocket?.close()
         } catch (_: Exception) {}
         serverSocket = null
+        try {
+            discoverySocket?.close()
+        } catch (_: Exception) {}
+        discoverySocket = null
         _isRunning.value = false
         _serverAddress.value = null
         _pairingToken.value = null
@@ -104,6 +119,7 @@ class LanRemoteServer @Inject constructor(
             serverSocket = socket
             _isRunning.value = true
             updateAddress()
+            executor.execute { runDiscoveryServer(generation) }
             Log.i(TAG, "LAN Remote Server started on port $DEFAULT_PORT")
 
             while (!Thread.currentThread().isInterrupted) {
@@ -126,6 +142,46 @@ class LanRemoteServer @Inject constructor(
                 _pairingToken.value = null
                 _pairedDeviceName.value = null
             }
+        }
+    }
+
+    private fun runDiscoveryServer(generation: Long) {
+        var socket: DatagramSocket? = null
+        try {
+            socket = DatagramSocket(null).apply {
+                reuseAddress = true
+                bind(InetSocketAddress(DISCOVERY_PORT))
+                soTimeout = 1_000
+            }
+            if (generation != serverGeneration.get()) return
+            discoverySocket = socket
+            val buffer = ByteArray(128)
+            while (generation == serverGeneration.get() && !socket.isClosed) {
+                try {
+                    val packet = DatagramPacket(buffer, buffer.size)
+                    socket.receive(packet)
+                    val request = String(packet.data, packet.offset, packet.length, Charsets.UTF_8)
+                    if (request != DISCOVERY_REQUEST) continue
+
+                    val response = JSONObject()
+                        .put("service", DISCOVERY_SERVICE)
+                        .put("version", 1)
+                        .put("port", DEFAULT_PORT)
+                        .put("deviceName", Build.MODEL.takeIf(String::isNotBlank) ?: "Android device")
+                        .toString()
+                        .toByteArray(Charsets.UTF_8)
+                    socket.send(DatagramPacket(response, response.size, packet.address, packet.port))
+                } catch (_: SocketTimeoutException) {
+                    continue
+                }
+            }
+        } catch (error: SocketException) {
+            if (generation == serverGeneration.get()) Log.e(TAG, "LAN discovery stopped unexpectedly", error)
+        } catch (error: Exception) {
+            if (generation == serverGeneration.get()) Log.e(TAG, "LAN discovery failed", error)
+        } finally {
+            if (discoverySocket === socket) discoverySocket = null
+            socket?.close()
         }
     }
 
@@ -153,16 +209,18 @@ class LanRemoteServer @Inject constructor(
         if (parts.size < 3) return httpResponse(400, "Bad Request")
 
         val method = parts[0]
-        val path = parts[1]
+        val path = parts[1].substringBefore('?')
 
         val requestToken = extractToken(request)
 
         return when {
             method == "GET" && path == "/api/status" -> getStatus()
             method == "POST" && path == "/api/play" -> if (checkToken(requestToken)) playPause() else httpResponse(401, "Unauthorized")
+            method == "POST" && path == "/api/pause" -> if (checkToken(requestToken)) pause() else httpResponse(401, "Unauthorized")
             method == "POST" && path == "/api/next" -> if (checkToken(requestToken)) nextTrack() else httpResponse(401, "Unauthorized")
             method == "POST" && path == "/api/previous" -> if (checkToken(requestToken)) previousTrack() else httpResponse(401, "Unauthorized")
             method == "POST" && path == "/api/volume" -> if (checkToken(requestToken)) setVolume(request) else httpResponse(401, "Unauthorized")
+            method == "POST" && path == "/api/seek" -> if (checkToken(requestToken)) seek(request) else httpResponse(401, "Unauthorized")
             method == "GET" && path == "/api/queue" -> if (checkToken(requestToken)) getQueue() else httpResponse(401, "Unauthorized")
             method == "GET" && path == "/api/pairing" -> getPairingInfo()
             method == "POST" && path == "/api/pair" -> pairDevice(request)
@@ -192,39 +250,41 @@ class LanRemoteServer @Inject constructor(
     private fun getStatus(): String {
         val state = musicPlayer.state.value
         val currentTrack = state.current
-        val json = """
-            {
-                "playing": ${state.isPlaying},
-                "title": "${currentTrack?.title?.replace("\"", "\\\"") ?: ""}",
-                "artist": "${currentTrack?.artist?.replace("\"", "\\\"") ?: ""}",
-                "album": "${currentTrack?.album?.replace("\"", "\\\"") ?: ""}",
-                "duration": ${state.durationMs},
-                "position": ${state.positionMs},
-                "volume": ${state.appVolume},
-                "shuffle": ${state.shuffleEnabled},
-                "repeat": ${state.repeatMode}
-            }
-        """.trimIndent()
-        return httpResponse(200, json, "application/json")
+        val json = JSONObject()
+            .put("playing", state.isPlaying)
+            .put("title", currentTrack?.title.orEmpty())
+            .put("artist", currentTrack?.artist.orEmpty())
+            .put("album", currentTrack?.album.orEmpty())
+            .put("duration", state.durationMs)
+            .put("position", state.positionMs)
+            .put("volume", state.appVolume)
+            .put("shuffle", state.shuffleEnabled)
+            .put("repeat", state.repeatMode)
+        return httpResponse(200, json.toString(), "application/json")
     }
 
     private fun getPairingInfo(): String {
         val token = _pairingToken.value ?: return httpResponse(404, "Not paired")
-        val json = """{"token": "$token", "address": "${_serverAddress.value}"}"""
-        return httpResponse(200, json, "application/json")
+        val json = JSONObject().put("token", token).put("address", _serverAddress.value)
+        return httpResponse(200, json.toString(), "application/json")
     }
 
     private fun pairDevice(request: String): String {
-        val body = request.substringAfterLast("\r\n\r\n")
-        val deviceName = body.substringAfter("device_name=").split("&")[0]
-            .replace("+", " ")
+        val body = requestBody(request)
+        val deviceName = jsonBody(body)?.optString("deviceName")
+            ?.takeIf(String::isNotBlank)
+            ?: body.substringAfter("device_name=", "").substringBefore("&")
+                .replace("+", " ")
             .takeIf { it.isNotBlank() }
             ?: return httpResponse(400, "Invalid device name")
 
         _pairedDeviceName.value = deviceName
         val token = _pairingToken.value ?: return httpResponse(500, "No pairing token")
-        val json = """{"success": true, "token": "$token", "message": "Paired as $deviceName"}"""
-        return httpResponse(200, json, "application/json")
+        val json = JSONObject()
+            .put("success", true)
+            .put("token", token)
+            .put("message", "Paired as $deviceName")
+        return httpResponse(200, json.toString(), "application/json")
     }
 
     private fun playPause(): String {
@@ -238,27 +298,58 @@ class LanRemoteServer @Inject constructor(
         return httpResponse(200, "OK")
     }
 
+    private fun pause(): String {
+        musicPlayer.pause()
+        return httpResponse(200, "OK")
+    }
+
     private fun previousTrack(): String {
         musicPlayer.previous()
         return httpResponse(200, "OK")
     }
 
     private fun setVolume(request: String): String {
-        val body = request.substringAfterLast("\r\n\r\n")
-        val volumeStr = body.substringAfter("volume=").split("&")[0]
-        val volume = volumeStr.toFloatOrNull() ?: return httpResponse(400, "Invalid volume")
+        val body = requestBody(request)
+        val volume = jsonBody(body)?.optDouble("volume", Double.NaN)?.toFloat()
+            ?: body.substringAfter("volume=", "").substringBefore("&").toFloatOrNull()
+            ?: return httpResponse(400, "Invalid volume")
+        if (!volume.isFinite()) return httpResponse(400, "Invalid volume")
         musicPlayer.setAppVolume(volume.coerceIn(0f, 1f))
+        return httpResponse(200, "OK")
+    }
+
+    private fun seek(request: String): String {
+        val body = requestBody(request)
+        val position = jsonBody(body)?.optLong("positionMs", Long.MIN_VALUE)
+            ?.takeIf { it >= 0L }
+            ?: body.substringAfter("positionMs=", "").substringBefore("&").toLongOrNull()
+            ?: return httpResponse(400, "Invalid position")
+        musicPlayer.seekTo(position.coerceAtMost(musicPlayer.state.value.durationMs.takeIf { it > 0L } ?: Long.MAX_VALUE))
         return httpResponse(200, "OK")
     }
 
     private fun getQueue(): String {
         val state = musicPlayer.state.value
-        val queue = state.queue.map { track ->
-            """{"title": "${track.title?.replace("\"", "\\\"") ?: ""}", "artist": "${track.artist?.replace("\"", "\\\"") ?: ""}"}"""
-        }.joinToString(",")
-        val json = """{"queue": [$queue]}"""
-        return httpResponse(200, json, "application/json")
+        val queue = JSONArray()
+        state.queue.forEach { track ->
+            queue.put(
+                JSONObject()
+                    .put("title", track.title)
+                    .put("artist", track.artist)
+                    .put("album", track.album)
+                    .put("videoId", track.videoId)
+                    .put("artworkUrl", track.artworkUrl)
+                    .put("durationMs", track.durationMs),
+            )
+        }
+        return httpResponse(200, JSONObject().put("queue", queue).toString(), "application/json")
     }
+
+    private fun requestBody(request: String): String =
+        request.substringAfter("\r\n\r\n", "")
+
+    private fun jsonBody(body: String): JSONObject? =
+        if (body.trimStart().startsWith("{")) runCatching { JSONObject(body) }.getOrNull() else null
 
     private fun getLocalPlaylists(): String {
         // Simplified implementation - return mock playlists for now

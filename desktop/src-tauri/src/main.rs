@@ -1,6 +1,8 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashSet;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
+use std::time::{Duration, Instant};
 
 const MUSIC_API: &str = "https://music.youtube.com/youtubei/v1";
 const API_KEY: &str = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30";
@@ -36,6 +38,50 @@ struct UpdateCheckResult {
     release_url: String,
     download_url: Option<String>,
     release_notes: String,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RemoteDevice {
+    name: String,
+    address: String,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RemoteConnection {
+    name: String,
+    address: String,
+    token: String,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct RemoteStatus {
+    playing: bool,
+    title: String,
+    artist: String,
+    album: String,
+    duration: u64,
+    position: u64,
+    volume: f32,
+    shuffle: bool,
+    repeat: i32,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RemoteTrack {
+    title: String,
+    artist: String,
+    album: Option<String>,
+    video_id: Option<String>,
+    artwork_url: Option<String>,
+    duration_ms: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+struct RemoteQueue {
+    queue: Vec<RemoteTrack>,
 }
 
 fn client_context() -> Value {
@@ -379,6 +425,244 @@ async fn check_for_updates() -> Result<UpdateCheckResult, String> {
     })
 }
 
+fn validate_remote_address(address: &str) -> Result<String, String> {
+    let address = address.trim();
+    let address = if address.starts_with("http://") {
+        address.to_string()
+    } else {
+        format!("http://{address}")
+    };
+    let mut url = reqwest::Url::parse(&address).map_err(|_| "Enter a valid Android LAN address".to_string())?;
+    if url.scheme() != "http"
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.path() != "/"
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return Err("Use the Android device's local IPv4 address".to_string());
+    }
+
+    let host = url
+        .host_str()
+        .ok_or_else(|| "Android LAN address is missing an IP address".to_string())?;
+    let ip = host
+        .parse::<IpAddr>()
+        .map_err(|_| "Use the Android device's local IPv4 address".to_string())?;
+    let is_local = match ip {
+        IpAddr::V4(ip) => ip.is_private() || ip.is_loopback() || ip.is_link_local(),
+        IpAddr::V6(ip) => {
+            ip.is_loopback()
+                || ip.is_unicast_link_local()
+                || (ip.segments()[0] & 0xfe00) == 0xfc00
+        }
+    };
+    if !is_local {
+        return Err("The remote must be on a private local network".to_string());
+    }
+    match url.port() {
+        Some(8765) => {}
+        Some(_) => return Err("Spitify Remote uses port 8765".to_string()),
+        None => url
+            .set_port(Some(8765))
+            .map_err(|_| "Could not set the Spitify Remote port".to_string())?,
+    }
+    Ok(url.as_str().trim_end_matches('/').to_string())
+}
+
+fn remote_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .user_agent(format!("Spitify-Desktop/{APP_VERSION}"))
+        .timeout(Duration::from_secs(5))
+        .build()
+        .map_err(|error| error.to_string())
+}
+
+async fn remote_json<T: for<'de> Deserialize<'de>>(
+    address: &str,
+    token: &str,
+    method: reqwest::Method,
+    path: &str,
+    body: Option<Value>,
+) -> Result<T, String> {
+    let address = validate_remote_address(address)?;
+    let client = remote_client()?;
+    let mut request = client
+        .request(method, format!("{address}{path}"))
+        .bearer_auth(token);
+    if let Some(body) = body {
+        request = request.json(&body);
+    }
+    let response = request
+        .send()
+        .await
+        .map_err(|error| format!("Android disconnected or timed out: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("Android Remote returned HTTP {}", response.status()));
+    }
+    response
+        .json()
+        .await
+        .map_err(|error| format!("Invalid Android Remote response: {error}"))
+}
+
+#[tauri::command]
+async fn discover_remote_devices() -> Result<Vec<RemoteDevice>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let socket = UdpSocket::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, 0)))
+            .map_err(|error| format!("Could not open LAN discovery socket: {error}"))?;
+        socket
+            .set_broadcast(true)
+            .map_err(|error| format!("Could not enable LAN broadcast: {error}"))?;
+        socket
+            .set_read_timeout(Some(Duration::from_millis(250)))
+            .map_err(|error| format!("Could not configure LAN discovery: {error}"))?;
+
+        let destination = SocketAddr::from((Ipv4Addr::BROADCAST, 8766));
+        let mut devices = Vec::new();
+        let mut seen = HashSet::new();
+        let mut buffer = [0u8; 1024];
+        let discovery_started = Instant::now();
+        while discovery_started.elapsed() < Duration::from_secs(2) {
+            socket
+                .send_to(b"SPITIFY_DISCOVER_V1", destination)
+                .map_err(|error| format!("LAN discovery broadcast failed: {error}"))?;
+            let response_deadline = Instant::now() + Duration::from_millis(500);
+            while Instant::now() < response_deadline {
+                match socket.recv_from(&mut buffer) {
+                    Ok((length, sender)) => {
+                        let Ok(payload) = serde_json::from_slice::<Value>(&buffer[..length]) else {
+                            continue;
+                        };
+                        if payload.get("service").and_then(Value::as_str) != Some("spitify-remote")
+                            || payload.get("version").and_then(Value::as_u64) != Some(1)
+                            || payload.get("port").and_then(Value::as_u64) != Some(8765)
+                        {
+                            continue;
+                        }
+                        let address = format!("http://{}:8765", sender.ip());
+                        if !seen.insert(address.clone()) {
+                            continue;
+                        }
+                        let name = payload
+                            .get("deviceName")
+                            .and_then(Value::as_str)
+                            .filter(|name| !name.trim().is_empty())
+                            .unwrap_or("Android device")
+                            .to_string();
+                        devices.push(RemoteDevice { name, address });
+                    }
+                    Err(error)
+                        if matches!(
+                            error.kind(),
+                            std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                        ) =>
+                    {
+                        break;
+                    }
+                    Err(error) => return Err(format!("LAN discovery failed: {error}")),
+                }
+            }
+        }
+        Ok(devices)
+    })
+    .await
+    .map_err(|error| format!("LAN discovery task failed: {error}"))?
+}
+
+#[tauri::command]
+async fn pair_remote_device(address: String, device_name: String) -> Result<RemoteConnection, String> {
+    let address = validate_remote_address(&address)?;
+    let client = remote_client()?;
+    let response = client
+        .post(format!("{address}/api/pair"))
+        .json(&json!({ "deviceName": device_name.trim() }))
+        .send()
+        .await
+        .map_err(|error| format!("Could not connect to Android: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("Android pairing returned HTTP {}", response.status()));
+    }
+    let payload: Value = response
+        .json()
+        .await
+        .map_err(|error| format!("Invalid Android pairing response: {error}"))?;
+    let token = payload
+        .get("token")
+        .and_then(Value::as_str)
+        .filter(|token| !token.is_empty())
+        .ok_or_else(|| "Android did not return a pairing token".to_string())?;
+    let status: RemoteStatus = remote_json(
+        &address,
+        token,
+        reqwest::Method::GET,
+        "/api/status",
+        None,
+    )
+    .await?;
+    let _ = status;
+    Ok(RemoteConnection {
+        name: "Spitify Android".to_string(),
+        address,
+        token: token.to_string(),
+    })
+}
+
+#[tauri::command]
+async fn get_remote_status(address: String, token: String) -> Result<RemoteStatus, String> {
+    remote_json(&address, &token, reqwest::Method::GET, "/api/status", None).await
+}
+
+#[tauri::command]
+async fn get_remote_queue(address: String, token: String) -> Result<RemoteQueue, String> {
+    remote_json(&address, &token, reqwest::Method::GET, "/api/queue", None).await
+}
+
+#[tauri::command]
+async fn control_remote(
+    address: String,
+    token: String,
+    command: String,
+    position_ms: Option<u64>,
+    volume: Option<f32>,
+) -> Result<(), String> {
+    let path = match command.as_str() {
+        "play" => "/api/play",
+        "pause" => "/api/pause",
+        "next" => "/api/next",
+        "previous" => "/api/previous",
+        "seek" => "/api/seek",
+        "volume" => "/api/volume",
+        _ => return Err("Unsupported remote command".to_string()),
+    };
+    let body = match command.as_str() {
+        "seek" => Some(json!({
+            "positionMs": position_ms.ok_or_else(|| "Missing seek position".to_string())?
+        })),
+        "volume" => {
+            let volume = volume.ok_or_else(|| "Missing volume level".to_string())?;
+            if !volume.is_finite() {
+                return Err("Invalid volume level".to_string());
+            }
+            Some(json!({ "volume": volume.clamp(0.0, 1.0) }))
+        }
+        _ => None,
+    };
+    let address = validate_remote_address(&address)?;
+    let client = remote_client()?;
+    let response = client
+        .post(format!("{address}{path}"))
+        .bearer_auth(token)
+        .json(&body.unwrap_or(Value::Null))
+        .send()
+        .await
+        .map_err(|error| format!("Android disconnected or timed out: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("Android Remote returned HTTP {}", response.status()));
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
     if !url.starts_with("https://github.com/") {
@@ -414,6 +698,11 @@ fn main() {
             search_music,
             resolve_stream,
             check_for_updates,
+            discover_remote_devices,
+            pair_remote_device,
+            get_remote_status,
+            get_remote_queue,
+            control_remote,
             open_external_url
         ])
         .run(tauri::generate_context!())

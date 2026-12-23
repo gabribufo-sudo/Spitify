@@ -1,43 +1,36 @@
 #!/bin/bash
-# Build DMG with Applications symlink for macOS
-# This script runs after tauri build to create a proper DMG with Applications symlink
+set -euo pipefail
 
-set -e
+if [[ $# -ne 3 ]]; then
+  echo "Usage: $0 <Spitify.app> <output.dmg> <volume-name>" >&2
+  exit 2
+fi
 
-APP_NAME="Spitify"
-VERSION="5.6.3"
-DMG_NAME="Spitify-v${VERSION}-macos-universal.dmg"
-APP_PATH="target/universal-apple-darwin/release/bundle/dmg/${APP_NAME}.app"
-DMG_PATH="target/universal-apple-darwin/release/bundle/dmg/${DMG_NAME}"
-VOLUME_NAME="Spitify v${VERSION}"
+APP_PATH="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+DMG_PATH="$2"
+VOLUME_NAME="$3"
 
-echo "Creating DMG with Applications symlink..."
+if [[ ! -d "$APP_PATH" ]]; then
+  echo "App bundle not found: $APP_PATH" >&2
+  exit 1
+fi
 
-# Create a temporary directory for DMG contents
-TEMP_DIR=$(mktemp -d)
-trap "rm -rf ${TEMP_DIR}" EXIT
+xattr -cr "$APP_PATH"
+codesign --force --deep --sign - "$APP_PATH"
+codesign --verify --deep --strict --verbose=2 "$APP_PATH"
 
-# Copy the app
-cp -R "${APP_PATH}" "${TEMP_DIR}/"
+STAGE_DIR="$(mktemp -d)"
+trap 'rm -rf "$STAGE_DIR"' EXIT
+ditto "$APP_PATH" "$STAGE_DIR/Spitify.app"
+ln -s /Applications "$STAGE_DIR/Applications"
 
-# Create Applications symlink
-ln -s /Applications "${TEMP_DIR}/Applications"
-
-# Create DMG
+mkdir -p "$(dirname "$DMG_PATH")"
 hdiutil create \
-  -volname "${VOLUME_NAME}" \
-  -srcfolder "${TEMP_DIR}" \
+  -volname "$VOLUME_NAME" \
+  -srcfolder "$STAGE_DIR" \
   -ov \
   -format UDZO \
-  "${DMG_PATH}"
+  "$DMG_PATH"
+hdiutil verify "$DMG_PATH"
 
-echo "DMG created at: ${DMG_PATH}"
-echo "Verifying DMG..."
-hdiutil verify "${DMG_PATH}"
-
-# Verify the app inside DMG
-hdiutil attach "${DMG_PATH}" -mountpoint /Volumes/Spitify -nobrowse -readonly
-codesign --verify --deep --strict --verbose=2 /Volumes/Spitify/Spitify.app
-hdiutil detach /Volumes/Spitify
-
-echo "DMG created and verified successfully: ${DMG_PATH}"
+echo "Created signed app bundle in $DMG_PATH"

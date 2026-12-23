@@ -50,63 +50,46 @@ jobs:
         working-directory: ./desktop
         run: bun add -D @tauri-apps/cli
 
-      - name: Build macOS Universal Binary (ARM64 + x86_64)
+      - name: Build and ad-hoc sign macOS Universal DMG
         working-directory: ./desktop
         env:
-          TAURI_SIGNING_IDENTITY: "-"
+          VERSION: ${{ inputs.version || github.ref_name }}
         run: |
-          bunx tauri build --target universal-apple-darwin
+          VERSION="${VERSION#v}"
+          bunx tauri build --target universal-apple-darwin --bundles app
+          APP_PATH=$(find ./src-tauri/target/universal-apple-darwin -path "*/bundle/macos/Spitify.app" -type d 2>/dev/null | head -1)
+          test -n "$APP_PATH" && test -d "$APP_PATH"
+          DMG_PATH="./src-tauri/target/universal-apple-darwin/release/bundle/dmg/Spitify-v${VERSION}-macos-universal.dmg"
+          bash ./src-tauri/build-dmg.sh "$APP_PATH" "$DMG_PATH" "Spitify v${VERSION}"
 
-      - name: Deep ad-hoc codesign & xattr cleanup (Universal)
+      - name: Build and ad-hoc sign macOS ARM64 DMG
         working-directory: ./desktop
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
         run: |
-          APP_PATH=$(find ./src-tauri/target -name "Spitify.app" -type d 2>/dev/null | head -1)
-          if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
-            echo "Found app at: $APP_PATH"
-            xattr -cr "$APP_PATH"
-            find "$APP_PATH/Contents" -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.framework" -o -perm +111 \) | while read binary; do
-              if file "$binary" | grep -q "Mach-O"; then
-                codesign --force --options runtime --sign - "$binary" 2>/dev/null || true
-              fi
-            done
-            codesign --force --deep --options runtime --sign - "$APP_PATH"
-            codesign --verify --deep --strict --verbose=2 "$APP_PATH" || true
-          fi
-
-      - name: Create separate ARM64 build & DMG
-        working-directory: ./desktop
-        run: |
-          bunx tauri build --target aarch64-apple-darwin
+          VERSION="${VERSION#v}"
+          bunx tauri build --target aarch64-apple-darwin --bundles app
           APP_PATH=$(find ./src-tauri/target/aarch64-apple-darwin -name "Spitify.app" -type d 2>/dev/null | head -1)
-          if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
-            xattr -cr "$APP_PATH"
-            find "$APP_PATH/Contents" -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.framework" -o -perm +111 \) | while read binary; do
-              if file "$binary" | grep -q "Mach-O"; then
-                codesign --force --options runtime --sign - "$binary" 2>/dev/null || true
-              fi
-            done
-            codesign --force --deep --options runtime --sign - "$APP_PATH" || true
-          fi
+          test -n "$APP_PATH" && test -d "$APP_PATH"
+          DMG_PATH="./src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Spitify-v${VERSION}-macos-arm64.dmg"
+          bash ./src-tauri/build-dmg.sh "$APP_PATH" "$DMG_PATH" "Spitify v${VERSION}"
 
-      - name: Create separate x86_64 build & DMG
+      - name: Build and ad-hoc sign macOS x86_64 DMG
         working-directory: ./desktop
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
         run: |
-          bunx tauri build --target x86_64-apple-darwin
+          VERSION="${VERSION#v}"
+          bunx tauri build --target x86_64-apple-darwin --bundles app
           APP_PATH=$(find ./src-tauri/target/x86_64-apple-darwin -name "Spitify.app" -type d 2>/dev/null | head -1)
-          if [ -n "$APP_PATH" ] && [ -d "$APP_PATH" ]; then
-            xattr -cr "$APP_PATH"
-            find "$APP_PATH/Contents" -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.framework" -o -perm +111 \) | while read binary; do
-              if file "$binary" | grep -q "Mach-O"; then
-                codesign --force --options runtime --sign - "$binary" 2>/dev/null || true
-              fi
-            done
-            codesign --force --deep --options runtime --sign - "$APP_PATH" || true
-          fi
+          test -n "$APP_PATH" && test -d "$APP_PATH"
+          DMG_PATH="./src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/Spitify-v${VERSION}-macos-x64.dmg"
+          bash ./src-tauri/build-dmg.sh "$APP_PATH" "$DMG_PATH" "Spitify v${VERSION}"
 
       - name: Collect all DMG artifacts
         id: collect-dmgs
         run: |
-          VERSION="${{ github.ref_name }}"
+          VERSION="${{ inputs.version || github.ref_name }}"
           VERSION="${VERSION#v}"
           mkdir -p ./artifacts-macos
 

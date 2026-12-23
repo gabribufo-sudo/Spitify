@@ -1,8 +1,9 @@
 [package]
 name = "spitify-desktop"
-version = "5.7.5"
-description = "Spitify desktop music player"
-authors = ["Gabribu_14"]
+version = "5.9.0"
+description = "Spitify desktop music player and LAN companion"
+authors = ["Spitify Contributors"]
+license = "GPL-3.0-only"
 edition = "2021"
 
 [build-dependencies]

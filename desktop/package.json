@@ -1,7 +1,7 @@
 {
   "name": "spitify-desktop",
   "private": true,
-  "version": "5.7.5",
+  "version": "5.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

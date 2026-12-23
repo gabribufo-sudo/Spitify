@@ -20,6 +20,28 @@
     releaseNotes: string;
   };
 
+  type RemoteDevice = { name: string; address: string };
+  type RemoteStatus = {
+    playing: boolean;
+    title: string;
+    artist: string;
+    album: string;
+    duration: number;
+    position: number;
+    volume: number;
+    shuffle: boolean;
+    repeat: number;
+  };
+  type RemoteTrack = {
+    title: string;
+    artist: string;
+    album?: string | null;
+    videoId?: string | null;
+    artworkUrl?: string | null;
+    durationMs?: number | null;
+  };
+  type RemoteConnection = { name: string; address: string; token: string };
+
   let page = "Home";
   let query = "";
   let results: Track[] = [];
@@ -34,9 +56,20 @@
   let volume = 0.8;
   let updateInfo: UpdateCheckResult | null = null;
   let checkingUpdate = false;
+  let remoteAddress = "";
+  let remoteDevices: RemoteDevice[] = [];
+  let remoteConnection: RemoteConnection | null = null;
+  let remoteStatus: RemoteStatus | null = null;
+  let remoteQueue: RemoteTrack[] = [];
+  let remoteBusy = false;
+  let remoteMessage = "";
 
   onMount(() => {
     void checkForUpdates(true);
+    const poll = window.setInterval(() => {
+      if (remoteConnection) void refreshRemoteStatus(true);
+    }, 2500);
+    return () => window.clearInterval(poll);
   });
 
   async function checkForUpdates(silent = false) {
@@ -149,6 +182,99 @@
     volume = Number((event.currentTarget as HTMLInputElement).value);
     audio.volume = volume;
   }
+
+  async function discoverRemote() {
+    remoteBusy = true;
+    remoteMessage = "";
+    try {
+      remoteDevices = await invoke<RemoteDevice[]>("discover_remote_devices");
+      if (remoteDevices.length === 0) remoteMessage = "No Spitify phone found. Check Wi-Fi and make sure Desktop Remote is enabled on Android.";
+    } catch (error) {
+      remoteMessage = String(error);
+    } finally {
+      remoteBusy = false;
+    }
+  }
+
+  async function connectRemote(address = remoteAddress) {
+    const target = address.trim();
+    if (!target) return;
+    remoteBusy = true;
+    remoteMessage = "";
+    try {
+      const connection = await invoke<RemoteConnection>("pair_remote_device", {
+        address: target,
+        deviceName: "Spitify Desktop",
+      });
+      remoteConnection = connection;
+      remoteAddress = connection.address;
+      remoteQueue = [];
+      await refreshRemoteStatus();
+      await syncRemoteQueue();
+      remoteMessage = `Connected to ${connection.name}.`;
+    } catch (error) {
+      remoteConnection = null;
+      remoteStatus = null;
+      remoteMessage = String(error);
+    } finally {
+      remoteBusy = false;
+    }
+  }
+
+  function disconnectRemote() {
+    remoteConnection = null;
+    remoteStatus = null;
+    remoteQueue = [];
+    remoteMessage = "Disconnected from Android.";
+  }
+
+  async function refreshRemoteStatus(silent = false) {
+    if (!remoteConnection) return;
+    try {
+      remoteStatus = await invoke<RemoteStatus>("get_remote_status", {
+        address: remoteConnection.address,
+        token: remoteConnection.token,
+      });
+    } catch (error) {
+      if (!silent) remoteMessage = String(error);
+    }
+  }
+
+  async function syncRemoteQueue() {
+    if (!remoteConnection) return;
+    remoteBusy = true;
+    try {
+      const result = await invoke<{ queue: RemoteTrack[] }>("get_remote_queue", {
+        address: remoteConnection.address,
+        token: remoteConnection.token,
+      });
+      remoteQueue = result.queue;
+      remoteMessage = `Queue synchronized (${remoteQueue.length} tracks).`;
+    } catch (error) {
+      remoteMessage = String(error);
+    } finally {
+      remoteBusy = false;
+    }
+  }
+
+  async function controlRemote(command: string, value?: number) {
+    if (!remoteConnection) return;
+    remoteBusy = true;
+    try {
+      await invoke("control_remote", {
+        address: remoteConnection.address,
+        token: remoteConnection.token,
+        command,
+        positionMs: command === "seek" ? value : null,
+        volume: command === "volume" ? value : null,
+      });
+      await refreshRemoteStatus();
+    } catch (error) {
+      remoteMessage = String(error);
+    } finally {
+      remoteBusy = false;
+    }
+  }
 </script>
 
 <svelte:head>
@@ -164,14 +290,16 @@
     </div>
 
     <nav aria-label="Main navigation">
-      {#each ["Home", "Search", "Your Library"] as item}
+      {#each ["Home", "Search", "Your Library", "Desktop Remote"] as item}
         <button class:active={page === item} class="nav-item" onclick={() => (page = item)}>
           {#if item === "Home"}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
           {:else if item === "Search"}
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
-          {:else}
+          {:else if item === "Your Library"}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16" /><path d="M7 5v14" /></svg>
+          {:else}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2" /><path d="M8 21h8M12 18v3M7 10h10M7 13h6" /></svg>
           {/if}
           <span>{item}</span>
         </button>
@@ -266,7 +394,7 @@
         {:else}
           <div class="empty-state"><div class="empty-note">⌕</div><h2>Search for a song or artist</h2><p>Results will appear here.</p></div>
         {/if}
-      {:else}
+      {:else if page === "Your Library"}
         <div class="section-heading page-title">
           <div><p class="eyebrow">ON THIS PC</p><h1>Your library</h1></div>
           <label class="primary-button file-button">Add audio files<input type="file" accept="audio/*" multiple onchange={chooseLocalFiles} /></label>
@@ -275,6 +403,71 @@
           {@render TrackList(library, play)}
         {:else}
           <div class="empty-state"><div class="empty-note">♫</div><h2>Your library starts here</h2><p>Add audio files stored on this PC.</p></div>
+        {/if}
+      {:else}
+        <div class="section-heading page-title">
+          <div><p class="eyebrow">SPITIFY CONNECT</p><h1>Desktop Remote</h1></div>
+          {#if remoteConnection}
+            <button class="text-button" onclick={disconnectRemote}>Disconnect</button>
+          {/if}
+        </div>
+        <div class="remote-card">
+          {#if remoteConnection && remoteStatus}
+            <div class="remote-connected">
+              <div class="remote-device-heading">
+                <div><p class="eyebrow">CONNECTED DEVICE</p><h2>Spitify on Android</h2><span>{remoteConnection.address}</span></div>
+                <button class="secondary-button" disabled={remoteBusy} onclick={syncRemoteQueue}>Sync queue</button>
+              </div>
+              <div class="remote-track">
+                <div class="cover-placeholder">♫</div>
+                <div class="track-copy"><strong>{remoteStatus.title || "Nothing playing"}</strong><span>{remoteStatus.artist || remoteStatus.album || "Start playback on Android"}</span></div>
+              </div>
+              <div class="remote-controls">
+                <button class="icon-button" aria-label="Previous track" disabled={remoteBusy} onclick={() => controlRemote("previous")}>‹</button>
+                <button class="play-button" aria-label={remoteStatus.playing ? "Pause" : "Play"} disabled={remoteBusy} onclick={() => controlRemote(remoteStatus!.playing ? "pause" : "play")}>{remoteStatus.playing ? "Ⅱ" : "▶"}</button>
+                <button class="icon-button" aria-label="Next track" disabled={remoteBusy} onclick={() => controlRemote("next")}>›</button>
+              </div>
+              <div class="remote-seek">
+                <span>{formatTime(remoteStatus.position / 1000)}</span>
+                <input aria-label="Seek Android playback" type="range" min="0" max={remoteStatus.duration || 1} step="1000" value={remoteStatus.position} oninput={(event) => controlRemote("seek", Number((event.currentTarget as HTMLInputElement).value))} />
+                <span>{formatTime(remoteStatus.duration / 1000)}</span>
+              </div>
+              <label class="remote-volume"><span>Volume</span><input aria-label="Android volume" type="range" min="0" max="1" step="0.01" value={remoteStatus.volume} oninput={(event) => controlRemote("volume", Number((event.currentTarget as HTMLInputElement).value))} /><span>{Math.round(remoteStatus.volume * 100)}%</span></label>
+            </div>
+          {:else}
+            <div class="remote-intro">
+              <div class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2" /><path d="M8 21h8M12 18v3M7 10h10M7 13h6" /></svg></div>
+              <h2>Connect to Spitify on your phone</h2>
+              <p>Enable Desktop Remote in Android Settings while both devices are on the same Wi-Fi network.</p>
+            </div>
+            <button class="primary-button" disabled={remoteBusy} onclick={discoverRemote}>{remoteBusy ? "Searching…" : "Find Android device"}</button>
+            {#if remoteDevices.length}
+              <div class="device-list">
+                {#each remoteDevices as device (device.address)}
+                  <button class="device-row" disabled={remoteBusy} onclick={() => connectRemote(device.address)}>
+                    <span><strong>{device.name}</strong><small>{device.address}</small></span><span class="row-play">Connect</span>
+                  </button>
+                {/each}
+              </div>
+            {/if}
+            <form class="manual-connect" onsubmit={(event) => { event.preventDefault(); void connectRemote(); }}>
+              <label for="remote-address">Or enter the Android IP address</label>
+              <div><input id="remote-address" bind:value={remoteAddress} placeholder="192.168.1.25" autocomplete="off" /><button class="secondary-button" disabled={remoteBusy || !remoteAddress.trim()}>Connect</button></div>
+            </form>
+          {/if}
+          {#if remoteMessage}<p class="remote-message" role="status">{remoteMessage}</p>{/if}
+        </div>
+        {#if remoteConnection}
+          <div class="section-heading"><div><p class="eyebrow">ANDROID PLAYBACK</p><h2>Queue</h2></div><button class="text-button" disabled={remoteBusy} onclick={syncRemoteQueue}>Refresh</button></div>
+          {#if remoteQueue.length}
+            <div class="remote-queue">
+              {#each remoteQueue as track, index (`${index}-${track.title}`)}
+                <div class="remote-queue-row"><span>{String(index + 1).padStart(2, "0")}</span><div class="track-copy"><strong>{track.title}</strong><span>{track.artist}</span></div><small>{track.album || ""}</small></div>
+              {/each}
+            </div>
+          {:else}
+            <p class="remote-empty">No tracks are currently queued.</p>
+          {/if}
         {/if}
       {/if}
 
@@ -422,6 +615,46 @@
   .spinner { width: 25px; height: 25px; border: 2px solid #2b3a30; border-top-color: #5ddb91; border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .notice { margin: 20px 0; padding: 12px 14px; border: 1px solid #614b35; border-radius: 10px; background: #2b231a; color: #e8c99e; font-size: 12px; }
+  .remote-card { max-width: 820px; padding: 24px; border: 1px solid #2a3a2f; border-radius: 18px; background: linear-gradient(145deg, #1d2720, #171b18 72%); }
+  .remote-intro { display: grid; justify-items: start; gap: 12px; margin-bottom: 20px; }
+  .remote-intro .quick-icon { width: 48px; height: 48px; }
+  .remote-intro .quick-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .remote-intro h2, .remote-device-heading h2 { margin: 0; font-size: 19px; }
+  .remote-intro p { max-width: 540px; margin: 0; color: #9da69f; font-size: 12px; line-height: 1.6; }
+  .remote-card > .primary-button { min-height: 38px; }
+  .secondary-button { min-height: 36px; border: 1px solid #34463a; border-radius: 9px; padding: 0 14px; background: #222c25; color: #b9dfc6; font-size: 12px; font-weight: 650; cursor: pointer; }
+  .secondary-button:hover { border-color: #4a9367; background: #29382e; }
+  .secondary-button:disabled { opacity: .55; cursor: default; }
+  .device-list { display: grid; gap: 7px; margin-top: 16px; }
+  .device-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 9px 13px; border: 1px solid #2c3730; border-radius: 10px; background: #1c231e; text-align: left; cursor: pointer; }
+  .device-row:hover { border-color: #4a9367; }
+  .device-row span:first-child { display: grid; gap: 4px; }
+  .device-row strong { font-size: 12px; }
+  .device-row small { color: #8d9990; font-size: 11px; }
+  .device-row .row-play { opacity: 1; }
+  .manual-connect { display: grid; gap: 9px; max-width: 560px; margin-top: 22px; }
+  .manual-connect label, .remote-volume > span:first-child { color: #a4aea6; font-size: 11px; font-weight: 650; }
+  .manual-connect > div { display: flex; gap: 9px; }
+  .manual-connect input { min-width: 0; flex: 1; height: 38px; padding: 0 11px; border: 1px solid #303a33; border-radius: 8px; outline: 0; background: #121613; color: #f3f5f2; font-size: 12px; }
+  .manual-connect input:focus { border-color: #4a9367; }
+  .remote-message { margin: 16px 0 0; color: #b7c8bb; font-size: 11px; }
+  .remote-device-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .remote-device-heading .eyebrow { margin-bottom: 6px; }
+  .remote-device-heading span { display: inline-block; margin-top: 6px; color: #87938a; font-size: 11px; }
+  .remote-track { display: flex; align-items: center; gap: 13px; margin: 27px 0 18px; padding: 15px; border-radius: 12px; background: #111613; }
+  .remote-track .track-copy { flex: 1; }
+  .remote-controls { display: flex; justify-content: center; align-items: center; gap: 20px; }
+  .remote-controls .icon-button { width: 38px; height: 38px; border-radius: 50%; font-size: 26px; }
+  .remote-controls .icon-button:hover { color: #f2f5f2; background: #28332b; }
+  .remote-controls .play-button { width: 42px; height: 42px; }
+  .remote-seek { display: grid; grid-template-columns: 38px 1fr 38px; gap: 10px; align-items: center; margin-top: 16px; color: #87918a; font-size: 10px; font-variant-numeric: tabular-nums; }
+  .remote-volume { display: grid; grid-template-columns: 55px minmax(100px, 240px) 42px; justify-content: center; gap: 12px; align-items: center; margin-top: 15px; }
+  .remote-volume > span:last-child { color: #9da69f; font-size: 10px; text-align: right; }
+  .remote-queue { max-width: 820px; }
+  .remote-queue-row { min-height: 54px; display: grid; grid-template-columns: 34px minmax(160px, 1fr) minmax(100px, .7fr); gap: 12px; align-items: center; padding: 7px 12px; border-bottom: 1px solid #252c28; color: #818c84; font-size: 11px; }
+  .remote-queue-row .track-copy { color: #f2f5f2; }
+  .remote-queue-row > small { overflow: hidden; color: #929c94; text-overflow: ellipsis; white-space: nowrap; }
+  .remote-empty { color: #929c94; font-size: 12px; }
   .player-bar { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(180px, 1fr) minmax(280px, 1.5fr) minmax(140px, 1fr); align-items: center; gap: 24px; padding: 0 22px; background: #181c19; border-top: 1px solid #2a302c; z-index: 2; }
   .now-playing { min-width: 0; display: flex; align-items: center; gap: 11px; }
   .now-playing img { width: 48px; height: 48px; border-radius: 7px; object-fit: cover; }
@@ -459,6 +692,9 @@
     .quick-grid { grid-template-columns: 1fr; }
     .player-bar { grid-template-columns: minmax(120px, 1fr) minmax(180px, 1.2fr); gap: 10px; padding-inline: 10px; }
     .player-volume { display: none; }
+    .remote-card { padding: 17px; }
+    .remote-device-heading { align-items: start; }
+    .remote-device-heading .secondary-button { flex: 0 0 auto; }
     .album-name, .track-header span:nth-child(3) { display: none; }
     .track-header, .track-row { grid-template-columns: 26px minmax(130px, 1fr) 30px; }
   }

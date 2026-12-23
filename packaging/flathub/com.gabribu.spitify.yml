@@ -1,0 +1,21 @@
+app-id: com.gabribu.spitify
+runtime: org.freedesktop.Platform
+runtime-version: '23.08'
+sdk: org.freedesktop.Sdk
+command: spitify
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  - --share=network
+  - --socket=pulseaudio
+  - --filesystem=host
+modules:
+  - name: spitify
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 usr/bin/spitify /app/bin/spitify
+    sources:
+      - type: dir
+        path: ../..
