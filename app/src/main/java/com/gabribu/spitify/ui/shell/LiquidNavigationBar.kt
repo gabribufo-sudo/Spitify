@@ -221,11 +221,11 @@ private fun LiquidNavigationBarContent(
                 Modifier.matchParentSize()
                     .background(surfaceColor, CircleShape)
                     .border(
-                        1.dp,
+                        0.8.dp,
                         Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = if (isDark) 0.35f else 0.65f),
-                                Color.White.copy(alpha = if (isDark) 0.12f else 0.28f),
+                                Color.White.copy(alpha = if (isDark) 0.28f else 0.45f),
+                                Color.White.copy(alpha = if (isDark) 0.08f else 0.16f),
                             ),
                         ),
                         CircleShape,
@@ -236,7 +236,7 @@ private fun LiquidNavigationBarContent(
                 Modifier.fillMaxSize().padding(4.dp).selectableGroup()
                     .pointerInput(count, isRtl, lensPx, tabPx) {
                         awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
                             val width = size.width
                             val height = size.height
                             val fingerStart = liquidNavigationRawPosition(down.position.x, width.toFloat(), count)
@@ -250,7 +250,7 @@ private fun LiquidNavigationBarContent(
                             var dragged = false
                             try {
                                 while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    val event = awaitPointerEvent(PointerEventPass.Main)
                                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                     val dx = change.position.x - down.position.x
                                     val dy = change.position.y - down.position.y
@@ -271,10 +271,12 @@ private fun LiquidNavigationBarContent(
                                     )
                                     touchY = (dy / height.coerceAtLeast(1)).coerceIn(-0.2f, 0.2f)
                                     if (!change.pressed) {
+                                        val destination = liquidNavigationIndex(touchPosition, count, isRtl)
                                         if (dragged) {
                                             change.consume()
-                                            val destination = liquidNavigationIndex(touchPosition, count, isRtl)
                                             if (destination != selected) scrub(destination)
+                                        } else {
+                                            select(destination)
                                         }
                                         break
                                     }
@@ -346,11 +348,11 @@ internal fun LiquidNavigationPill(
         modifier.railShadow()
             .background(MaterialTheme.colorScheme.surface, CircleShape)
             .border(
-                1.dp,
+                0.8.dp,
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (isDark) 0.35f else 0.65f),
-                        Color.White.copy(alpha = if (isDark) 0.12f else 0.28f),
+                        Color.White.copy(alpha = if (isDark) 0.28f else 0.45f),
+                        Color.White.copy(alpha = if (isDark) 0.08f else 0.16f),
                     ),
                 ),
                 CircleShape,

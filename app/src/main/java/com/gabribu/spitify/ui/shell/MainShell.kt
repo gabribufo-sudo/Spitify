@@ -245,10 +245,10 @@ object FloatingNavDefaults {
     }
 }
 
-private val DockShape: CornerBasedShape = RoundedCornerShape(32.dp)
+private val DockShape: CornerBasedShape = RoundedCornerShape(50)
 private val PillShape: Shape = CircleShape
 
-private fun <T> navSpring() = ExpressiveMotion.spatialSpring<T>()
+private fun <T> navSpring() = spring<T>(dampingRatio = 0.82f, stiffness = 420f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -905,6 +905,15 @@ private fun FloatingNavBar(
         ) {
             Surface(
                 shape = DockShape,
+                border = androidx.compose.foundation.BorderStroke(
+                    0.8.dp,
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.28f),
+                            Color.White.copy(alpha = 0.08f),
+                        ),
+                    ),
+                ),
                 color = liquidGlassContainerColor(
                     MaterialTheme.colorScheme.surfaceContainerHigh,
                     enabled = liquidGlass,
@@ -1006,21 +1015,16 @@ private fun FloatingNavItem(
         targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(
             alpha = if (LocalLiquidGlass.current) 0.28f else 1f,
         ) else Color.Transparent,
-        animationSpec = ExpressiveMotion.effectsDefault(),
+        animationSpec = navSpring(),
         label = "navItemBackground",
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = ExpressiveMotion.effectsDefault(),
+        animationSpec = navSpring(),
         label = "navItemContent",
     )
-    // Animate the pill padding instead of jumping it: combined with the label
-    // expand below this gives one smooth width change. (Previously this
-    // Surface also had animateContentSize on top of the label expand — the two
-    // competing width animations clipped the pill to a rectangle and cut the
-    // label mid-switch.)
     val horizontalPadding by animateDpAsState(
-        targetValue = if (selected) 18.dp else 12.dp,
+        targetValue = if (selected) 16.dp else 10.dp,
         animationSpec = navSpring(),
         label = "navItemPadding",
     )
@@ -1038,11 +1042,12 @@ private fun FloatingNavItem(
                 .padding(horizontal = horizontalPadding)
                 .height(48.dp),
         ) {
+            val iconSize = if (selected) 24.dp else 26.dp
             Icon(
                 imageVector = icon,
                 contentDescription = label,
                 tint = contentColor,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(iconSize),
             )
             AnimatedVisibility(
                 visible = selected,
@@ -1059,11 +1064,11 @@ private fun FloatingNavItem(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = 6.dp),
                 ) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = contentColor,
                         maxLines = 1,

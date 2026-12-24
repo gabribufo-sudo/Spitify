@@ -694,11 +694,11 @@ private fun Modifier.liquidGlassFallback(shape: Shape): Modifier {
             shape,
         )
         .border(
-            1.dp,
+            0.8.dp,
             Brush.verticalGradient(
                 listOf(
-                    Color.White.copy(alpha = if (isDark) 0.30f else 0.62f),
-                    Color.White.copy(alpha = if (isDark) 0.10f else 0.28f),
+                    Color.White.copy(alpha = if (isDark) 0.22f else 0.50f),
+                    Color.White.copy(alpha = if (isDark) 0.08f else 0.22f),
                 ),
             ),
             shape,

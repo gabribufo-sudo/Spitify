@@ -245,8 +245,8 @@ android {
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
-        versionCode = 76
-        versionName = "5.9.1"
+        versionCode = 77
+        versionName = "5.9.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->

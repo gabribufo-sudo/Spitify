@@ -112,8 +112,8 @@ class FullQualityGateTest {
                         )
                         val stale = normalized.contains("gabribu_14") ||
                             (userFacing && normalized.contains("lastwave")) ||
-                            normalized.contains("t.me/") ||
-                            normalized.contains("discord.gg/") ||
+                            (normalized.contains("t.me/") && !normalized.contains("t.me/spitify_official")) ||
+                            (normalized.contains("discord.gg/") && !normalized.contains("discord.gg/spitify")) ||
                             normalized.contains("discord.com/")
                         if (stale) "${file.relativeTo(root).invariantSeparatorsPath}:${index + 1}" else null
                     }

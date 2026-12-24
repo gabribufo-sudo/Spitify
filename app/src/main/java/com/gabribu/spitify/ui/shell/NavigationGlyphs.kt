@@ -3,13 +3,10 @@
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -68,40 +65,27 @@ internal fun NavigationGlyphs(
                     .weight(1f)
                     .fillMaxHeight()
                     .then(inputModifier)
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 2.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (compact) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-                        if (captionIndex == index) {
-                            Text(
-                                text = item.label,
-                                modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp).then(textSemantics),
-                                color = tint,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(23.dp))
-                        Spacer(Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val iconSize = if (captionIndex == index) 24.dp else 26.dp
+                    Icon(
+                        item.icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(iconSize),
+                    )
+                    if (captionIndex == index) {
                         Text(
                             text = item.label,
-                            modifier = textSemantics,
+                            modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp).then(textSemantics),
                             color = tint,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

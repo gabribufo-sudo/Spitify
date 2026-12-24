@@ -480,7 +480,7 @@ internal fun MiniPlayer(
     val density = LocalDensity.current
     val swipeThresholds = remember(density) { miniPlayerSwipeThresholds(density) }
     val isTablet = isTabletOrWideScreen()
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(24.dp)
     val positionedModifier = modifier
         .windowInsetsPadding(
             WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
@@ -710,7 +710,16 @@ internal fun MiniPlayer(
             )
 
             Surface(
-                shape = CircleShape,
+                shape = shape,
+                border = BorderStroke(
+                    0.8.dp,
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.28f),
+                            Color.White.copy(alpha = 0.08f),
+                        ),
+                    ),
+                ),
                 color = if (liquidGlass) {
                     liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
                 } else {
@@ -723,7 +732,7 @@ internal fun MiniPlayer(
                     .fillMaxWidth()
                     .collapseHeight(72.dp, 56.dp, compactProgress)
                     .liquidGlassChrome(
-                        shape = CircleShape,
+                        shape = shape,
                         enabled = liquidGlass,
                         preset = LiquidGlassPreset.FloatingControls,
                     )

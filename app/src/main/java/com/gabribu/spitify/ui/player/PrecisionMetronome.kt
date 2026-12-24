@@ -1144,7 +1144,12 @@ internal fun PrecisionMetronomeSheet(
     var internalResult by remember { mutableStateOf<InternalTrackAnalyzer.TrackAnalysisResult?>(null) }
     val captureEnabled = remember { AtomicBoolean(false) }
     val audioSessionId = player.currentAudioSessionId()
-    val maxCaptureRateHz = remember { Visualizer.getMaxCaptureRate().coerceAtLeast(1) }
+    var maxCaptureRateHz by remember { mutableIntStateOf(20_000) }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            maxCaptureRateHz = runCatching { Visualizer.getMaxCaptureRate() }.getOrDefault(20_000).coerceAtLeast(1)
+        }
+    }
     val captureRateMs = remember(maxCaptureRateHz) { (1000.0 / maxCaptureRateHz).coerceIn(10.0, 100.0).toLong() }
     val captureRateMsInt = captureRateMs.toInt()
     val analyzer = remember(captureRateMs) { PrecisionTempoAnalyzer(captureRateMs) }
@@ -1220,23 +1225,40 @@ internal fun PrecisionMetronomeSheet(
     }
 
     // Visualizer for auto-detect from playback
-    DisposableEffect(audioSessionId) {
-        if (audioSessionId <= 0) return@DisposableEffect onDispose { }
-        val visualizer = runCatching { Visualizer(audioSessionId) }.getOrNull()
+    LaunchedEffect(audioSessionId) {
+        if (audioSessionId <= 0) return@LaunchedEffect
+        var visualizer: Visualizer? = null
+        withContext(Dispatchers.IO) {
+            visualizer = runCatching { Visualizer(audioSessionId) }.getOrNull()
+            visualizer?.let { vis ->
+                runCatching {
+                    val captureSize = Visualizer.getCaptureSizeRange().last()
+                    vis.captureSize = captureSize
+                    vis.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                        override fun onWaveFormDataCapture(v: Visualizer?, waveform: ByteArray?, samplingRate: Int) = Unit
+                        override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) {
+                            if (captureEnabled.get() && fft != null) analyzer.addSpectrum(fft)
+                        }
+                    }, captureRateMsInt, false, true)
+                    vis.enabled = true
+                }
+            }
+        }
         if (visualizer == null) {
             message = "Visualizer non disponibile per questo output"
-            return@DisposableEffect onDispose { }
         }
-        val captureSize = Visualizer.getCaptureSizeRange().last()
-        visualizer.captureSize = captureSize
-        visualizer.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
-            override fun onWaveFormDataCapture(v: Visualizer?, waveform: ByteArray?, samplingRate: Int) = Unit
-            override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) {
-                if (captureEnabled.get() && fft != null) analyzer.addSpectrum(fft)
+        try {
+            kotlinx.coroutines.awaitCancellation()
+        } finally {
+            withContext(Dispatchers.IO) {
+                visualizer?.let { vis ->
+                    runCatching {
+                        vis.enabled = false
+                        vis.release()
+                    }
+                }
             }
-        }, captureRateMsInt, false, true)
-        visualizer.enabled = true
-        onDispose { runCatching { visualizer.enabled = false; visualizer.release() } }
+        }
     }
 
     // Auto-detect from playback
