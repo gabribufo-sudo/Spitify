@@ -647,7 +647,7 @@ internal fun AboutCard(
                 shape = ExpressivePillShape,
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gabribufo-sudo/Spitify/releases"))
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://spitify-website.vercel.app/#desktop"))
                     if (!startActivitySafely(context, intent)) {
                         android.widget.Toast.makeText(context, context.getString(R.string.toast_no_browser_plain), android.widget.Toast.LENGTH_SHORT).show()
                     }
