@@ -98,6 +98,10 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 
+internal fun TrackDownloadManager.canPostNotifications(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
 internal fun TrackDownloadManager.showDownloadNotification(
         notificationId: Int,
         downloadKey: String,
@@ -108,6 +112,7 @@ internal fun TrackDownloadManager.showDownloadNotification(
         badgeText: String,
         isWaitingForConnection: Boolean = false,
     ) {
+        if (!canPostNotifications()) return
         val cancelIntent = Intent(context, DownloadCancelReceiver::class.java).apply {
             action = ACTION_CANCEL_DOWNLOAD
             putExtra(EXTRA_DOWNLOAD_KEY, downloadKey)
@@ -151,6 +156,7 @@ internal fun TrackDownloadManager.showCompletedNotification(
         artist: String,
         badgeText: String,
     ) {
+        if (!canPostNotifications()) return
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle("Download Complete")
@@ -170,6 +176,7 @@ internal fun TrackDownloadManager.showErrorNotification(
         artist: String,
         error: String,
     ) {
+        if (!canPostNotifications()) return
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_error)
             .setContentTitle("Download Failed")

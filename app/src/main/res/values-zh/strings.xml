@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Spitify</string>
     <string name="widget_name">Spitify 播放器</string>
@@ -8,11 +8,9 @@
     <string name="nav_feed">推荐</string>
     <string name="nav_stats">统计</string>
     <string name="nav_playlists">资料库</string>
+    <string name="nav_metronome">节拍器</string>
     <string name="nav_create_playlist">创建 / 生成歌单</string>
-    <string name="update_available">有可用更新</string>
     <string name="update">更新</string>
-    <string name="dismiss_update">忽略更新</string>
-    <string name="update_ready_to_install">Spitify v%1$s 已就绪，可安装</string>
 
     <!-- 设置 -->
     <string name="settings">设置</string>
@@ -94,12 +92,8 @@
     <string name="settings_restore_sub">加载备份或歌单 JSON</string>
 
     <string name="settings_section_about">关于</string>
-    <string name="settings_updates_support">更新与支持</string>
-    <string name="settings_more_from_us">我们的更多作品</string>
     <string name="settings_diagnostics">导出诊断日志</string>
     <string name="settings_diagnostics_sub">分享日志以排查问题</string>
-    <string name="settings_check_updates">检查更新</string>
-    <string name="settings_source_code">源代码</string>
 
     <!-- 通用对话框按钮 -->
     <string name="common_cancel">取消</string>
@@ -818,8 +812,6 @@
     <string name="set_discord_on">• 您的曲目、质量和封面显示在您的 Discord 个人资料上</string>
     <string name="set_discord_off">关闭 • Spitify 远离您的 Discord 个人资料</string>
     <string name="set_website_sub">访问 Spitify 官方网站</string>
-    <string name="set_community_discussions">社区讨论</string>
-    <string name="set_community_discussions_sub">在 GitHub 上查看 Spitify 官方讨论</string>
     <string name="toast_no_browser_website">没有可用于打开 Spitify 网站的浏览器</string>
     <string name="toast_no_browser">没有可用的兼容浏览器</string>
     <string name="toast_no_browser_plain">没有可用的浏览器</string>
@@ -875,7 +867,7 @@
     <string name="set_cat_data">数据与存储</string>
     <string name="set_cat_data_sub">备份和恢复、缓存清除、CSV历史记录、重置数据</string>
     <string name="set_cat_about">关于与系统</string>
-    <string name="set_cat_about_sub">应用程序语言、更新、社区、诊断、源代码</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">无损和 YouTube</string>
     <string name="set_battery_restricted">受限 • 点击即可免除 Samsung Device Care/睡眠应用程序</string>
     <string name="set_clarity_bypass">清晰度空间旁路</string>
@@ -1207,7 +1199,7 @@
     <string name="storage_downloads_deleted">已下载音乐已删除</string>
     <string name="storage_operation_failed">无法完成存储操作</string>
     <string name="settings_desktop_app">下载桌面版应用</string>
-    <string name="about_made_by">由 Spitify 开发</string>
+    <string name="about_made_by">Sviluppato da Gabribu</string>
     <string name="home_section_greeting_title">问候语头部</string>
     <string name="home_section_greeting_sub">每日问候语与当前日期</string>
     <string name="home_section_infinite_radio_title">无尽电台</string>
@@ -1378,7 +1370,7 @@
     <string name="autoeq_devices_auto">连接音频设备时自动加载对应的校准曲线</string>
     <string name="autoeq_devices_save">为 %1$s 保存配置</string>
     <string name="autoeq_devices_forget">遗忘设备配置</string>
-    <string name="autoeq_attribution">曲线来源：AutoEQ by Jaakko Pasanen (MIT)，测量数据：%1$s。从 GitHub 下载并在本地离线保存。</string>
+    <string name="autoeq_attribution">曲线来源：AutoEQ by Jaakko Pasanen (MIT)，测量数据：%1$s。在线 下载并在本地离线保存。</string>
     <string name="autoeq_legend_eq">均衡器</string>
     <string name="autoeq_legend_raw">原始频响</string>
     <string name="autoeq_legend_target">目标曲线</string>

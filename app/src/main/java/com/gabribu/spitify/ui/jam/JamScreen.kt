@@ -986,6 +986,14 @@ fun JamScreen(
                                     },
                                 )
 
+                                Spacer(modifier = Modifier.height(6.dp))
+                                com.gabribu.spitify.ui.common.QrCodeImage(
+                                    content = "spitify://jam?code=${uiState.roomCode}",
+                                    contentDescription = "QR Party ${uiState.roomCode}",
+                                    size = 156.dp,
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+
                                 Text(
                                     text = "Friends can join with this code or invite link to listen synchronously.",
                                     fontSize = 13.sp,

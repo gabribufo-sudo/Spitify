@@ -2251,6 +2251,13 @@ class MusicPlayer @Inject constructor(
                         // the player lock inside the blocking USB write, so a
                         // currentPosition read froze the seek bar after the
                         // first buffer and left drift on "measuring…".
+                        val remaining = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())
+                        if (remaining != null && remaining <= 0) {
+                            sleepTimerDeadlineMs = null
+                            sleepTimerStep = 0
+                            pause()
+                        }
+                        _state.update { it.copy(sleepTimerRemainingMs = remaining?.coerceAtLeast(0)) }
                         publishExclusiveDrift()
                         cadenceMs = if (exclusiveUsbOutput.isPaused()) 250L else 60L
                     } else if (isCasting) {
@@ -2612,7 +2619,24 @@ class MusicPlayer @Inject constructor(
 
         applicationScope.launch {
             runCatching { settingsPreferences.resetAppVolumeAfterCastFixOnce() }
+            // Guarantee ExoPlayer starts at unity gain (1.0f) on every cold start when not casting.
+            onMain {
+                if (!_state.value.isCasting) {
+                    appVolume = 1.0f
+                    _state.update { if (it.isCasting) it else it.copy(appVolume = 1.0f) }
+                    if (playerDelegate.isInitialized() && unduckedVolume == null) {
+                        runCatching { player.volume = 1.0f }
+                    }
+                    runCatching { nativeAudioEngine.get().setOutputVolume(1f) }
+                    runCatching { autoMixCoordinator.get().setBaseVolume(1f) }
+                }
+            }
+            var first = true
             settingsPreferences.appVolume.collect { vol ->
+                if (first) {
+                    first = false
+                    return@collect
+                }
                 onMain {
                     // Ignore our own (debounced) writes coming back and any
                     // stale value emitted while a newer one is pending.
@@ -2637,12 +2661,13 @@ class MusicPlayer @Inject constructor(
                     cancelActiveUpgrade()
                 }
                 musicHapticsController.updateConfig(settings.musicHapticsConfig)
-                crossfadeEnabled = settings.crossfadeEnabled
+                val clampedCrossfade = settings.crossfadeSeconds.coerceIn(0, 12)
+                crossfadeEnabled = settings.crossfadeEnabled && clampedCrossfade > 0
                 if (autoplaySimilarEnabled && !settings.autoplaySimilarEnabled) {
                     withContext(Dispatchers.Main.immediate) { disableRadioQueue() }
                 }
                 autoplaySimilarEnabled = settings.autoplaySimilarEnabled
-                crossfadeDurationMs = settings.crossfadeSeconds.coerceIn(1, 12) * 1000L
+                crossfadeDurationMs = clampedCrossfade * 1000L
                 stopPlaybackOnTaskRemovedPref = settings.stopPlaybackOnTaskRemoved
                 pauseOnZeroVolumePref = settings.pauseOnZeroVolume
                 if (settings.wifiStreamingQuality != previousPlaybackSettings.wifiStreamingQuality ||
@@ -3117,7 +3142,7 @@ class MusicPlayer @Inject constructor(
                     return@launch
                 }
                 logResolutionFailure(selectedTrack, "resolve-before-prepare", 0, error)
-                if (selectedTrack.mediaIdKey() !in losslessBypassMediaIds) {
+                if (isDeviceOnline() && selectedTrack.mediaIdKey() !in losslessBypassMediaIds) {
                     losslessBypassMediaIds += selectedTrack.mediaIdKey()
                     val ytFallback = try {
                         resolveYoutubeTrackAudioStream(selectedTrack, selectedTrack.videoId)
@@ -6404,10 +6429,12 @@ class MusicPlayer @Inject constructor(
         val downloadFolder = runCatching {
             com.gabribu.spitify.data.local.sanitizeDownloadFolderName(settingsPreferences.settings.first().downloadFolder)
         }.getOrDefault(com.gabribu.spitify.data.local.DEFAULT_DOWNLOAD_FOLDER)
-        val downloadDirs = listOf(downloadFolder, com.gabribu.spitify.data.local.DEFAULT_DOWNLOAD_FOLDER)
-            .distinct()
-            .map { File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), it) }
         val appMusicDir = appContext.getExternalFilesDir(Environment.DIRECTORY_MUSIC)
+        val downloadDirs = (listOf(downloadFolder, com.gabribu.spitify.data.local.DEFAULT_DOWNLOAD_FOLDER)
+            .distinct()
+            .map { File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), it) } +
+            listOfNotNull(appMusicDir))
+            .distinct()
 
         // 2. Query Room database with multiple fallbacks
         val dao = runCatching { downloadedTrackDao.get() }.getOrNull()
@@ -6697,8 +6724,12 @@ class MusicPlayer @Inject constructor(
         miscSnapshot: MiscSettings,
         requestedQuality: Int,
     ): ResolvedStream = coroutineScope {
+        val online = isDeviceOnline()
         if (allowLocalDownloads) {
-            resolveLocalDownloadedAudioStream(track, deepScan = false)?.let { return@coroutineScope it }
+            resolveLocalDownloadedAudioStream(track, deepScan = !online)?.let { return@coroutineScope it }
+        }
+        if (!online) {
+            throw java.io.IOException("Offline: brano non scaricato")
         }
         val wantProvider = allowLossless && miscSnapshot.preferLosslessStreaming &&
             requestedQuality != LosslessMusicApi.QUALITY_YOUTUBE &&

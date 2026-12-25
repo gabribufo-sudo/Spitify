@@ -1,6 +1,6 @@
 [package]
 name = "spitify-desktop"
-version = "5.9.0"
+version = "5.9.4"
 description = "Spitify desktop music player and LAN companion"
 authors = ["Spitify Contributors"]
 license = "GPL-3.0-only"

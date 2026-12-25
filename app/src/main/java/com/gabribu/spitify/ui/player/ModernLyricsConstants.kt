@@ -39,6 +39,8 @@ internal data class LyricsStyleState(
 
 internal val LocalLyricsStyleState = androidx.compose.runtime.compositionLocalOf { LyricsStyleState() }
 
+internal val LocalLyricsScrollMode = androidx.compose.runtime.compositionLocalOf { LyricsScrollMode.SYNCED_AUTO_SCROLL }
+
 /** Alpha falloff by distance from the active row.
  *  Past the end of the array the last value holds, so distance never needs a
  *  branch. The active line's own scale (1.0) lives with the row code. */

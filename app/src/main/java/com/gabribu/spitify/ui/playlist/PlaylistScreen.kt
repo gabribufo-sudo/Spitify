@@ -195,6 +195,8 @@ fun PlaylistScreen(
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenFeedPlaylist: (String) -> Unit = {},
     onOpenGenerator: () -> Unit = {},
+    pendingFavorites: Boolean = false,
+    onConsumePendingFavorites: () -> Unit = {},
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -205,6 +207,12 @@ fun PlaylistScreen(
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(PlaylistFilter.ALL) }
+    androidx.compose.runtime.LaunchedEffect(pendingFavorites) {
+        if (pendingFavorites) {
+            selectedFilter = PlaylistFilter.LIKED
+            onConsumePendingFavorites()
+        }
+    }
     var coverEditorPlaylistId by remember { mutableStateOf<Long?>(null) }
     var coverPickerPlaylistId by remember { mutableStateOf<Long?>(null) }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

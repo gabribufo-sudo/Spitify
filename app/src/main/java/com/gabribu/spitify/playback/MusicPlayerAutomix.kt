@@ -283,8 +283,9 @@ internal fun MusicPlayer.updateCrossfade(positionMs: Long): Boolean {
                 val rawIn = CrossfadeCurve.incomingGain(progress)
                 val rawOut = if (outgoing.playbackState == Player.STATE_ENDED) 0f else CrossfadeCurve.outgoingGain(progress)
                 val trim = CrossfadeCurve.headroom(rawIn, rawOut)
-                val inGain = (rawIn * trim).coerceIn(0f, 1f)
-                val outGain = (rawOut * trim).coerceIn(0f, 1f)
+                val base = appVolume.coerceIn(0f, 1f)
+                val inGain = (rawIn * trim * base).coerceIn(0f, 1f)
+                val outGain = (rawOut * trim * base).coerceIn(0f, 1f)
 
                 player.volume = inGain
                 outgoing.volume = outGain

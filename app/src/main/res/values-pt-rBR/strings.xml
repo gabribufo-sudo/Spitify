@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Spitify</string>
     <string name="widget_name">Spitify Player</string>
@@ -7,11 +7,9 @@
     <string name="nav_feed">Início</string>
     <string name="nav_stats">Estatísticas</string>
     <string name="nav_playlists">Biblioteca</string>
+    <string name="nav_metronome">Metrônomo</string>
     <string name="nav_create_playlist">Criar / Gerar playlist</string>
-    <string name="update_available">Atualização disponível</string>
     <string name="update">Atualizar</string>
-    <string name="dismiss_update">Dispensar atualização</string>
-    <string name="update_ready_to_install">Spitify v%1$s pronta para instalar</string>
 
     <string name="settings">Configurações</string>
     <string name="settings_section_language">Idioma</string>
@@ -92,12 +90,8 @@
     <string name="settings_restore_sub">Carrega backup ou JSON de playlist</string>
 
     <string name="settings_section_about">Sobre</string>
-    <string name="settings_updates_support">Atualizações e suporte</string>
-    <string name="settings_more_from_us">Mais de nós</string>
     <string name="settings_diagnostics">Exportar diagnóstico</string>
     <string name="settings_diagnostics_sub">Compartilha registros para solução de problemas</string>
-    <string name="settings_check_updates">Verificar atualizações</string>
-    <string name="settings_source_code">Código-fonte</string>
 
     <string name="common_cancel">Cancelar</string>
     <string name="common_done">Concluir</string>
@@ -815,8 +809,6 @@
     <string name="set_discord_on">Em • sua faixa, qualidade e show de capa em seu perfil do Discord</string>
     <string name="set_discord_off">Desativado • Spitify permanece fora do seu perfil do Discord</string>
     <string name="set_website_sub">Acesse o site oficial do Spitify</string>
-    <string name="set_community_discussions">Discussões da comunidade</string>
-    <string name="set_community_discussions_sub">Acesse as discussões oficiais do Spitify no GitHub</string>
     <string name="toast_no_browser_website">Nenhum navegador disponível para abrir o site do Spitify</string>
     <string name="toast_no_browser">Nenhum navegador compatível está disponível</string>
     <string name="toast_no_browser_plain">Nenhum navegador está disponível</string>
@@ -872,7 +864,7 @@
     <string name="set_cat_data">Dados e armazenamento</string>
     <string name="set_cat_data_sub">Backup e restauração, limpeza de cache, histórico CSV, redefinição de dados</string>
     <string name="set_cat_about">Sobre e sistema</string>
-    <string name="set_cat_about_sub">Idioma do aplicativo, atualizações, comunidade, diagnóstico, código-fonte</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">Sem perdas e YouTube</string>
     <string name="set_battery_restricted">Restrito • Toque para isentar do Samsung Device Care/aplicativos para dormir</string>
     <string name="set_clarity_bypass">Desvio Espacial do Clarity</string>

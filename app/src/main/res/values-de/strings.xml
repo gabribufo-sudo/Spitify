@@ -9,10 +9,7 @@
     <string name="nav_stats">Statistiken</string>
     <string name="nav_playlists">Bibliothek</string>
     <string name="nav_create_playlist">Playlist erstellen / generieren</string>
-    <string name="update_available">Update verfügbar</string>
     <string name="update">Aktualisieren</string>
-    <string name="dismiss_update">Update verwerfen</string>
-    <string name="update_ready_to_install">Spitify v%1$s ist bereit zur Installation</string>
 
     <string name="settings">Einstellungen</string>
     <string name="settings_section_language">Sprache</string>
@@ -93,12 +90,8 @@
     <string name="settings_restore_sub">Backup oder Playlist-JSON laden</string>
 
     <string name="settings_section_about">Über</string>
-    <string name="settings_updates_support">Updates &amp; Support</string>
-    <string name="settings_more_from_us">Mehr von uns</string>
     <string name="settings_diagnostics">Diagnose exportieren</string>
     <string name="settings_diagnostics_sub">Logs zur Fehlerbehebung teilen</string>
-    <string name="settings_check_updates">Nach Updates suchen</string>
-    <string name="settings_source_code">Quellcode</string>
 
     <string name="common_cancel">Abbrechen</string>
     <string name="common_done">Fertig</string>
@@ -816,8 +809,6 @@
     <string name="set_discord_on">Auf • werden Ihr Titel, Ihre Qualität und Ihr Cover in Ihrem Discord-Profil angezeigt</string>
     <string name="set_discord_off">Aus • Spitify bleibt aus Ihrem Discord-Profil entfernt</string>
     <string name="set_website_sub">Besuchen Sie die offizielle Spitify-Website</string>
-    <string name="set_community_discussions">Community-Diskussionen</string>
-    <string name="set_community_discussions_sub">Besuchen Sie die offiziellen Spitify-Diskussionen auf GitHub</string>
     <string name="toast_no_browser_website">Kein Browser zum Öffnen der Spitify-Website verfügbar</string>
     <string name="toast_no_browser">Es ist kein kompatibler Browser verfügbar</string>
     <string name="toast_no_browser_plain">Es ist kein Browser verfügbar</string>
@@ -873,7 +864,7 @@
     <string name="set_cat_data">Daten &amp; Speicherung</string>
     <string name="set_cat_data_sub">Sichern und Wiederherstellen, Cache-Löschen, CSV-Verlauf, Daten zurücksetzen</string>
     <string name="set_cat_about">Über &amp; System</string>
-    <string name="set_cat_about_sub">App-Sprache, Updates, Community, Diagnose, Quellcode</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">Verlustfrei und YouTube</string>
     <string name="set_battery_restricted">Eingeschränkt • Tippen Sie hier, um von Samsung Device Care/Schlaf-Apps auszuschließen</string>
     <string name="set_clarity_bypass">Clarity Spatial Bypass</string>

@@ -1,16 +1,23 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashSet;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
-use std::time::{Duration, Instant};
+use std::io::{Read, Write};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, State};
 
 const MUSIC_API: &str = "https://music.youtube.com/youtubei/v1";
 const API_KEY: &str = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30";
 const CLIENT_VERSION: &str = "1.20260707.12.00";
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0";
-const RELEASES_API_URL: &str = "https://api.github.com/repos/gabribufo-sudo/Spitify/releases/latest";
-const RELEASES_PAGE_URL: &str = "https://github.com/gabribufo-sudo/Spitify/releases";
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+const DESKTOP_WS_PORT: u16 = 8767;
+const DESKTOP_DISCOVERY_PORT: u16 = 8768;
+const DESKTOP_DISCOVERY_REQUEST: &str = "SPITIFY_DESKTOP_DISCOVER_V1";
+const DESKTOP_DISCOVERY_SERVICE: &str = "spitify-desktop-remote";
+const WS_GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,17 +34,6 @@ struct Track {
 struct Stream {
     url: String,
     mime_type: String,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct UpdateCheckResult {
-    current_version: String,
-    latest_version: String,
-    update_available: bool,
-    release_url: String,
-    download_url: Option<String>,
-    release_notes: String,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -82,6 +78,460 @@ struct RemoteTrack {
 #[derive(Debug, Deserialize, Serialize)]
 struct RemoteQueue {
     queue: Vec<RemoteTrack>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DesktopQueueEntry {
+    title: String,
+    artist: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DesktopPlaybackSnapshot {
+    playing: bool,
+    title: String,
+    artist: String,
+    album: String,
+    position_ms: u64,
+    duration_ms: u64,
+    volume: f32,
+    queue: Vec<DesktopQueueEntry>,
+}
+
+impl Default for DesktopPlaybackSnapshot {
+    fn default() -> Self {
+        Self {
+            playing: false,
+            title: String::new(),
+            artist: String::new(),
+            album: String::new(),
+            position_ms: 0,
+            duration_ms: 0,
+            volume: 0.8,
+            queue: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DesktopRemoteInfo {
+    device_name: String,
+    lan_ip: String,
+    port: u16,
+    discovery_port: u16,
+    token: String,
+    ws_url: String,
+    connected_clients: usize,
+}
+
+struct DesktopRemoteInner {
+    device_name: String,
+    lan_ip: String,
+    token: String,
+    snapshot: DesktopPlaybackSnapshot,
+    clients: Vec<Arc<Mutex<TcpStream>>>,
+}
+
+#[derive(Clone)]
+struct DesktopRemoteHub {
+    inner: Arc<Mutex<DesktopRemoteInner>>,
+}
+
+impl DesktopRemoteHub {
+    fn new() -> Self {
+        let lan_ip = detect_lan_ipv4();
+        let device_name = std::env::var("COMPUTERNAME")
+            .or_else(|_| std::env::var("HOSTNAME"))
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "Spitify Desktop".to_string());
+        Self {
+            inner: Arc::new(Mutex::new(DesktopRemoteInner {
+                device_name,
+                lan_ip,
+                token: generate_token(),
+                snapshot: DesktopPlaybackSnapshot::default(),
+                clients: Vec::new(),
+            })),
+        }
+    }
+
+    fn info(&self) -> DesktopRemoteInfo {
+        let ip = detect_lan_ipv4();
+        let mut g = self.inner.lock().unwrap();
+        g.lan_ip = ip.clone();
+        let ws_url = format!("ws://{ip}:{DESKTOP_WS_PORT}/?token={}", g.token);
+        DesktopRemoteInfo {
+            device_name: g.device_name.clone(),
+            lan_ip: ip,
+            port: DESKTOP_WS_PORT,
+            discovery_port: DESKTOP_DISCOVERY_PORT,
+            token: g.token.clone(),
+            ws_url,
+            connected_clients: g.clients.len(),
+        }
+    }
+
+    fn regenerate_token(&self) -> DesktopRemoteInfo {
+        let mut g = self.inner.lock().unwrap();
+        g.token = generate_token();
+        for client in g.clients.drain(..) {
+            if let Ok(stream) = client.lock() {
+                let _ = stream.shutdown(std::net::Shutdown::Both);
+            }
+        }
+        drop(g);
+        self.info()
+    }
+
+    fn state_json(inner: &DesktopRemoteInner) -> String {
+        json!({
+            "type": "state",
+            "deviceName": inner.device_name,
+            "playing": inner.snapshot.playing,
+            "title": inner.snapshot.title,
+            "artist": inner.snapshot.artist,
+            "album": inner.snapshot.album,
+            "positionMs": inner.snapshot.position_ms,
+            "durationMs": inner.snapshot.duration_ms,
+            "volume": inner.snapshot.volume,
+            "queue": inner.snapshot.queue,
+        })
+        .to_string()
+    }
+
+    fn broadcast_snapshot(&self, snapshot: DesktopPlaybackSnapshot) {
+        let mut g = self.inner.lock().unwrap();
+        g.snapshot = snapshot;
+        let frame = encode_ws_text_frame(&Self::state_json(&g));
+        g.clients.retain(|client| {
+            client
+                .lock()
+                .map(|mut stream| stream.write_all(&frame).is_ok())
+                .unwrap_or(false)
+        });
+    }
+}
+
+fn generate_token() -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let pid = std::process::id() as u128;
+    let mixed = nanos.wrapping_mul(6364136223846793005) ^ pid.wrapping_mul(1442695040888963407);
+    format!("{:08X}", (mixed & 0xFFFF_FFFF) as u32)
+}
+
+fn detect_lan_ipv4() -> String {
+    // Probe private LAN gateways first so an active VPN tunnel (e.g. 100.x WinTun)
+    // does not shadow the machine's reachable Wi-Fi/Ethernet RFC1918 IPv4 address.
+    for probe in ["192.168.1.1:80", "192.168.0.1:80", "10.0.0.1:80", "172.16.0.1:80", "8.8.8.8:80"] {
+        if let Ok(ip) = UdpSocket::bind("0.0.0.0:0").and_then(|s| {
+            s.connect(probe)?;
+            s.local_addr()
+        }) {
+            if let IpAddr::V4(v4) = ip.ip() {
+                if v4.is_private() {
+                    return v4.to_string();
+                }
+            }
+        }
+    }
+    if let Ok(ip) = UdpSocket::bind("0.0.0.0:0").and_then(|s| {
+        s.connect("8.8.8.8:80")?;
+        s.local_addr()
+    }) {
+        let addr = ip.ip();
+        if !addr.is_loopback() && !addr.is_unspecified() {
+            return addr.to_string();
+        }
+    }
+    "127.0.0.1".to_string()
+}
+
+// Minimal RFC 3174 SHA-1 + Base64 for RFC 6455 Sec-WebSocket-Accept without adding crates.
+fn sha1(data: &[u8]) -> [u8; 20] {
+    let mut h: [u32; 5] = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
+    let mut msg = data.to_vec();
+    let bit_len = (msg.len() as u64) * 8;
+    msg.push(0x80);
+    while (msg.len() % 64) != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bit_len.to_be_bytes());
+    for chunk in msg.chunks_exact(64) {
+        let mut w = [0u32; 80];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes([
+                chunk[i * 4],
+                chunk[i * 4 + 1],
+                chunk[i * 4 + 2],
+                chunk[i * 4 + 3],
+            ]);
+        }
+        for i in 16..80 {
+            w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
+        }
+        let (mut a, mut b, mut c, mut d, mut e) = (h[0], h[1], h[2], h[3], h[4]);
+        for i in 0..80 {
+            let (f, k) = match i {
+                0..=19 => ((b & c) | ((!b) & d), 0x5A827999u32),
+                20..=39 => (b ^ c ^ d, 0x6ED9EBA1u32),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1BBCDCu32),
+                _ => (b ^ c ^ d, 0xCA62C1D6u32),
+            };
+            let temp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(w[i]);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = temp;
+        }
+        h[0] = h[0].wrapping_add(a);
+        h[1] = h[1].wrapping_add(b);
+        h[2] = h[2].wrapping_add(c);
+        h[3] = h[3].wrapping_add(d);
+        h[4] = h[4].wrapping_add(e);
+    }
+    let mut out = [0u8; 20];
+    for (i, word) in h.iter().enumerate() {
+        out[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes());
+    }
+    out
+}
+
+fn base64_encode(input: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity((input.len() + 2) / 3 * 4);
+    for chunk in input.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
+        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 63) as usize] as char);
+        out.push(TABLE[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 { TABLE[((n >> 6) & 63) as usize] as char } else { '=' });
+        out.push(if chunk.len() > 2 { TABLE[(n & 63) as usize] as char } else { '=' });
+    }
+    out
+}
+
+fn ws_accept_key(client_key: &str) -> String {
+    let combined = format!("{}{WS_GUID}", client_key.trim());
+    base64_encode(&sha1(combined.as_bytes()))
+}
+
+fn encode_ws_text_frame(text: &str) -> Vec<u8> {
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut frame = Vec::with_capacity(len + 10);
+    frame.push(0x81); // FIN + text frame
+    if len <= 125 {
+        frame.push(len as u8);
+    } else if len <= 65535 {
+        frame.push(126);
+        frame.extend_from_slice(&(len as u16).to_be_bytes());
+    } else {
+        frame.push(127);
+        frame.extend_from_slice(&(len as u64).to_be_bytes());
+    }
+    frame.extend_from_slice(bytes);
+    frame
+}
+
+fn read_ws_frame(stream: &mut TcpStream) -> Option<(u8, Vec<u8>)> {
+    let mut header = [0u8; 2];
+    stream.read_exact(&mut header).ok()?;
+    let opcode = header[0] & 0x0F;
+    let masked = (header[1] & 0x80) != 0;
+    let mut len = (header[1] & 0x7F) as usize;
+    if len == 126 {
+        let mut ext = [0u8; 2];
+        stream.read_exact(&mut ext).ok()?;
+        len = u16::from_be_bytes(ext) as usize;
+    } else if len == 127 {
+        let mut ext = [0u8; 8];
+        stream.read_exact(&mut ext).ok()?;
+        len = u64::from_be_bytes(ext) as usize;
+    }
+    if len > 1_048_576 {
+        return None;
+    }
+    let mut mask = [0u8; 4];
+    if masked {
+        stream.read_exact(&mut mask).ok()?;
+    }
+    let mut payload = vec![0u8; len];
+    stream.read_exact(&mut payload).ok()?;
+    if masked {
+        for (i, b) in payload.iter_mut().enumerate() {
+            *b ^= mask[i % 4];
+        }
+    }
+    Some((opcode, payload))
+}
+
+fn spawn_desktop_remote_servers(hub: DesktopRemoteHub, app: AppHandle) {
+    let discovery_hub = hub.clone();
+    std::thread::spawn(move || {
+        let Ok(socket) = UdpSocket::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, DESKTOP_DISCOVERY_PORT))) else {
+            return;
+        };
+        let mut buf = [0u8; 256];
+        while let Ok((len, sender)) = socket.recv_from(&mut buf) {
+            if let Ok(req) = std::str::from_utf8(&buf[..len]) {
+                if req.trim() == DESKTOP_DISCOVERY_REQUEST {
+                    let info = discovery_hub.info();
+                    let resp = json!({
+                        "service": DESKTOP_DISCOVERY_SERVICE,
+                        "version": 1,
+                        "port": info.port,
+                        "token": info.token,
+                        "deviceName": info.device_name,
+                        "wsUrl": info.ws_url,
+                    })
+                    .to_string();
+                    let _ = socket.send_to(resp.as_bytes(), sender);
+                }
+            }
+        }
+    });
+
+    std::thread::spawn(move || {
+        let Ok(listener) = TcpListener::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, DESKTOP_WS_PORT))) else {
+            return;
+        };
+        for incoming in listener.incoming().flatten() {
+            let client_hub = hub.clone();
+            let client_app = app.clone();
+            std::thread::spawn(move || handle_ws_client(incoming, client_hub, client_app));
+        }
+    });
+}
+
+fn handle_ws_client(mut stream: TcpStream, hub: DesktopRemoteHub, app: AppHandle) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
+    let mut buf = [0u8; 4096];
+    let n = match stream.read(&mut buf) {
+        Ok(n) if n > 0 => n,
+        _ => return,
+    };
+    let req = String::from_utf8_lossy(&buf[..n]);
+    let request_line = req.lines().next().unwrap_or_default();
+    let path = request_line.split_whitespace().nth(1).unwrap_or_default();
+    let query_token = path
+        .split('?')
+        .nth(1)
+        .and_then(|q| {
+            q.split('&')
+                .find_map(|kv| kv.strip_prefix("token="))
+        })
+        .unwrap_or_default();
+
+    let expected_token = hub.inner.lock().unwrap().token.clone();
+    if query_token != expected_token {
+        let _ = stream.write_all(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n");
+        return;
+    }
+
+    let ws_key = req.lines().find_map(|line| {
+        let lower = line.to_ascii_lowercase();
+        if lower.starts_with("sec-websocket-key:") {
+            Some(line.split_once(':')?.1.trim().to_string())
+        } else {
+            None
+        }
+    });
+    let Some(ws_key) = ws_key else {
+        let _ = stream.write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n");
+        return;
+    };
+
+    let accept = ws_accept_key(&ws_key);
+    let handshake = format!(
+        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
+    );
+    if stream.write_all(handshake.as_bytes()).is_err() {
+        return;
+    }
+    let _ = stream.set_read_timeout(None);
+
+    let (client_writer, initial_frame) = {
+        let mut g = hub.inner.lock().unwrap();
+        let frame = encode_ws_text_frame(&DesktopRemoteHub::state_json(&g));
+        let writer = stream.try_clone().ok().map(|s| Arc::new(Mutex::new(s)));
+        if let Some(ref w) = writer {
+            g.clients.push(w.clone());
+        }
+        (writer, frame)
+    };
+    let write_frame = |bytes: &[u8]| {
+        if let Some(ref w) = client_writer {
+            if let Ok(mut guard) = w.lock() {
+                let _ = guard.write_all(bytes);
+            }
+        }
+    };
+    write_frame(&initial_frame);
+
+    while let Some((opcode, payload)) = read_ws_frame(&mut stream) {
+        match opcode {
+            0x8 => break, // close
+            0x9 => {
+                // ping -> pong
+                let mut pong = Vec::with_capacity(payload.len() + 2);
+                pong.push(0x8A);
+                pong.push(payload.len().min(125) as u8);
+                pong.extend_from_slice(&payload[..payload.len().min(125)]);
+                write_frame(&pong);
+            }
+            0x1 => {
+                if let Ok(val) = serde_json::from_slice::<Value>(&payload) {
+                    if val.get("cmd").and_then(Value::as_str) == Some("getState") {
+                        let frame = {
+                            let g = hub.inner.lock().unwrap();
+                            encode_ws_text_frame(&DesktopRemoteHub::state_json(&g))
+                        };
+                        write_frame(&frame);
+                    } else {
+                        let _ = app.emit("desktop-remote-command", val);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Some(w) = client_writer {
+        let mut g = hub.inner.lock().unwrap();
+        g.clients.retain(|c| !Arc::ptr_eq(c, &w));
+    }
+}
+
+#[tauri::command]
+fn get_desktop_remote_info(hub: State<'_, DesktopRemoteHub>) -> DesktopRemoteInfo {
+    hub.info()
+}
+
+#[tauri::command]
+fn regenerate_desktop_remote_token(hub: State<'_, DesktopRemoteHub>) -> DesktopRemoteInfo {
+    hub.regenerate_token()
+}
+
+#[tauri::command]
+fn sync_desktop_playback_state(
+    hub: State<'_, DesktopRemoteHub>,
+    snapshot: DesktopPlaybackSnapshot,
+) {
+    hub.broadcast_snapshot(snapshot);
 }
 
 fn client_context() -> Value {
@@ -219,7 +669,6 @@ fn collect_tracks(value: &Value, out: &mut Vec<Track>, seen: &mut HashSet<String
                     }
                 }
             }
-
             for child in object.values() {
                 collect_tracks(child, out, seen);
             }
@@ -240,9 +689,7 @@ fn parse_track(renderer: &Value) -> Option<Track> {
         .or_else(|| find_watch_id(renderer))?
         .to_string();
 
-    let columns = renderer
-        .get("flexColumns")
-        .and_then(Value::as_array)?;
+    let columns = renderer.get("flexColumns").and_then(Value::as_array)?;
     let title = columns
         .first()
         .map(text_in_column)
@@ -316,115 +763,6 @@ fn find_thumbnail(value: &Value) -> Option<String> {
     }
 }
 
-fn parse_version_parts(version: &str) -> Vec<u32> {
-    version
-        .trim()
-        .trim_start_matches(['v', 'V'])
-        .split('-')
-        .next()
-        .unwrap_or_default()
-        .split('.')
-        .filter_map(|part| part.parse::<u32>().ok())
-        .collect()
-}
-
-fn is_newer_version(remote: &str, local: &str) -> bool {
-    let r = parse_version_parts(remote);
-    let l = parse_version_parts(local);
-    if r.is_empty() || l.is_empty() {
-        return false;
-    }
-    let len = r.len().max(l.len());
-    for i in 0..len {
-        let rv = r.get(i).copied().unwrap_or(0);
-        let lv = l.get(i).copied().unwrap_or(0);
-        if rv > lv {
-            return true;
-        }
-        if rv < lv {
-            return false;
-        }
-    }
-    false
-}
-
-#[tauri::command]
-async fn check_for_updates() -> Result<UpdateCheckResult, String> {
-    let client = reqwest::Client::builder()
-        .user_agent(format!("Spitify-Desktop/{APP_VERSION}"))
-        .build()
-        .map_err(|error| error.to_string())?;
-
-    let response = client
-        .get(RELEASES_API_URL)
-        .header("Accept", "application/vnd.github+json")
-        .send()
-        .await
-        .map_err(|error| format!("Update check failed: {error}"))?;
-
-    if !response.status().is_success() {
-        return Err(format!("GitHub returned HTTP {}", response.status()));
-    }
-
-    let body: Value = response
-        .json()
-        .await
-        .map_err(|error| format!("Invalid GitHub release response: {error}"))?;
-
-    let tag_name = body
-        .get("tag_name")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let clean_tag = tag_name.trim().trim_start_matches(['v', 'V']).to_string();
-    let release_url = body
-        .get("html_url")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .unwrap_or(RELEASES_PAGE_URL)
-        .to_string();
-    let release_notes = body
-        .get("body")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_string();
-
-    let assets = body
-        .get("assets")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-
-    let download_url = assets
-        .iter()
-        .filter_map(|asset| {
-            let name = asset.get("name").and_then(Value::as_str)?.to_lowercase();
-            let url = asset.get("browser_download_url").and_then(Value::as_str)?;
-            let score = if name.ends_with(".zip") && name.contains("windows") {
-                3
-            } else if name.ends_with(".zip") && name.contains("spitify") {
-                2
-            } else if name.ends_with("-setup.exe") {
-                1
-            } else {
-                0
-            };
-            (score > 0).then(|| (score, url.to_string()))
-        })
-        .max_by_key(|(score, _)| *score)
-        .map(|(_, url)| url);
-
-    let update_available = is_newer_version(&clean_tag, APP_VERSION);
-
-    Ok(UpdateCheckResult {
-        current_version: APP_VERSION.to_string(),
-        latest_version: clean_tag,
-        update_available,
-        release_url,
-        download_url,
-        release_notes,
-    })
-}
-
 fn validate_remote_address(address: &str) -> Result<String, String> {
     let address = address.trim();
     let address = if address.starts_with("http://") {
@@ -433,11 +771,14 @@ fn validate_remote_address(address: &str) -> Result<String, String> {
         format!("http://{address}")
     };
     let mut url = reqwest::Url::parse(&address).map_err(|_| "Enter a valid Android LAN address".to_string())?;
+    let only_token_query = url
+        .query_pairs()
+        .all(|(k, _)| k.eq_ignore_ascii_case("token"));
     if url.scheme() != "http"
         || !url.username().is_empty()
         || url.password().is_some()
         || url.path() != "/"
-        || url.query().is_some()
+        || (url.query().is_some() && !only_token_query)
         || url.fragment().is_some()
     {
         return Err("Use the Android device's local IPv4 address".to_string());
@@ -592,7 +933,7 @@ async fn pair_remote_device(address: String, device_name: String) -> Result<Remo
         .and_then(Value::as_str)
         .filter(|token| !token.is_empty())
         .ok_or_else(|| "Android did not return a pairing token".to_string())?;
-    let status: RemoteStatus = remote_json(
+    let _status: RemoteStatus = remote_json(
         &address,
         token,
         reqwest::Method::GET,
@@ -600,7 +941,6 @@ async fn pair_remote_device(address: String, device_name: String) -> Result<Remo
         None,
     )
     .await?;
-    let _ = status;
     Ok(RemoteConnection {
         name: "Spitify Android".to_string(),
         address,
@@ -665,7 +1005,10 @@ async fn control_remote(
 
 #[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
-    if !url.starts_with("https://github.com/") {
+    let allowed = url.starts_with("https://spitify-website.vercel.app/")
+        || url.starts_with("https://t.me/spitify_official")
+        || url.starts_with("https://discord.gg/spitify");
+    if !allowed {
         return Err("Unsupported external URL".to_string());
     }
     #[cfg(target_os = "windows")]
@@ -693,11 +1036,20 @@ fn open_external_url(url: String) -> Result<(), String> {
 }
 
 fn main() {
+    let hub = DesktopRemoteHub::new();
+    let hub_for_setup = hub.clone();
     tauri::Builder::default()
+        .manage(hub)
+        .setup(move |app| {
+            spawn_desktop_remote_servers(hub_for_setup.clone(), app.handle().clone());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             search_music,
             resolve_stream,
-            check_for_updates,
+            get_desktop_remote_info,
+            regenerate_desktop_remote_token,
+            sync_desktop_playback_state,
             discover_remote_devices,
             pair_remote_device,
             get_remote_status,
@@ -707,4 +1059,29 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Spitify Desktop");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn websocket_accept_matches_rfc6455_vector() {
+        assert_eq!(
+            ws_accept_key("dGhlIHNhbXBsZSBub25jZQ=="),
+            "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+        );
+    }
+
+    #[test]
+    fn websocket_text_frame_encodes_short_and_extended_lengths() {
+        let short = encode_ws_text_frame("hi");
+        assert_eq!(&short[..2], &[0x81, 2]);
+        assert_eq!(&short[2..], b"hi");
+
+        let medium_payload = "a".repeat(300);
+        let medium = encode_ws_text_frame(&medium_payload);
+        assert_eq!(&medium[..4], &[0x81, 126, 0x01, 0x2C]);
+        assert_eq!(medium.len(), 304);
+    }
 }

@@ -10,11 +10,9 @@
     <string name="nav_feed">Akış</string>
     <string name="nav_stats">İstatistik</string>
     <string name="nav_playlists">Kitaplık</string>
+    <string name="nav_metronome">Metronom</string>
     <string name="nav_create_playlist">Liste Oluştur / Üret</string>
-    <string name="update_available">Güncelleme Mevcut</string>
     <string name="update">Güncelle</string>
-    <string name="dismiss_update">Güncellemeyi kapat</string>
-    <string name="update_ready_to_install">Spitify v%1$s kurulmaya hazır</string>
 
     <!-- Ayarlar -->
     <string name="settings">Ayarlar</string>
@@ -127,12 +125,8 @@
     <string name="settings_restore_sub">Yedek veya liste JSON\'u yükleyin</string>
 
     <string name="settings_section_about">Hakkında</string>
-    <string name="settings_updates_support">Güncellemeler ve Destek</string>
-    <string name="settings_more_from_us">Bizden Daha Fazlası</string>
     <string name="settings_diagnostics">Tanılama verisini dışa aktar</string>
     <string name="settings_diagnostics_sub">Sorun giderme için günlükleri paylaşın</string>
-    <string name="settings_check_updates">Güncellemeleri Denetle</string>
-    <string name="settings_source_code">Kaynak Kodu</string>
 
     <!-- Ortak iletişim düğmeleri -->
     <string name="common_cancel">Vazgeç</string>
@@ -849,8 +843,6 @@
     <string name="set_discord_on">Açık • parçanız, kalite ve kapak Discord profilinizde görünür</string>
     <string name="set_discord_off">Kapalı • Spitify Discord profilinizde görünmez</string>
     <string name="set_website_sub">Resmi Spitify web sitesini ziyaret edin</string>
-    <string name="set_community_discussions">Topluluk Tartışmaları</string>
-    <string name="set_community_discussions_sub">GitHub\'daki resmi Spitify tartışmalarını ziyaret edin</string>
     <string name="toast_no_browser_website">Spitify web sitesini açacak tarayıcı bulunamadı</string>
     <string name="toast_no_browser">Uyumlu tarayıcı yok</string>
     <string name="toast_no_browser_plain">Tarayıcı yok</string>
@@ -906,7 +898,7 @@
     <string name="set_cat_data">Veri ve Depolama</string>
     <string name="set_cat_data_sub">Yedekleme ve Geri yükleme, Önbellek temizleme, CSV geçmişi, Veri sıfırlama</string>
     <string name="set_cat_about">Hakkında ve Sistem</string>
-    <string name="set_cat_about_sub">Uygulama dili, Güncellemeler, Topluluk, Tanılama, Kaynak kodu</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">Kayıpsız ve YouTube</string>
     <string name="set_battery_restricted">Kısıtlı • Samsung Device Care / uyuyan uygulamalardan muaf tutmak için dokunun</string>
     <string name="set_clarity_bypass">Netlik Uzamsal Atlama</string>

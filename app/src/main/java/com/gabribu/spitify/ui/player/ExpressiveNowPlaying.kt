@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
@@ -89,8 +88,9 @@ internal fun ExpressiveNowPlaying(
     onOpenQueue: () -> Unit,
     onOpenAudioControls: () -> Unit,
     onOpenSignalPath: () -> Unit,
-    onOpenInstrumentMixer: () -> Unit = {},
-    onOpenProStudio: (() -> Unit)? = null,
+    onOpenEqualizer: () -> Unit = {},
+    onOpenAutoEq: () -> Unit = {},
+    onOpenJam: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scheme = backgroundColorScheme ?: remember(ambientColor) {
@@ -140,14 +140,6 @@ internal fun ExpressiveNowPlaying(
                             IconButton(onClick = hapticClick(action = onOpenSignalPath)) {
                                 Icon(Icons.Rounded.GraphicEq, "Details & Audio Specs", tint = scheme.onSurface)
                             }
-                            IconButton(onClick = hapticClick(action = onOpenInstrumentMixer)) {
-                                Icon(Icons.Rounded.Tune, "Studio Mixer Strumenti + EQ", tint = scheme.onSurface)
-                            }
-                            if (onOpenProStudio != null) {
-                                IconButton(onClick = hapticClick(action = onOpenProStudio)) {
-                                    Icon(com.gabribu.spitify.ui.common.ProStudioIcons.TuningForkWave, "Pro Studio", tint = scheme.onSurface)
-                                }
-                            }
                             IconButton(onClick = hapticClick(action = onOpenQueue)) {
                                 Icon(Icons.Rounded.QueueMusic, "Open queue", tint = scheme.onSurface)
                             }
@@ -179,7 +171,16 @@ internal fun ExpressiveNowPlaying(
             if (wide) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { artwork() }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) { controls() }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        controls()
+                        ProStudioInlineSection(
+                            player = player,
+                            state = state,
+                            onOpenFullEqualizer = onOpenEqualizer,
+                            onOpenAutoEq = onOpenAutoEq,
+                            onOpenJam = onOpenJam,
+                        )
+                    }
                 }
             } else {
                 Column(
@@ -189,6 +190,14 @@ internal fun ExpressiveNowPlaying(
                 ) {
                     artwork()
                     controls()
+                    ProStudioInlineSection(
+                        player = player,
+                        state = state,
+                        onOpenFullEqualizer = onOpenEqualizer,
+                        onOpenAutoEq = onOpenAutoEq,
+                        onOpenJam = onOpenJam,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 28.dp),
+                    )
                 }
             }
         }

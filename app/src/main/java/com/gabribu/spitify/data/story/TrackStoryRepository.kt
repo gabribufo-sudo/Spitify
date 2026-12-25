@@ -371,7 +371,7 @@ class TrackStoryRepository @Inject constructor(
         val url = "$musicBrainzBaseUrl/recording?query=recording:${encode(title)} AND artist:${encode(artist)}&fmt=json&limit=1"
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "Spitify/5.6.7 (https://github.com/Gabribu/Spitify)")
+            .header("User-Agent", "Spitify/5.9.4 (https://spitify-website.vercel.app/)")
             .build()
         return try {
             httpClient.newCall(request).execute().use { response ->
@@ -416,7 +416,7 @@ class TrackStoryRepository @Inject constructor(
         val url = "$musicBrainzBaseUrl/release-group?query=releasegroup:${encode(albumTitle)} AND artist:${encode(artist)}&fmt=json&limit=1"
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "Spitify/5.6.7 (https://github.com/Gabribu/Spitify)")
+            .header("User-Agent", "Spitify/5.9.4 (https://spitify-website.vercel.app/)")
             .build()
         return try {
             httpClient.newCall(request).execute().use { response ->
@@ -489,7 +489,7 @@ class TrackStoryRepository @Inject constructor(
             val url = "$wikipediaBaseUrl?action=query&format=json&prop=extracts&exintro=true&explaintext=true&titles=${encode(query)}&redirects=1"
             val request = Request.Builder()
                 .url(url)
-                .header("User-Agent", "Spitify/5.6.7 (https://github.com/Gabribu/Spitify)")
+                .header("User-Agent", "Spitify/5.9.4 (https://spitify-website.vercel.app/)")
                 .build()
             try {
                 httpClient.newCall(request).execute().use { response ->

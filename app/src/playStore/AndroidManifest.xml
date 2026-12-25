@@ -14,11 +14,13 @@
         tools:node="remove" />
 
     <!-- Remove services using the above foreground service types -->
-    <service
-        android:name=".data.recognition.AudioPlaybackCaptureService"
-        tools:node="remove" />
-    <service
-        android:name=".data.download.DownloadForegroundService"
-        tools:node="remove" />
+    <application>
+        <service
+            android:name=".data.recognition.AudioPlaybackCaptureService"
+            tools:node="remove" />
+        <service
+            android:name=".data.download.DownloadForegroundService"
+            tools:node="remove" />
+    </application>
 
 </manifest>

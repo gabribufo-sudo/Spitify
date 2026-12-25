@@ -370,6 +370,10 @@ internal fun FullPlayerLandscape(
     onCloseVideo: () -> Unit = {},
     onEnterFullscreen: () -> Unit = {},
     resolvedArtworkUrl: String? = null,
+    onOpenEqualizer: () -> Unit = {},
+    onOpenAutoEq: () -> Unit = {},
+    onOpenJam: () -> Unit = {},
+    sharedAnalyzer: com.gabribu.spitify.playback.ProStudioSessionAnalyzer? = null,
 ) {
     val playerForeground = LocalPlayerForeground.current
     val windowActive = rememberPlayerWindowActive()
@@ -553,6 +557,20 @@ internal fun FullPlayerLandscape(
                 isTranslucent = LocalLiquidGlass.current,
                 onOpenAudioControls = onOpenAudioControls,
                 modifier = Modifier.padding(top = 4.dp),
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            ProStudioInlineSection(
+                player = player,
+                state = state,
+                onOpenFullEqualizer = onOpenEqualizer,
+                onOpenAutoEq = onOpenAutoEq,
+                onOpenJam = onOpenJam,
+                sharedAnalyzer = sharedAnalyzer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 28.dp),
             )
         }
     }

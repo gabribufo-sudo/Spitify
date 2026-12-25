@@ -3,6 +3,7 @@
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaCodec
@@ -115,11 +116,12 @@ enum class BeatMode(val label: String) {
  */
 internal class PrecisionMetronomeEngine {
 
+    private val lifecycleLock = Any()
+    private val sessionSeq = AtomicLong(0L)
     @Volatile private var worker: Thread? = null
-    @Volatile private var scheduledStopNs = 0L
 
     // Audio configuration
-    private val sampleRate = 44_100
+    private val preferredSampleRates = intArrayOf(44_100, 48_000)
     private val channelConfig = AudioFormat.CHANNEL_OUT_MONO
     private val encoding = AudioFormat.ENCODING_PCM_16BIT
 
@@ -147,140 +149,139 @@ internal class PrecisionMetronomeEngine {
         onBeatCallback: ((beatIndex: Int, isAccent: Boolean) -> Unit)? = null, // beatIndex (0-based within bar)
         onError: ((Exception) -> Unit)? = null,
     ) {
-        stop()
-        worker = Thread({
-            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-            val output = try {
-                createTrack()
-            } catch (exception: Exception) {
-                android.util.Log.e("PrecisionMetronome", "Unable to create PCM output", exception)
-                onError?.invoke(exception)
-                return@Thread
-            }
-            if (output.state != AudioTrack.STATE_INITIALIZED) {
-                output.release()
-                val exception = IllegalStateException("AudioTrack was not initialized")
-                android.util.Log.e("PrecisionMetronome", exception.message ?: "AudioTrack initialization failed")
-                onError?.invoke(exception)
-                return@Thread
-            }
+        val mySeq = sessionSeq.incrementAndGet()
+        val prevWorker = worker
+        prevWorker?.interrupt()
 
-            val intervalNs = (60_000_000_000.0 / bpm.coerceIn(30, 300)).toLong()
-            val samplesPerBeat = (sampleRate * 60.0 / bpm).toLong()
-            val samplesPerSubdivision = samplesPerBeat / subdivision.divisions
+        val nextWorker = Thread({
+            var output: AudioTrack? = null
+            try {
+                // Ensure any previous AudioTrack finishes releasing before opening a new one.
+                if (prevWorker != null && prevWorker !== Thread.currentThread()) {
+                    runCatching { prevWorker.join(200L) }
+                }
+                if (sessionSeq.get() != mySeq || Thread.currentThread().isInterrupted) return@Thread
 
-            // Pre-generate clicks for this session
-            val clickSet = makeClicks(clickSound, subdivision)
-            val accentClick = clickSet.accentClick
-            val compoundClick = clickSet.compoundClick
-            val regularClick = clickSet.regularClick
-            val subdivisionClick = clickSet.subdivisionClick
+                runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO) }
 
-            output.play()
-
-            var nextBeatSample = 0L
-            var nextSubdivisionSample = 0L
-            var beatIndex = 0
-            var subdivisionIndex = 0
-            var isFirstBeat = true
-
-            // Use elapsedRealtimeNanos for scheduling (monotonic, not affected by system time changes)
-            var nextBeatNs = SystemClock.elapsedRealtimeNanos()
-
-            while (!Thread.currentThread().isInterrupted) {
-                val nowNs = SystemClock.elapsedRealtimeNanos()
-                if (nowNs < nextBeatNs) {
-                    // Park precisely until next beat/subdivision
-                    LockSupport.parkNanos(nextBeatNs - nowNs)
-                    continue
+                val (createdTrack, activeSampleRate) = createTrack()
+                output = createdTrack
+                if (output.state != AudioTrack.STATE_INITIALIZED) {
+                    val exception = IllegalStateException("AudioTrack was not initialized")
+                    android.util.Log.e("PrecisionMetronome", exception.message ?: "AudioTrack initialization failed")
+                    onError?.invoke(exception)
+                    return@Thread
                 }
 
-                if (!playing()) {
-                    nextBeatNs = nowNs + 2_000_000L
-                    continue
-                }
+                val safeBpm = bpm.coerceIn(30, 300)
+                val safeBeatsPerBar = beatsPerBar.coerceAtLeast(1)
+                val beatDurationMs = 60_000.0 / safeBpm
+                val subDivisions = subdivision.divisions.coerceAtLeast(1)
+                val subIntervalMs = beatDurationMs / subDivisions
 
-                val position = positionMs().coerceAtLeast(0L)
-                val beatDurationMs = intervalNs / 1_000_000.0
-                val phaseMs = Math.floorMod(position - firstBeatOffsetMs, beatDurationMs.toLong().coerceAtLeast(1L))
-                val remainingNs = (intervalNs - phaseMs * 1_000_000.0).toLong()
+                // Pre-generate clicks for this session at the resolved AudioTrack rate.
+                val clickSet = makeClicks(clickSound, subdivision, activeSampleRate)
+                val accentClick = clickSet.accentClick
+                val regularClick = clickSet.regularClick
+                val subdivisionClick = clickSet.subdivisionClick
 
-                // Determine current beat index from playhead
-                val currentBeatIndex = Math.floorMod(
-                    ((position - firstBeatOffsetMs).coerceAtLeast(0L) * 1_000_000L / intervalNs.toLong()).toInt(),
-                    beatsPerBar.coerceAtLeast(1),
-                )
+                output.play()
 
-                // Fire click when we're within 2ms of the next beat/subdivision
-                val subdivisionIntervalNs = intervalNs / subdivision.divisions
-                val nextSubdivisionNs = nextBeatNs - (intervalNs - (subdivisionIndex * subdivisionIntervalNs))
+                var lastBeatStep = Long.MIN_VALUE
+                var lastSubStep = Long.MIN_VALUE
 
-                if (remainingNs > 0L && remainingNs < 2_000_000L) {
-                    // Main beat
-                    val mode = beatModes.getOrElse(currentBeatIndex) {
-                        if (currentBeatIndex == 0) BeatMode.ACCENT else BeatMode.NORMAL
+                while (!Thread.currentThread().isInterrupted && sessionSeq.get() == mySeq) {
+                    if (!playing()) {
+                        LockSupport.parkNanos(5_000_000L)
+                        continue
                     }
-                    if (mode != BeatMode.MUTE) {
-                        val click = when (mode) {
-                            BeatMode.ACCENT -> accentClick
-                            BeatMode.NORMAL -> regularClick
-                            BeatMode.MUTE -> regularClick
+
+                    val position = positionMs().coerceAtLeast(0L)
+                    val elapsedFromOffset = position - firstBeatOffsetMs
+                    val currentSubStep = kotlin.math.floor(elapsedFromOffset / subIntervalMs).toLong()
+                    val currentBeatStep = kotlin.math.floor(elapsedFromOffset / beatDurationMs).toLong()
+
+                    if (currentBeatStep > lastBeatStep) {
+                        lastBeatStep = currentBeatStep
+                        lastSubStep = currentSubStep
+                        val currentBeatIndex = Math.floorMod(currentBeatStep.toInt(), safeBeatsPerBar)
+                        val mode = beatModes.getOrElse(currentBeatIndex) {
+                            if (currentBeatIndex == 0) BeatMode.ACCENT else BeatMode.NORMAL
                         }
-                        output.write(click, 0, click.size, AudioTrack.WRITE_NON_BLOCKING)
+                        if (mode != BeatMode.MUTE) {
+                            val click = if (mode == BeatMode.ACCENT) accentClick else regularClick
+                            output.write(click, 0, click.size, AudioTrack.WRITE_NON_BLOCKING)
+                        }
+                        onBeatCallback?.invoke(currentBeatIndex, mode == BeatMode.ACCENT)
+                    } else if (subDivisions > 1 && currentSubStep > lastSubStep) {
+                        lastSubStep = currentSubStep
+                        val subWithinBeat = Math.floorMod(currentSubStep.toInt(), subDivisions)
+                        if (subWithinBeat > 0) {
+                            output.write(subdivisionClick, 0, subdivisionClick.size, AudioTrack.WRITE_NON_BLOCKING)
+                        }
                     }
 
-                    // Callback for UI sync
-                    onBeatCallback?.invoke(currentBeatIndex, mode == BeatMode.ACCENT)
-
-                    // Advance to next beat
-                    beatIndex = (beatIndex + 1) % beatsPerBar
-                    subdivisionIndex = 0
-                    nextBeatNs = SystemClock.elapsedRealtimeNanos() + 30_000_000L // 30ms guard
-                    isFirstBeat = (beatIndex == 0)
-
-                } else if (subdivision.divisions > 1) {
-                    // Check for subdivision clicks
-                    val subRemainingNs = (subdivisionIntervalNs - (phaseMs * 1_000_000.0) % subdivisionIntervalNs).toLong()
-                    if (subRemainingNs > 0L && subRemainingNs < 1_500_000L && subdivisionIndex > 0) {
-                        output.write(subdivisionClick, 0, subdivisionClick.size, AudioTrack.WRITE_NON_BLOCKING)
-                        subdivisionIndex = (subdivisionIndex + 1) % subdivision.divisions
-                        nextBeatNs = nowNs + 1_000_000L
-                    } else {
-                        subdivisionIndex = (subdivisionIndex + 1) % subdivision.divisions
-                        nextBeatNs = nowNs + minOf(remainingNs.coerceAtLeast(500_000L), 1_500_000L)
-                    }
-                } else {
-                    // Schedule next check
-                    nextBeatNs = nowNs + minOf(remainingNs.coerceAtLeast(1_000_000L), 2_000_000L)
+                    val nextSubBoundaryMs = (currentSubStep + 1) * subIntervalMs
+                    val remainingMs = (nextSubBoundaryMs - elapsedFromOffset).coerceAtLeast(0.5)
+                    val sleepNs = minOf((remainingMs * 1_000_000.0).toLong(), 2_000_000L)
+                    LockSupport.parkNanos(sleepNs)
                 }
-
-                // Check for scheduled stop
-                if (scheduledStopNs > 0 && SystemClock.elapsedRealtimeNanos() >= scheduledStopNs) {
-                    break
+            } catch (exception: Exception) {
+                if (!Thread.currentThread().isInterrupted && sessionSeq.get() == mySeq) {
+                    android.util.Log.e("PrecisionMetronome", "Metronome audio loop error", exception)
+                    onError?.invoke(exception)
+                }
+            } finally {
+                output?.let { track ->
+                    runCatching {
+                        if (track.state == AudioTrack.STATE_INITIALIZED) {
+                            track.pause()
+                            track.flush()
+                        }
+                    }
+                    runCatching { track.release() }
                 }
             }
-            output.pause()
-            output.flush()
-            output.release()
         }, "PrecisionMetronome").apply {
             isDaemon = true
-            start()
         }
+        synchronized(lifecycleLock) {
+            worker = nextWorker
+        }
+        nextWorker.start()
     }
 
     fun stop() {
-        scheduledStopNs = SystemClock.elapsedRealtimeNanos() + 50_000_000L // 50ms grace
-        worker?.interrupt()
-        worker = null
+        sessionSeq.incrementAndGet()
+        synchronized(lifecycleLock) {
+            worker?.interrupt()
+            worker = null
+        }
     }
 
-    private fun createTrack(): AudioTrack {
-        val requestedMinBytes = AudioTrack.getMinBufferSize(
-            sampleRate, channelConfig, encoding,
-        )
-        check(requestedMinBytes > 0) { "AudioTrack does not support 44.1 kHz mono PCM" }
-        val minBytes = requestedMinBytes.coerceAtLeast(4096)
-        return AudioTrack.Builder()
+    private fun createTrack(): Pair<AudioTrack, Int> {
+        val nativeRate = runCatching {
+            AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC)
+        }.getOrDefault(44_100).takeIf { it in 8_000..192_000 } ?: 44_100
+
+        val candidates = (preferredSampleRates.toList() + nativeRate).distinct()
+        var chosenRate = candidates.first()
+        var chosenMinBytes = 0
+        for (rate in candidates) {
+            val min = AudioTrack.getMinBufferSize(rate, channelConfig, encoding)
+            if (min > 0) {
+                chosenRate = rate
+                chosenMinBytes = min
+                break
+            }
+        }
+        if (chosenMinBytes <= 0) {
+            throw IllegalStateException("AudioTrack minimum buffer size unavailable for metronome")
+        }
+        val rawBufferBytes = chosenMinBytes.coerceAtLeast(4096)
+        val safeBufferBytes = (rawBufferBytes + 1) and 1.inv()
+
+        val builder = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
@@ -289,34 +290,39 @@ internal class PrecisionMetronomeEngine {
             )
             .setAudioFormat(
                 AudioFormat.Builder()
-                    .setSampleRate(sampleRate)
+                    .setSampleRate(chosenRate)
                     .setChannelMask(channelConfig)
                     .setEncoding(encoding)
                     .build(),
             )
             .setTransferMode(AudioTrack.MODE_STREAM)
-            .setBufferSizeInBytes(minBytes)
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_NONE)
-            .build()
+            .setBufferSizeInBytes(safeBufferBytes)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            builder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_NONE)
+        }
+        val track = builder.build()
+        return track to chosenRate
     }
 
-    private fun makeClicks(clickSound: ClickSound, subdivision: Subdivision): ClickSet {
+    private fun makeClicks(clickSound: ClickSound, subdivision: Subdivision, activeRate: Int): ClickSet {
         fun tone(frequency: Double, amplitude: Double, durationMs: Int, decayMs: Int = 0, frequency2: Double = 0.0): ShortArray {
-            val key = ClickKey(frequency, amplitude, durationMs, decayMs, frequency2, sampleRate)
-            return clickCache.getOrPut(key) {
-                val count = sampleRate * durationMs / 1000
-                ShortArray(count) { i ->
-                    val t = i / sampleRate.toDouble()
-                    val fadeIn = minOf(1.0, i / 48.0) // 1ms fade in
-                    val fadeOut = minOf(1.0, (count - i) / 240.0).coerceAtLeast(0.0) // 5ms fade out
-                    val decay = if (decayMs > 0) exp(-t * 1000.0 / decayMs) else 1.0
-                    val signal = if (frequency2 > 0.0) {
-                        (cos(2.0 * PI * frequency * t) * 0.7 + cos(2.0 * PI * frequency2 * t) * 0.3) * amplitude
-                    } else {
-                        cos(2.0 * PI * frequency * t) * amplitude
+            val key = ClickKey(frequency, amplitude, durationMs, decayMs, frequency2, activeRate)
+            return synchronized(clickCache) {
+                clickCache.getOrPut(key) {
+                    val count = (activeRate * durationMs / 1000).coerceAtLeast(1)
+                    ShortArray(count) { i ->
+                        val t = i / activeRate.toDouble()
+                        val fadeIn = minOf(1.0, i / 48.0) // 1ms fade in
+                        val fadeOut = minOf(1.0, (count - i) / 240.0).coerceAtLeast(0.0) // 5ms fade out
+                        val decay = if (decayMs > 0) exp(-t * 1000.0 / decayMs) else 1.0
+                        val signal = if (frequency2 > 0.0) {
+                            (cos(2.0 * PI * frequency * t) * 0.7 + cos(2.0 * PI * frequency2 * t) * 0.3) * amplitude
+                        } else {
+                            cos(2.0 * PI * frequency * t) * amplitude
+                        }
+                        (signal * fadeIn * fadeOut * decay * Short.MAX_VALUE)
+                            .toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
                     }
-                    (signal * fadeIn * fadeOut * decay * Short.MAX_VALUE)
-                        .toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
                 }
             }
         }
@@ -473,7 +479,7 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
 
     @Synchronized
     fun analyze(): TempoResult? {
-        if (flux.size < 120) return null
+        if (flux.size < 45) return null
 
         // Tempo analysis (autocorrelation on flux)
         val smoothed = FloatArray(flux.size) { i ->
@@ -484,7 +490,10 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
         val mean = smoothed.average().toFloat()
         for (i in smoothed.indices) smoothed[i] = max(0f, smoothed[i] - mean)
         val minLag = (60_000.0 / (220 * samplePeriodMs)).toInt().coerceAtLeast(1)
-        val maxLag = (60_000.0 / (50 * samplePeriodMs)).toInt().coerceAtMost(smoothed.size / 2)
+        val maxLag = maxOf(
+            minLag,
+            (60_000.0 / (50 * samplePeriodMs)).toInt().coerceAtMost((smoothed.size * 3 / 4).coerceAtLeast(minLag)),
+        )
         var bestLag = minLag
         var bestScore = 0.0
         var secondScore = 0.0
@@ -676,8 +685,9 @@ internal class TapTempoDetector {
  * Microphone-based auto tempo detector using AudioRecord for low-latency capture.
  */
 internal class MicrophoneTempoDetector(
+    private val context: Context,
     private val sampleRate: Int = 48000,
-    private val bufferSizeMs: Int = 100
+    private val bufferSizeMs: Int = 100,
 ) {
     private var recorder: AudioRecord? = null
     private var captureThread: Thread? = null
@@ -686,56 +696,77 @@ internal class MicrophoneTempoDetector(
     private val _result = MutableStateFlow<TempoResult?>(null)
     val result: kotlinx.coroutines.flow.StateFlow<TempoResult?> = _result
 
-    fun start() {
-        if (recorder != null) return
-        val minBuffer = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val bufferBytes = maxOf(minBuffer, sampleRate * bufferSizeMs / 1000 * 2)
-        recorder = AudioRecord.Builder()
-            .setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setSampleRate(sampleRate)
-                    .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .build()
-            )
-            .setBufferSizeInBytes(bufferBytes)
-            .build()
+    fun start(): Boolean {
+        if (recorder != null) return true
+        val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.RECORD_AUDIO,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!hasPermission) return false
 
-        if (recorder!!.state != AudioRecord.STATE_INITIALIZED) {
-            recorder!!.release()
-            recorder = null
-            return
+        val minBuffer = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        if (minBuffer <= 0) return false
+        val bufferBytes = maxOf(minBuffer, sampleRate * bufferSizeMs / 1000 * 2)
+        val created = runCatching {
+            AudioRecord.Builder()
+                .setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .build()
+                )
+                .setBufferSizeInBytes(bufferBytes)
+                .build()
+        }.getOrNull() ?: return false
+
+        if (created.state != AudioRecord.STATE_INITIALIZED) {
+            runCatching { created.release() }
+            return false
         }
 
+        recorder = created
         analyzer.clear()
         captureEnabled.set(true)
-        recorder!!.startRecording()
+        val started = runCatching { created.startRecording() }.isSuccess
+        if (!started) {
+            captureEnabled.set(false)
+            runCatching { created.release() }
+            recorder = null
+            return false
+        }
 
         captureThread = Thread({
             val buffer = ByteArray(bufferBytes)
             while (captureEnabled.get() && !Thread.currentThread().isInterrupted) {
-                val read = recorder!!.read(buffer, 0, buffer.size, AudioRecord.READ_NON_BLOCKING)
+                val rec = recorder ?: break
+                val read = runCatching { rec.read(buffer, 0, buffer.size, AudioRecord.READ_NON_BLOCKING) }.getOrDefault(-1)
                 if (read > 0) {
-                    // Convert to FFT format for analyzer
                     val fft = ByteArray(read)
                     System.arraycopy(buffer, 0, fft, 0, read)
                     analyzer.addSpectrum(fft)
                 } else {
-                    Thread.sleep(10)
+                    try {
+                        Thread.sleep(10)
+                    } catch (_: InterruptedException) {
+                        break
+                    }
                 }
             }
         }, "MicTempoCapture").apply { isDaemon = true; start() }
+        return true
     }
 
     fun stop(): TempoResult? {
         captureEnabled.set(false)
         captureThread?.interrupt()
-        captureThread?.join(500)
+        runCatching { captureThread?.join(500) }
         captureThread = null
-        recorder?.stop()
-        recorder?.release()
+        val rec = recorder
         recorder = null
+        runCatching { rec?.stop() }
+        runCatching { rec?.release() }
         val result = analyzer.analyze()
         _result.value = result
         return result
@@ -1095,7 +1126,8 @@ internal fun PrecisionMetronomeSheet(
     val engine = remember { PrecisionMetronomeEngine() }
     val playheadClock = remember { Media3PositionClock() }
     val tapDetector = remember { TapTempoDetector() }
-    val micDetector = remember { MicrophoneTempoDetector() }
+    val micDetector = remember(context) { MicrophoneTempoDetector(context.applicationContext) }
+    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     val downloadedTrackDao = remember { player.downloadedTrackDao.get() }
     val internalAnalyzer = remember {
         InternalTrackAnalyzer(
@@ -1210,7 +1242,7 @@ internal fun PrecisionMetronomeSheet(
                 firstBeatOffsetMs = firstBeat,
                 playing = { true }, // Metronome runs independently of player
                 positionMs = playheadClock::positionMs,
-                onBeatCallback = { beatIdx, _ -> litBeat = beatIdx }
+                onBeatCallback = { beatIdx, _ -> mainHandler.post { litBeat = beatIdx } }
             )
             while (metronomeRunning) {
                 val interval = (60_000.0 / bpm).toLong().coerceAtLeast(1L)
@@ -1296,41 +1328,44 @@ internal fun PrecisionMetronomeSheet(
     // Microphone auto-detect
     LaunchedEffect(micListening) {
         if (micListening) {
-            scope.launch {
-                micDetector.start()
-                message = "Ascolto dal microfono… suona o canta il ritmo"
-                try {
-                    kotlinx.coroutines.delay(10_000L)
-                    val result = micDetector.stop()
-                    if (result != null) {
-                        bpm = result.bpm
-                        beatsPerBar = result.beatsPerBar
-                        detectedKey = result.key
-                        keyConfidence = result.keyConfidence
-                        firstBeat = playheadClock.positionMs() + result.firstBeatOffsetMs
-                        message = "Microfono: ${result.bpm} BPM · ${result.beatsPerBar}/4 · confidenza ${(result.confidence * 100).toInt()}%"
-                    } else {
-                        message = "Segnale microfono insufficiente"
-                    }
-                } catch (e: Exception) {
-                    message = "Errore microfono: ${e.message}"
-                } finally {
-                    micListening = false
+            val started = withContext(Dispatchers.Default) { micDetector.start() }
+            if (!started) {
+                message = "Permesso microfono o buffer audio non disponibile"
+                micListening = false
+                return@LaunchedEffect
+            }
+            message = "Ascolto dal microfono… suona o canta il ritmo"
+            try {
+                kotlinx.coroutines.delay(10_000L)
+                val result = withContext(Dispatchers.Default) { micDetector.stop() }
+                if (result != null) {
+                    bpm = result.bpm
+                    beatsPerBar = result.beatsPerBar
+                    detectedKey = result.key
+                    keyConfidence = result.keyConfidence
+                    firstBeat = playheadClock.positionMs() + result.firstBeatOffsetMs
+                    message = "Microfono: ${result.bpm} BPM · ${result.beatsPerBar}/4 · confidenza ${(result.confidence * 100).toInt()}%"
+                } else {
+                    message = "Segnale microfono insufficiente"
                 }
+            } catch (e: Exception) {
+                message = "Errore microfono: ${e.message}"
+            } finally {
+                micListening = false
             }
         }
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(16.dp).liquidGlassChrome(
-                RoundedCornerShape(32.dp),
-                LocalLiquidGlass.current,
-                LiquidGlassPreset.FloatingControls,
-            ),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             shape = RoundedCornerShape(32.dp),
             color = Color(0xE61A1B23),
             contentColor = Color.White,
+            border = androidx.compose.foundation.BorderStroke(
+                0.8.dp,
+                Color.White.copy(alpha = 0.20f),
+            ),
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),

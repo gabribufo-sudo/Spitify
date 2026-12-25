@@ -356,6 +356,7 @@ class PlayerViewModel @Inject constructor(
     private val localOfflineRepository: com.gabribu.spitify.data.localmusic.LocalOfflineRepository,
 ) : ViewModel() {
     val navEvents = navigator.events
+    val pendingMainTab = routeNavigator.pendingMainTab
     val state = player.state
     val chromeState = player.chromeState
     val progressState = player.progressState
@@ -381,6 +382,10 @@ class PlayerViewModel @Inject constructor(
 
     fun navigateToDownloads() {
         routeNavigator.navigateTo(com.gabribu.spitify.ui.navigation.Screen.Downloads.route)
+    }
+
+    fun navigateToJam() {
+        routeNavigator.navigateTo(com.gabribu.spitify.ui.navigation.Screen.Jam.createRoute())
     }
     private val _customPlaylists = MutableStateFlow<List<SavedPlaylist>>(emptyList())
     val customPlaylists = _customPlaylists.asStateFlow()

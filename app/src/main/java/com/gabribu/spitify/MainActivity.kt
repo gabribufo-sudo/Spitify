@@ -220,8 +220,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         ) {
                             SpitifyNavHost(navController)
                         }
-                        // Desktop-style in-app update dialog, shared by every screen.
-                        com.gabribu.spitify.ui.update.AppUpdateDialogHost()
                     }
                 }
             }
@@ -336,17 +334,36 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     private fun handleNavigationIntent(intent: Intent?) {
         if (intent == null) return
-        if (intent.getStringExtra("widget_navigation") == "search") {
-            runCatching { appRouteNavigator.get().navigateTo(Screen.Search.createRoute()) }
-            return
+        when (intent.getStringExtra("widget_navigation")) {
+            "search" -> {
+                runCatching { appRouteNavigator.get().navigateTo(Screen.Search.createRoute()) }
+                return
+            }
+            com.gabribu.spitify.widget.QuickAccessWidgetReceiver.TARGET_METRONOME -> {
+                runCatching {
+                    appRouteNavigator.get().navigateTo(Screen.MainShell.route)
+                    appRouteNavigator.get().selectMainTab(com.gabribu.spitify.ui.navigation.MainTab.METRONOME)
+                }
+                return
+            }
+            com.gabribu.spitify.widget.QuickAccessWidgetReceiver.TARGET_FAVORITES -> {
+                runCatching {
+                    appRouteNavigator.get().navigateTo(Screen.MainShell.route)
+                    appRouteNavigator.get().selectMainTab(
+                        com.gabribu.spitify.ui.navigation.MainTab.PLAYLISTS,
+                        openFavorites = true,
+                    )
+                }
+                return
+            }
         }
         if (intent.action == com.gabribu.spitify.widget.wave.WaveWidgetNavigation.ACTION_OPEN_NOW_PLAYING) {
             com.gabribu.spitify.widget.wave.WaveWidgetNavigation.requestOpen()
             return
         }
         val uri = intent.data
-        val isJamDeepLink = (uri?.scheme == "Spitify" && (uri.host == "jam" || uri.host == "sync")) ||
-            ((uri?.scheme == "https" || uri?.scheme == "http") && (uri?.host == "jam.clashgram.org" || uri?.host == "jam.clashprojects.qd.je"))
+        val isJamDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && (uri?.host == "jam" || uri?.host == "sync")) ||
+            ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) && (uri?.host == "jam.clashgram.org" || uri?.host == "jam.clashprojects.qd.je"))
         if (isJamDeepLink) {
             val code = uri?.getQueryParameter("code")
             runCatching { appRouteNavigator.get().navigateTo(Screen.Jam.createRoute(code)) }

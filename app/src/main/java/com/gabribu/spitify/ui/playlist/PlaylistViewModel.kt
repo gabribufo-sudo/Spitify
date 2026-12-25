@@ -19,6 +19,7 @@ import com.gabribu.spitify.util.FileExportHelper
 import com.gabribu.spitify.util.PlaylistExportFormat
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -272,19 +273,21 @@ class PlaylistViewModel @Inject constructor(
             // the state twice and rebuilt every visible card each time Home came back.
             if (_uiState.value.playlists.isEmpty()) _uiState.update { it.copy(isLoading = true) }
             val readVersions = trackMoveVersions.toMap()
-            val local = try {
-                // The built-in "Local songs" playlist is always present.
-                playlistRepository.getAll().let { all ->
-                    if (all.any { it.mode == com.gabribu.spitify.data.playlist.LOCAL_SONGS_MODE }) all
-                    else runCatching { playlistRepository.ensureLocalSongs() }
-                        .map { playlistRepository.getAll() }
-                        .getOrDefault(all)
+            val local = withContext(Dispatchers.IO) {
+                try {
+                    // The built-in "Local songs" playlist is always present.
+                    playlistRepository.getAll().let { all ->
+                        if (all.any { it.mode == com.gabribu.spitify.data.playlist.LOCAL_SONGS_MODE }) all
+                        else runCatching { playlistRepository.ensureLocalSongs() }
+                            .map { playlistRepository.getAll() }
+                            .getOrDefault(all)
+                    }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (e: Exception) {
+                    android.util.Log.e("PlaylistViewModel", "Error reading local playlists", e)
+                    emptyList()
                 }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (e: Exception) {
-                android.util.Log.e("PlaylistViewModel", "Error reading local playlists", e)
-                emptyList()
             }
             val remote = runCatching { ytMusicLibraryManager.playlists.value }.getOrDefault(emptyList())
             val all = mergeAndDeduplicatePlaylists(local, remote, _uiState.value.sortMode)

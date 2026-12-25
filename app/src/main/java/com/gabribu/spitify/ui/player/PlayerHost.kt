@@ -435,6 +435,38 @@ fun PlayerHost(
         }
     }
     val trackKey = state.current?.let { it.videoId ?: "${it.artist}|${it.title}" }
+    // Keep the 4x2 Live Lyrics home widget synced as lines change during playback.
+    LaunchedEffect(trackKey, playerLyricsState, playbackState.isPlaying) {
+        val success = playerLyricsState as? LyricsUiState.Success
+        if (success == null || !success.isSynced || success.lines.isEmpty()) {
+            val fallbackLine = success?.plainLyrics
+                ?.lineSequence()
+                ?.map { it.trim() }
+                ?.firstOrNull { it.isNotEmpty() }
+                .orEmpty()
+            com.gabribu.spitify.widget.WidgetUpdater.publishLyrics(context, fallbackLine, "")
+            return@LaunchedEffect
+        }
+        val lines = success.lines
+        val offsetMs = settings.lyricsOffsetMs
+        while (true) {
+            val posMs = viewModel.player.currentPositionMs() + offsetMs
+            val idx = activeLineIndex(lines, posMs)
+            val currentLine = if (idx in lines.indices) lines[idx].text else ""
+            val nextLine = if (idx + 1 in lines.indices) lines[idx + 1].text else ""
+            com.gabribu.spitify.widget.WidgetUpdater.publishLyrics(context, currentLine, nextLine)
+            if (!playbackState.isPlaying) break
+            kotlinx.coroutines.delay(900L)
+        }
+    }
+    val pendingMainTab by viewModel.pendingMainTab.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingMainTab) {
+        if (pendingMainTab != null) {
+            expanded = false
+            playerLyrics = false
+            currentTab = FullPlayerTab.NOW_PLAYING
+        }
+    }
     LaunchedEffect(trackKey) {
         if (trackKey == null) {
             expanded = false
@@ -567,6 +599,7 @@ fun PlayerHost(
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
         LocalPlayerLyricsState provides playerLyricsState,
+        com.gabribu.spitify.ui.player.LocalLyricsScrollMode provides settings.lyricsScrollMode,
         LocalAddToPlaylist provides requestAddToPlaylist,
         LocalMiniPlayerScrollClearance provides if (miniPlayerInUse) 98.dp else 0.dp,
         LocalMiniPlayerSnackbarClearance provides if (miniPlayerVisible) {
@@ -849,6 +882,10 @@ internal fun ExpandedPlayer(
         onRetryLyrics = onRetryLyrics,
         onCollapse = onCollapse,
         onOpenArtist = onOpenArtist,
+        onOpenJam = {
+            onCollapse()
+            viewModel.navigateToJam()
+        },
         isLiked = isLiked,
         // One saved state drives the heart and YouTube sync.
         onToggleLiked = { currentTrack?.let(viewModel::toggleLiked) },

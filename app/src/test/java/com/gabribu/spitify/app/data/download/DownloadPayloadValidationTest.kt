@@ -19,18 +19,23 @@ class DownloadPayloadValidationTest {
             "flac" to "fLaC".toByteArray(),
         )
         headers.forEach { (expected, header) ->
-            val file = temp.newFile().apply { writeBytes(ByteArray(2_048).also { header.copyInto(it) }) }
+            val file = temp.newFile().apply { writeBytes(ByteArray(64 * 1024).also { header.copyInto(it) }) }
             assertEquals(expected, manager.validateDownloadedAudio(file))
         }
     }
 
     @Test fun rejectsLargeErrorPayloadEvenWithMisleadingContentType() {
-        val file = temp.newFile().apply { writeText("<html>Access denied</html>".repeat(100)) }
+        val file = temp.newFile().apply { writeText("<html>Access denied</html>".repeat(3_000)) }
         assertThrows(DownloadProtocolException::class.java) { manager.validateDownloadedAudio(file) }
     }
 
     @Test fun rejectsTruncatedPayloadEvenWithValidSignature() {
         val file = temp.newFile().apply { writeBytes("OggS".toByteArray() + ByteArray(24)) }
+        assertThrows(DownloadProtocolException::class.java) { manager.validateDownloadedAudio(file) }
+    }
+
+    @Test fun rejectsValidHeaderSmallerThanFiftyKb() {
+        val file = temp.newFile().apply { writeBytes("fLaC".toByteArray() + ByteArray(32 * 1024)) }
         assertThrows(DownloadProtocolException::class.java) { manager.validateDownloadedAudio(file) }
     }
 }

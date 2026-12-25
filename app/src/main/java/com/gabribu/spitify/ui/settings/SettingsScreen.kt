@@ -16,6 +16,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Vibration
 import com.gabribu.spitify.data.local.CELLULAR_QUALITY_AUTO
@@ -46,7 +47,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
-import androidx.compose.material.icons.filled.Watch
 import com.gabribu.spitify.ui.common.HeaderActionIcon
 import android.content.Intent
 import android.net.Uri
@@ -145,6 +145,9 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.SpeakerPhone
@@ -389,7 +392,7 @@ enum class SettingsTab(
         titleRes = R.string.set_cat_about,
         subtitleRes = R.string.set_cat_about_sub,
         title = "About",
-        subtitle = "Version info, Telegram community, GitHub repository",
+        subtitle = "Version info, Sito Web, Telegram, Discord",
         icon = Icons.Rounded.Info,
     ),
     LYRICS(
@@ -443,6 +446,7 @@ fun SettingsScreen(
     onOpenSpotifyLogin: () -> Unit = {},
     onOpenSpotifyTokenImport: () -> Unit = {},
     onOpenJam: () -> Unit = {},
+    onOpenWrapped: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     jamViewModel: SpitifyJamViewModel = hiltViewModel(),
 ) {
@@ -476,7 +480,6 @@ fun SettingsScreen(
     val usbVolumeMode by viewModel.usbVolumeMode.collectAsStateWithLifecycle()
     val internalDirectAvailability by viewModel.internalDirectAvailability.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
-    val updateInfo by viewModel.updateInfo.collectAsStateWithLifecycle()
     val discordPresenceEnabled by viewModel.discordPresenceEnabled.collectAsStateWithLifecycle()
     val discordShowWhenPaused by viewModel.discordShowWhenPaused.collectAsStateWithLifecycle()
     val isLastFmConnected by viewModel.isLastFmConnected.collectAsStateWithLifecycle()
@@ -519,6 +522,9 @@ fun SettingsScreen(
     var showNowPlayingBackgroundDialog by remember { mutableStateOf(false) }
     var showNowPlayingMonetDialog by remember { mutableStateOf(false) }
     var showLyricsStyleDialog by remember { mutableStateOf(false) }
+    var showLyricsScrollModeDialog by remember { mutableStateOf(false) }
+    var showLanQrDialog by remember { mutableStateOf(false) }
+    var desktopUrlInput by rememberSaveable { mutableStateOf("") }
     var showLyricsProviderDialog by remember { mutableStateOf(false) }
     var showLyricsOffsetDialog by remember { mutableStateOf(false) }
     var showLyricsSizeDialog by remember { mutableStateOf(false) }
@@ -749,20 +755,32 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Collaboration & Social")
-                                SettingsGroup(rowCount = 1) { _, position ->
-                                    SettingsActionCard(
-                                        icon = Icons.Rounded.Group,
-                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        title = stringResource(R.string.settings_jam_title),
-                                        subtitle = if (jamUiState.isConnected) {
-                                            "In Session: #${jamUiState.roomCode} \u2022 ${jamUiState.participants.size} listening together"
-                                        } else {
-                                            stringResource(R.string.settings_jam_sub)
-                                        },
-                                        onClick = onOpenJam,
-                                        position = position,
-                                    )
+                                SettingsGroup(rowCount = 2) { index, position ->
+                                    when (index) {
+                                        0 -> SettingsActionCard(
+                                            icon = Icons.Rounded.Group,
+                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = stringResource(R.string.settings_jam_title),
+                                            subtitle = if (jamUiState.isConnected) {
+                                                "In Session: #${jamUiState.roomCode} \u2022 ${jamUiState.participants.size} listening together"
+                                            } else {
+                                                stringResource(R.string.settings_jam_sub)
+                                            },
+                                            onClick = onOpenJam,
+                                            position = position,
+                                        )
+                                        else -> SettingsActionCard(
+                                            icon = Icons.Rounded.AutoAwesome,
+                                            iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            title = stringResource(R.string.settings_wrapped_title),
+                                            subtitle = stringResource(R.string.settings_wrapped_sub),
+                                            onClick = onOpenWrapped,
+                                            position = position,
+                                            isHighlighted = (highlightedSettingId == "social.wrapped"),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -878,7 +896,7 @@ fun SettingsScreen(
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             title = stringResource(R.string.set_cat_about),
-                                            subtitle = if (updateInfo.isUpdateAvailable) "Update Available (${updateInfo.latestVersion}) \u2022 v${appVersionName(context)}" else "v${appVersionName(context)} \u2022 Language, Community, Source code",
+                                            subtitle = "v${appVersionName(context)} \u2022 Lingua, Community, Desktop",
                                             onClick = { activeTab = SettingsTab.ABOUT },
                                             position = position,
                                         )
@@ -952,11 +970,249 @@ fun SettingsScreen(
 
                     SettingsTab.DESKTOP_REMOTE -> {
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel(stringResource(R.string.settings_desktop_remote_title))
+                            val desktopClient = viewModel.desktopRemoteClient
+                            val desktopState by desktopClient.state.collectAsStateWithLifecycle()
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SectionLabel("Controllo PC Desktop (Telecomando)")
+                                Card(
+                                    shape = CardOuterShape,
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        if (desktopState.connected) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(
+                                                        desktopState.deviceName.ifBlank { "Spitify Desktop" },
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                    )
+                                                    Text(
+                                                        desktopState.title.ifBlank { "Nessun brano in riproduzione" },
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                    if (desktopState.artist.isNotBlank()) {
+                                                        Text(
+                                                            desktopState.artist,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    }
+                                                }
+                                                TextButton(onClick = { desktopClient.disconnect() }) {
+                                                    Text("Disconnetti")
+                                                }
+                                            }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.Center,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                IconButton(onClick = { desktopClient.previous() }) {
+                                                    Icon(Icons.Rounded.SkipPrevious, contentDescription = "Brano precedente")
+                                                }
+                                                FilledTonalIconButton(onClick = { desktopClient.toggle() }) {
+                                                    Icon(
+                                                        if (desktopState.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                                        contentDescription = if (desktopState.playing) "Pausa" else "Riproduci",
+                                                    )
+                                                }
+                                                IconButton(onClick = { desktopClient.next() }) {
+                                                    Icon(Icons.Rounded.SkipNext, contentDescription = "Brano successivo")
+                                                }
+                                            }
+                                            val maxDur = desktopState.durationMs.coerceAtLeast(1L).toFloat()
+                                            var isSeekingPc by remember { mutableStateOf(false) }
+                                            var seekDraftPc by remember { androidx.compose.runtime.mutableFloatStateOf(desktopState.positionMs.toFloat()) }
+                                            val displayedSeek = if (isSeekingPc) seekDraftPc else desktopState.positionMs.toFloat().coerceIn(0f, maxDur)
+                                            Column {
+                                                Text(
+                                                    "Avanzamento PC",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                Slider(
+                                                    value = displayedSeek.coerceIn(0f, maxDur),
+                                                    onValueChange = {
+                                                        isSeekingPc = true
+                                                        seekDraftPc = it
+                                                    },
+                                                    onValueChangeFinished = {
+                                                        desktopClient.seek(seekDraftPc.toLong())
+                                                        isSeekingPc = false
+                                                    },
+                                                    valueRange = 0f..maxDur,
+                                                )
+                                            }
+                                            var isAdjustingVolPc by remember { mutableStateOf(false) }
+                                            var volDraftPc by remember { androidx.compose.runtime.mutableFloatStateOf(desktopState.volume) }
+                                            val displayedVol = if (isAdjustingVolPc) volDraftPc else desktopState.volume.coerceIn(0f, 1f)
+                                            Column {
+                                                Text(
+                                                    "Volume PC (${(displayedVol * 100).roundToInt()}%)",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                Slider(
+                                                    value = displayedVol.coerceIn(0f, 1f),
+                                                    onValueChange = {
+                                                        isAdjustingVolPc = true
+                                                        volDraftPc = it
+                                                    },
+                                                    onValueChangeFinished = {
+                                                        desktopClient.setVolume(volDraftPc)
+                                                        isAdjustingVolPc = false
+                                                    },
+                                                    valueRange = 0f..1f,
+                                                )
+                                            }
+                                            if (desktopState.queue.isNotEmpty()) {
+                                                HorizontalDivider()
+                                                Text(
+                                                    "Coda PC (${desktopState.queue.size})",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                                desktopState.queue.take(12).forEachIndexed { idx, qItem ->
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .clickable { desktopClient.playQueueIndex(idx) }
+                                                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                    ) {
+                                                        Text(
+                                                            "${idx + 1}.",
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            modifier = Modifier.width(24.dp),
+                                                        )
+                                                        Column(Modifier.weight(1f)) {
+                                                            Text(
+                                                                qItem.title,
+                                                                style = MaterialTheme.typography.bodyMedium,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                            )
+                                                            if (qItem.artist.isNotBlank()) {
+                                                                Text(
+                                                                    qItem.artist,
+                                                                    style = MaterialTheme.typography.bodySmall,
+                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                    maxLines = 1,
+                                                                    overflow = TextOverflow.Ellipsis,
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            Text(
+                                                "Apri Spitify Desktop su Windows o Linux → Controllo Remoto / Dispositivi, poi scansiona il QR Code, cerca il PC o incolla il link.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Button(
+                                                onClick = {
+                                                    runCatching {
+                                                        val options = com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
+                                                            .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE)
+                                                            .enableAutoZoom()
+                                                            .build()
+                                                        com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(context, options)
+                                                            .startScan()
+                                                            .addOnSuccessListener { barcode ->
+                                                                val scanned = barcode.rawValue.orEmpty()
+                                                                if (scanned.isNotBlank()) {
+                                                                    desktopUrlInput = scanned
+                                                                    desktopClient.connect(scanned)
+                                                                }
+                                                            }
+                                                            .addOnFailureListener {
+                                                                viewModel.showToast("Scanner QR non disponibile: usa la ricerca Wi-Fi o incolla il link")
+                                                            }
+                                                    }.onFailure {
+                                                        viewModel.showToast("Scanner QR non disponibile: usa la ricerca Wi-Fi o incolla il link")
+                                                    }
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Icon(androidx.compose.material.icons.Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Spacer(Modifier.width(8.dp))
+                                                Text("Scansiona QR Code del PC")
+                                            }
+                                            OutlinedButton(
+                                                onClick = { desktopClient.discoverDesktops() },
+                                                enabled = !desktopState.discovering,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Text(if (desktopState.discovering) "Ricerca in corso…" else "Cerca PC sulla rete Wi-Fi")
+                                            }
+                                            desktopState.discovered.forEach { pc ->
+                                                Surface(
+                                                    onClick = { desktopClient.connect(pc.wsUrl) },
+                                                    shape = RoundedCornerShape(14.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.padding(12.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                    ) {
+                                                        Icon(Icons.Rounded.SmartDisplay, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                                        Spacer(Modifier.width(10.dp))
+                                                        Column(Modifier.weight(1f)) {
+                                                            Text(pc.name, fontWeight = FontWeight.SemiBold)
+                                                            Text(pc.wsUrl, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        }
+                                                        Text("Connetti", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                                    }
+                                                }
+                                            }
+                                            OutlinedTextField(
+                                                value = desktopUrlInput,
+                                                onValueChange = { desktopUrlInput = it },
+                                                label = { Text("Link QR Desktop (ws://IP:8767/?token=...)") },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                            Button(
+                                                onClick = { desktopClient.connect(desktopUrlInput) },
+                                                enabled = desktopUrlInput.isNotBlank() && !desktopState.connecting,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Text(if (desktopState.connecting) "Connessione…" else "Connetti al PC")
+                                            }
+                                        }
+                                        desktopState.error?.let { err ->
+                                            Text(
+                                                err,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(6.dp))
+                                SectionLabel("Server remoto Android (controlla il telefono dal PC)")
                                 val lanRemote = viewModel.lanRemoteServer
                                 val isRunning by lanRemote.isRunning.collectAsStateWithLifecycle()
                                 val address by lanRemote.serverAddress.collectAsStateWithLifecycle()
+                                val pairingToken by lanRemote.pairingToken.collectAsStateWithLifecycle()
                                 val rowCount = if (isRunning) 3 else 2
                                 SettingsGroup(rowCount = rowCount) { index, position ->
                                     when (index) {
@@ -979,9 +1235,9 @@ fun SettingsScreen(
                                                     icon = Icons.Rounded.QrCode,
                                                     iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                                     iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                    title = "QR Code Pairing",
-                                                    subtitle = "Generate a QR code to pair another device",
-                                                    onClick = { /* TODO */ },
+                                                    title = "QR Code abbinamento",
+                                                    subtitle = "Mostra il QR Code per collegare un altro dispositivo",
+                                                    onClick = { showLanQrDialog = true },
                                                     position = position,
                                                     isHighlighted = (highlightedSettingId == "lan_remote.qr_pairing"),
                                                 )
@@ -1004,13 +1260,50 @@ fun SettingsScreen(
                                                     iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                                     iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                                     title = stringResource(R.string.settings_lan_remote_address),
-                                                    subtitle = address ?: "Detecting IP...",
-                                                    onClick = {},
+                                                    subtitle = address ?: "Rilevamento IP…",
+                                                    onClick = { showLanQrDialog = true },
                                                     position = position,
                                                 )
                                             }
                                         }
                                     }
+                                }
+                                if (showLanQrDialog && isRunning) {
+                                    val qrPayload = "${address.orEmpty()}?token=${pairingToken.orEmpty()}"
+                                    AlertDialog(
+                                        onDismissRequest = { showLanQrDialog = false },
+                                        title = { Text("QR Code Abbinamento") },
+                                        text = {
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                com.gabribu.spitify.ui.common.QrCodeImage(
+                                                    content = qrPayload,
+                                                    contentDescription = "QR abbinamento LAN",
+                                                    size = 180.dp,
+                                                )
+                                                Text(
+                                                    address ?: "IP non rilevato",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                                pairingToken?.let { tok ->
+                                                    Text(
+                                                        "Token: $tok",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = { showLanQrDialog = false }) {
+                                                Text("Chiudi")
+                                            }
+                                        },
+                                    )
                                 }
                             }
                         }
@@ -1622,7 +1915,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel("Lyrics & Sync")
-                    SettingsGroup(rowCount = 6) { index, position ->
+                    SettingsGroup(rowCount = 7) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Lyrics,
@@ -1644,7 +1937,17 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_animation"),
                             )
-                            2 -> SettingsToggleCard(
+                            2 -> SettingsActionCard(
+                                icon = Icons.Rounded.FormatListBulleted,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = "Modalità visualizzazione testi",
+                                subtitle = misc.lyricsScrollMode.titleIt,
+                                onClick = { showLyricsScrollModeDialog = true },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.lyrics_scroll_mode"),
+                            )
+                            3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Subtitles,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1659,7 +1962,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.word_by_word_lyrics"),
                             )
-                            3 -> SettingsToggleCard(
+                            4 -> SettingsToggleCard(
                                 icon = Icons.Rounded.FormatListBulleted,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1669,7 +1972,7 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setLyricsCentered,
                                 position = position,
                             )
-                            4 -> SettingsActionCard(
+                            5 -> SettingsActionCard(
                                 icon = Icons.Rounded.Timer,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -2585,7 +2888,7 @@ fun SettingsScreen(
                     SettingsGroup(rowCount = 3) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
-                                icon = Icons.AutoMirrored.Rounded.Send,
+                                icon = Icons.Rounded.Language,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = "Sito Web",
@@ -2646,67 +2949,6 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(4.dp))
 
-                    // Prominent Update Available Banner Card (if newer version detected)
-                    if (updateInfo.isUpdateAvailable) {
-                        Surface(
-                            shape = CardOuterShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shadowElevation = 3.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(CardOuterShape)
-                                .clickable { viewModel.openUpdate(context) },
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(46.dp)
-                                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CloudDownload,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Update Available!",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    )
-                                    Text(
-                                        text = "Version ${updateInfo.latestVersion} is ready to install",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                ) {
-                                    Text(
-                                        text = "Update",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    }
-
                     AboutCard(
                         versionName = appVersionName(context),
                         appIcon = theme?.appIcon ?: AppIcon.ORIGINAL,
@@ -2714,76 +2956,23 @@ fun SettingsScreen(
 
                     Spacer(Modifier.height(10.dp))
 
-                    SettingsGroup(rowCount = 3) { index, position ->
-                        when (index) {
-                            0 -> SettingsActionCard(
-                                icon = Icons.Rounded.CloudDownload,
-                                iconContainer = if (updateInfo.isUpdateAvailable) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = if (updateInfo.isUpdateAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = if (updateInfo.isUpdateAvailable) "Update Ready (${updateInfo.latestVersion})" else "Check for Updates",
-                                subtitle = when {
-                                    updateInfo.isChecking -> "Checking GitHub releases..."
-                                    updateInfo.isUpdateAvailable -> {
-                                        val fileName = updateInfo.downloadFileName
-                                        if (!fileName.isNullOrBlank()) "Tap to download $fileName" else "Tap to download new version"
-                                    }
-                                    !updateInfo.message.isNullOrBlank() -> updateInfo.message.orEmpty()
-                                    else -> "Current version: ${appVersionName(context)}"
-                                },
-                                onClick = {
-                                    if (updateInfo.isUpdateAvailable) {
-                                        viewModel.openUpdate(context)
-                                    } else {
-                                        viewModel.checkForUpdates()
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.check_updates"),
-                            )
-                            1 -> SettingsActionCard(
-                                icon = Icons.Rounded.Code,
-                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = stringResource(R.string.settings_source_code),
-                                subtitle = "github.com/gabribufo-sudo/Spitify",
-                                onClick = {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gabribufo-sudo/Spitify"))
-                                    if (!startActivitySafely(context, intent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.source_code"),
-                            )
-                            else -> SettingsActionCard(
-                                icon = Icons.Rounded.Download,
-                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = stringResource(R.string.settings_desktop_app),
-                                subtitle = "github.com/gabribufo-sudo/Spitify/releases",
-                                onClick = {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gabribufo-sudo/Spitify/releases"))
-                                    if (!startActivitySafely(context, intent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.desktop_app"),
-                            )
-                        }
+                    SettingsGroup(rowCount = 1) { _, position ->
+                        SettingsActionCard(
+                            icon = Icons.Rounded.Download,
+                            iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            title = stringResource(R.string.settings_desktop_app),
+                            subtitle = "spitify-website.vercel.app",
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://spitify-website.vercel.app/"))
+                                if (!startActivitySafely(context, intent)) {
+                                    viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
+                                }
+                            },
+                            position = position,
+                            isHighlighted = (highlightedSettingId == "about.desktop_app"),
+                        )
                     }
-
-                    Spacer(Modifier.height(14.dp))
-                    SectionLabel("More from us")
-                    Spacer(Modifier.height(8.dp))
-                    MoreFromUsCard(
-                        onOpenUrl = { url ->
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                            if (!startActivitySafely(context, intent)) {
-                                viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
-                            }
-                        }
-                    )
                 }
             }
                     }
@@ -3123,6 +3312,47 @@ fun SettingsScreen(
                 showLyricsStyleDialog = false
             },
             onDismiss = { showLyricsStyleDialog = false },
+        )
+    }
+
+    if (showLyricsScrollModeDialog) {
+        AlertDialog(
+            onDismissRequest = { showLyricsScrollModeDialog = false },
+            title = { Text("Modalità visualizzazione testi") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.gabribu.spitify.ui.player.LyricsScrollMode.entries.forEach { mode ->
+                        val selected = misc.lyricsScrollMode == mode
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    viewModel.setLyricsScrollMode(mode)
+                                    showLyricsScrollModeDialog = false
+                                }
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = selected,
+                                onClick = {
+                                    viewModel.setLyricsScrollMode(mode)
+                                    showLyricsScrollModeDialog = false
+                                },
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(mode.titleIt, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                Text(mode.subtitleIt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLyricsScrollModeDialog = false }) { Text("Chiudi") }
+            },
         )
     }
 

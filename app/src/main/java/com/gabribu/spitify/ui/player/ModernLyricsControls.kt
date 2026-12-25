@@ -143,28 +143,58 @@ internal fun SyncedLyricsProgressHost(
     val currentPosition: () -> Long = remember(clock) {
         { framePositionMs.longValue + offsetState }
     }
-    ModernSyncedLyricsList(
-        stage = stage,
-        sourceLines = lines,
-        isOverallRtl = isOverallRtl,
-        normalStyle = normalStyle,
-        accompanimentStyle = accompanimentStyle,
-        currentPositionMs = currentPosition,
-        isPlaying = state.isPlaying && !state.isBuffering,
-        onSeek = { lineTimeMs ->
-            // Inverse of the highlight shift: tap targets audio time.
-            val target = (lineTimeMs - lyricsOffsetMs).coerceAtLeast(0L)
-            clock.seek(target, System.nanoTime())
-            framePositionMs.longValue = target
-            player.seekTo(target)
-        },
-        subLines = subLines,
-        subReveal = subReveal,
-        subLineStyle = subLineStyle,
-        displayMode = displayMode,
-        lyricsStyle = lyricsStyle,
-        modifier = modifier,
-    )
+    val onSeekLine: (Long) -> Unit = { lineTimeMs ->
+        // Inverse of the highlight shift: tap targets audio time.
+        val target = (lineTimeMs - lyricsOffsetMs).coerceAtLeast(0L)
+        clock.seek(target, System.nanoTime())
+        framePositionMs.longValue = target
+        player.seekTo(target)
+    }
+    when (LocalLyricsScrollMode.current) {
+        LyricsScrollMode.SYNCED_AUTO_SCROLL -> ModernSyncedLyricsList(
+            stage = stage,
+            sourceLines = lines,
+            isOverallRtl = isOverallRtl,
+            normalStyle = normalStyle,
+            accompanimentStyle = accompanimentStyle,
+            currentPositionMs = currentPosition,
+            isPlaying = state.isPlaying && !state.isBuffering,
+            onSeek = onSeekLine,
+            subLines = subLines,
+            subReveal = subReveal,
+            subLineStyle = subLineStyle,
+            displayMode = displayMode,
+            lyricsStyle = lyricsStyle,
+            modifier = modifier,
+        )
+        LyricsScrollMode.CONTINUOUS_SHEET -> ContinuousSheetLyricsView(
+            lines = lines,
+            currentPositionMs = currentPosition,
+            normalStyle = normalStyle,
+            onSeek = onSeekLine,
+            subLines = subLines,
+            subLineStyle = subLineStyle,
+            modifier = modifier,
+        )
+        LyricsScrollMode.TELEPROMPTER_HORIZONTAL -> TeleprompterHorizontalLyricsView(
+            lines = lines,
+            currentPositionMs = currentPosition,
+            normalStyle = normalStyle,
+            onSeek = onSeekLine,
+            subLines = subLines,
+            subLineStyle = subLineStyle,
+            modifier = modifier,
+        )
+        LyricsScrollMode.TWO_LINE_FOCUS -> TwoLineFocusLyricsView(
+            lines = lines,
+            currentPositionMs = currentPosition,
+            normalStyle = normalStyle,
+            onSeek = onSeekLine,
+            subLines = subLines,
+            subLineStyle = subLineStyle,
+            modifier = modifier,
+        )
+    }
 }
 
 /**

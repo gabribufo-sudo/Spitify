@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Spitify</string>
     <string name="widget_name">Spitify 플레이어</string>
@@ -7,11 +7,9 @@
     <string name="nav_feed">피드</string>
     <string name="nav_stats">통계</string>
     <string name="nav_playlists">라이브러리</string>
+    <string name="nav_metronome">메트로놈</string>
     <string name="nav_create_playlist">플레이리스트 만들기 / 생성</string>
-    <string name="update_available">업데이트 있음</string>
     <string name="update">업데이트</string>
-    <string name="dismiss_update">업데이트 닫기</string>
-    <string name="update_ready_to_install">Spitify v%1$s를 설치할 수 있습니다</string>
 
     <string name="settings">설정</string>
     <string name="settings_section_language">언어</string>
@@ -92,12 +90,8 @@
     <string name="settings_restore_sub">백업 또는 플레이리스트 JSON 불러오기</string>
 
     <string name="settings_section_about">정보</string>
-    <string name="settings_updates_support">업데이트 및 지원</string>
-    <string name="settings_more_from_us">개발자의 다른 앱</string>
     <string name="settings_diagnostics">진단 내보내기</string>
     <string name="settings_diagnostics_sub">문제 해결을 위해 로그 공유</string>
-    <string name="settings_check_updates">업데이트 확인</string>
-    <string name="settings_source_code">소스 코드</string>
 
     <string name="common_cancel">취소</string>
     <string name="common_done">완료</string>
@@ -815,8 +809,6 @@
     <string name="set_discord_on">켜짐 • 트랙, 품질, 커버가 Discord 프로필에 표시됩니다.</string>
     <string name="set_discord_off">꺼짐 • Spitify이(가) Discord 프로필에서 제외됩니다.</string>
     <string name="set_website_sub">Spitify 공식 웹사이트 방문</string>
-    <string name="set_community_discussions">커뮤니티 토론</string>
-    <string name="set_community_discussions_sub">GitHub에서 Spitify 공식 토론 방문</string>
     <string name="toast_no_browser_website">Spitify 웹사이트를 열 브라우저가 없습니다</string>
     <string name="toast_no_browser">호환되는 브라우저가 없습니다.</string>
     <string name="toast_no_browser_plain">사용할 수 있는 브라우저가 없습니다.</string>
@@ -872,7 +864,7 @@
     <string name="set_cat_data">데이터 및 스토리지</string>
     <string name="set_cat_data_sub">백업 및 복원, 캐시 삭제, CSV 기록, 데이터 재설정</string>
     <string name="set_cat_about">소개 및 시스템</string>
-    <string name="set_cat_about_sub">앱 언어, 업데이트, 커뮤니티, 진단, 소스 코드</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">무손실 및 YouTube</string>
     <string name="set_battery_restricted">제한됨 • Samsung Device Care/잠자기 앱에서 제외하려면 탭하세요.</string>
     <string name="set_clarity_bypass">선명도 공간 우회</string>

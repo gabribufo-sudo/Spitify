@@ -119,9 +119,9 @@ internal fun TrackDownloadManager.openPublicOutputStream(
         if (!targetDir.exists() && !targetDir.mkdirs() && !targetDir.exists()) {
             throw IOException("Could not create private download directory: ${targetDir.absolutePath}")
         }
-        val destFile = File(targetDir, filename)
-        val stream = FileOutputStream(destFile, false)
-        return Triple(stream, null, destFile)
+        val partFile = File(targetDir, "$filename.part")
+        val stream = FileOutputStream(partFile, false)
+        return Triple(stream, null, partFile)
     }
 
 
@@ -489,7 +489,7 @@ internal suspend fun TrackDownloadManager.restoreDownloadsAfterReinstallImpl(): 
             }
 
             // 2. Query MediaStore for audio items in the download folders (active + legacy)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && hasStoragePermission()) {
                 val projection = arrayOf(
                     MediaStore.Audio.Media._ID,
                     MediaStore.Audio.Media.TITLE,
@@ -743,7 +743,7 @@ internal suspend fun TrackDownloadManager.syncDownloadsFromStorageImpl() = withC
         }
 
         // 2. Query MediaStore for items in the download folders (active + legacy)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && hasStoragePermission()) {
             val projection = arrayOf(
                 MediaStore.Audio.Media._ID,
                 MediaStore.Audio.Media.TITLE,

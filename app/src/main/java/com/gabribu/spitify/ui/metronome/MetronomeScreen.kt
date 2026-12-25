@@ -2,6 +2,8 @@ package com.gabribu.spitify.ui.metronome
 
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -58,11 +60,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
@@ -116,10 +119,11 @@ fun MetronomeScreen(
 
     var metronomeRunning by remember { mutableStateOf(false) }
     var litBeat by remember { mutableIntStateOf(-1) }
-    var pendulumAngle by remember { mutableFloatStateOf(0f) }
+    val pendulumAngleState = remember { mutableFloatStateOf(0f) }
     var beatPulseId by remember { mutableIntStateOf(0) }
     var beatGlow by remember { mutableFloatStateOf(0.04f) }
-    val animatedBeatGlow by animateFloatAsState(beatGlow, tween(120), label = "beatGlassGlow")
+    val animatedBeatGlow = animateFloatAsState(beatGlow, tween(120), label = "beatGlassGlow")
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
     // Toggles
     var vibrationEnabled by remember { mutableStateOf(true) }
     var flashEnabled by remember { mutableStateOf(false) }
@@ -152,36 +156,36 @@ fun MetronomeScreen(
                 beatModes = beatModes,
                 positionMs = { SystemClock.elapsedRealtime() },
                 onBeatCallback = { beatIdx, isAccent ->
-                    litBeat = beatIdx
-                    beatPulseId++
+                    mainHandler.post {
+                        litBeat = beatIdx
+                        beatPulseId++
 
-                    // Trigger vibration
-                    if (vibrationEnabled && vibrator?.hasVibrator() == true) {
-                        runCatching {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                val effect = VibrationEffect.createOneShot(
-                                    if (isAccent) 35L else 18L,
-                                    if (isAccent) 255 else 120
-                                )
-                                vibrator.vibrate(effect)
-                            } else {
-                                @Suppress("DEPRECATION")
-                                vibrator.vibrate(if (isAccent) 35L else 18L)
+                        if (vibrationEnabled && vibrator?.hasVibrator() == true) {
+                            runCatching {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    val effect = VibrationEffect.createOneShot(
+                                        if (isAccent) 35L else 18L,
+                                        if (isAccent) 255 else 120
+                                    )
+                                    vibrator.vibrate(effect)
+                                } else {
+                                    @Suppress("DEPRECATION")
+                                    vibrator.vibrate(if (isAccent) 35L else 18L)
+                                }
                             }
                         }
-                    }
 
-                    // Trigger flash glow
-                    if (flashEnabled) {
-                        scope.launch {
-                            flashAlpha = 0.8f
-                            delay(40L)
-                            flashAlpha = 0f
+                        if (flashEnabled) {
+                            scope.launch {
+                                flashAlpha = 0.8f
+                                delay(40L)
+                                flashAlpha = 0f
+                            }
                         }
                     }
                 },
                 onError = { error ->
-                    scope.launch {
+                    mainHandler.post {
                         metronomeRunning = false
                         Toast.makeText(
                             context,
@@ -192,19 +196,20 @@ fun MetronomeScreen(
                 },
             )
 
-            // Oscillating pendulum animation loop
+            // Frame-synced pendulum update read only in Canvas draw phase (zero recompositions).
             val startTimeNs = SystemClock.elapsedRealtimeNanos()
+            val beatPeriodNs = (60_000_000_000.0 / bpm.coerceIn(30, 300)).toDouble()
             while (metronomeRunning) {
-                val elapsedNs = SystemClock.elapsedRealtimeNanos() - startTimeNs
-                val beatPeriodNs = (60_000_000_000.0 / bpm.coerceIn(30, 300)).toDouble()
-                val phase = (elapsedNs % (2.0 * beatPeriodNs)) / beatPeriodNs
-                pendulumAngle = (sin(phase * PI) * 25.0).toFloat()
-                delay(12L)
+                withFrameNanos {
+                    val elapsedNs = SystemClock.elapsedRealtimeNanos() - startTimeNs
+                    val phase = (elapsedNs % (2.0 * beatPeriodNs)) / beatPeriodNs
+                    pendulumAngleState.floatValue = (sin(phase * PI) * 25.0).toFloat()
+                }
             }
         } else {
             engine.stop()
             litBeat = -1
-            pendulumAngle = 0f
+            pendulumAngleState.floatValue = 0f
         }
     }
 
@@ -292,7 +297,7 @@ fun MetronomeScreen(
                     .metronomeGlassSurface(
                         shape = RoundedCornerShape(28.dp),
                         enabled = liquidGlass,
-                        glow = animatedBeatGlow,
+                        glow = { animatedBeatGlow.value },
                         base = MaterialTheme.colorScheme.surfaceContainerHigh,
                         accent = MaterialTheme.colorScheme.primary,
                     ),
@@ -359,8 +364,8 @@ fun MetronomeScreen(
                                 )
                             }
 
-                            // Pendolo rotabile
-                            val rad = pendulumAngle * (PI / 180.0).toFloat()
+                            // Pendolo rotabile (letto solo in draw phase)
+                            val rad = pendulumAngleState.floatValue * (PI / 180.0).toFloat()
                             val rodLength = (bottomY - topY) * 0.85f
                             val bobX = centerX + sin(rad) * rodLength
                             val bobY = topY + kotlin.math.cos(rad) * rodLength
@@ -438,12 +443,11 @@ fun MetronomeScreen(
                                 shape = CircleShape,
                                 color = ledColor,
                                 modifier = Modifier
-                                    .size((if (index == 0) 44.dp else 38.dp) * scale)
-                                    .shadow(
-                                        elevation = if (isLit && mode == BeatMode.ACCENT) 12.dp else 2.dp,
-                                        shape = CircleShape,
-                                        spotColor = if (mode == BeatMode.ACCENT) MaterialTheme.colorScheme.primary else Color.Transparent
-                                    ),
+                                    .size(if (index == 0) 44.dp else 38.dp)
+                                    .graphicsLayer {
+                                        scaleX = scale
+                                        scaleY = scale
+                                    },
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -488,7 +492,7 @@ fun MetronomeScreen(
                     .metronomeGlassSurface(
                         shape = RoundedCornerShape(28.dp),
                         enabled = liquidGlass,
-                        glow = animatedBeatGlow,
+                        glow = { animatedBeatGlow.value },
                         base = MaterialTheme.colorScheme.surfaceContainerHigh,
                         accent = MaterialTheme.colorScheme.primary,
                     ),
@@ -787,15 +791,15 @@ fun MetronomeScreen(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = sound.label,
+                                        text = if (sound == ClickSound.WOOD) "Legno" else sound.label,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
+                                        maxLines = 1,
                                     )
                                 }
                             }
@@ -866,14 +870,20 @@ fun MetronomeScreen(
                 onClick = { metronomeRunning = !metronomeRunning },
                 shape = RoundedCornerShape(24.dp),
                 color = if (metronomeRunning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+                border = if (liquidGlass) {
+                    androidx.compose.foundation.BorderStroke(
+                        0.8.dp,
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.34f),
+                                Color.White.copy(alpha = 0.08f),
+                            ),
+                        ),
+                    )
+                } else null,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
-                    .liquidGlassChrome(
-                        RoundedCornerShape(24.dp),
-                        enabled = liquidGlass,
-                        preset = LiquidGlassPreset.FloatingControls
-                    )
+                    .height(64.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxSize(),
@@ -905,7 +915,7 @@ fun MetronomeScreen(
 private fun Modifier.metronomeGlassSurface(
     shape: RoundedCornerShape,
     enabled: Boolean,
-    glow: Float,
+    glow: () -> Float,
     base: Color,
     accent: Color,
 ): Modifier {
@@ -942,7 +952,7 @@ private fun Modifier.metronomeGlassSurface(
             if (enabled) {
                 drawRoundRect(
                     brush = Brush.radialGradient(
-                        colors = listOf(accent.copy(alpha = glow), Color.Transparent),
+                        colors = listOf(accent.copy(alpha = glow()), Color.Transparent),
                         center = Offset(size.width / 2f, 0f),
                         radius = size.maxDimension * 0.9f,
                     ),

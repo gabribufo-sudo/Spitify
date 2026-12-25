@@ -282,6 +282,8 @@ data class MiscSettings(
     val crossfadeSeconds: Int = 5,
     /** Player seekbar visual style (Default, Wavy, Waveform). */
     val lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
+    val lyricsScrollMode: com.gabribu.spitify.ui.player.LyricsScrollMode =
+        com.gabribu.spitify.ui.player.LyricsScrollMode.SYNCED_AUTO_SCROLL,
     val seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     /** Animated wavy seekbar in the player (kept for backward compatibility). */
     val wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
@@ -571,6 +573,7 @@ class SettingsPreferences @Inject constructor(
         val AUTOPLAY_SIMILAR_ENABLED = booleanPreferencesKey("lw_autoplay_similar_enabled")
         val CROSSFADE_SECONDS = intPreferencesKey("lw_crossfade_seconds")
         val LYRICS_STYLE = stringPreferencesKey("lw_lyrics_style")
+        val LYRICS_SCROLL_MODE = stringPreferencesKey("lw_lyrics_scroll_mode")
         val SEEKBAR_STYLE = stringPreferencesKey("lw_seekbar_style")
         val WAVY_SEEKBAR_ENABLED = booleanPreferencesKey("lw_wavy_seekbar_enabled")
         val ROTATING_BACKGROUND_ENABLED = booleanPreferencesKey("lw_rotating_background_enabled")
@@ -717,8 +720,11 @@ class SettingsPreferences @Inject constructor(
                 lyricsCentered = p.readSafely(Keys.LYRICS_CENTERED) ?: false,
                 crossfadeEnabled = p.readSafely(Keys.CROSSFADE_ENABLED) ?: false,
                 autoplaySimilarEnabled = p.readSafely(Keys.AUTOPLAY_SIMILAR_ENABLED) ?: true,
-                crossfadeSeconds = (p.readSafely(Keys.CROSSFADE_SECONDS) ?: 5).coerceIn(1, 12),
+                crossfadeSeconds = (p.readSafely(Keys.CROSSFADE_SECONDS) ?: 5).coerceIn(0, 12),
                 lyricsStyle = LyricsStyle.fromId(p.readSafely(Keys.LYRICS_STYLE)),
+                lyricsScrollMode = com.gabribu.spitify.ui.player.LyricsScrollMode.fromId(
+                    p.readSafely(Keys.LYRICS_SCROLL_MODE),
+                ),
                 seekbarStyle = SeekbarStyle.fromId(p.readSafely(Keys.SEEKBAR_STYLE), p.readSafely(Keys.WAVY_SEEKBAR_ENABLED)),
                 wavySeekbarEnabled = SeekbarStyle.fromId(p.readSafely(Keys.SEEKBAR_STYLE), p.readSafely(Keys.WAVY_SEEKBAR_ENABLED)) == SeekbarStyle.WAVY,
                 rotatingBackgroundEnabled = NowPlayingBackgroundStyle.fromId(
@@ -1232,11 +1238,15 @@ class SettingsPreferences @Inject constructor(
     }
 
     suspend fun setCrossfadeSeconds(seconds: Int) {
-        dataStore.edit { it[Keys.CROSSFADE_SECONDS] = seconds.coerceIn(1, 12) }
+        dataStore.edit { it[Keys.CROSSFADE_SECONDS] = seconds.coerceIn(0, 12) }
     }
 
     suspend fun setLyricsStyle(style: LyricsStyle) {
         dataStore.edit { it[Keys.LYRICS_STYLE] = style.id }
+    }
+
+    suspend fun setLyricsScrollMode(mode: com.gabribu.spitify.ui.player.LyricsScrollMode) {
+        dataStore.edit { it[Keys.LYRICS_SCROLL_MODE] = mode.id }
     }
 
     suspend fun setSeekbarStyle(style: SeekbarStyle) {

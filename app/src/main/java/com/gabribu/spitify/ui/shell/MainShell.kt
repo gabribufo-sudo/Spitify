@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectableGroup
@@ -117,6 +118,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import android.view.HapticFeedbackConstants
@@ -173,28 +175,18 @@ import com.gabribu.spitify.ui.theme.liquidGlassSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import com.gabribu.spitify.ui.navigation.MainTab
 import io.github.fletchmckee.liquid.liquefiable
 import io.github.fletchmckee.liquid.rememberLiquidState
 import javax.inject.Inject
 
-/** Thin bridge exposing AppUpdateManager's live update state to MainShell */
 @HiltViewModel
 class MainShellViewModel @Inject constructor(
-    val appUpdateManager: com.gabribu.spitify.data.update.AppUpdateManager,
     val ytAuthManager: com.gabribu.spitify.data.ytmusic.YtMusicAuthManager,
     val settingsPreferences: com.gabribu.spitify.data.local.SettingsPreferences,
 ) : ViewModel() {
-    val updateInfo = appUpdateManager.updateInfo
     val ytConnection = ytAuthManager.connection
     val settings = settingsPreferences.settings
-
-    fun dismissUpdate(version: String) {
-        appUpdateManager.dismissUpdate(version)
-    }
-
-    fun openUpdate(context: android.content.Context) {
-        appUpdateManager.openUpdate(context)
-    }
 
     fun setSuppressYouTubeLoginPrompt(suppress: Boolean) {
         viewModelScope.launch {
@@ -207,13 +199,6 @@ class MainShellViewModel @Inject constructor(
             settingsPreferences.setDismissedJoinSupportPrompt(dismissed)
         }
     }
-}
-
-private enum class MainTab(val labelRes: Int) {
-    FEED(com.gabribu.spitify.R.string.nav_feed),
-    STATS(com.gabribu.spitify.R.string.nav_stats),
-    PLAYLISTS(com.gabribu.spitify.R.string.nav_playlists),
-    METRONOME(com.gabribu.spitify.R.string.nav_metronome),
 }
 
 /** Shared with any screen hosted inside [MainShell] so their scrolling
@@ -269,6 +254,10 @@ fun MainShell(
     onOpenPodcastShow: (String) -> Unit = {},
     onOpenYouTubeLogin: () -> Unit = {},
     onReturnToHome: () -> Boolean = { false },
+    pendingTabTarget: MainTab? = null,
+    onConsumePendingTab: () -> Unit = {},
+    pendingLibraryFavorites: Boolean = false,
+    onConsumePendingLibraryFavorites: () -> Unit = {},
     /** True once Home is the only screen showing; false while a page covers it or slides over it. */
     isCurrent: () -> Boolean = { true },
     mainShellViewModel: MainShellViewModel = hiltViewModel(),
@@ -288,6 +277,23 @@ fun MainShell(
     var selectedTabIndex by remember { mutableIntStateOf(pagerState.currentPage) }
     var liquidNavigationJob by remember { mutableStateOf<Job?>(null) }
     var liquidNavigationRequest by remember { mutableIntStateOf(0) }
+    LaunchedEffect(pendingTabTarget) {
+        val targetTab = pendingTabTarget ?: return@LaunchedEffect
+        val targetIdx = targetTab.index.coerceIn(0, tabs.lastIndex)
+        val request = ++liquidNavigationRequest
+        liquidNavigationJob?.cancel()
+        selectedTabIndex = targetIdx
+        liquidNavigationJob = scope.launch {
+            try {
+                pagerState.scrollToPage(targetIdx)
+            } finally {
+                if (request == liquidNavigationRequest) {
+                    selectedTabIndex = pagerState.settledPage
+                }
+            }
+        }
+        onConsumePendingTab()
+    }
     LaunchedEffect(pagerState.currentPage, pagerState.settledPage, pagerState.isScrollInProgress, liquidNavigationJob) {
         if (liquidNavigationJob?.isActive != true) {
             val targetPage = if (!pagerState.isScrollInProgress) pagerState.settledPage else pagerState.currentPage
@@ -488,14 +494,14 @@ fun MainShell(
                             onOpenPlaylist = onOpenPlaylist,
                             onOpenFeedPlaylist = onOpenFeedPlaylist,
                             onOpenGenerator = onOpenGenerator,
+                            pendingFavorites = pendingLibraryFavorites,
+                            onConsumePendingFavorites = onConsumePendingLibraryFavorites,
                         )
                         MainTab.METRONOME -> com.gabribu.spitify.ui.metronome.MetronomeScreen()
                     }
                 }
             }
         }
-
-        // The update prompt is the app-wide dialog (ui/update/AppUpdateDialog), opened on launch.
 
         val bottomNavSlot = com.gabribu.spitify.ui.player.LocalBottomNavSlot.current
         val md3NavBar = LocalMd3NavBar.current
@@ -505,29 +511,6 @@ fun MainShell(
 
         val currentSelectedIndex by androidx.compose.runtime.rememberUpdatedState(selectedTabIndex)
         val navHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-        val currentOnSelect by androidx.compose.runtime.rememberUpdatedState { index: Int ->
-            navHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
-            if (tabs[index] == MainTab.FEED) {
-                val wasOnDetail = onReturnToHome()
-                if (wasOnDetail) {
-                    if (selectedTabIndex != feedIndex) selectedTabIndex = feedIndex
-                    scope.launch { pagerState.scrollToPage(feedIndex) }
-                    return@rememberUpdatedState
-                }
-                if (pagerState.currentPage != feedIndex) {
-                    if (selectedTabIndex != feedIndex) selectedTabIndex = feedIndex
-                    scope.launch { pagerState.scrollToPage(feedIndex) }
-                    return@rememberUpdatedState
-                }
-                feedTapEvents.tryEmit(Unit)
-            } else {
-                if (index != selectedTabIndex) selectedTabIndex = index
-                scope.launch { pagerState.scrollToPage(index) }
-            }
-            Unit
-        }
-        val currentOnOpenGenerator by androidx.compose.runtime.rememberUpdatedState(onOpenGenerator)
-
         // A scrub commits once on release. It must never use Feed's re-tap
         // refresh action, or enqueue a page animation at every crossed tab.
         fun selectLiquidTab(index: Int, refreshIfSelected: Boolean) {
@@ -555,6 +538,10 @@ fun MainShell(
                 }
             }
         }
+        val currentOnSelect by androidx.compose.runtime.rememberUpdatedState { index: Int ->
+            selectLiquidTab(index, refreshIfSelected = true)
+        }
+        val currentOnOpenGenerator by androidx.compose.runtime.rememberUpdatedState(onOpenGenerator)
         val currentOnLiquidSelect by androidx.compose.runtime.rememberUpdatedState { index: Int ->
             selectLiquidTab(index, refreshIfSelected = true)
         }
@@ -590,32 +577,34 @@ fun MainShell(
                         val barModifier = Modifier.align(Alignment.BottomCenter).collapsingNavBar(collapseProgress)
                         val pillModifier = Modifier.align(Alignment.BottomStart).collapsedNavPill(collapseProgress)
                         val expand = { collapse?.expand(); Unit }
-                        if (navigationLiquidState != null) {
-                            LiquidNavigationBar(
-                                liquidState = navigationLiquidState,
-                                items = liquidItems,
-                                selectedIndex = currentSelectedIndex,
-                                onSelect = currentOnLiquidSelect,
-                                onScrubSelect = currentOnScrubSelect,
-                                modifier = barModifier,
-                                style = if (material3NavigationEnabled) {
-                                    LiquidNavigationStyle.Material3
-                                } else {
-                                    LiquidNavigationStyle.Tabs
-                                },
-                            )
-                            LiquidNavigationPill(navigationLiquidState, liquidItems[currentSelectedIndex], expand, pillModifier)
-                        } else {
-                            FloatingNavBar(
-                                backdrop = navigationBackdrop,
-                                tabs = tabs,
-                                selectedIndex = currentSelectedIndex,
-                                onSelect = currentOnSelect,
-                                onOpenGenerator = currentOnOpenGenerator,
-                                modifier = barModifier,
-                            )
-                            FloatingNavPill(navigationBackdrop, tabs[currentSelectedIndex], expand, pillModifier)
-                        }
+            val safeSelected = currentSelectedIndex.coerceIn(0, tabs.lastIndex)
+            val safeLiquidSelected = currentSelectedIndex.coerceIn(0, liquidItems.lastIndex)
+            if (navigationLiquidState != null) {
+                LiquidNavigationBar(
+                    liquidState = navigationLiquidState,
+                    items = liquidItems,
+                    selectedIndex = safeLiquidSelected,
+                    onSelect = currentOnLiquidSelect,
+                    onScrubSelect = currentOnScrubSelect,
+                    modifier = barModifier,
+                    style = if (material3NavigationEnabled) {
+                        LiquidNavigationStyle.Material3
+                    } else {
+                        LiquidNavigationStyle.Tabs
+                    },
+                )
+                LiquidNavigationPill(navigationLiquidState, liquidItems[safeLiquidSelected], expand, pillModifier)
+            } else {
+                FloatingNavBar(
+                    backdrop = navigationBackdrop,
+                    tabs = tabs,
+                    selectedIndex = safeSelected,
+                    onSelect = currentOnSelect,
+                    onOpenGenerator = currentOnOpenGenerator,
+                    modifier = barModifier,
+                )
+                FloatingNavPill(navigationBackdrop, tabs[safeSelected], expand, pillModifier)
+            }
                     }
                 }
             } else {
@@ -892,7 +881,7 @@ private fun FloatingNavBar(
             .windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 10.dp, vertical = 12.dp),
         // No animateContentSize here: the dock pills already animate their own
         // width and the FAB animates its enter/exit size. Animating this outer
         // wrapper at the same time squeezes the Row mid-transition, clipping
@@ -923,47 +912,65 @@ private fun FloatingNavBar(
                 shadowElevation = if (liquidGlass) 0.dp else 12.dp,
                 modifier = Modifier.liquidGlassChrome(DockShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop, interactionSource = dockInteraction),
             ) {
-                Row(
-                    modifier = Modifier
-                        .pointerInput(tabs, selectedIndex) {
-                            val bridge = 8.dp.toPx()
-                            val hitIndex: (Offset) -> Int? = { pos ->
-                                glassNavBounds.entries
-                                    .firstOrNull { it.value.inflate(bridge).contains(pos) }
-                                    ?.key
-                            }
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val initialHit = hitIndex(down.position)
-                                if (initialHit != null && initialHit != selectedIndex) {
-                                    onSelect(initialHit)
+                androidx.compose.foundation.layout.BoxWithConstraints {
+                    val showLabel = maxWidth >= 300.dp
+                    Row(
+                        modifier = Modifier
+                            .pointerInput(tabs) {
+                                val bridge = 8.dp.toPx()
+                                val hitIndex: (Offset) -> Int? = { pos ->
+                                    glassNavBounds.entries
+                                        .firstOrNull { it.value.inflate(bridge).contains(pos) }
+                                        ?.key
                                 }
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id }
-                                    if (change == null || !change.pressed) break
-                                    val currentHit = hitIndex(change.position)
-                                    if (currentHit != null && currentHit != selectedIndex) {
-                                        onSelect(currentHit)
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    var dragged = false
+                                    var lastHit = hitIndex(down.position)
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) {
+                                            if (dragged) {
+                                                change.consume()
+                                                lastHit?.let(onSelect)
+                                            }
+                                            break
+                                        }
+                                        val dx = kotlin.math.abs(change.position.x - down.position.x)
+                                        val dy = kotlin.math.abs(change.position.y - down.position.y)
+                                        if (!dragged && dx > viewConfiguration.touchSlop && dx > dy) {
+                                            dragged = true
+                                        }
+                                        if (dragged) {
+                                            change.consume()
+                                            hitIndex(change.position)?.let { hit ->
+                                                if (hit != lastHit) {
+                                                    lastHit = hit
+                                                    onSelect(hit)
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        tabs.forEachIndexed { index, tab ->
+                            val onClick = { onSelect(index) }
+                            FloatingNavItem(
+                                label = androidx.compose.ui.res.stringResource(tab.labelRes),
+                                icon = tab.icon(),
+                                selected = selectedIndex == index,
+                                showLabel = showLabel,
+                                onClick = onClick,
+                                modifier = Modifier.onGloballyPositioned { coords ->
+                                    glassNavBounds[index] = coords.boundsInParent()
+                                },
+                            )
                         }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    tabs.forEachIndexed { index, tab ->
-                        val onClick = { onSelect(index) }
-                        FloatingNavItem(
-                            label = androidx.compose.ui.res.stringResource(tab.labelRes),
-                            icon = tab.icon(),
-                            selected = selectedIndex == index,
-                            onClick = onClick,
-                            modifier = Modifier.onGloballyPositioned { coords ->
-                                glassNavBounds[index] = coords.boundsInParent()
-                            },
-                        )
                     }
                 }
             }
@@ -1008,6 +1015,7 @@ private fun FloatingNavItem(
     label: String,
     icon: ImageVector,
     selected: Boolean,
+    showLabel: Boolean = true,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1024,7 +1032,7 @@ private fun FloatingNavItem(
         label = "navItemContent",
     )
     val horizontalPadding by animateDpAsState(
-        targetValue = if (selected) 16.dp else 10.dp,
+        targetValue = if (selected && showLabel) 14.dp else 10.dp,
         animationSpec = navSpring(),
         label = "navItemPadding",
     )
@@ -1042,7 +1050,7 @@ private fun FloatingNavItem(
                 .padding(horizontal = horizontalPadding)
                 .height(48.dp),
         ) {
-            val iconSize = if (selected) 24.dp else 26.dp
+            val iconSize = if (selected && showLabel) 24.dp else 25.dp
             Icon(
                 imageVector = icon,
                 contentDescription = label,
@@ -1050,7 +1058,7 @@ private fun FloatingNavItem(
                 modifier = Modifier.size(iconSize),
             )
             AnimatedVisibility(
-                visible = selected,
+                visible = selected && showLabel,
                 enter = fadeIn(animationSpec = navSpring()) + expandHorizontally(
                     animationSpec = navSpring(),
                     expandFrom = Alignment.Start,
@@ -1068,11 +1076,13 @@ private fun FloatingNavItem(
                 ) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
                         fontWeight = FontWeight.SemiBold,
                         color = contentColor,
                         maxLines = 1,
                         softWrap = false,
+                        overflow = TextOverflow.Visible,
+                        modifier = Modifier.wrapContentWidth(),
                     )
                 }
             }
@@ -1126,12 +1136,12 @@ private fun JoinSupportDialog(
                     }
                     Column {
                         Text(
-                            text = "Join Support",
+                            text = "Unisciti alla Community",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Connect with us",
+                            text = "Sviluppato da Gabribu",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
@@ -1144,7 +1154,7 @@ private fun JoinSupportDialog(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
+                        contentDescription = "Chiudi",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
@@ -1157,7 +1167,7 @@ private fun JoinSupportDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "Get real-time assistance, report bugs, discover new releases, and connect directly with the developer community.",
+                    text = "Ricevi assistenza, scopri le nuove versioni e rimani aggiornato sulla community ufficiale Spitify.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1191,7 +1201,7 @@ private fun JoinSupportDialog(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Rounded.Language,
-                                    contentDescription = "Official Spitify website",
+                                    contentDescription = "Sito Web",
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -1199,13 +1209,13 @@ private fun JoinSupportDialog(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Spitify Website",
+                                text = "Sito Web",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = "Official updates and project information",
+                                text = "spitify-website.vercel.app",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1337,7 +1347,7 @@ private fun JoinSupportDialog(
                 shape = RoundedCornerShape(14.dp),
             ) {
                 Text(
-                    text = "Close",
+                    text = "Chiudi",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                 )

@@ -5,7 +5,7 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_ref_background"
+    android:background="@drawable/widget_obsidian_background"
     android:gravity="center_vertical"
     android:orientation="vertical"
     android:paddingHorizontal="14dp">
@@ -117,9 +117,26 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/widget_prev_container"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_ref_circle"
+            android:gravity="center">
+
+            <ImageView
+                android:id="@+id/widget_prev"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@string/desc_previous"
+                android:src="@drawable/ic_widget_skip_previous"
+                android:tint="@color/widget_on_primary" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/widget_play_pause_container"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="6dp"
             android:background="@drawable/widget_ref_circle"
             android:gravity="center">
 

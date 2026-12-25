@@ -1584,22 +1584,6 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
-                    id = "about.community_discussions",
-                    title = "Community Discussions",
-                    subtitle = "Open Spitify's GitHub discussions for support and feedback",
-                    keywords = listOf(
-                        "community", "discussion", "github", "support", "feedback", "questions", "help"
-                    ),
-                    icon = Icons.Rounded.Group,
-                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.ABOUT,
-                    section = "About & Community",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
                     id = "about.diagnostics",
                     title = "Export Diagnostics & Logs",
                     subtitle = "Export diagnostic report, crash logs, and hardware device info",
@@ -1617,45 +1601,39 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
-                    id = "about.check_updates",
-                    title = "Check for Updates",
-                    subtitle = "Check GitHub releases for the latest version and changelog",
-                    keywords = listOf(
-                        "update", "check updates", "new version", "github releases", "changelog",
-                        "download update", "latest release", "upgrade"
-                    ),
-                    icon = Icons.Rounded.CloudDownload,
-                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.ABOUT,
-                    section = "About & Community",
+                    id = "social.wrapped",
+                    title = "Il tuo Spitify Wrapped",
+                    subtitle = "Mood for you, statistiche reali e Party d'Ascolto",
+                    keywords = listOf("wrapped", "mood for you", "statistiche", "party", "storie", "anno"),
+                    icon = Icons.Rounded.AutoAwesome,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.ROOT,
+                    section = "Collaboration & Social",
                     type = EntryType.ACTION,
                 )
             )
             add(
                 SettingsEntry(
-                    id = "about.source_code",
-                    title = "Open Source Code",
-                    subtitle = "View repository at github.com/gabribufo-sudo/Spitify",
-                    keywords = listOf(
-                        "source code", "github", "open source", "repository", "gpl", "license",
-                        "contribute", "git"
-                    ),
-                    icon = Icons.Rounded.Code,
-                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.ABOUT,
-                    section = "About & Community",
+                    id = "appearance.lyrics_scroll_mode",
+                    title = "Modalità visualizzazione testi",
+                    subtitle = "Auto-scroll, foglio continuo, Teleprompter orizzontale, focus a 2 righe",
+                    keywords = listOf("testi", "lyrics", "teleprompter", "focus 2 righe", "foglio continuo", "auto-scroll"),
+                    icon = Icons.Rounded.FormatListBulleted,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics & Sync",
                     type = EntryType.ACTION,
                 )
             )
             add(
                 SettingsEntry(
                     id = "about.desktop_app",
-                    title = "Download Desktop App",
-                    subtitle = "Download from github.com/gabribufo-sudo/Spitify/releases",
+                    title = "Scarica l'app desktop",
+                    subtitle = "spitify-website.vercel.app",
                     keywords = listOf(
-                        "desktop", "pc", "windows", "mac", "linux", "tauri", "github", "spitify",
+                        "desktop", "pc", "windows", "linux", "tauri", "spitify",
                         "download"
                     ),
                     icon = Icons.Rounded.Download,

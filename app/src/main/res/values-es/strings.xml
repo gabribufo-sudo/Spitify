@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Spitify</string>
     <string name="widget_name">Reproductor Spitify</string>
@@ -9,10 +9,7 @@
     <string name="nav_stats">Estadísticas</string>
     <string name="nav_playlists">Biblioteca</string>
     <string name="nav_create_playlist">Crear / Generar lista</string>
-    <string name="update_available">Actualización disponible</string>
     <string name="update">Actualizar</string>
-    <string name="dismiss_update">Descartar actualización</string>
-    <string name="update_ready_to_install">Spitify v%1$s lista para instalar</string>
 
     <string name="settings">Ajustes</string>
     <string name="settings_section_language">Idioma</string>
@@ -157,14 +154,10 @@
     <string name="settings_restore_sub">Carga una copia o un JSON de lista</string>
 
     <string name="settings_section_about">Acerca de</string>
-    <string name="settings_updates_support">Actualizaciones y soporte</string>
-    <string name="settings_more_from_us">Más de nosotros</string>
     <string name="settings_diagnostics">Exportar diagnóstico</string>
     <string name="settings_diagnostics_sub">Comparte registros para solucionar problemas</string>
-    <string name="settings_check_updates">Buscar actualizaciones</string>
-    <string name="settings_source_code">Código fuente</string>
     <string name="settings_desktop_app">Descargar la app de escritorio</string>
-    <string name="about_made_by">Desarrollado por Spitify</string>
+    <string name="about_made_by">Sviluppato da Gabribu</string>
 
     <string name="common_cancel">Cancelar</string>
     <string name="common_done">Listo</string>
@@ -1022,8 +1015,6 @@
     <string name="set_discord_on">En • tu pista, la calidad y la portada se muestran en tu perfil de Discord</string>
     <string name="set_discord_off">Desactivado • Spitify permanece fuera de tu perfil de Discord</string>
     <string name="set_website_sub">Visita el sitio web oficial de Spitify</string>
-    <string name="set_community_discussions">Debates de la comunidad</string>
-    <string name="set_community_discussions_sub">Visita los debates oficiales de Spitify en GitHub</string>
     <string name="toast_no_browser_website">No hay navegador disponible para abrir el sitio web de Spitify</string>
     <string name="toast_no_browser">No hay ningún navegador compatible disponible</string>
     <string name="toast_no_browser_plain">No hay ningún navegador disponible</string>
@@ -1079,7 +1070,7 @@
     <string name="set_cat_data">Datos y almacenamiento</string>
     <string name="set_cat_data_sub">Copia de seguridad y restauración, borrado de caché, historial CSV, restablecimiento de datos</string>
     <string name="set_cat_about">Acerca de y sistema</string>
-    <string name="set_cat_about_sub">Idioma de la aplicación, Actualizaciones, Comunidad, Diagnóstico, Código fuente</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">Sin pérdidas y YouTube</string>
     <string name="set_battery_restricted">Restringido • Toque para excluir de Samsung Device Care/aplicaciones para dormir</string>
     <string name="set_clarity_bypass">Bypass espacial de claridad</string>
@@ -1400,7 +1391,7 @@
     <string name="autoeq_devices_auto">Cargar el perfil de cada dispositivo cuando se conecte</string>
     <string name="autoeq_devices_save">Usar con %1$s</string>
     <string name="autoeq_devices_forget">Olvidar dispositivo</string>
-    <string name="autoeq_attribution">Perfiles: AutoEQ de Jaakko Pasanen (MIT); mediciones: %1$s. Se descargan de GitHub y se guardan para usarlos sin conexión.</string>
+    <string name="autoeq_attribution">Perfiles: AutoEQ de Jaakko Pasanen (MIT); mediciones: %1$s. Se descargan en línea y se guardan para usarlos sin conexión.</string>
     <string name="autoeq_legend_eq">EQ</string>
     <string name="autoeq_legend_raw">Medida</string>
     <string name="autoeq_legend_target">Objetivo</string>

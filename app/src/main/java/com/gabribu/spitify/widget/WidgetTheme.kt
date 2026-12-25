@@ -133,7 +133,7 @@ internal object WidgetTheme {
         // Text + icons work on every API level.
         views.setTextColor(R.id.widget_title, colors.text)
         views.setTextColor(R.id.widget_subtitle, colors.subText)
-        views.setTextColor(R.id.widget_state, colors.onPrimary)
+        views.setTextColor(R.id.widget_state, colors.text)
         views.setTextColor(R.id.widget_play_pause_text, colors.onPrimary)
         views.setInt(R.id.widget_play_pause, "setColorFilter", colors.onPrimary)
         views.setInt(R.id.widget_play_pause_icon, "setColorFilter", colors.onPrimary)
@@ -141,11 +141,13 @@ internal object WidgetTheme {
         views.setInt(R.id.widget_prev, "setColorFilter", colors.onPrimary)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val surface = ColorStateList.valueOf(colors.surface)
+            // Subtle translucent tint keeps the Liquid Glass gradient and specular border visible.
+            val glassSurface = ColorStateList.valueOf(ColorUtils.setAlphaComponent(colors.surface, 0x99))
             val primary = ColorStateList.valueOf(colors.primary)
-            views.setColorStateList(R.id.widget_root, "setBackgroundTintList", surface)
+            views.setColorStateList(R.id.widget_root, "setBackgroundTintList", glassSurface)
             views.setColorStateList(R.id.widget_play_pause_container, "setBackgroundTintList", primary)
             views.setColorStateList(R.id.widget_next_container, "setBackgroundTintList", primary)
+            views.setColorStateList(R.id.widget_prev_container, "setBackgroundTintList", primary)
             // Obsidian family: the pill/button themselves carry the background.
             views.setColorStateList(R.id.widget_play_pause, "setBackgroundTintList", primary)
             views.setColorStateList(R.id.widget_next, "setBackgroundTintList", primary)

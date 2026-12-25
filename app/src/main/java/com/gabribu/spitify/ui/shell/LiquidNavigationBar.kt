@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.gabribu.spitify.ui.theme.LocalIsDarkTheme
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquefiable
@@ -70,6 +71,8 @@ import io.github.fletchmckee.liquid.liquid
 import io.github.fletchmckee.liquid.rememberLiquidState
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 internal data class LiquidNavigationItem(val label: String, val icon: ImageVector)
@@ -107,41 +110,42 @@ private fun LiquidNavigationBarContent(
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
     val count = items.size
-    val selected by rememberUpdatedState(selectedIndex)
+    val safeSelected = selectedIndex.coerceIn(0, count - 1)
+    val selected by rememberUpdatedState(safeSelected)
     val select by rememberUpdatedState(onSelect)
     val scrub by rememberUpdatedState(onScrubSelect)
-    val start = liquidNavigationVisualIndex(selectedIndex, count, isRtl)
+    val start = liquidNavigationVisualIndex(safeSelected, count, isRtl)
     val settledPosition = remember(count, isRtl) { Animatable(start) }
     val trailingPosition = remember(count, isRtl) { Animatable(start) }
     var pressed by remember { mutableStateOf(false) }
     var touchPosition by remember { mutableFloatStateOf(Float.NaN) }
     var touchY by remember { mutableFloatStateOf(0f) }
-    var captionAtPress by remember { mutableIntStateOf(selectedIndex) }
+    var captionAtPress by remember { mutableIntStateOf(safeSelected) }
     var releaseGeneration by remember { mutableIntStateOf(0) }
     val lift by animateFloatAsState(
         if (pressed) 1f else 0f,
-        spring(dampingRatio = 0.90f, stiffness = 520f),
+        spring(dampingRatio = 0.82f, stiffness = 420f),
         label = "liquidDropLift",
     )
     val currentPosition = {
         if (touchPosition.isFinite()) touchPosition else settledPosition.value
     }
-    LaunchedEffect(selectedIndex, pressed, releaseGeneration) {
+    LaunchedEffect(safeSelected, pressed, releaseGeneration) {
         if (!pressed) {
             if (touchPosition.isFinite()) {
                 settledPosition.snapTo(touchPosition)
                 touchPosition = Float.NaN
             }
             settledPosition.animateTo(
-                liquidNavigationVisualIndex(selectedIndex, count, isRtl),
-                spring(dampingRatio = 0.92f, stiffness = 680f),
+                liquidNavigationVisualIndex(safeSelected, count, isRtl),
+                spring(dampingRatio = 0.82f, stiffness = 420f),
             )
         }
     }
     // Only the shape trails the finger. Position has no tab springs during touch.
     LaunchedEffect(count, isRtl) {
         snapshotFlow { currentPosition() }.collectLatest {
-            trailingPosition.animateTo(it, spring(dampingRatio = 0.92f, stiffness = 540f))
+            trailingPosition.animateTo(it, spring(dampingRatio = 0.82f, stiffness = 420f))
         }
     }
 
@@ -151,32 +155,36 @@ private fun LiquidNavigationBarContent(
     val surfaceColor = MaterialTheme.colorScheme.surface
     val railTint = railTint(isDark)
     val railState = rememberLiquidState()
-    val railHeight = if (compact) 60.dp else 64.dp
+    val railHeight = if (compact) 58.dp else 62.dp
     val pressedScale = railHeight.value / (railHeight.value - 8f)
-    val captionIndex = if (pressed) captionAtPress else selectedIndex
-    val railMaxWidth = if (compact) {
-        val textMeasurer = rememberTextMeasurer()
-        val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
-        val maxCaptionPx = remember(items, labelStyle, textMeasurer) {
-            items.maxOf { item ->
-                textMeasurer.measure(
-                    text = item.label,
-                    style = labelStyle,
-                    softWrap = false,
-                    maxLines = 1,
-                ).size.width
-            }
+    val captionIndex = if (pressed) captionAtPress else safeSelected
+
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
+    val labelWidthsPx = remember(items, labelStyle, textMeasurer) {
+        items.map { item ->
+            textMeasurer.measure(
+                text = item.label,
+                style = labelStyle,
+                softWrap = false,
+                maxLines = 1,
+            ).size.width.toFloat()
         }
-        val captionSlotWidth = with(density) {
-            // Match glyph padding and reserve a pixel for equal-slot rounding.
-            (maxCaptionPx + 24.dp.roundToPx() + 6.dp.roundToPx() + 2 * 4.dp.roundToPx() + 1).toDp()
-        }
-        maxOf(280.dp, captionSlotWidth * count + 8.dp)
-    } else 360.dp
+    }
+    val maxCaptionPx = remember(labelWidthsPx) { labelWidthsPx.maxOrNull() ?: 0f }
+    val railMaxWidth = with(density) {
+        // Reserve room for one full expanded active tab + (count - 1) compact icon slots.
+        val minExpanded = maxCaptionPx + (24 + 6 + 20).dp.toPx()
+        val inactiveAllowance = (count - 1) * 48.dp.toPx()
+        maxOf(460.dp, (minExpanded + inactiveAllowance + 8.dp.toPx()).toDp()).coerceAtMost(520.dp)
+    }
 
     Box(
         modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .padding(horizontal = 16.dp, vertical = if (compact) 12.dp else 8.dp),
+            .padding(horizontal = 10.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         BoxWithConstraints(
@@ -185,14 +193,92 @@ private fun LiquidNavigationBarContent(
                 .testTag("liquid_navigation_bar")
                 .railShadow(),
         ) {
-            val tabWidth = (maxWidth - 8.dp) / count
-            val lensWidth = tabWidth
-            val tabPx = with(density) { tabWidth.toPx() }
-            val lensPx = with(density) { lensWidth.toPx() }
+            val innerWidthPx = with(density) { (maxWidth - 8.dp).toPx() }.coerceAtLeast(1f)
+            val slotExtraPx = with(density) { (24 + 6 + 16).dp.toPx() }
+            val minInactivePx = with(density) { 44.dp.toPx() }
+            val showCaptionText = labelWidthsPx.getOrElse(captionIndex) { 0f } +
+                slotExtraPx + (count - 1) * minInactivePx <= innerWidthPx
+            val activeWeights = List(count) { i ->
+                if (i == captionIndex && showCaptionText) {
+                    val desiredActivePx = (labelWidthsPx[i] + slotExtraPx)
+                        .coerceAtMost((innerWidthPx - (count - 1) * minInactivePx).coerceAtLeast(minInactivePx))
+                    val remainingPx = (innerWidthPx - desiredActivePx).coerceAtLeast(1f)
+                    ((count - 1) * desiredActivePx / remainingPx).coerceIn(1.3f, 2.8f)
+                } else {
+                    1f
+                }
+            }
+            val animatedWeights = activeWeights.mapIndexed { i, target ->
+                animateFloatAsState(
+                    targetValue = target,
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+                    label = "tabWeight_$i",
+                ).value
+            }
+            val visualOrder = if (isRtl) (count - 1 downTo 0).toList() else (0 until count).toList()
+            val totalWeight = animatedWeights.sum().coerceAtLeast(1f)
+            val slotBounds = ArrayList<Pair<Float, Float>>(count)
+            var cursorPx = 0f
+            for (logicalIdx in visualOrder) {
+                val wPx = innerWidthPx * (animatedWeights[logicalIdx] / totalWeight)
+                slotBounds += cursorPx to wPx
+                cursorPx += wPx
+            }
+
+            val currentSlotBounds by rememberUpdatedState(slotBounds)
+            val currentVisualOrder by rememberUpdatedState(visualOrder)
+
+            fun slotForVisualPosition(pos: Float): Pair<Float, Float> {
+                val bounds = currentSlotBounds
+                val clamped = pos.coerceIn(0f, (count - 1).toFloat())
+                val lo = floor(clamped).toInt().coerceIn(0, count - 1)
+                val hi = ceil(clamped).toInt().coerceIn(0, count - 1)
+                val t = clamped - lo
+                val (leftLo, widthLo) = bounds[lo]
+                val (leftHi, widthHi) = bounds[hi]
+                val overscroll = pos - clamped
+                val extraOffset = overscroll * with(density) { 28.dp.toPx() }
+                val left = leftLo + (leftHi - leftLo) * t + extraOffset
+                val w = widthLo + (widthHi - widthLo) * t
+                return left to w
+            }
+
+            fun hitLogicalIndex(xPx: Float): Int {
+                val bounds = currentSlotBounds
+                val order = currentVisualOrder
+                val visualIdx = bounds.indexOfFirst { (left, width) ->
+                    xPx >= left && xPx <= left + width
+                }.takeIf { it >= 0 } ?: if (xPx < 0f) 0 else count - 1
+                return order[visualIdx]
+            }
+
+            fun visualPosFromX(xPx: Float): Float {
+                val bounds = currentSlotBounds
+                if (count <= 1) return 0f
+                for (v in 0 until count) {
+                    val (left, w) = bounds[v]
+                    val center = left + w / 2f
+                    if (v == 0 && xPx < center) {
+                        return ((xPx - center) / w.coerceAtLeast(1f)).coerceAtLeast(-0.5f)
+                    }
+                    if (v < count - 1) {
+                        val (nextLeft, nextW) = bounds[v + 1]
+                        val nextCenter = nextLeft + nextW / 2f
+                        if (xPx <= nextCenter) {
+                            return v + ((xPx - center) / (nextCenter - center).coerceAtLeast(1f))
+                        }
+                    } else {
+                        return (count - 1) + ((xPx - center) / w.coerceAtLeast(1f)).coerceAtMost(0.5f)
+                    }
+                }
+                return 0f
+            }
+
+            val (lensLeftPx, lensWidthPx) = slotForVisualPosition(currentPosition())
+            val lensWidthDp = with(density) { lensWidthPx.toDp() }
 
             // A -> B -> C is acyclic: page A, clear navigation plane B,
             // sibling lens C. The visible opaque rail covers B's original draw.
-            // B has its own lower frost, so C is clearer than the outer rail.
             Box(
                 Modifier.matchParentSize().clearAndSetSemantics { }
                     .clip(CircleShape)
@@ -211,12 +297,12 @@ private fun LiquidNavigationBarContent(
                 Box(Modifier.matchParentSize().background(surfaceColor, CircleShape)
                     .navigationRail(pageState, railTint, blurRadius = 1.5.dp))
                 NavigationGlyphs(
-                    items, selectedIndex, captionIndex, compact, ink, ink,
-                    captured = true, onSelect = {}, modifier = Modifier.fillMaxSize().padding(4.dp),
+                    items, safeSelected, captionIndex, compact, ink, ink,
+                    captured = true, onSelect = {}, tabWeights = animatedWeights,
+                    showCaptionText = showCaptionText,
+                    modifier = Modifier.fillMaxSize().padding(4.dp),
                 )
             }
-            // A has an opaque theme background. This covers the clearer source copy
-            // completely, including the antialiased edges of text and icons.
             Box(
                 Modifier.matchParentSize()
                     .background(surfaceColor, CircleShape)
@@ -234,16 +320,18 @@ private fun LiquidNavigationBarContent(
             )
             Box(
                 Modifier.fillMaxSize().padding(4.dp).selectableGroup()
-                    .pointerInput(count, isRtl, lensPx, tabPx) {
+                    .pointerInput(count, isRtl, innerWidthPx) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
                             val width = size.width
                             val height = size.height
-                            val fingerStart = liquidNavigationRawPosition(down.position.x, width.toFloat(), count)
+                            val downLogical = hitLogicalIndex(down.position.x)
+                            val fingerStart = visualPosFromX(down.position.x)
                             val visualStart = currentPosition()
-                            val onExistingLens = abs(fingerStart - visualStart) <= lensPx / (2f * tabPx)
+                            val downVisual = liquidNavigationVisualIndex(downLogical, count, isRtl)
+                            val onExistingLens = abs(downVisual - visualStart) < 0.5f
                             val grabOffset = if (onExistingLens) visualStart - fingerStart else 0f
-                            captionAtPress = selected
+                            captionAtPress = downLogical
                             touchPosition = liquidNavigationRubberBand(fingerStart + grabOffset, count)
                             touchY = 0f
                             pressed = true
@@ -265,23 +353,26 @@ private fun LiquidNavigationBarContent(
                                         change.consume()
                                         break
                                     }
-                                    touchPosition = liquidNavigationRubberBand(
-                                        liquidNavigationRawPosition(change.position.x, width.toFloat(), count) + grabOffset,
-                                        count,
-                                    )
+                                    val rawPos = visualPosFromX(change.position.x) + grabOffset
+                                    touchPosition = liquidNavigationRubberBand(rawPos, count)
                                     touchY = (dy / height.coerceAtLeast(1)).coerceIn(-0.2f, 0.2f)
+                                    if (dragged) {
+                                        captionAtPress = liquidNavigationIndex(touchPosition, count, isRtl)
+                                    }
                                     if (!change.pressed) {
-                                        val destination = liquidNavigationIndex(touchPosition, count, isRtl)
+                                        change.consume()
                                         if (dragged) {
-                                            change.consume()
+                                            val destination = liquidNavigationIndex(touchPosition, count, isRtl)
                                             if (destination != selected) scrub(destination)
                                         } else {
-                                            select(destination)
+                                            select(downLogical)
                                         }
                                         break
                                     }
-                                    if (abs(dx) > viewConfiguration.touchSlop && abs(dx) > abs(dy)) dragged = true
-                                    // Slop governs event ownership, never visual movement.
+                                    if (abs(dx) > viewConfiguration.touchSlop && abs(dx) > abs(dy)) {
+                                        dragged = true
+                                        captionAtPress = liquidNavigationIndex(touchPosition, count, isRtl)
+                                    }
                                     if (dragged) change.consume()
                                 }
                             } finally {
@@ -293,20 +384,19 @@ private fun LiquidNavigationBarContent(
                     },
             ) {
                 NavigationGlyphs(
-                    items, selectedIndex, captionIndex, compact,
+                    items, safeSelected, captionIndex, compact,
                     neutralInk, if (pressed) neutralInk else ink,
-                    captured = false, onSelect = { select(it) }, modifier = Modifier.fillMaxSize(),
+                    captured = false, onSelect = { select(it) },
+                    tabWeights = animatedWeights,
+                    showCaptionText = showCaptionText,
+                    modifier = Modifier.fillMaxSize(),
                 )
                 Box(
                     Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset {
-                        IntOffset((currentPosition() * tabPx + (tabPx - lensPx) / 2f).roundToInt(), 0)
-                    }.width(lensWidth).fillMaxHeight().graphicsLayer {
+                        IntOffset(lensLeftPx.roundToInt(), 0)
+                    }.width(lensWidthDp).fillMaxHeight().graphicsLayer {
                         val amount = lift.coerceIn(0f, 1f)
                         val flow = ((currentPosition() - trailingPosition.value) * 2f).coerceIn(-1f, 1f)
-                        // Keep the clearer selection window visible at rest,
-                        // as in the first build; never blend doubled glyphs.
-                        // Uniform scaling preserves semicircular ends. At rest
-                        // the lens fits inside the rail; on press their radii match.
                         scaleX = 1f + amount * (pressedScale - 1f + 0.012f * abs(flow))
                         scaleY = scaleX
                         translationY = (-1.dp.toPx() + touchY * 4.dp.toPx()) * amount
@@ -324,7 +414,6 @@ private fun LiquidNavigationBarContent(
                             refraction = 0.08f + 0.37f * amount
                             curve = 0.04f + 0.16f * amount
                             edge = 0.012f + 0.023f * amount
-                            // Chromatic separation belongs to manipulation, not rest.
                             dispersion = 0.14f * amount
                             saturation = 1.10f
                             tint = Color.White.copy(alpha = if (isDark) 0.012f else 0.018f)
@@ -400,4 +489,3 @@ private fun Modifier.navigationRail(state: LiquidState, color: Color, blurRadius
     dispersion = 0.01f
     tint = color
 }
-

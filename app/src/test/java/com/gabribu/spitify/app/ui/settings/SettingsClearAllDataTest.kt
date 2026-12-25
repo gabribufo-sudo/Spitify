@@ -12,7 +12,6 @@ import com.gabribu.spitify.data.local.SessionPreferences
 import com.gabribu.spitify.data.local.db.RecommendationExclusionEntity
 import com.gabribu.spitify.data.model.AuthState
 import com.gabribu.spitify.data.repository.ThemeUiState
-import com.gabribu.spitify.data.update.UpdateInfo
 import com.gabribu.spitify.playback.LoudnessSettings
 import com.gabribu.spitify.playback.MusicPlayer
 import com.gabribu.spitify.playback.MusicPlayerState
@@ -86,7 +85,6 @@ class SettingsClearAllDataTest {
     private val appLocaleManager = mockk<com.gabribu.spitify.util.AppLocaleManager>(relaxed = true)
     private val playlistImportManager = mockk<com.gabribu.spitify.data.playlist.PlaylistImportManager>(relaxed = true)
     private val innerTube = mockk<com.gabribu.spitify.data.music.InnerTubeMusicApi>(relaxed = true)
-    private val appUpdateManager = mockk<com.gabribu.spitify.data.update.AppUpdateManager>(relaxed = true)
     private val spotifyPreferences = mockk<com.gabribu.spitify.data.spotify.SpotifyPreferences>(relaxed = true)
     private val autoMixPreferences = mockk<com.gabribu.spitify.playback.automix.api.AutoMixPreferences>(relaxed = true)
 
@@ -120,7 +118,6 @@ class SettingsClearAllDataTest {
         every { downloadedTrackDao.totalBytes() } returns MutableStateFlow<Long?>(0L)
         every { generateRepository.observeRecommendationExclusions() } returns
             MutableStateFlow(emptyList<RecommendationExclusionEntity>())
-        every { appUpdateManager.updateInfo } returns MutableStateFlow(UpdateInfo())
         every { musicPlayer.state } returns playerState
         every { musicPlayer.stopAndClear(clearSession = true) } answers { order += "player" }
         coEvery { downloadManager.clearAllDownloads() } coAnswers { order += "downloads" }
@@ -161,11 +158,10 @@ class SettingsClearAllDataTest {
             appLocaleManager = appLocaleManager,
             playlistImportManager = playlistImportManager,
             innerTube = innerTube,
-            appUpdateManager = appUpdateManager,
-            phoneWearableBridge = mockk(relaxed = true),
             spotifyPreferences = spotifyPreferences,
             autoMixPreferences = autoMixPreferences,
             lanRemoteServerProvider = mockk(relaxed = true),
+            desktopRemoteClient = mockk(relaxed = true),
             context = RuntimeEnvironment.getApplication(),
         )
     }

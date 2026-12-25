@@ -59,7 +59,6 @@ import com.gabribu.spitify.ui.shell.FloatingNavDefaults
 @Composable
 fun ListeningStatsScreen(
     onBack: () -> Unit,
-    onOpenWrapped: () -> Unit = {},
     viewModel: ListeningStatsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -72,7 +71,6 @@ fun ListeningStatsScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.stats_title)) }
                     Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(onClick = onOpenWrapped) { Text(stringResource(R.string.stats_wrapped)) }
                     ListeningSourceMenu(state.sources, state.selectedSource, viewModel::selectSource)
                     IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
                         if (state.isRefreshing) ExpressiveInlineLoadingIndicator(size = 24.dp)

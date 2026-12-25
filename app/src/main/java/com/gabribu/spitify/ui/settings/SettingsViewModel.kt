@@ -132,11 +132,10 @@ class SettingsViewModel @Inject constructor(
     private val appLocaleManager: com.gabribu.spitify.util.AppLocaleManager,
     val playlistImportManager: com.gabribu.spitify.data.playlist.PlaylistImportManager,
     val innerTube: com.gabribu.spitify.data.music.InnerTubeMusicApi,
-    val appUpdateManager: com.gabribu.spitify.data.update.AppUpdateManager,
-    private val phoneWearableBridge: dagger.Lazy<com.gabribu.spitify.sync.PhoneWearableBridge>,
     private val spotifyPreferences: com.gabribu.spitify.data.spotify.SpotifyPreferences,
     private val autoMixPreferences: com.gabribu.spitify.playback.automix.api.AutoMixPreferences,
     private val lanRemoteServerProvider: com.gabribu.spitify.playback.remote.LanRemoteServer,
+    val desktopRemoteClient: com.gabribu.spitify.playback.remote.DesktopRemoteClient,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
@@ -144,38 +143,7 @@ class SettingsViewModel @Inject constructor(
 
     val lanRemoteServer: LanRemoteServer = lanRemoteServerProvider
 
-    val connectedWatches get() = phoneWearableBridge.get().connectedWatches
-    val watchSyncedPlaylistIds by lazy {
-        settingsPreferences.watchSyncedPlaylistIds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
-    }
-    private val _availableWatchPlaylists = MutableStateFlow<List<com.gabribu.core.sync.WearPlaylistItem>>(emptyList())
-    val availableWatchPlaylists = _availableWatchPlaylists.asStateFlow()
-
-    fun setAllWatchPlaylistsSynced(ids: Set<String>) {
-        viewModelScope.launch(kotlinx.coroutines.NonCancellable) {
-            settingsPreferences.setWatchSyncedPlaylistIds(ids)
-            phoneWearableBridge.get().pushSyncedPlaylistsToWatch()
-            showToast("Watch playlist selection saved")
-        }
-    }
-
-    fun refreshWatches() {
-        viewModelScope.launch {
-            try {
-                phoneWearableBridge.get().refreshConnectedWatches()
-                _availableWatchPlaylists.value = phoneWearableBridge.get().getAvailableWatchPlaylists()
-            } catch (error: Exception) {
-                kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                showToast("Could not refresh watch playlists")
-            }
-        }
-    }
-
     val authState: StateFlow<com.gabribu.spitify.data.model.AuthState> = authRepository.authState
-    val updateInfo = appUpdateManager.updateInfo
-
-    fun checkForUpdates() = appUpdateManager.checkForUpdate(isSilent = false)
-    fun openUpdate(context: android.content.Context) = appUpdateManager.openUpdateInBrowser(context)
 
     val spotifyConnected: StateFlow<Boolean> = spotifyPreferences.isConnected
         .withSettingsFallback("Spotify connection", false)
@@ -940,7 +908,10 @@ class SettingsViewModel @Inject constructor(
         if (enabled) autoMixPreferences.setAutoMixEnabled(false)
     }
     fun setCrossfadeSeconds(seconds: Int) = launchSettingsAction("update crossfade duration") {
-        settingsPreferences.setCrossfadeSeconds(seconds.coerceIn(1, 12))
+        val clamped = seconds.coerceIn(0, 12)
+        settingsPreferences.setCrossfadeSeconds(clamped)
+        settingsPreferences.setCrossfadeEnabled(clamped > 0)
+        if (clamped > 0) autoMixPreferences.setAutoMixEnabled(false)
     }
     fun setSeekbarStyle(style: SeekbarStyle) = launchSettingsAction("update seekbar style") {
         settingsPreferences.setSeekbarStyle(style)
@@ -966,6 +937,10 @@ class SettingsViewModel @Inject constructor(
     fun setLyricsStyle(style: com.gabribu.spitify.ui.player.LyricsStyle) =
         launchSettingsAction("update lyrics style") {
             settingsPreferences.setLyricsStyle(style)
+        }
+    fun setLyricsScrollMode(mode: com.gabribu.spitify.ui.player.LyricsScrollMode) =
+        launchSettingsAction("update lyrics scroll mode") {
+            settingsPreferences.setLyricsScrollMode(mode)
         }
     fun setLyricsCentered(centered: Boolean) =
         launchSettingsAction("update lyrics alignment") {

@@ -10,6 +10,13 @@ import android.os.SystemClock
 import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -38,15 +45,49 @@ object WidgetUpdater {
     var memoryArtBitmap: Bitmap? = null
         internal set
 
-    // Live ticker removed (audit #9). The functions stay as no-ops so
-    // MusicPlaybackService / MusicPlayer callers keep compiling unchanged.
-    fun startWaveAnimation(@Suppress("UNUSED_PARAMETER") context: Context) {
-        // no-op
+    private val tickerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile
+    private var progressTickerJob: Job? = null
+
+    /**
+     * Lightweight progress updater: runs every 4s ONLY while playing and at least
+     * one Extended 4x2 widget (ObsidianGlassWidgetReceiver) is placed on Home.
+     */
+    fun startWaveAnimation(context: Context) {
+        val appContext = context.applicationContext
+        if (progressTickerJob?.isActive == true) return
+        progressTickerJob = tickerScope.launch {
+            while (isActive) {
+                delay(4_000L)
+                val manager = AppWidgetManager.getInstance(appContext)
+                val obsidianIds = runCatching {
+                    manager.getAppWidgetIds(ComponentName(appContext, ObsidianGlassWidgetReceiver::class.java))
+                }.getOrDefault(IntArray(0))
+                if (obsidianIds.isEmpty()) break
+                val snapshot = WidgetSnapshot.read(appContext)
+                if (!snapshot.isPlaying || !snapshot.hasSession) break
+                val fraction = readLiveFraction(appContext, snapshot.progress)
+                for (appWidgetId in obsidianIds) {
+                    runCatching {
+                        val views = ObsidianWidgetViews.build(
+                            appContext,
+                            appWidgetId,
+                            eqFrame = animationFrame,
+                            progressOverride = fraction,
+                            memoryArt = memoryArtBitmap,
+                        )
+                        manager.updateAppWidget(appWidgetId, views)
+                    }
+                }
+                animationFrame++
+            }
+            progressTickerJob = null
+        }
     }
 
-    /** No-op: ticker removed. Kept for API compatibility. */
     fun stopWaveAnimation() {
-        // no-op
+        progressTickerJob?.cancel()
+        progressTickerJob = null
     }
 
     // Snapshot write + widget push stay atomic: the playback service and
@@ -82,6 +123,8 @@ object WidgetUpdater {
             isPlaying = isPlaying,
             hasSession = true,
             progress = fraction,
+            currentLyricLine = if (sameTrack) currentSnapshot.currentLyricLine else "",
+            nextLyricLine = if (sameTrack) currentSnapshot.nextLyricLine else "",
         )
         // Push first (art travels in memory) so the widget updates at once;
         // the disk cache for process-death recovery is written afterwards.
@@ -101,9 +144,39 @@ object WidgetUpdater {
         val current = WidgetSnapshot.read(context)
         WidgetSnapshot.write(
             context,
-            current.copy(artPath = null, isPlaying = false, hasSession = false, progress = 0f),
+            current.copy(
+                artPath = null,
+                isPlaying = false,
+                hasSession = false,
+                progress = 0f,
+                currentLyricLine = "",
+                nextLyricLine = "",
+            ),
         )
         pushAll(context)
+    }
+
+    /** Pushes updated synced lyrics only when either line actually changes. */
+    suspend fun publishLyrics(
+        context: Context,
+        currentLine: String,
+        nextLine: String,
+    ) = publishMutex.withLock {
+        val current = WidgetSnapshot.read(context)
+        if (current.currentLyricLine == currentLine && current.nextLyricLine == nextLine) return@withLock
+        WidgetSnapshot.write(
+            context,
+            current.copy(currentLyricLine = currentLine, nextLyricLine = nextLine),
+        )
+        runCatching {
+            val manager = AppWidgetManager.getInstance(context)
+            val lyricsIds = manager.getAppWidgetIds(ComponentName(context, LiveLyricsWidgetReceiver::class.java))
+            for (appWidgetId in lyricsIds) {
+                runCatching {
+                    manager.updateAppWidget(appWidgetId, LiveLyricsWidgetReceiver.buildViews(context, memoryArtBitmap))
+                }
+            }
+        }.onFailure { Log.w(TAG, "live lyrics widget push failed", it) }
     }
 
     /**
@@ -151,7 +224,19 @@ object WidgetUpdater {
                 val views = ObsidianWidgetViews.build(context, appWidgetId, eqFrame, progressOverride, memoryArtBitmap)
                 runCatching { manager.updateAppWidget(appWidgetId, views) }
             }
-            ids.isNotEmpty() || obsidianIds.isNotEmpty()
+            val lyricsIds = manager.getAppWidgetIds(ComponentName(context, LiveLyricsWidgetReceiver::class.java))
+            for (appWidgetId in lyricsIds) {
+                runCatching {
+                    manager.updateAppWidget(appWidgetId, LiveLyricsWidgetReceiver.buildViews(context, memoryArtBitmap))
+                }
+            }
+            val quickIds = manager.getAppWidgetIds(ComponentName(context, QuickAccessWidgetReceiver::class.java))
+            for (appWidgetId in quickIds) {
+                runCatching {
+                    manager.updateAppWidget(appWidgetId, QuickAccessWidgetReceiver.buildViews(context))
+                }
+            }
+            ids.isNotEmpty() || obsidianIds.isNotEmpty() || lyricsIds.isNotEmpty() || quickIds.isNotEmpty()
         }.onFailure { Log.w(TAG, "widget push failed", it) }.getOrDefault(false)
 
     /** Live position 0..1 off the MediaController, extrapolated while playing. */

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Spitify</string>
     <string name="widget_name">مشغّل Spitify</string>
@@ -7,11 +7,9 @@
     <string name="nav_feed">الموجز</string>
     <string name="nav_stats">الإحصائيات</string>
     <string name="nav_playlists">المكتبة</string>
+    <string name="nav_metronome">المترونوم</string>
     <string name="nav_create_playlist">إنشاء / توليد قائمة</string>
-    <string name="update_available">يتوفر تحديث</string>
     <string name="update">تحديث</string>
-    <string name="dismiss_update">إغلاق التحديث</string>
-    <string name="update_ready_to_install">Spitify v%1$s جاهز للتثبيت</string>
 
     <string name="settings">الإعدادات</string>
     <string name="settings_section_language">اللغة</string>
@@ -92,12 +90,8 @@
     <string name="settings_restore_sub">تحميل نسخة أو JSON لقائمة</string>
 
     <string name="settings_section_about">حول</string>
-    <string name="settings_updates_support">التحديثات والدعم</string>
-    <string name="settings_more_from_us">المزيد منا</string>
     <string name="settings_diagnostics">تصدير التشخيص</string>
     <string name="settings_diagnostics_sub">مشاركة السجلات لاستكشاف الأخطاء</string>
-    <string name="settings_check_updates">التحقق من التحديثات</string>
-    <string name="settings_source_code">الشيفرة المصدرية</string>
 
     <string name="common_cancel">إلغاء</string>
     <string name="common_done">تم</string>
@@ -815,8 +809,6 @@
     <string name="set_discord_on">على • عرض المسار والجودة والغلاف الخاص بك على ملف تعريف Discord الخاص بك</string>
     <string name="set_discord_off">متوقف • يظل Spitify خارج ملفك الشخصي على Discord</string>
     <string name="set_website_sub">زُر موقع Spitify الرسمي</string>
-    <string name="set_community_discussions">مناقشات المجتمع</string>
-    <string name="set_community_discussions_sub">شارك في مناقشات Spitify الرسمية على GitHub</string>
     <string name="toast_no_browser_website">لا يتوفر متصفح لفتح موقع Spitify</string>
     <string name="toast_no_browser">لا يوجد متصفح متوافق متاح</string>
     <string name="toast_no_browser_plain">لا يوجد متصفح متاح</string>
@@ -872,7 +864,7 @@
     <string name="set_cat_data">البيانات والتخزين</string>
     <string name="set_cat_data_sub">النسخ الاحتياطي والاستعادة، ومسح ذاكرة التخزين المؤقت، وسجل CSV، وإعادة تعيين البيانات</string>
     <string name="set_cat_about">حول والنظام</string>
-    <string name="set_cat_about_sub">لغة التطبيق، التحديثات، المجتمع، التشخيص، كود المصدر</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">ضياع ويوتيوب</string>
     <string name="set_battery_restricted">مقيد • انقر للإعفاء من تطبيقات Samsung Device Care / تطبيقات النوم</string>
     <string name="set_clarity_bypass">الوضوح المكاني الالتفافية</string>

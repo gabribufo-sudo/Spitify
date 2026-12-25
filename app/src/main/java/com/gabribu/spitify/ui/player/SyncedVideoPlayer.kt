@@ -582,10 +582,11 @@ fun SyncedCoverVideoPlayer(
             }
             is SyncedVideoUiState.Ready -> {
                 if (fullBleed) {
+                    val cachedBlur = remember { LyricsAreaBlurCache() }
                     BoxWithConstraints(
                         Modifier.fillMaxSize().clipToBounds().graphicsLayer {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                renderEffect = lyricsAreaBlur(
+                                renderEffect = cachedBlur.get(
                                     radius = 28.dp.toPx(),
                                     top = size.height * 0.48f,
                                     bottom = size.height * 1.5f,

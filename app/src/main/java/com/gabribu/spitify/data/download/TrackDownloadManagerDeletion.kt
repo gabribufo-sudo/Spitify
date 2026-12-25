@@ -239,6 +239,7 @@ internal fun TrackDownloadManager.consentDeleteRequest(tracks: List<DownloadedTr
     }
 
 internal fun TrackDownloadManager.mediaStoreUriForPath(path: String): Uri? = try {
+        if (!hasStoragePermission()) return null
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.Audio.Media._ID),
@@ -260,7 +261,7 @@ internal fun TrackDownloadManager.mediaStoreUriForPath(path: String): Uri? = try
 
 internal fun TrackDownloadManager.filePathForMediaStoreUri(uriString: String): String? = try {
         val uri = Uri.parse(uriString)
-        if (uri.authority != MediaStore.AUTHORITY) {
+        if (uri.authority != MediaStore.AUTHORITY || !hasStoragePermission()) {
             null
         } else {
             context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)
@@ -448,6 +449,7 @@ internal fun TrackDownloadManager.contentUriStillPresent(uri: Uri): Boolean = co
      */
 internal fun TrackDownloadManager.contentUriPresence(uri: Uri): Boolean? = try {
         if (uri.authority == MediaStore.AUTHORITY) {
+            if (!hasStoragePermission()) return null
             // Opening a deleted MediaStore id throws SecurityException, so ask
             // the index directly. Without audio permission other apps' items
             // are invisible, so an empty result proves nothing.

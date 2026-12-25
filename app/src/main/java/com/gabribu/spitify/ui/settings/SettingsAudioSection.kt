@@ -279,14 +279,15 @@ internal fun CrossfadeDurationRow(
     isHighlighted: Boolean = false,
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    var sliderValue by remember { mutableStateOf(seconds.coerceIn(1, 12).toFloat()) }
+    var sliderValue by remember { mutableStateOf(seconds.coerceIn(0, 12).toFloat()) }
     var isDragging by remember { mutableStateOf(false) }
     LaunchedEffect(seconds) {
-        if (!isDragging) sliderValue = seconds.coerceIn(1, 12).toFloat()
+        if (!isDragging) sliderValue = seconds.coerceIn(0, 12).toFloat()
     }
     val shape = groupShape(position)
 
     val blendStyle = when (sliderValue.roundToInt()) {
+        0 -> "Spento (taglio netto)"
         in 1..2 -> "Quick DJ overlap"
         in 3..5 -> "Standard smooth blend"
         in 6..8 -> "Long musical transition"
@@ -325,7 +326,7 @@ internal fun CrossfadeDurationRow(
                 value = sliderValue,
                 onValueChange = { value ->
                     isDragging = true
-                    val rounded = value.roundToInt().coerceIn(1, 12)
+                    val rounded = value.roundToInt().coerceIn(0, 12)
                     if (rounded.toFloat() != sliderValue) {
                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                         sliderValue = rounded.toFloat()
@@ -335,15 +336,15 @@ internal fun CrossfadeDurationRow(
                 onValueChangeFinished = {
                     isDragging = false
                 },
-                valueRange = 1f..12f,
-                steps = 10,
+                valueRange = 0f..12f,
+                steps = 11,
                 colors = SpitifySliderColors(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 6.dp),
             )
             DurationScaleLabels(
-                stringResource(R.string.set_xfade_1),
+                "0s",
                 stringResource(R.string.set_xfade_6),
                 stringResource(R.string.set_xfade_12),
             )

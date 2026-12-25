@@ -247,8 +247,8 @@ class PlaylistRepository @Inject constructor(
                 .also { backfillMissingVideoIdsOnce(it) }
         }
 
-    suspend fun getById(id: Long): SavedPlaylist? {
-        return try {
+    suspend fun getById(id: Long): SavedPlaylist? = withContext(Dispatchers.IO) {
+        try {
             dao.getById(id)?.toDomain() ?: getAll().firstOrNull { it.id == id }
         } catch (error: CancellationException) {
             throw error

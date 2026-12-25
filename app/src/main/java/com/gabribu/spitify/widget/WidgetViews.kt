@@ -172,6 +172,14 @@ internal object WidgetViews {
         views.setOnClickPendingIntent(R.id.widget_root, WidgetActions.openAppPending(context))
         views.setOnClickPendingIntent(R.id.widget_shazam, WidgetActions.recognitionPending(context))
         views.setOnClickPendingIntent(
+            R.id.widget_prev,
+            WidgetActions.prevPending(context, NowPlayingWidgetReceiver::class.java),
+        )
+        views.setOnClickPendingIntent(
+            R.id.widget_prev_container,
+            WidgetActions.prevPending(context, NowPlayingWidgetReceiver::class.java),
+        )
+        views.setOnClickPendingIntent(
             R.id.widget_play_pause,
             WidgetActions.togglePending(context, NowPlayingWidgetReceiver::class.java),
         )

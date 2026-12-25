@@ -1,31 +1,31 @@
 param(
-    [string]$Version
+    [string]$Version = "5.9.4"
 )
 
+if ([string]::IsNullOrWhiteSpace($Version)) { $Version = "5.9.4" }
 $msixVersion = "$Version.0"
 
-# Find the built executable directly in the Rust target release directory
-# (bunx tauri build places the main binary here, not in NSIS bundle)
-$releaseDir = "$(Get-Location)/desktop/src-tauri/target/x86_64-pc-windows-msvc/release"
-if (-not (Test-Path $releaseDir)) {
-    $releaseDir = "$(Get-Location)/desktop/src-tauri/target/release"
-}
-if (-not (Test-Path $releaseDir)) {
-    Write-Error "Could not find release directory"
-    exit 1
-}
-
-# Find the main executable (excluding setup/uninstall)
-$exeFiles = Get-ChildItem $releaseDir -Filter "*.exe" -ErrorAction SilentlyContinue | Where-Object { 
-    $_.Name -notmatch 'setup' -and $_.Name -notmatch 'uninstall' -and $_.Name -notmatch 'install' 
-} | Select-Object -First 1
+# Find the built executable directly in whichever Rust release directory contains the newest binary
+$candidateDirs = @(
+    "$(Get-Location)/desktop/src-tauri/target/x86_64-pc-windows-msvc/release",
+    "$(Get-Location)/desktop/src-tauri/target/release"
+)
+$exeFiles = $candidateDirs |
+    Where-Object { Test-Path $_ } |
+    ForEach-Object {
+        Get-ChildItem $_ -Filter "*.exe" -ErrorAction SilentlyContinue | Where-Object {
+            $_.Name -notmatch 'setup' -and $_.Name -notmatch 'uninstall' -and $_.Name -notmatch 'install'
+        }
+    } |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
 
 if (-not $exeFiles) {
-    Write-Error "Could not find main executable in $releaseDir"
-    Get-ChildItem $releaseDir -Filter "*.exe" -ErrorAction SilentlyContinue | Write-Host
+    Write-Error "Could not find main executable in $($candidateDirs -join ', ')"
     exit 1
 }
-Write-Host "Found main executable: $($exeFiles.Name)"
+$releaseDir = $exeFiles.DirectoryName
+Write-Host "Found main executable: $($exeFiles.FullName)"
 
 # Create MSIX staging directory
 $stagingDir = "$(Get-Location)/msix_staging"
@@ -45,31 +45,55 @@ Get-ChildItem $releaseDir -Filter "*.dll" -ErrorAction SilentlyContinue | ForEac
 Get-ChildItem $releaseDir -Filter "*.dat" -ErrorAction SilentlyContinue | ForEach-Object {
     Copy-Item $_.FullName -Destination "$stagingDir/$($_.Name)" -Force
 }
-Get-ChildItem $releaseDir -Filter "*.pdb" -ErrorAction SilentlyContinue | ForEach-Object {
-    Copy-Item $_.FullName -Destination "$stagingDir/$($_.Name)" -Force
-}
 Write-Host "Copied DLLs and resources"
 
-# Generate required Windows Store PNG assets with correct dimensions using System.Drawing
+# Use REAL official Spitify icons from desktop/src-tauri/icons/
 Add-Type -AssemblyName System.Drawing
+$iconsDir = "$(Get-Location)/desktop/src-tauri/icons"
+$masterIconPath = Join-Path $iconsDir "icon.png"
 
-$assets = @(
-    @{ Name = "StoreLogo.png";        Width = 50;  Height = 50;  Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }  # Green theme
-    @{ Name = "Square44x44Logo.png";  Width = 44;  Height = 44;  Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }
-    @{ Name = "Square150x150Logo.png"; Width = 150; Height = 150; Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }
-    @{ Name = "Wide310x150Logo.png";  Width = 310; Height = 150; Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }
-    @{ Name = "SplashScreen.png";     Width = 620; Height = 300; Color = [System.Drawing.Color]::FromArgb(0x10, 0xB9, 0x81) }
-)
-
-foreach ($asset in $assets) {
-    $bmp = New-Object System.Drawing.Bitmap($asset.Width, $asset.Height)
+function Write-CenteredIconAsset {
+    param(
+        [string]$SourcePath,
+        [string]$DestPath,
+        [int]$Width,
+        [int]$Height,
+        [int]$IconSize
+    )
+    $src = [System.Drawing.Image]::FromFile($SourcePath)
+    $bmp = New-Object System.Drawing.Bitmap($Width, $Height)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.Clear($asset.Color)
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.Clear([System.Drawing.Color]::FromArgb(0xFF, 0x0E, 0x11, 0x16))
+    $x = [int](($Width - $IconSize) / 2)
+    $y = [int](($Height - $IconSize) / 2)
+    $g.DrawImage($src, $x, $y, $IconSize, $IconSize)
     $g.Dispose()
-    $bmp.Save("$stagingDir/Assets/$($asset.Name)", [System.Drawing.Imaging.ImageFormat]::Png)
+    $src.Dispose()
+    $bmp.Save($DestPath, [System.Drawing.Imaging.ImageFormat]::Png)
     $bmp.Dispose()
 }
-Write-Host "Generated Store assets (PNG)"
+
+$directIcons = @("StoreLogo.png", "Square44x44Logo.png", "Square150x150Logo.png")
+foreach ($name in $directIcons) {
+    $src = Join-Path $iconsDir $name
+    if (Test-Path $src) {
+        Copy-Item $src -Destination "$stagingDir/Assets/$name" -Force
+    }
+}
+if (-not (Test-Path "$stagingDir/Assets/StoreLogo.png")) {
+    Write-CenteredIconAsset -SourcePath $masterIconPath -DestPath "$stagingDir/Assets/StoreLogo.png" -Width 50 -Height 50 -IconSize 44
+}
+if (-not (Test-Path "$stagingDir/Assets/Square44x44Logo.png")) {
+    Write-CenteredIconAsset -SourcePath $masterIconPath -DestPath "$stagingDir/Assets/Square44x44Logo.png" -Width 44 -Height 44 -IconSize 40
+}
+if (-not (Test-Path "$stagingDir/Assets/Square150x150Logo.png")) {
+    Write-CenteredIconAsset -SourcePath $masterIconPath -DestPath "$stagingDir/Assets/Square150x150Logo.png" -Width 150 -Height 150 -IconSize 110
+}
+Write-CenteredIconAsset -SourcePath $masterIconPath -DestPath "$stagingDir/Assets/Wide310x150Logo.png" -Width 310 -Height 150 -IconSize 110
+Write-CenteredIconAsset -SourcePath $masterIconPath -DestPath "$stagingDir/Assets/SplashScreen.png" -Width 620 -Height 300 -IconSize 180
+Write-Host "Prepared official Spitify Store assets (PNG)"
 
 # Create AppxManifest.xml - Microsoft Store compliant schema
 $manifest = @"
@@ -95,6 +119,7 @@ $manifest = @"
   </Dependencies>
   <Capabilities>
     <Capability Name="internetClient" />
+    <Capability Name="privateNetworkClientServer" />
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
   <Applications>
@@ -150,4 +175,11 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "Created MSIX: $msixPath"
 
-echo "msix=$msixPath" >> $env:GITHUB_OUTPUT
+# Copy MSIX directly to Desktop
+$desktopTarget = Join-Path $env:USERPROFILE "Desktop\Spitify-v$Version-MicrosoftStore-x64.msix"
+try {
+    Copy-Item $msixPath -Destination $desktopTarget -Force
+    Write-Host "Copied MSIX to Desktop: $desktopTarget"
+} catch {
+    Write-Warning "Could not copy MSIX to Desktop: $_"
+}

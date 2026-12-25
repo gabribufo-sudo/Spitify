@@ -14,14 +14,22 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.combinedClickable
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -63,7 +71,6 @@ import androidx.compose.animation.core.tween
 import com.gabribu.spitify.ui.player.automix.AutoMixPopupHost
 import com.gabribu.spitify.ui.player.automix.AutoMixPopupState
 import com.gabribu.spitify.ui.player.automix.autoMixIdentity
-import com.gabribu.spitify.ui.player.InstrumentMixerPanel
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.cos
@@ -388,6 +395,7 @@ internal fun FullPlayer(
     onRetryLyrics: () -> Unit,
     onCollapse: () -> Unit,
     onOpenArtist: (String) -> Unit = {},
+    onOpenJam: () -> Unit = {},
     isLiked: Boolean = false,
     onToggleLiked: () -> Unit = {},
     onDoubleTapLike: () -> Unit = {},
@@ -533,10 +541,6 @@ internal fun FullPlayer(
     var showAudioControls by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
-    var showInstrumentMixer by remember { mutableStateOf(false) }
-    var showProStudio by remember { mutableStateOf(false) }
-    LaunchedEffect(currentTab) { if (currentTab != FullPlayerTab.NOW_PLAYING) showProStudio = false }
-    val abLoopState by player.abLoopState.collectAsStateWithLifecycle()
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
@@ -680,11 +684,7 @@ internal fun FullPlayer(
                     dragging = true
                     isDismissDragging = true
                 }
-                val updatedDrag = if (currentTab != FullPlayerTab.NOW_PLAYING) {
-                    (dismissDragY + dy).coerceAtLeast(0f)
-                } else {
-                    dismissDragY + dy
-                }
+                val updatedDrag = (dismissDragY + dy).coerceAtLeast(0f)
                 if (updatedDrag != dismissDragY) change.consume()
                 dismissDragY = updatedDrag
             }
@@ -693,7 +693,6 @@ internal fun FullPlayer(
             var collapsing = false
             when {
                 currentTab == FullPlayerTab.QUEUE && dismissDragY > swipeThreshold -> onTabChange(FullPlayerTab.NOW_PLAYING)
-                currentTab == FullPlayerTab.NOW_PLAYING && dismissDragY < -swipeThreshold -> onTabChange(FullPlayerTab.QUEUE)
                 dismissDragY > swipeThreshold -> {
                     collapsing = true
                     onCollapse()
@@ -702,6 +701,157 @@ internal fun FullPlayer(
             // Collapsing keeps the dragged offset: the close morph carries
             // the player away from there instead of it springing back first.
             if (!collapsing) dismissDragY = 0f
+        }
+    }
+
+    // Smart Sync Metronome state (no modal sheet; inline morphing top button)
+    val smartTrackKey = track.videoId ?: "${track.artist}|${track.title}"
+    var smartPhase by remember(smartTrackKey) { mutableStateOf(SmartSyncButtonPhase.IDLE) }
+    var smartBpm by remember(smartTrackKey) { mutableIntStateOf(120) }
+    var smartMeter by remember(smartTrackKey) { mutableIntStateOf(4) }
+    var smartFirstBeatOffsetMs by remember(smartTrackKey) { mutableLongStateOf(0L) }
+    var smartBeatPulse by remember(smartTrackKey) { mutableStateOf(false) }
+    var pendingSmartSyncPermission by remember { mutableStateOf(false) }
+    val smartMainHandler = remember { Handler(Looper.getMainLooper()) }
+    val smartSessionAnalyzer = remember { com.gabribu.spitify.playback.ProStudioSessionAnalyzer() }
+    val smartTempoAnalyzer = remember(smartTrackKey) { PrecisionTempoAnalyzer(20L) }
+    val smartMetronome = remember { PrecisionMetronomeEngine() }
+    val smartPositionClock = remember { Media3PositionClock() }
+    val smartCaptureAnchorMs = remember(smartTrackKey) { java.util.concurrent.atomic.AtomicLong(-1L) }
+    val smartAudioSessionId = player.currentAudioSessionId()
+
+    val smartAudioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted && pendingSmartSyncPermission) {
+            pendingSmartSyncPermission = false
+            smartPhase = SmartSyncButtonPhase.ANALYZING
+        } else if (!granted && pendingSmartSyncPermission) {
+            pendingSmartSyncPermission = false
+            Toast.makeText(
+                context,
+                "Consenti l'accesso audio per sincronizzare il metronomo col brano",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
+    val toggleSmartSync: () -> Unit = {
+        if (smartPhase != SmartSyncButtonPhase.IDLE) {
+            smartSessionAnalyzer.onFftFrame = null
+            smartSessionAnalyzer.stop()
+            smartMetronome.stop()
+            smartPhase = SmartSyncButtonPhase.IDLE
+            smartBeatPulse = false
+        } else if (!state.isPlaying) {
+            Toast.makeText(
+                context,
+                "Avvia la riproduzione per sincronizzare il metronomo",
+                Toast.LENGTH_SHORT,
+            ).show()
+        } else {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                smartPhase = SmartSyncButtonPhase.ANALYZING
+            } else {
+                pendingSmartSyncPermission = true
+                smartAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+    }
+
+    LaunchedEffect(player, state.isPlaying, smartPhase) {
+        if (smartPhase == SmartSyncButtonPhase.ANALYZING || smartPhase == SmartSyncButtonPhase.ACTIVE) {
+            while (state.isPlaying) {
+                smartPositionClock.update(player.currentPositionMs())
+                delay(8L)
+            }
+        }
+    }
+
+    LaunchedEffect(smartPhase, smartTrackKey, smartAudioSessionId) {
+        if (smartPhase == SmartSyncButtonPhase.ANALYZING) {
+            smartTempoAnalyzer.clear()
+            smartCaptureAnchorMs.set(-1L)
+            if (smartAudioSessionId > 0) {
+                smartSessionAnalyzer.start(smartAudioSessionId)
+                smartSessionAnalyzer.onFftFrame = { fft ->
+                    smartCaptureAnchorMs.compareAndSet(-1L, smartPositionClock.positionMs())
+                    smartTempoAnalyzer.addSpectrum(fft)
+                }
+            }
+            var locked: TempoResult? = null
+            // Allow ~950ms capture first so BPM analysis locks right around ~1s
+            delay(950L)
+            repeat(9) {
+                val candidate = smartTempoAnalyzer.analyze()
+                val anchor = smartCaptureAnchorMs.get()
+                if (candidate != null && anchor >= 0L) {
+                    locked = candidate.copy(firstBeatOffsetMs = anchor + candidate.firstBeatOffsetMs)
+                    return@repeat
+                }
+                delay(220L)
+            }
+            smartSessionAnalyzer.onFftFrame = null
+            smartSessionAnalyzer.stop()
+            if (locked != null) {
+                smartBpm = locked.bpm
+                smartMeter = locked.beatsPerBar
+                smartFirstBeatOffsetMs = locked.firstBeatOffsetMs
+                smartPhase = SmartSyncButtonPhase.LOCKED_CHECK
+            } else {
+                Toast.makeText(
+                    context,
+                    "Analisi BPM non disponibile su questa uscita audio",
+                    Toast.LENGTH_SHORT,
+                ).show()
+                smartPhase = SmartSyncButtonPhase.IDLE
+            }
+        } else if (smartPhase == SmartSyncButtonPhase.LOCKED_CHECK) {
+            delay(650L)
+            if (smartPhase == SmartSyncButtonPhase.LOCKED_CHECK) {
+                smartPhase = SmartSyncButtonPhase.ACTIVE
+            }
+        }
+    }
+
+    LaunchedEffect(smartPhase, smartBpm, smartMeter, smartFirstBeatOffsetMs, state.isPlaying) {
+        if (smartPhase == SmartSyncButtonPhase.ACTIVE && state.isPlaying) {
+            smartMetronome.start(
+                bpm = smartBpm,
+                beatsPerBar = smartMeter,
+                subdivision = Subdivision.QUARTER,
+                clickSound = ClickSound.WOOD,
+                beatModes = List(smartMeter) { idx -> if (idx == 0) BeatMode.ACCENT else BeatMode.NORMAL },
+                firstBeatOffsetMs = smartFirstBeatOffsetMs,
+                playing = { state.isPlaying },
+                positionMs = smartPositionClock::positionMs,
+                onBeatCallback = { _, _ ->
+                    smartMainHandler.post {
+                        smartBeatPulse = true
+                        smartMainHandler.postDelayed({ smartBeatPulse = false }, 110L)
+                    }
+                },
+                onError = {
+                    smartMainHandler.post {
+                        smartPhase = SmartSyncButtonPhase.IDLE
+                    }
+                },
+            )
+        } else if (smartPhase != SmartSyncButtonPhase.ACTIVE) {
+            smartMetronome.stop()
+        }
+    }
+
+    DisposableEffect(smartTrackKey) {
+        onDispose {
+            smartSessionAnalyzer.onFftFrame = null
+            smartSessionAnalyzer.stop()
+            smartMetronome.stop()
+            smartMainHandler.removeCallbacksAndMessages(null)
         }
     }
 
@@ -771,16 +921,12 @@ internal fun FullPlayer(
                     fluidBeatSyncEnabled = if (isStaticBlurBg) false else fluidBeatSyncEnabled,
                     fallback = {
                         val staticBlurTransform = remember(currentTab) {
-                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                                listOf(
-                                    BlurTransformation(
-                                        radius = if (currentTab == FullPlayerTab.LYRICS) 25 else 18,
-                                        maxDimension = 100,
-                                    )
+                            listOf(
+                                BlurTransformation(
+                                    radius = if (currentTab == FullPlayerTab.LYRICS) 25 else 18,
+                                    maxDimension = 100,
                                 )
-                            } else {
-                                emptyList()
-                            }
+                            )
                         }
                         PlayerArtwork(
                             track = track,
@@ -790,18 +936,7 @@ internal fun FullPlayer(
                                     scaleX = 1.35f
                                     scaleY = 1.35f
                                     alpha = 0.9f
-                                }
-                                .then(
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                        if (currentTab == FullPlayerTab.LYRICS) {
-                                            Modifier.blur(36.dp)
-                                        } else {
-                                            Modifier.blur(20.dp)
-                                        }
-                                    } else {
-                                        Modifier
-                                    }
-                                ),
+                                },
                             corner = 0.dp,
                             decodeSizePx = 200,
                             transformations = staticBlurTransform,
@@ -969,10 +1104,11 @@ internal fun FullPlayer(
                         animationSpec = tween(320),
                         label = "playerLyricsArtBlur",
                     )
+                    val cachedLyricsBlur = remember { LyricsAreaBlurCache() }
                     val lyricsArtBlurModifier = Modifier.graphicsLayer {
                         val radius = 6.dp.toPx() * lyricsArtBlur.value
                         renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && radius > 0.5f && heroBottomPx > heroTopPx) {
-                            lyricsAreaBlur(radius, heroTopPx, heroBottomPx, feather = 24.dp.toPx())
+                            cachedLyricsBlur.get(radius, heroTopPx, heroBottomPx, feather = 24.dp.toPx())
                         } else null
                     }
                     val isTallCanvas = remember(activeCanvas, canvasAspect, canvasGradientBlurEnabled) {
@@ -1267,40 +1403,12 @@ internal fun FullPlayer(
                                     }
                                 }
                                 if (currentTab == FullPlayerTab.NOW_PLAYING) {
-                                    LiquidGlassSurface(
-                                        onClick = hapticClick { showProStudio = true },
-                                        shape = CircleShape,
-                                        color = if (abLoopState.enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                        else liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
-                                        contentColor = if (abLoopState.enabled) MaterialTheme.colorScheme.primary
-                                        else (if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)),
-                                        glassModifier = Modifier.liquidGlassChrome(
-                                            CircleShape,
-                                            LocalLiquidGlass.current,
-                                            LiquidGlassPreset.FloatingControls,
-                                        ),
-                                        modifier = Modifier.size(44.dp),
-                                    ) {
-                                        Icon(
-                                            com.gabribu.spitify.ui.common.ProStudioIcons.TuningForkWave,
-                                            "Pro Studio & Strumenti Esperti",
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                    }
-                                    LiquidGlassSurface(
-                                        onClick = hapticClick { showInstrumentMixer = true },
-                                        shape = CircleShape,
-                                        color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
-                                        contentColor = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f),
-                                        glassModifier = Modifier.liquidGlassChrome(
-                                            CircleShape,
-                                            LocalLiquidGlass.current,
-                                            LiquidGlassPreset.FloatingControls,
-                                        ),
-                                        modifier = Modifier.size(44.dp),
-                                    ) {
-                                        Icon(Icons.Rounded.Tune, "Console Mixer", modifier = Modifier.size(22.dp))
-                                    }
+                                    SmartSyncMetronomeButton(
+                                        phase = smartPhase,
+                                        beatPulse = smartBeatPulse,
+                                        bpm = smartBpm,
+                                        onClick = hapticClick(action = toggleSmartSync),
+                                    )
                                 }
                                 LiquidGlassSurface(
                                     onClick = hapticClick { showTrackMenu = true },
@@ -1404,44 +1512,7 @@ internal fun FullPlayer(
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
-                                ModernLyricsPanel(
-                                    state = state,
-                                    player = player,
-                                    lyricsState = lyricsState,
-                                    lyricsProviderStatuses = lyricsProviderStatuses,
-                                    onProbeLyricsProviders = onProbeLyricsProviders,
-                                    progressState = progressState,
-                                    seekbarStyle = seekbarStyle,
-                                    wavySeekbarEnabled = wavySeekbarEnabled,
-                                    lyricsStyle = lyricsStyle,
-                                    onLyricsStyleChange = onSetLyricsStyle ?: {},
-                                    lyricsOffsetMs = lyricsOffsetMs,
-                                    lyricsFontScale = lyricsFontScale,
-                                    onLyricsFontScaleChange = onSetLyricsFontScale ?: {},
-                                    controlsAutoHideSeconds = lyricsButtonsAutoHideSeconds,
-                                    controlsVisibleState = lyricsControlsVisible,
-                                    onControlsVisibleChange = { lyricsControlsVisible = it },
-                                    translationLanguage = translationLanguage,
-                                    onRetry = onRetryLyrics,
-                                    onSelectLyricsProvider = onSelectLyricsProvider,
-                                    onTryAnotherLyricsSource = onTryAnotherLyricsSource,
-                                    // Full Screen cycles: Player Lyrics -> lyrics -> full screen -> back
-                                    // to Player Lyrics. The two-column landscape has no Player Lyrics,
-                                    // so it lands on its Now Playing.
-                                    onToggleFullscreen = {
-                                        if (lyricsFullscreen) {
-                                            if (!isTabletLandscape) onPlayerLyricsChange(true)
-                                            onTabChange(FullPlayerTab.NOW_PLAYING)
-                                        } else {
-                                            lyricsFullscreen = true
-                                        }
-                                    },
-                                    isFullscreen = lyricsFullscreen,
-                                    onOpenLyricsOffset = { showLyricsOffsetDialog = true },
-                                    primaryColor = ambientColor,
-                                    secondaryColor = ambientCompanion,
-                                    tertiaryColor = ambientDeep,
-                                    resolvedArtworkUrl = resolvedAmbientUrl,
+                                Column(
                                     modifier = if (isTabletLandscape) {
                                         Modifier
                                             .weight(1.15f)
@@ -1451,7 +1522,58 @@ internal fun FullPlayer(
                                             .fillMaxSize()
                                             .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
                                     },
-                                )
+                                ) {
+                                    LyricsTopMiniControlsBar(
+                                        track = track,
+                                        state = state,
+                                        player = player,
+                                        playerForeground = playerForeground,
+                                        onCloseLyrics = {
+                                            lyricsFullscreen = false
+                                            onTabChange(FullPlayerTab.NOW_PLAYING)
+                                        },
+                                    )
+                                    ModernLyricsPanel(
+                                        state = state,
+                                        player = player,
+                                        lyricsState = lyricsState,
+                                        lyricsProviderStatuses = lyricsProviderStatuses,
+                                        onProbeLyricsProviders = onProbeLyricsProviders,
+                                        progressState = progressState,
+                                        seekbarStyle = seekbarStyle,
+                                        wavySeekbarEnabled = wavySeekbarEnabled,
+                                        lyricsStyle = lyricsStyle,
+                                        onLyricsStyleChange = onSetLyricsStyle ?: {},
+                                        lyricsOffsetMs = lyricsOffsetMs,
+                                        lyricsFontScale = lyricsFontScale,
+                                        onLyricsFontScaleChange = onSetLyricsFontScale ?: {},
+                                        controlsAutoHideSeconds = lyricsButtonsAutoHideSeconds,
+                                        controlsVisibleState = lyricsControlsVisible,
+                                        onControlsVisibleChange = { lyricsControlsVisible = it },
+                                        translationLanguage = translationLanguage,
+                                        onRetry = onRetryLyrics,
+                                        onSelectLyricsProvider = onSelectLyricsProvider,
+                                        onTryAnotherLyricsSource = onTryAnotherLyricsSource,
+                                        // Full Screen cycles: Player Lyrics -> lyrics -> full screen -> back
+                                        // to Player Lyrics. The two-column landscape has no Player Lyrics,
+                                        // so it lands on its Now Playing.
+                                        onToggleFullscreen = {
+                                            if (lyricsFullscreen) {
+                                                if (!isTabletLandscape) onPlayerLyricsChange(true)
+                                                onTabChange(FullPlayerTab.NOW_PLAYING)
+                                            } else {
+                                                lyricsFullscreen = true
+                                            }
+                                        },
+                                        isFullscreen = lyricsFullscreen,
+                                        onOpenLyricsOffset = { showLyricsOffsetDialog = true },
+                                        primaryColor = ambientColor,
+                                        secondaryColor = ambientCompanion,
+                                        tertiaryColor = ambientDeep,
+                                        resolvedArtworkUrl = resolvedAmbientUrl,
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    )
+                                }
                                 }
                                 }
                             }
@@ -1498,8 +1620,9 @@ internal fun FullPlayer(
                                     onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
                                     onOpenAudioControls = { showAudioControls = true },
                                     onOpenSignalPath = openBadge,
-                                    onOpenInstrumentMixer = { showInstrumentMixer = true },
-                                    onOpenProStudio = if (proStudioSettings.proStudioShortcutEnabled) ({ showProStudio = true }) else null,
+                                    onOpenEqualizer = { showEqualizer = true },
+                                    onOpenAutoEq = { showAutoEq = true },
+                                    onOpenJam = onOpenJam,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             } else if (isTabletLandscape) {
@@ -1533,12 +1656,28 @@ internal fun FullPlayer(
                                     onCloseVideo = { syncedVideoVm.setVideoActive(false) },
                                     onEnterFullscreen = { isVideoFullscreen = true },
                                     resolvedArtworkUrl = resolvedAmbientUrl,
+                                    onOpenEqualizer = { showEqualizer = true },
+                                    onOpenAutoEq = { showAutoEq = true },
+                                    onOpenJam = onOpenJam,
+                                    sharedAnalyzer = smartSessionAnalyzer,
                                 )
                             } else {
-                                // ┝€┝€ Standard layout (lifted and balanced) ┝€┝€┝€┝€┝€┝€
+                                // ┝€┝€ Standard layout + scrollable Pro Studio below ┝€┝€
+                                BoxWithConstraints(Modifier.fillMaxSize()) {
+                                    val pageHeight = maxHeight
+                                    val nowPlayingScroll = rememberScrollState()
+                                    LaunchedEffect(playerLyricsActive) {
+                                        if (playerLyricsActive) nowPlayingScroll.scrollTo(0)
+                                    }
+                                    Column(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .then(if (playerLyricsActive) Modifier else Modifier.verticalScroll(nowPlayingScroll)),
+                                    ) {
                                 Column(
                                     Modifier
-                                        .fillMaxSize()
+                                        .fillMaxWidth()
+                                        .height(pageHeight)
                                         .padding(horizontal = if (isVideoActive) 0.dp else 20.dp)
                                         .padding(bottom = 12.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -1811,19 +1950,33 @@ internal fun FullPlayer(
                                                 // Below the 16:9 video, never over its controls.
                                                 .padding(top = if (isVideoActive) maxWidth * 9f / 16f + 8.dp else 0.dp),
                                         ) {
-                                            PlayerInlineLyrics(
-                                                state = state,
-                                                player = player,
-                                                lyricsState = lyricsState,
-                                                progressState = progressState,
-                                                lyricsOffsetMs = lyricsOffsetMs,
-                                                fontScale = playerLyricsUi.fontScale,
-                                                subLines = playerLyricsUi.subLines,
-                                                displayMode = playerLyricsUi.displayMode,
-                                                onRetry = onRetryLyrics,
-                                                modifier = Modifier.fillMaxSize(),
-                                                accentColor = ambientColor,
-                                            )
+                                            androidx.activity.compose.BackHandler(enabled = playerLyricsActive) {
+                                                onPlayerLyricsChange(false)
+                                            }
+                                            Column(Modifier.fillMaxSize()) {
+                                                LyricsTopMiniControlsBar(
+                                                    track = track,
+                                                    state = state,
+                                                    player = player,
+                                                    playerForeground = playerForeground,
+                                                    onCloseLyrics = { onPlayerLyricsChange(false) },
+                                                )
+                                                PlayerInlineLyrics(
+                                                    state = state,
+                                                    player = player,
+                                                    lyricsState = lyricsState,
+                                                    progressState = progressState,
+                                                    lyricsOffsetMs = lyricsOffsetMs,
+                                                    fontScale = playerLyricsUi.fontScale,
+                                                    subLines = playerLyricsUi.subLines,
+                                                    displayMode = playerLyricsUi.displayMode,
+                                                    onRetry = onRetryLyrics,
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .fillMaxWidth(),
+                                                    accentColor = ambientColor,
+                                                )
+                                            }
                                         }
 
                                         androidx.compose.animation.AnimatedVisibility(
@@ -2083,15 +2236,33 @@ internal fun FullPlayer(
                                         modifier = Modifier.offset(y = (-2).dp),
                                     )
                                     Spacer(Modifier.height(12.dp))
-                                    MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed)
-                                    Spacer(Modifier.height(30.dp))
-                                    PlayerUtilityControls(
-                                        state = state,
+                                    if (!playerLyricsActive) {
+                                        MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed)
+                                        Spacer(Modifier.height(30.dp))
+                                        PlayerUtilityControls(
+                                            state = state,
+                                            player = player,
+                                            isTranslucent = LocalLiquidGlass.current || showFullBleed,
+                                            onOpenAudioControls = { showAudioControls = true },
+                                            modifier = Modifier.padding(top = 4.dp),
+                                        )
+                                    }
+                                }
+                                }
+                                if (!playerLyricsActive) {
+                                    ProStudioInlineSection(
                                         player = player,
-                                        isTranslucent = LocalLiquidGlass.current || showFullBleed,
-                                        onOpenAudioControls = { showAudioControls = true },
-                                        modifier = Modifier.padding(top = 4.dp),
+                                        state = state,
+                                        onOpenFullEqualizer = { showEqualizer = true },
+                                        onOpenAutoEq = { showAutoEq = true },
+                                        onOpenJam = onOpenJam,
+                                        sharedAnalyzer = smartSessionAnalyzer,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 20.dp)
+                                            .padding(top = 8.dp, bottom = 36.dp),
                                     )
+                                }
                                 }
                                 }
                             }
@@ -2210,25 +2381,144 @@ internal fun FullPlayer(
             onOpenGraphicEq = { showAutoEq = false; showEqualizer = true },
         )
     }
-    if (showInstrumentMixer) {
-        com.gabribu.spitify.ui.player.InstrumentMixerPanel(
-            nativeEngine = player.nativeAudioEngine.get(),
-            onDismiss = { showInstrumentMixer = false },
-            isVisible = showInstrumentMixer,
-        )
-    }
-    if (showProStudio && currentTab == FullPlayerTab.NOW_PLAYING) {
-        ProStudioSheet(
-            onDismiss = { showProStudio = false },
-            player = player,
-            state = state,
-            progressState = progressState,
-            lyricsState = lyricsState,
-            settings = proStudioSettings,
-            onUpdateTunerRefHz = onSetProStudioTunerRefHz,
-        )
+}
+}
+
+/** Shared top mini controls bar shown over artwork while viewing lyrics; tap ” to return. */
+@Composable
+private fun LyricsTopMiniControlsBar(
+    track: PlayableTrack,
+    state: MusicPlayerState,
+    player: MusicPlayer,
+    playerForeground: Color,
+    onCloseLyrics: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LiquidGlassSurface(
+        onClick = onCloseLyrics,
+        shape = RoundedCornerShape(20.dp),
+        color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
+        contentColor = playerForeground,
+        glassModifier = Modifier.liquidGlassChrome(
+            RoundedCornerShape(20.dp),
+            LocalLiquidGlass.current,
+            LiquidGlassPreset.FloatingControls,
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .height(58.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PlayerArtwork(
+                track = track,
+                modifier = Modifier.size(38.dp),
+                corner = 10.dp,
+                decodeSizePx = 128,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = track.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = playerForeground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = track.artist,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = playerForeground.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(
+                onClick = hapticClick { player.previous() },
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    contentDescription = stringResource(com.gabribu.spitify.R.string.desc_previous),
+                    tint = playerForeground,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            IconButton(
+                onClick = hapticClick { player.togglePlayPause() },
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (state.isPlaying) "Pause" else "Play",
+                    tint = playerForeground,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            IconButton(
+                onClick = hapticClick { player.next() },
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    Icons.Rounded.SkipNext,
+                    contentDescription = stringResource(com.gabribu.spitify.R.string.desc_next),
+                    tint = playerForeground,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Surface(
+                onClick = hapticClick(action = onCloseLyrics),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                contentColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(34.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Rounded.FormatQuote,
+                        contentDescription = "Torna al player",
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
     }
 }
+
+/** Caches [lyricsAreaBlur] RenderEffect keyed by quantized radius (0.5px steps) and band bounds. */
+internal class LyricsAreaBlurCache {
+    private var lastRadiusKey: Int = -1
+    private var lastTop: Float = Float.NaN
+    private var lastBottom: Float = Float.NaN
+    private var lastFeather: Float = Float.NaN
+    private var cached: androidx.compose.ui.graphics.RenderEffect? = null
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+    fun get(radius: Float, top: Float, bottom: Float, feather: Float): androidx.compose.ui.graphics.RenderEffect {
+        val radiusKey = (radius * 2f).roundToInt()
+        val existing = cached
+        if (existing != null &&
+            radiusKey == lastRadiusKey &&
+            top == lastTop &&
+            bottom == lastBottom &&
+            feather == lastFeather
+        ) {
+            return existing
+        }
+        val built = lyricsAreaBlur(radiusKey / 2f, top, bottom, feather)
+        lastRadiusKey = radiusKey
+        lastTop = top
+        lastBottom = bottom
+        lastFeather = feather
+        cached = built
+        return built
+    }
 }
 
 /** Blurs only the [top, bottom] band, feathered inside its edges, over the

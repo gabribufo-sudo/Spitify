@@ -41,7 +41,6 @@ internal fun TvNavHost(navController: NavHostController) {
         composable("tv_youtube_account") { TvFocusScope { TvYouTubeAccountScreen() } }
         composable("tv_spotify_account") { TvFocusScope { TvSpotifyAccountScreen() } }
         composable("tv_permissions") { TvFocusScope { TvPermissionsScreen() } }
-        composable("tv_updates") { TvFocusScope { TvUpdateScreen() } }
         composable("tv_recognition") { TvFocusScope { TvRecognitionScreen() } }
         composable("tv_local_music") { TvFocusScope { TvLocalMusicScreen({ navController.navigate(it) }) } }
 

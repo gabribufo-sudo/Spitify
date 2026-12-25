@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Spitify</string>
-    <string name="widget_name">Lettore Spitify</string>
-    <string name="widget_description">Copertina, dettagli del brano e controlli di riproduzione per ogni app multimediale</string>
-    <string name="widget_obsidian_name">Spitify Vetro ossidiana</string>
-    <string name="widget_obsidian_description">Lettore in vetro ossidiana smerigliato, con profondità traslucida e bordo cristallino</string>
+    <string name="widget_name">Spitify Player Compatto (4×1)</string>
+    <string name="widget_description">Lettore compatto Liquid Glass con copertina e controlli rapidi</string>
+    <string name="widget_obsidian_name">Spitify Player Esteso (4×2)</string>
+    <string name="widget_obsidian_description">Lettore esteso Liquid Glass con barra avanzamento e controlli completi</string>
+    <string name="widget_live_lyrics_name">Spitify Testo Live (4×2)</string>
+    <string name="widget_live_lyrics_description">Testi sincronizzati in tempo reale con riga attuale e successiva</string>
+    <string name="widget_live_lyrics_empty">Testo live non disponibile</string>
+    <string name="widget_quick_access_name">Spitify Accesso Rapido (2×2)</string>
+    <string name="widget_quick_access_description">Scorciatoie rapide a Preferiti e Metronomo</string>
+    <string name="widget_quick_favorites">Preferiti</string>
+    <string name="widget_quick_metronome">Metronomo</string>
 
     <!-- Bottom navigation -->
     <string name="nav_feed">Home</string>
@@ -13,10 +20,7 @@
     <string name="nav_playlists">Libreria</string>
     <string name="nav_create_playlist">Crea / Genera playlist</string>
     <string name="nav_generator">Generatore</string>
-    <string name="update_available">Aggiornamento disponibile</string>
     <string name="update">Aggiorna</string>
-    <string name="dismiss_update">Ignora aggiornamento</string>
-    <string name="update_ready_to_install">Spitify v%1$s è pronto per l\'installazione</string>
 
     <!-- Settings -->
     <string name="settings">Impostazioni</string>
@@ -141,12 +145,8 @@
     <string name="settings_restore_sub">Carica un backup o un JSON di playlist</string>
 
     <string name="settings_section_about">Informazioni</string>
-    <string name="settings_updates_support">Aggiornamenti e supporto</string>
-    <string name="settings_more_from_us">Altro da noi</string>
     <string name="settings_diagnostics">Esporta diagnostica</string>
     <string name="settings_diagnostics_sub">Condividi i log per la risoluzione dei problemi</string>
-    <string name="settings_check_updates">Cerca aggiornamenti</string>
-    <string name="settings_source_code">Codice sorgente</string>
 
     <!-- Common dialog buttons -->
     <string name="common_cancel">Annulla</string>
@@ -685,9 +685,9 @@
     <string name="feed_discover_sub">Brani scelti in linea con i tuoi gusti</string>
     <string name="feed_fresh">Scoperte recenti</string>
     <string name="feed_fresh_sub">Brani nuovi, fuori dalla tua rotazione abituale</string>
-    <string name="feed_jump">Riprendi</string>
+    <string name="feed_jump">Ascoltati di recente</string>
     <string name="feed_jump_sub">Dalla tua cronologia di ascolto</string>
-    <string name="feed_mixes">Mix da esplorare</string>
+    <string name="feed_mixes">I tuoi Mix</string>
     <string name="feed_mixes_sub">Preferiti noti, combinazioni nuove</string>
     <string name="feed_shuffle">Casuale</string>
     <string name="feed_endless_radio">Radio infinita sull\'artista</string>
@@ -939,8 +939,6 @@
     <string name="set_discord_on">Attivo • brano, qualità e copertina compaiono sul profilo Discord</string>
     <string name="set_discord_off">Disattivo • Spitify non compare sul profilo Discord</string>
     <string name="set_website_sub">Visita il sito ufficiale di Spitify</string>
-    <string name="set_community_discussions">Discussioni della community</string>
-    <string name="set_community_discussions_sub">Visita le discussioni ufficiali di Spitify su GitHub</string>
     <string name="toast_no_browser_website">Nessun browser disponibile per aprire il sito Spitify</string>
     <string name="toast_no_browser">Nessun browser compatibile disponibile</string>
     <string name="toast_no_browser_plain">Nessun browser disponibile</string>
@@ -996,7 +994,7 @@
     <string name="set_cat_data">Dati e spazio</string>
     <string name="set_cat_data_sub">Backup e ripristino, svuota cache, cronologia CSV, reimposta dati</string>
     <string name="set_cat_about">Informazioni e sistema</string>
-    <string name="set_cat_about_sub">Lingua dell\'app, aggiornamenti, community, diagnostica, codice sorgente</string>
+    <string name="set_cat_about_sub">Versione, Sito Web, Telegram e Discord</string>
     <string name="set_dlq_suffix">Lossless e YouTube</string>
     <string name="set_battery_restricted">Limitata • tocca per escluderla da Samsung Device Care / app in sospensione</string>
     <string name="set_clarity_bypass">Bypass spaziale Clarity</string>
@@ -1328,7 +1326,9 @@
     <string name="storage_downloads_deleted">Musica scaricata eliminata</string>
     <string name="storage_operation_failed">Impossibile completare l\'operazione di archiviazione</string>
     <string name="settings_desktop_app">Scarica l\'app desktop</string>
-    <string name="about_made_by">Sviluppato da Gabry Boo</string>
+    <string name="about_made_by">Sviluppato da Gabribu</string>
+    <string name="settings_wrapped_title">Il tuo Spitify Wrapped</string>
+    <string name="settings_wrapped_sub">Mood for you, statistiche reali e Party d\'Ascolto</string>
 
     <string name="home_section_greeting_title">Intestazione di saluto</string>
     <string name="home_section_greeting_sub">Saluto del giorno e data</string>
@@ -1494,7 +1494,7 @@
     <string name="autoeq_devices_auto">Carica il profilo di ogni dispositivo quando si collega</string>
     <string name="autoeq_devices_save">Usa per %1$s</string>
     <string name="autoeq_devices_forget">Dimentica dispositivo</string>
-    <string name="autoeq_attribution">Profili: AutoEQ di Jaakko Pasanen (MIT), misure: %1$s. Scaricati da GitHub e conservati offline.</string>
+    <string name="autoeq_attribution">Profili: AutoEQ di Jaakko Pasanen (MIT), misure: %1$s. Scaricati online e conservati offline.</string>
     <string name="autoeq_legend_eq">EQ</string>
     <string name="autoeq_legend_raw">Misurata</string>
     <string name="autoeq_legend_target">Target</string>

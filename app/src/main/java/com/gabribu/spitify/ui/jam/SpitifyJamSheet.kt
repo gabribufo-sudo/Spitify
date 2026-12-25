@@ -531,6 +531,12 @@ fun SpitifyJamSheet(
                             color = LimeAccent,
                         )
 
+                        com.gabribu.spitify.ui.common.QrCodeImage(
+                            content = "spitify://jam?code=${uiState.roomCode}",
+                            contentDescription = "QR Party ${uiState.roomCode}",
+                            size = 140.dp,
+                        )
+
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.padding(top = 2.dp),

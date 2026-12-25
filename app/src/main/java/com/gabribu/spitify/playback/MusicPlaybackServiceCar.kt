@@ -116,7 +116,37 @@ internal fun MusicPlaybackService.loadCarLyrics(track: PlayableTrack, durationMs
             )
         }.getOrNull() as? com.gabribu.spitify.data.lyrics.LyricsResult.Success
         if (carLyricsKey == key) {
-            carLyricsLines = result?.takeIf { it.isSynced && !it.isInstrumental }?.lines.orEmpty()
+            val lines = result?.takeIf { it.isSynced && !it.isInstrumental }?.lines.orEmpty()
+            carLyricsLines = lines
+            val manager = android.appwidget.AppWidgetManager.getInstance(this@loadCarLyrics)
+            val hasLyricsWidget = runCatching {
+                manager.getAppWidgetIds(
+                    android.content.ComponentName(
+                        this@loadCarLyrics,
+                        com.gabribu.spitify.widget.LiveLyricsWidgetReceiver::class.java,
+                    ),
+                ).isNotEmpty()
+            }.getOrDefault(false)
+            if (hasLyricsWidget) {
+                if (lines.isEmpty()) {
+                    val fallbackLine = result?.plainLyrics
+                        ?.lineSequence()
+                        ?.map { it.trim() }
+                        ?.firstOrNull { it.isNotEmpty() }
+                        .orEmpty()
+                    com.gabribu.spitify.widget.WidgetUpdater.publishLyrics(this@loadCarLyrics, fallbackLine, "")
+                } else {
+                    while (carLyricsKey == key) {
+                        val posMs = musicPlayer.currentPositionMs()
+                        val idx = lines.indexOfLast { it.timeMs <= posMs }
+                        val cur = if (idx in lines.indices) lines[idx].text else ""
+                        val nxt = if (idx + 1 in lines.indices) lines[idx + 1].text else ""
+                        com.gabribu.spitify.widget.WidgetUpdater.publishLyrics(this@loadCarLyrics, cur, nxt)
+                        if (!musicPlayer.state.value.isPlaying) break
+                        kotlinx.coroutines.delay(950L)
+                    }
+                }
+            }
         }
     }
 }

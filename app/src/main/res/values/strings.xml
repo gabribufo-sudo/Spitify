@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">Spitify</string>
-    <string name="widget_name">Spitify Player</string>
-    <string name="widget_description">Artwork, track details and playback controls for every media app</string>
-    <string name="widget_obsidian_name">Spitify Obsidian Glass</string>
-    <string name="widget_obsidian_description">Frosted obsidian glass player with translucent depth and crystal rim</string>
+    <string name="widget_name">Spitify Player (4×1)</string>
+    <string name="widget_description">Compact Liquid Glass player with artwork and playback controls</string>
+    <string name="widget_obsidian_name">Spitify Extended Player (4×2)</string>
+    <string name="widget_obsidian_description">Extended Liquid Glass player with live progress bar and controls</string>
+    <string name="widget_live_lyrics_name">Spitify Live Lyrics (4×2)</string>
+    <string name="widget_live_lyrics_description">Real-time synced current and next lyric line in Liquid Glass</string>
+    <string name="widget_live_lyrics_empty">Live lyrics unavailable</string>
+    <string name="widget_quick_access_name">Spitify Quick Access (2×2)</string>
+    <string name="widget_quick_access_description">Instant shortcuts to Favorites and the Metronome</string>
+    <string name="widget_quick_favorites">Favorites</string>
+    <string name="widget_quick_metronome">Metronome</string>
 
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Spitify Strip · 3×1–4×1</string>
@@ -61,10 +68,7 @@
     <string name="nav_playlists">Library</string>
     <string name="nav_create_playlist">Create / Generate Playlist</string>
     <string name="nav_generator">Generator</string>
-    <string name="update_available">Update Available</string>
     <string name="update">Update</string>
-    <string name="dismiss_update">Dismiss update</string>
-    <string name="update_ready_to_install">Spitify v%1$s is ready to install</string>
 
     <!-- Settings -->
     <string name="settings">Settings</string>
@@ -298,14 +302,12 @@
     <string name="settings_restore_sub">Load a backup or playlist JSON</string>
 
     <string name="settings_section_about">About</string>
-    <string name="settings_updates_support">Updates &amp; Support</string>
-    <string name="settings_more_from_us">More From Us</string>
     <string name="settings_diagnostics">Export diagnostics</string>
     <string name="settings_diagnostics_sub">Share logs for troubleshooting</string>
-    <string name="settings_check_updates">Check for Updates</string>
-    <string name="settings_source_code">Source Code</string>
     <string name="settings_desktop_app">Download Desktop App</string>
-    <string name="about_made_by">Developed by Gabry Boo</string>
+    <string name="about_made_by">Sviluppato da Gabribu</string>
+    <string name="settings_wrapped_title">Il tuo Spitify Wrapped</string>
+    <string name="settings_wrapped_sub">Mood for you, statistiche reali e Party d\'Ascolto</string>
 
     <!-- Common dialog buttons -->
     <string name="common_cancel">Cancel</string>
@@ -1214,8 +1216,6 @@
     <string name="set_discord_paused_on">On • a Paused card stays up for up to 10 minutes</string>
     <string name="set_discord_paused_off">Off • the card clears as soon as you pause</string>
     <string name="set_website_sub">Visit the official Spitify website</string>
-    <string name="set_community_discussions">Community Discussions</string>
-    <string name="set_community_discussions_sub">Visit the official Spitify discussions on GitHub</string>
     <string name="toast_no_browser_website">No browser is available to open the Spitify website</string>
     <string name="toast_no_browser">No compatible browser is available</string>
     <string name="toast_no_browser_plain">No browser is available</string>
@@ -1288,7 +1288,7 @@
     <string name="set_cat_data">Data &amp; Storage</string>
     <string name="set_cat_data_sub">Backup &amp; Restore, Cache clearing, CSV history, Reset data</string>
     <string name="set_cat_about">About &amp; System</string>
-    <string name="set_cat_about_sub">App language, Updates, Community, Diagnostics, Source code</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">Lossless &amp; YouTube</string>
     <string name="set_battery_restricted">Restricted • Tap to exempt from Samsung Device Care / sleeping apps</string>
     <string name="set_clarity_bypass">Clarity Spatial Bypass</string>
@@ -1628,7 +1628,7 @@
     <string name="autoeq_devices_auto">Load each device\'s profile when it connects</string>
     <string name="autoeq_devices_save">Use for %1$s</string>
     <string name="autoeq_devices_forget">Forget device</string>
-    <string name="autoeq_attribution">Profiles: AutoEQ by Jaakko Pasanen (MIT), measurements: %1$s. Downloaded from GitHub and kept offline.</string>
+    <string name="autoeq_attribution">Profiles: AutoEQ by Jaakko Pasanen (MIT), measurements: %1$s. Downloaded online and kept offline.</string>
     <string name="autoeq_legend_eq">EQ</string>
     <string name="autoeq_legend_raw">Measured</string>
     <string name="autoeq_legend_target">Target</string>
@@ -1706,46 +1706,4 @@
     <string name="dl_open_control_cd">Downloads</string>
     <string name="settings_desktop_remote_title">Collegamento Desktop</string>
     <string name="settings_desktop_remote_sub">Controlla Spitify via Wi-Fi o LAN da Windows, macOS e Linux</string>
-
-    <!-- App Updates -->
-    <string name="updates_channel_name">App Updates</string>
-    <string name="updates_channel_desc">Notifications about new Spitify releases and update progress</string>
-    <string name="update_available_title">Update Available: %1$s</string>
-    <string name="update_available_text">A new version of Spitify is ready to install</string>
-    <string name="update_available_big_text">Spitify %1$s is now available. Tap to download and install the latest version with new features and improvements.</string>
-    <string name="update_notification_update">Update Now</string>
-    <string name="update_notification_dismiss">Dismiss</string>
-    <string name="update_downloading_title">Downloading Update</string>
-    <string name="update_downloading_text">Downloading Spitify %1$d%%…</string>
-    <string name="update_install_permission_title">Allow Install</string>
-    <string name="update_install_permission_message">To install the update, Spitify needs permission to install apps. Tap to open settings and enable this permission.</string>
-    <string name="update_install_failed">Installation failed: %1$s</string>
-    <string name="update_check_failed">Could not check for updates: %1$s</string>
-    <string name="update_already_latest">You are on the latest version (%1$s)</string>
-
-    <!-- Settings / Update UI -->
-    <string name="set_update_title">App Updates</string>
-    <string name="set_update_sub">Check for new versions and manage auto-updates</string>
-    <string name="set_update_check">Check for Updates</string>
-    <string name="set_update_auto">Auto-check for updates</string>
-    <string name="set_update_auto_sub">Automatically check for new versions in background</string>
-    <string name="set_update_notifications">Show update notifications</string>
-    <string name="set_update_notifications_sub">Display a system notification when a new version is available</string>
-    <string name="set_update_variant">Preferred build variant</string>
-    <string name="set_update_variant_sub">Choose which APK variant to download (Universal, Android 7, or Uncompressed)</string>
-    <string name="set_update_variant_universal">Universal (Recommended)</string>
-    <string name="set_update_variant_android7">Android 7+ (Legacy)</string>
-    <string name="set_update_variant_uncompressed">Uncompressed (Raw)</string>
-
-    <!-- Update Banner/Dialog -->
-    <string name="update_banner_title">Update Ready</string>
-    <string name="update_banner_subtitle">Version %1$s is available</string>
-    <string name="update_banner_changelog">What\'s new</string>
-    <string name="update_banner_update_now">Update Now</string>
-    <string name="update_banner_later">Later</string>
-    <string name="update_dialog_checking">Checking for updates…</string>
-    <string name="update_dialog_downloading">Downloading %1$d%%…</string>
-    <string name="update_dialog_installing">Installing…</string>
-    <string name="update_dialog_ready">Ready to Install</string>
-    <string name="update_dialog_error">Error: %1$s</string>
 </resources>

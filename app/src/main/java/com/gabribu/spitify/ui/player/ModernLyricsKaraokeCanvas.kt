@@ -161,18 +161,18 @@ private fun LyricLetterGlow(
     alpha: Float,
     activation: () -> Float,
 ) {
-    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    // Use text shadow instead of Modifier.blur() so scrolling lyric rows never trigger
+    // continuous RenderNode blur invalidations on the GPU RenderThread.
     val shadowRadius = with(LocalDensity.current) { radius.toPx() }
-    val glowStyle = remember(style, supportsBlur, color, shadowRadius, alpha) {
-        if (supportsBlur) style else style.copy(shadow = Shadow(color.copy(alpha = alpha), Offset.Zero, shadowRadius))
+    val glowStyle = remember(style, color, shadowRadius, alpha) {
+        style.copy(shadow = Shadow(color.copy(alpha = alpha), Offset.Zero, shadowRadius))
     }
     Text(
         text = vocal.text,
         style = glowStyle,
-        color = if (supportsBlur) color.copy(alpha = alpha) else Color.Transparent,
+        color = Color.Transparent,
         textAlign = textAlign,
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
-            .blur(radius, BlurredEdgeTreatment.Unbounded)
             .drawWithContent {
                 val strength = activation()
                 if (strength > 0f) wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), glowOnly = true, strength = strength)

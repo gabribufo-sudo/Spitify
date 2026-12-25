@@ -502,6 +502,7 @@ class LocalMusicLibrary @Inject constructor(
         unsupported: MutableMap<String, Int>,
     ): Boolean {
         currentCoroutineContext().ensureActive()
+        if (!hasAudioPermission()) return false
         val seenUrls = out.mapTo(HashSet()) { it.audioUrl }
         val filterNonMusic = _filterNonMusicAudio.value
 

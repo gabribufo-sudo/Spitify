@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Spitify</string>
     <string name="widget_name">Spitify Плеер</string>
@@ -7,11 +7,9 @@
     <string name="nav_feed">Лента</string>
     <string name="nav_stats">Статистика</string>
     <string name="nav_playlists">Библиотека</string>
+    <string name="nav_metronome">Метроном</string>
     <string name="nav_create_playlist">Создать / Сгенерировать плейлист</string>
-    <string name="update_available">Доступно обновление</string>
     <string name="update">Обновить</string>
-    <string name="dismiss_update">Скрыть обновление</string>
-    <string name="update_ready_to_install">Spitify v%1$s готова к установке</string>
 
     <string name="settings">Настройки</string>
     <string name="settings_section_language">Язык</string>
@@ -92,12 +90,8 @@
     <string name="settings_restore_sub">Загрузить копию или JSON плейлиста</string>
 
     <string name="settings_section_about">О приложении</string>
-    <string name="settings_updates_support">Обновления и поддержка</string>
-    <string name="settings_more_from_us">Больше от нас</string>
     <string name="settings_diagnostics">Экспорт диагностики</string>
     <string name="settings_diagnostics_sub">Поделиться журналами для решения проблем</string>
-    <string name="settings_check_updates">Проверить обновления</string>
-    <string name="settings_source_code">Исходный код</string>
 
     <string name="common_cancel">Отмена</string>
     <string name="common_done">Готово</string>
@@ -815,8 +809,6 @@
     <string name="set_discord_on">Включите • ваш трек, качество и обложку в вашем профиле Discord.</string>
     <string name="set_discord_off">Выкл. • Spitify остается вне вашего профиля Discord.</string>
     <string name="set_website_sub">Посетите официальный сайт Spitify</string>
-    <string name="set_community_discussions">Обсуждения сообщества</string>
-    <string name="set_community_discussions_sub">Откройте официальные обсуждения Spitify на GitHub</string>
     <string name="toast_no_browser_website">Нет браузера для открытия сайта Spitify</string>
     <string name="toast_no_browser">Совместимый браузер не доступен</string>
     <string name="toast_no_browser_plain">Браузер недоступен</string>
@@ -872,7 +864,7 @@
     <string name="set_cat_data">Данные и хранение</string>
     <string name="set_cat_data_sub">Резервное копирование и восстановление, очистка кэша, история CSV, сброс данных</string>
     <string name="set_cat_about">О системе и системе</string>
-    <string name="set_cat_about_sub">Язык приложения, Обновления, Сообщество, Диагностика, Исходный код</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">Без потерь и YouTube</string>
     <string name="set_battery_restricted">Ограничено • Нажмите, чтобы освободить от Samsung Device Care/спящих приложений.</string>
     <string name="set_clarity_bypass">Пространственный обход ясности</string>

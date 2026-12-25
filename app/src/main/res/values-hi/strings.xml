@@ -7,11 +7,9 @@
     <string name="nav_feed">फ़ीड</string>
     <string name="nav_stats">आँकड़े</string>
     <string name="nav_playlists">लाइब्रेरी</string>
+    <string name="nav_metronome">मेट्रोनोम</string>
     <string name="nav_create_playlist">प्लेलिस्ट बनाएँ / जनरेट करें</string>
-    <string name="update_available">अपडेट उपलब्ध</string>
     <string name="update">अपडेट करें</string>
-    <string name="dismiss_update">अपडेट हटाएँ</string>
-    <string name="update_ready_to_install">Spitify v%1$s इंस्टॉल के लिए तैयार</string>
 
     <string name="settings">सेटिंग्स</string>
     <string name="settings_section_language">भाषा</string>
@@ -94,12 +92,8 @@
     <string name="settings_restore_sub">बैकअप या प्लेलिस्ट JSON लोड करें</string>
 
     <string name="settings_section_about">परिचय</string>
-    <string name="settings_updates_support">अपडेट व सहायता</string>
-    <string name="settings_more_from_us">हमारी ओर से और</string>
     <string name="settings_diagnostics">डायग्नोस्टिक्स निर्यात करें</string>
     <string name="settings_diagnostics_sub">समस्या-निवारण हेतु लॉग साझा करें</string>
-    <string name="settings_check_updates">अपडेट जाँचें</string>
-    <string name="settings_source_code">स्रोत कोड</string>
 
     <string name="common_cancel">रद्द करें</string>
     <string name="common_done">पूर्ण</string>
@@ -819,8 +813,6 @@
     <string name="set_discord_on">• आपका ट्रैक, गुणवत्ता और कवर आपके डिस्कॉर्ड प्रोफ़ाइल पर दिखाई देता है</string>
     <string name="set_discord_off">बंद • Spitify आपकी डिस्कॉर्ड प्रोफ़ाइल से दूर रहता है</string>
     <string name="set_website_sub">Spitify की आधिकारिक वेबसाइट पर जाएँ</string>
-    <string name="set_community_discussions">समुदाय चर्चा</string>
-    <string name="set_community_discussions_sub">GitHub पर Spitify की आधिकारिक चर्चाएँ देखें</string>
     <string name="toast_no_browser_website">Spitify वेबसाइट खोलने के लिए ब्राउज़र उपलब्ध नहीं है</string>
     <string name="toast_no_browser">कोई संगत ब्राउज़र उपलब्ध नहीं है</string>
     <string name="toast_no_browser_plain">कोई ब्राउज़र उपलब्ध नहीं है</string>
@@ -876,7 +868,7 @@
     <string name="set_cat_data">डेटा एवं भंडारण</string>
     <string name="set_cat_data_sub">बैकअप और पुनर्स्थापना, कैश साफ़ करना, सीएसवी इतिहास, डेटा रीसेट करें</string>
     <string name="set_cat_about">और सिस्टम के बारे में</string>
-    <string name="set_cat_about_sub">ऐप भाषा, अपडेट, समुदाय, डायग्नोस्टिक्स, स्रोत कोड</string>
+    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
     <string name="set_dlq_suffix">दोषरहित और यूट्यूब</string>
     <string name="set_battery_restricted">प्रतिबंधित • सैमसंग डिवाइस केयर/स्लीपिंग ऐप्स से छूट पाने के लिए टैप करें</string>
     <string name="set_clarity_bypass">स्पष्टता स्थानिक बाईपास</string>

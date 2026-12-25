@@ -170,6 +170,9 @@ fun SpitifyNavHost(
         ) {
             if (currentRoute != route) {
                 navController.navigate(route) {
+                    if (route == Screen.MainShell.route) {
+                        popUpTo(Screen.MainShell.route) { inclusive = false }
+                    }
                     launchSingleTop = true
                 }
             }
@@ -219,7 +222,7 @@ fun SpitifyNavHost(
     val shellStateHolder = rememberSaveableStateHolder()
     Box(Modifier.fillMaxSize()) {
         if (shellEntry != null) key(shellEntry.id) {
-            KeptShell(navController, shellEntry, shellStateHolder, visibleEntries)
+            KeptShell(navController, shellEntry, shellStateHolder, visibleEntries, appRouteBridge.routeNavigator)
         }
         RootNavHost(navController)
     }
@@ -233,8 +236,10 @@ private fun KeptShell(
     entry: NavBackStackEntry,
     stateHolder: SaveableStateHolder,
     visibleEntries: State<List<NavBackStackEntry>>,
+    routeNavigator: AppRouteNavigator,
 ) {
     val currentEntry = navController.currentBackStackEntryAsState()
+    val pendingMainTab by routeNavigator.pendingMainTab.collectAsStateWithLifecycle()
     Box(
         // Still measured while covered, so coming back only re-places it; the read sits in
         // placement so a flip never recomposes Home.
@@ -248,6 +253,10 @@ private fun KeptShell(
         entry.LocalOwnersProvider(stateHolder) {
             MainShell(
                 isCurrent = { currentEntry.value?.id == entry.id },
+                pendingTabTarget = pendingMainTab,
+                onConsumePendingTab = { routeNavigator.consumeMainTab() },
+                pendingLibraryFavorites = routeNavigator.pendingLibraryFavorites.collectAsStateWithLifecycle().value,
+                onConsumePendingLibraryFavorites = { routeNavigator.consumeLibraryFavorites() },
                 onOpenSettings = {
                     navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 },
@@ -509,7 +518,6 @@ private fun RootNavHost(navController: NavHostController) {
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 com.gabribu.spitify.ui.stats.ListeningStatsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenWrapped = { navController.navigate(Screen.SpitifyWrapped.route) },
                 )
             }
         }
@@ -518,6 +526,7 @@ private fun RootNavHost(navController: NavHostController) {
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 com.gabribu.spitify.ui.stats.SpitifyWrappedScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
+                    onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
                 )
             }
         }
@@ -542,6 +551,7 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
                     onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
                     onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
+                    onOpenWrapped = { navController.navigate(Screen.SpitifyWrapped.route) },
                 )
             }
         }

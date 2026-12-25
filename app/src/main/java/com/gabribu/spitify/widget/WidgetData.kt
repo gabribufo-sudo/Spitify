@@ -24,6 +24,9 @@ data class WidgetSnapshot(
     /** Last known playback position 0..1. Refreshed on every publish and
      *  live-driven by the ticker while playing. */
     val progress: Float = 0f,
+    /** Latest synced lyric lines pushed to the Live Lyrics home widget. */
+    val currentLyricLine: String = "",
+    val nextLyricLine: String = "",
 ) {
     companion object {
         internal const val STORE = "spitify_widget_now_playing"
@@ -42,6 +45,8 @@ data class WidgetSnapshot(
                 isPlaying = prefs.getBoolean("is_playing", false),
                 hasSession = prefs.getBoolean("has_session", false),
                 progress = prefs.getFloat("progress", 0f).coerceIn(0f, 1f),
+                currentLyricLine = prefs.getString("current_lyric_line", "").orEmpty(),
+                nextLyricLine = prefs.getString("next_lyric_line", "").orEmpty(),
             )
         }
 
@@ -57,6 +62,8 @@ data class WidgetSnapshot(
                     .putBoolean("is_playing", value.isPlaying)
                     .putBoolean("has_session", value.hasSession)
                     .putFloat("progress", value.progress.coerceIn(0f, 1f))
+                    .putString("current_lyric_line", value.currentLyricLine)
+                    .putString("next_lyric_line", value.nextLyricLine)
                     .apply()
             }
         }

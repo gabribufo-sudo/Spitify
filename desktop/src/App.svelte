@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
+  import { generateQrSvgPath } from "./qr";
 
   type Track = {
     videoId: string;
@@ -11,13 +13,14 @@
     localUrl?: string;
   };
 
-  type UpdateCheckResult = {
-    currentVersion: string;
-    latestVersion: string;
-    updateAvailable: boolean;
-    releaseUrl: string;
-    downloadUrl?: string | null;
-    releaseNotes: string;
+  type DesktopRemoteInfo = {
+    deviceName: string;
+    lanIp: string;
+    port: number;
+    discoveryPort: number;
+    token: string;
+    wsUrl: string;
+    connectedClients: number;
   };
 
   type RemoteDevice = { name: string; address: string };
@@ -46,6 +49,8 @@
   let query = "";
   let results: Track[] = [];
   let library: Track[] = [];
+  let queue: Track[] = [];
+  let queueIndex = -1;
   let current: Track | null = null;
   let playing = false;
   let busy = false;
@@ -54,8 +59,13 @@
   let playhead = 0;
   let duration = 0;
   let volume = 0.8;
-  let updateInfo: UpdateCheckResult | null = null;
-  let checkingUpdate = false;
+
+  let desktopInfo: DesktopRemoteInfo | null = null;
+  let qrSvg: { viewBox: string; path: string } | null = null;
+  let copyHint = "";
+
+  // Optional reverse control: PC controlling Android
+  let showReverseRemote = false;
   let remoteAddress = "";
   let remoteDevices: RemoteDevice[] = [];
   let remoteConnection: RemoteConnection | null = null;
@@ -64,33 +74,130 @@
   let remoteBusy = false;
   let remoteMessage = "";
 
-  onMount(() => {
-    void checkForUpdates(true);
-    const poll = window.setInterval(() => {
-      if (remoteConnection) void refreshRemoteStatus(true);
-    }, 2500);
-    return () => window.clearInterval(poll);
-  });
-
-  async function checkForUpdates(silent = false) {
-    if (checkingUpdate) return;
-    checkingUpdate = true;
+  function updateQr(url?: string) {
+    if (!url) {
+      qrSvg = null;
+      return;
+    }
     try {
-      const result = await invoke<UpdateCheckResult>("check_for_updates");
-      updateInfo = result;
-      if (!silent && !result.updateAvailable) {
-        message = `You're on the latest version (v${result.currentVersion}).`;
-      }
-    } catch (error) {
-      if (!silent) {
-        message = String(error);
-      }
-    } finally {
-      checkingUpdate = false;
+      qrSvg = generateQrSvgPath(url, 2);
+    } catch {
+      qrSvg = null;
     }
   }
 
-  async function openReleaseUrl(url: string) {
+  onMount(() => {
+    void loadDesktopRemoteInfo();
+    const poll = window.setInterval(() => {
+      void loadDesktopRemoteInfo();
+      void pushPlaybackSnapshot();
+      if (remoteConnection) void refreshRemoteStatus(true);
+    }, 2000);
+
+    let unlisten: (() => void) | null = null;
+    void listen<{ cmd?: string; positionMs?: number; volume?: number; index?: number }>(
+      "desktop-remote-command",
+      (event) => {
+        const p = event.payload ?? {};
+        switch (p.cmd) {
+          case "play":
+            if (current) void audio.play().then(() => { playing = true; void pushPlaybackSnapshot(); }).catch(() => {});
+            break;
+          case "pause":
+            audio?.pause();
+            playing = false;
+            void pushPlaybackSnapshot();
+            break;
+          case "toggle":
+            togglePlayback();
+            break;
+          case "next":
+            playNext();
+            break;
+          case "previous":
+            playPrevious();
+            break;
+          case "seek":
+            if (typeof p.positionMs === "number" && audio) {
+              const target = Math.max(0, p.positionMs / 1000);
+              audio.currentTime = target;
+              playhead = target;
+              void pushPlaybackSnapshot();
+            }
+            break;
+          case "volume":
+            if (typeof p.volume === "number" && audio) {
+              volume = Math.max(0, Math.min(1, p.volume));
+              audio.volume = volume;
+              void pushPlaybackSnapshot();
+            }
+            break;
+          case "playIndex":
+            if (typeof p.index === "number" && p.index >= 0 && p.index < queue.length) {
+              void playFromQueue(queue, p.index);
+            }
+            break;
+        }
+      },
+    ).then((fn) => (unlisten = fn));
+
+    return () => {
+      window.clearInterval(poll);
+      unlisten?.();
+    };
+  });
+
+  async function loadDesktopRemoteInfo() {
+    try {
+      desktopInfo = await invoke<DesktopRemoteInfo>("get_desktop_remote_info");
+      updateQr(desktopInfo?.wsUrl);
+    } catch {
+      // ignore during dev preview without Tauri backend
+    }
+  }
+
+  async function regenerateToken() {
+    try {
+      desktopInfo = await invoke<DesktopRemoteInfo>("regenerate_desktop_remote_token");
+      updateQr(desktopInfo?.wsUrl);
+      copyHint = "Nuovo token generato";
+      window.setTimeout(() => (copyHint = ""), 2200);
+    } catch (error) {
+      message = String(error);
+    }
+  }
+
+  async function copyPairingUrl() {
+    if (!desktopInfo?.wsUrl) return;
+    try {
+      await navigator.clipboard.writeText(desktopInfo.wsUrl);
+      copyHint = "Link copiato";
+      window.setTimeout(() => (copyHint = ""), 2000);
+    } catch {
+      copyHint = "Copia non disponibile";
+    }
+  }
+
+  async function pushPlaybackSnapshot() {
+    try {
+      await invoke("sync_desktop_playback_state", {
+        snapshot: {
+          playing,
+          title: current?.title ?? "",
+          artist: current?.artist ?? "",
+          album: current?.album ?? "",
+          positionMs: Math.round((playhead || 0) * 1000),
+          durationMs: Math.round((duration || 0) * 1000),
+          volume,
+          queue: queue.map((t) => ({ title: t.title, artist: t.artist })),
+        },
+      });
+    } catch {
+      // ignore in browser-only preview
+    }
+  }
+
+  async function openExternalUrl(url: string) {
     try {
       await invoke("open_external_url", { url });
     } catch (error) {
@@ -106,7 +213,7 @@
     message = "";
     try {
       results = await invoke<Track[]>("search_music", { query: term });
-      if (results.length === 0) message = "No tracks found.";
+      if (results.length === 0) message = "Nessun brano trovato.";
     } catch (error) {
       message = String(error);
     } finally {
@@ -114,7 +221,11 @@
     }
   }
 
-  async function play(track: Track) {
+  async function playFromQueue(list: Track[], index: number) {
+    if (index < 0 || index >= list.length) return;
+    queue = list;
+    queueIndex = index;
+    const track = list[index];
     current = track;
     playing = false;
     message = "";
@@ -127,11 +238,36 @@
       } else {
         audio.src = track.localUrl;
       }
+      audio.volume = volume;
       await audio.play();
       playing = true;
+      void pushPlaybackSnapshot();
     } catch (error) {
       message = String(error);
     }
+  }
+
+  function playNext() {
+    if (queue.length === 0) return;
+    const nextIdx = queueIndex + 1;
+    if (nextIdx < queue.length) {
+      void playFromQueue(queue, nextIdx);
+    } else {
+      playing = false;
+      void pushPlaybackSnapshot();
+    }
+  }
+
+  function playPrevious() {
+    if (queue.length === 0) return;
+    if (playhead > 3) {
+      audio.currentTime = 0;
+      playhead = 0;
+      void pushPlaybackSnapshot();
+      return;
+    }
+    const prevIdx = Math.max(0, queueIndex - 1);
+    void playFromQueue(queue, prevIdx);
   }
 
   function togglePlayback() {
@@ -139,8 +275,15 @@
     if (playing) {
       audio.pause();
       playing = false;
+      void pushPlaybackSnapshot();
     } else {
-      void audio.play().then(() => (playing = true)).catch((error) => (message = String(error)));
+      void audio
+        .play()
+        .then(() => {
+          playing = true;
+          void pushPlaybackSnapshot();
+        })
+        .catch((error) => (message = String(error)));
     }
   }
 
@@ -150,7 +293,7 @@
     const additions = files.map((file, index): Track => ({
       videoId: `local:${Date.now()}:${index}`,
       title: file.name.replace(/\.[^.]+$/, ""),
-      artist: "Local file",
+      artist: "File locale",
       album: "",
       localUrl: URL.createObjectURL(file),
     }));
@@ -171,16 +314,17 @@
 
   function onAudioMetadata() {
     duration = audio.duration || 0;
+    void pushPlaybackSnapshot();
   }
 
   function onEnded() {
-    playing = false;
-    playhead = 0;
+    playNext();
   }
 
   function setVolume(event: Event) {
     volume = Number((event.currentTarget as HTMLInputElement).value);
-    audio.volume = volume;
+    if (audio) audio.volume = volume;
+    void pushPlaybackSnapshot();
   }
 
   async function discoverRemote() {
@@ -188,7 +332,9 @@
     remoteMessage = "";
     try {
       remoteDevices = await invoke<RemoteDevice[]>("discover_remote_devices");
-      if (remoteDevices.length === 0) remoteMessage = "No Spitify phone found. Check Wi-Fi and make sure Desktop Remote is enabled on Android.";
+      if (remoteDevices.length === 0) {
+        remoteMessage = "Nessun telefono Spitify trovato sulla rete Wi-Fi.";
+      }
     } catch (error) {
       remoteMessage = String(error);
     } finally {
@@ -211,7 +357,7 @@
       remoteQueue = [];
       await refreshRemoteStatus();
       await syncRemoteQueue();
-      remoteMessage = `Connected to ${connection.name}.`;
+      remoteMessage = `Connesso a ${connection.name}.`;
     } catch (error) {
       remoteConnection = null;
       remoteStatus = null;
@@ -225,7 +371,7 @@
     remoteConnection = null;
     remoteStatus = null;
     remoteQueue = [];
-    remoteMessage = "Disconnected from Android.";
+    remoteMessage = "Disconnesso da Android.";
   }
 
   async function refreshRemoteStatus(silent = false) {
@@ -249,7 +395,7 @@
         token: remoteConnection.token,
       });
       remoteQueue = result.queue;
-      remoteMessage = `Queue synchronized (${remoteQueue.length} tracks).`;
+      remoteMessage = `Coda sincronizzata (${remoteQueue.length} brani).`;
     } catch (error) {
       remoteMessage = String(error);
     } finally {
@@ -290,7 +436,7 @@
     </div>
 
     <nav aria-label="Main navigation">
-      {#each ["Home", "Search", "Your Library", "Desktop Remote"] as item}
+      {#each ["Home", "Search", "Your Library", "Controllo Remoto / Dispositivi"] as item}
         <button class:active={page === item} class="nav-item" onclick={() => (page = item)}>
           {#if item === "Home"}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
@@ -299,7 +445,7 @@
           {:else if item === "Your Library"}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16" /><path d="M7 5v14" /></svg>
           {:else}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2" /><path d="M8 21h8M12 18v3M7 10h10M7 13h6" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" /><rect x="15" y="9" width="6" height="11" rx="1.5" /></svg>
           {/if}
           <span>{item}</span>
         </button>
@@ -308,7 +454,7 @@
 
     <div class="sidebar-bottom">
       <div class="profile-mark">G</div>
-      <div class="profile-copy"><strong>Spitify</strong><span>Spitify for Windows</span></div>
+      <div class="profile-copy"><strong>Sviluppato da Gabribu</strong><span>Spitify Desktop Console</span></div>
     </div>
   </aside>
 
@@ -317,157 +463,173 @@
       <div class="back-forward" aria-hidden="true"><span>‹</span><span>›</span></div>
       <form class="search-box" onsubmit={(event) => { event.preventDefault(); void search(); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
-        <input id="main-search" bind:value={query} placeholder="What do you want to play?" aria-label="Search music" />
-        <button type="submit" disabled={busy || !query.trim()}>{busy ? "Searching…" : "Search"}</button>
+        <input id="main-search" bind:value={query} placeholder="Cosa vuoi ascoltare?" aria-label="Search music" />
+        <button type="submit" disabled={busy || !query.trim()}>{busy ? "Cerco…" : "Cerca"}</button>
       </form>
       <button
         class="version"
-        class:update-ready={Boolean(updateInfo?.updateAvailable)}
-        onclick={() => {
-          if (updateInfo?.updateAvailable) {
-            void openReleaseUrl(updateInfo.downloadUrl || updateInfo.releaseUrl);
-          } else {
-            void checkForUpdates(false);
-          }
-        }}
-        title={updateInfo?.updateAvailable ? `Update available: v${updateInfo.latestVersion}` : "Check for updates"}
+        onclick={() => void openExternalUrl("https://spitify-website.vercel.app/")}
+        title="spitify-website.vercel.app"
       >
-        {#if checkingUpdate}
-          Checking…
-        {:else if updateInfo?.updateAvailable}
-          Update v{updateInfo.latestVersion}
-        {:else}
-          v{updateInfo?.currentVersion ?? "5.3.7"}
-        {/if}
+        v5.9.4
       </button>
     </header>
 
     <section class="page-scroll">
-      {#if updateInfo?.updateAvailable}
-        <div class="update-banner" role="status">
-          <div>
-            <strong>Update available: v{updateInfo.latestVersion}</strong>
-            <span>You are running v{updateInfo.currentVersion}.</span>
-          </div>
-          <div class="update-actions">
-            {#if updateInfo.downloadUrl}
-              <button class="primary-button" onclick={() => openReleaseUrl(updateInfo!.downloadUrl!)}>Download .zip</button>
-            {/if}
-            <button class="text-button" onclick={() => openReleaseUrl(updateInfo!.releaseUrl)}>GitHub Releases</button>
-          </div>
-        </div>
-      {/if}
       {#if page === "Home"}
         <div class="hero">
           <div class="hero-copy">
-            <p class="eyebrow">YOUR MUSIC, AT YOUR DESK</p>
-            <h1>Find your next<br />repeat.</h1>
-            <p>Search YouTube Music or add audio from your PC to start listening.</p>
-            <button class="primary-button" onclick={() => document.querySelector<HTMLInputElement>("#main-search")?.focus()}>Explore music</button>
+            <p class="eyebrow">CONSOLE DESKTOP SPITIFY</p>
+            <h1>La tua musica,<br />su grande schermo.</h1>
+            <p>Cerca brani, riproduci file locali o controlla il PC direttamente dal telefono con QR Code.</p>
+            <div class="hero-actions">
+              <button class="primary-button" onclick={() => document.querySelector<HTMLInputElement>("#main-search")?.focus()}>Esplora musica</button>
+              <button class="secondary-button" onclick={() => (page = "Controllo Remoto / Dispositivi")}>Abbina telefono (QR)</button>
+            </div>
           </div>
           <div class="hero-orbit"><div class="hero-disc"><div class="disc-center"></div></div></div>
         </div>
 
         <div class="section-heading">
-          <div><p class="eyebrow">START HERE</p><h2>Listen your way</h2></div>
+          <div><p class="eyebrow">ACCESSO RAPIDO</p><h2>Inizia da qui</h2></div>
         </div>
         <div class="quick-grid">
           <button class="quick-card" onclick={() => (page = "Search")}>
-            <span class="quick-icon">⌕</span><strong>Search music</strong><span>Find tracks and start playback</span>
+            <span class="quick-icon">⌕</span><strong>Cerca brani</strong><span>Trova tracce e avvia la coda PC</span>
           </button>
           <label class="quick-card file-card">
-            <span class="quick-icon">＋</span><strong>Local library</strong><span>Add audio files from this PC</span>
+            <span class="quick-icon">＋</span><strong>Libreria locale</strong><span>Aggiungi file audio da questo PC</span>
             <input type="file" accept="audio/*" multiple onchange={chooseLocalFiles} />
           </label>
         </div>
 
         {#if results.length}
-          <div class="section-heading"><div><p class="eyebrow">RECENT SEARCH</p><h2>Results</h2></div><button class="text-button" onclick={() => (page = "Search")}>See all</button></div>
-          {@render TrackList(results, play)}
+          <div class="section-heading"><div><p class="eyebrow">RICERCA RECENTE</p><h2>Risultati</h2></div><button class="text-button" onclick={() => (page = "Search")}>Vedi tutti</button></div>
+          {@render TrackList(results)}
         {/if}
       {:else if page === "Search"}
-        <div class="section-heading page-title"><div><p class="eyebrow">DISCOVER</p><h1>Search music</h1></div></div>
+        <div class="section-heading page-title"><div><p class="eyebrow">SCOPRI</p><h1>Cerca musica</h1></div></div>
         {#if busy}
-          <div class="empty-state"><div class="spinner"></div><p>Searching YouTube Music…</p></div>
+          <div class="empty-state"><div class="spinner"></div><p>Ricerca in corso…</p></div>
         {:else if results.length}
-          {@render TrackList(results, play)}
+          {@render TrackList(results)}
         {:else}
-          <div class="empty-state"><div class="empty-note">⌕</div><h2>Search for a song or artist</h2><p>Results will appear here.</p></div>
+          <div class="empty-state"><div class="empty-note">⌕</div><h2>Cerca un brano o un artista</h2><p>I risultati compariranno qui.</p></div>
         {/if}
       {:else if page === "Your Library"}
         <div class="section-heading page-title">
-          <div><p class="eyebrow">ON THIS PC</p><h1>Your library</h1></div>
-          <label class="primary-button file-button">Add audio files<input type="file" accept="audio/*" multiple onchange={chooseLocalFiles} /></label>
+          <div><p class="eyebrow">SU QUESTO PC</p><h1>La tua libreria</h1></div>
+          <label class="primary-button file-button">Aggiungi file audio<input type="file" accept="audio/*" multiple onchange={chooseLocalFiles} /></label>
         </div>
         {#if library.length}
-          {@render TrackList(library, play)}
+          {@render TrackList(library)}
         {:else}
-          <div class="empty-state"><div class="empty-note">♫</div><h2>Your library starts here</h2><p>Add audio files stored on this PC.</p></div>
+          <div class="empty-state"><div class="empty-note">♫</div><h2>La tua libreria inizia qui</h2><p>Aggiungi file audio salvati sul PC.</p></div>
         {/if}
       {:else}
         <div class="section-heading page-title">
-          <div><p class="eyebrow">SPITIFY CONNECT</p><h1>Desktop Remote</h1></div>
-          {#if remoteConnection}
-            <button class="text-button" onclick={disconnectRemote}>Disconnect</button>
-          {/if}
+          <div><p class="eyebrow">SPITIFY CONNECT • LAN / WI-FI</p><h1>Controllo Remoto / Dispositivi</h1></div>
+          <button class="secondary-button" onclick={() => (showReverseRemote = !showReverseRemote)}>
+            {showReverseRemote ? "Mostra QR PC" : "Controlla telefono da PC"}
+          </button>
         </div>
-        <div class="remote-card">
-          {#if remoteConnection && remoteStatus}
-            <div class="remote-connected">
-              <div class="remote-device-heading">
-                <div><p class="eyebrow">CONNECTED DEVICE</p><h2>Spitify on Android</h2><span>{remoteConnection.address}</span></div>
-                <button class="secondary-button" disabled={remoteBusy} onclick={syncRemoteQueue}>Sync queue</button>
-              </div>
-              <div class="remote-track">
-                <div class="cover-placeholder">♫</div>
-                <div class="track-copy"><strong>{remoteStatus.title || "Nothing playing"}</strong><span>{remoteStatus.artist || remoteStatus.album || "Start playback on Android"}</span></div>
-              </div>
-              <div class="remote-controls">
-                <button class="icon-button" aria-label="Previous track" disabled={remoteBusy} onclick={() => controlRemote("previous")}>‹</button>
-                <button class="play-button" aria-label={remoteStatus.playing ? "Pause" : "Play"} disabled={remoteBusy} onclick={() => controlRemote(remoteStatus!.playing ? "pause" : "play")}>{remoteStatus.playing ? "Ⅱ" : "▶"}</button>
-                <button class="icon-button" aria-label="Next track" disabled={remoteBusy} onclick={() => controlRemote("next")}>›</button>
-              </div>
-              <div class="remote-seek">
-                <span>{formatTime(remoteStatus.position / 1000)}</span>
-                <input aria-label="Seek Android playback" type="range" min="0" max={remoteStatus.duration || 1} step="1000" value={remoteStatus.position} oninput={(event) => controlRemote("seek", Number((event.currentTarget as HTMLInputElement).value))} />
-                <span>{formatTime(remoteStatus.duration / 1000)}</span>
-              </div>
-              <label class="remote-volume"><span>Volume</span><input aria-label="Android volume" type="range" min="0" max="1" step="0.01" value={remoteStatus.volume} oninput={(event) => controlRemote("volume", Number((event.currentTarget as HTMLInputElement).value))} /><span>{Math.round(remoteStatus.volume * 100)}%</span></label>
+
+        {#if !showReverseRemote}
+          <div class="remote-card pairing-grid">
+            <div class="qr-panel">
+              {#if qrSvg}
+                <svg class="qr-svg" viewBox={qrSvg.viewBox} role="img" aria-label="QR Code abbinamento LAN">
+                  <rect width="100%" height="100%" fill="#ffffff" />
+                  <path d={qrSvg.path} fill="#111312" />
+                </svg>
+              {:else}
+                <div class="qr-placeholder">QR non pronto</div>
+              {/if}
             </div>
-          {:else}
-            <div class="remote-intro">
-              <div class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2" /><path d="M8 21h8M12 18v3M7 10h10M7 13h6" /></svg></div>
-              <h2>Connect to Spitify on your phone</h2>
-              <p>Enable Desktop Remote in Android Settings while both devices are on the same Wi-Fi network.</p>
-            </div>
-            <button class="primary-button" disabled={remoteBusy} onclick={discoverRemote}>{remoteBusy ? "Searching…" : "Find Android device"}</button>
-            {#if remoteDevices.length}
-              <div class="device-list">
-                {#each remoteDevices as device (device.address)}
-                  <button class="device-row" disabled={remoteBusy} onclick={() => connectRemote(device.address)}>
-                    <span><strong>{device.name}</strong><small>{device.address}</small></span><span class="row-play">Connect</span>
-                  </button>
-                {/each}
+            <div class="pairing-details">
+              <p class="eyebrow">SCANSIONA DALL'APP ANDROID</p>
+              <h2>{desktopInfo?.deviceName ?? "Spitify Desktop"}</h2>
+              <p class="pairing-sub">
+                Apri <strong>Impostazioni → Collegamento Desktop</strong> sul telefono sulla stessa rete Wi-Fi.
+                Il PC è anche rilevabile automaticamente via UDP (porta {desktopInfo?.discoveryPort ?? 8768}).
+              </p>
+              <div class="url-box">
+                <code>{desktopInfo?.wsUrl ?? "Avvio server WebSocket…"}</code>
               </div>
-            {/if}
-            <form class="manual-connect" onsubmit={(event) => { event.preventDefault(); void connectRemote(); }}>
-              <label for="remote-address">Or enter the Android IP address</label>
-              <div><input id="remote-address" bind:value={remoteAddress} placeholder="192.168.1.25" autocomplete="off" /><button class="secondary-button" disabled={remoteBusy || !remoteAddress.trim()}>Connect</button></div>
-            </form>
-          {/if}
-          {#if remoteMessage}<p class="remote-message" role="status">{remoteMessage}</p>{/if}
-        </div>
-        {#if remoteConnection}
-          <div class="section-heading"><div><p class="eyebrow">ANDROID PLAYBACK</p><h2>Queue</h2></div><button class="text-button" disabled={remoteBusy} onclick={syncRemoteQueue}>Refresh</button></div>
-          {#if remoteQueue.length}
+              <div class="pairing-actions">
+                <button class="primary-button" onclick={copyPairingUrl}>Copia link</button>
+                <button class="secondary-button" onclick={regenerateToken}>Rigenera token</button>
+                <span class="status-pill" class:online={(desktopInfo?.connectedClients ?? 0) > 0}>
+                  {(desktopInfo?.connectedClients ?? 0) > 0
+                    ? `${desktopInfo?.connectedClients} telefono connesso`
+                    : "In attesa di connessione"}
+                </span>
+              </div>
+              {#if copyHint}<p class="remote-message">{copyHint}</p>{/if}
+            </div>
+          </div>
+
+          {#if queue.length}
+            <div class="section-heading"><div><p class="eyebrow">CODA PC SINCRONIZZATA</p><h2>Coda attiva ({queue.length})</h2></div></div>
             <div class="remote-queue">
-              {#each remoteQueue as track, index (`${index}-${track.title}`)}
-                <div class="remote-queue-row"><span>{String(index + 1).padStart(2, "0")}</span><div class="track-copy"><strong>{track.title}</strong><span>{track.artist}</span></div><small>{track.album || ""}</small></div>
+              {#each queue as track, index (`${index}-${track.videoId}`)}
+                <button class="remote-queue-row" class:current-row={index === queueIndex} onclick={() => playFromQueue(queue, index)}>
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <div class="track-copy"><strong>{track.title}</strong><span>{track.artist}</span></div>
+                  <small>{index === queueIndex ? "In riproduzione" : ""}</small>
+                </button>
               {/each}
             </div>
-          {:else}
-            <p class="remote-empty">No tracks are currently queued.</p>
           {/if}
+        {:else}
+          <div class="remote-card">
+            {#if remoteConnection && remoteStatus}
+              <div class="remote-connected">
+                <div class="remote-device-heading">
+                  <div><p class="eyebrow">DISPOSITIVO CONNESSO</p><h2>Spitify su Android</h2><span>{remoteConnection.address}</span></div>
+                  <div class="pairing-actions">
+                    <button class="secondary-button" disabled={remoteBusy} onclick={syncRemoteQueue}>Sincronizza coda</button>
+                    <button class="text-button" onclick={disconnectRemote}>Disconnetti</button>
+                  </div>
+                </div>
+                <div class="remote-track">
+                  <div class="cover-placeholder">♫</div>
+                  <div class="track-copy"><strong>{remoteStatus.title || "Nessun brano"}</strong><span>{remoteStatus.artist || remoteStatus.album || "Avvia la riproduzione su Android"}</span></div>
+                </div>
+                <div class="remote-controls">
+                  <button class="icon-button" aria-label="Previous track" disabled={remoteBusy} onclick={() => controlRemote("previous")}>‹</button>
+                  <button class="play-button" aria-label={remoteStatus.playing ? "Pause" : "Play"} disabled={remoteBusy} onclick={() => controlRemote(remoteStatus!.playing ? "pause" : "play")}>{remoteStatus.playing ? "Ⅱ" : "▶"}</button>
+                  <button class="icon-button" aria-label="Next track" disabled={remoteBusy} onclick={() => controlRemote("next")}>›</button>
+                </div>
+                <div class="remote-seek">
+                  <span>{formatTime(remoteStatus.position / 1000)}</span>
+                  <input aria-label="Seek Android playback" type="range" min="0" max={remoteStatus.duration || 1} step="1000" value={remoteStatus.position} oninput={(event) => controlRemote("seek", Number((event.currentTarget as HTMLInputElement).value))} />
+                  <span>{formatTime(remoteStatus.duration / 1000)}</span>
+                </div>
+                <label class="remote-volume"><span>Volume</span><input aria-label="Android volume" type="range" min="0" max="1" step="0.01" value={remoteStatus.volume} oninput={(event) => controlRemote("volume", Number((event.currentTarget as HTMLInputElement).value))} /><span>{Math.round(remoteStatus.volume * 100)}%</span></label>
+              </div>
+            {:else}
+              <div class="remote-intro">
+                <h2>Controlla Android dal PC</h2>
+                <p>Attiva il server remoto su Android mentre entrambi i dispositivi sono sullo stesso Wi-Fi.</p>
+              </div>
+              <button class="primary-button" disabled={remoteBusy} onclick={discoverRemote}>{remoteBusy ? "Ricerca…" : "Trova dispositivo Android"}</button>
+              {#if remoteDevices.length}
+                <div class="device-list">
+                  {#each remoteDevices as device (device.address)}
+                    <button class="device-row" disabled={remoteBusy} onclick={() => connectRemote(device.address)}>
+                      <span><strong>{device.name}</strong><small>{device.address}</small></span><span class="row-play">Connetti</span>
+                    </button>
+                  {/each}
+                </div>
+              {/if}
+              <form class="manual-connect" onsubmit={(event) => { event.preventDefault(); void connectRemote(); }}>
+                <label for="remote-address">Oppure inserisci l'IP Android</label>
+                <div><input id="remote-address" bind:value={remoteAddress} placeholder="192.168.1.25" autocomplete="off" /><button class="secondary-button" disabled={remoteBusy || !remoteAddress.trim()}>Connetti</button></div>
+              </form>
+            {/if}
+            {#if remoteMessage}<p class="remote-message" role="status">{remoteMessage}</p>{/if}
+          </div>
         {/if}
       {/if}
 
@@ -485,19 +647,19 @@
         <div class="cover-placeholder">♫</div>
       {/if}
       <div class="track-copy">
-        <strong title={current?.title ?? ""}>{current?.title ?? "Choose something to play"}</strong>
+        <strong title={current?.title ?? ""}>{current?.title ?? "Scegli un brano"}</strong>
         <span>{current?.artist ?? "Spitify"}</span>
       </div>
     </div>
     <div class="player-controls">
       <div class="control-row">
-        <button class="icon-button secondary-control" aria-label="Previous track" disabled>‹</button>
+        <button class="icon-button secondary-control" aria-label="Previous track" disabled={!queue.length} onclick={playPrevious}>‹</button>
         <button class="play-button" aria-label={playing ? "Pause" : "Play"} onclick={togglePlayback}>{playing ? "Ⅱ" : "▶"}</button>
-        <button class="icon-button secondary-control" aria-label="Next track" disabled>›</button>
+        <button class="icon-button secondary-control" aria-label="Next track" disabled={!queue.length} onclick={playNext}>›</button>
       </div>
       <div class="seek-row">
         <span>{formatTime(playhead)}</span>
-        <input aria-label="Seek" type="range" min="0" max={duration || 1} step="1" value={playhead} oninput={(event) => { playhead = Number((event.currentTarget as HTMLInputElement).value); if (audio) audio.currentTime = playhead; }} />
+        <input aria-label="Seek" type="range" min="0" max={duration || 1} step="1" value={playhead} oninput={(event) => { playhead = Number((event.currentTarget as HTMLInputElement).value); if (audio) audio.currentTime = playhead; void pushPlaybackSnapshot(); }} />
         <span>{formatTime(duration)}</span>
       </div>
     </div>
@@ -510,17 +672,17 @@
   <audio bind:this={audio} ontimeupdate={onAudioTime} onloadedmetadata={onAudioMetadata} onended={onEnded}></audio>
 </div>
 
-{#snippet TrackList(tracks: Track[], play: (track: Track) => void)}
+{#snippet TrackList(tracks: Track[])}
   <div class="track-list">
-    <div class="track-header"><span>#</span><span>Title</span><span>Album</span><span class="duration-heading">Action</span></div>
+    <div class="track-header"><span>#</span><span>Titolo</span><span>Album</span><span class="duration-heading">Azione</span></div>
     {#each tracks as track, index (track.videoId)}
-      <button class="track-row" onclick={() => play(track)}>
+      <button class="track-row" onclick={() => playFromQueue(tracks, index)}>
         <span class="track-number">{String(index + 1).padStart(2, "0")}</span>
         <span class="track-title">
           {#if track.artworkUrl}<img src={track.artworkUrl} alt="" />{:else}<span class="cover-placeholder small">♫</span>{/if}
           <span class="track-copy"><strong>{track.title}</strong><span>{track.artist}</span></span>
         </span>
-        <span class="album-name">{track.album || (track.localUrl ? "Local file" : "YouTube Music")}</span>
+        <span class="album-name">{track.album || (track.localUrl ? "File locale" : "YouTube Music")}</span>
         <span class="row-play">▶</span>
       </button>
     {/each}
@@ -532,7 +694,7 @@
   :global(html, body, #app) { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111312; color: #f3f5f2; font-family: "Segoe UI", "Inter", sans-serif; }
   :global(button, input) { font: inherit; }
   :global(button) { color: inherit; }
-  .window { height: 100vh; display: grid; grid-template-columns: 224px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 92px; background: #111312; }
+  .window { height: 100vh; display: grid; grid-template-columns: 244px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 92px; background: #111312; }
   .sidebar { grid-row: 1 / 3; background: #171a18; border-right: 1px solid #252a27; display: flex; flex-direction: column; padding: 26px 14px 18px; min-width: 0; }
   .brand { display: flex; align-items: center; gap: 12px; padding: 0 12px 34px; font-size: 22px; font-weight: 750; letter-spacing: -.5px; }
   .brand-mark { width: 25px; height: 25px; display: flex; align-items: center; justify-content: space-between; }
@@ -541,8 +703,8 @@
   .brand-mark span:nth-child(2), .brand-mark span:nth-child(4) { height: 17px; }
   .brand-mark span:nth-child(3) { height: 24px; }
   nav { display: grid; gap: 5px; }
-  .nav-item { width: 100%; height: 48px; border: 0; border-radius: 12px; background: transparent; color: #9da69f; display: flex; align-items: center; gap: 14px; padding: 0 13px; text-align: left; cursor: pointer; font-size: 14px; font-weight: 600; }
-  .nav-item svg, .search-box svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-item { width: 100%; min-height: 46px; border: 0; border-radius: 12px; background: transparent; color: #9da69f; display: flex; align-items: center; gap: 12px; padding: 8px 13px; text-align: left; cursor: pointer; font-size: 13.5px; font-weight: 600; }
+  .nav-item svg, .search-box svg { width: 19px; height: 19px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .nav-item:hover { color: #e9eee9; background: #202522; }
   .nav-item.active { color: #f3f5f2; background: #222a25; }
   .nav-item.active svg { color: #55db8b; }
@@ -562,24 +724,20 @@
   .search-box button:disabled { opacity: .5; cursor: default; }
   .version { margin-left: auto; font-size: 11px; color: #89928b; letter-spacing: .5px; border: 1px solid #2a312c; background: #191d1a; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
   .version:hover { color: #e9eee9; border-color: #3b5745; }
-  .version.update-ready { background: #2ed27622; color: #65e49a; border-color: #2ed27666; font-weight: 650; }
-  .update-banner { margin-bottom: 18px; padding: 12px 16px; border-radius: 12px; background: #19261e; border: 1px solid #2f5c41; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-  .update-banner strong { display: block; font-size: 13px; color: #e9eee9; }
-  .update-banner span { font-size: 11px; color: #9eb3a5; }
-  .update-actions { display: flex; align-items: center; gap: 12px; }
   .page-scroll { overflow: auto; padding: 28px 34px 36px; }
   .hero { min-height: 260px; border-radius: 20px; padding: 32px 38px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; background: radial-gradient(ellipse at 75% 30%, #234f36 0%, #1c3326 25%, #1c2420 66%, #1b201d 100%); border: 1px solid #2a3a2f; }
   .hero-copy { position: relative; z-index: 1; }
+  .hero-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .eyebrow { margin: 0 0 10px; color: #66dd95; font-size: 10px; letter-spacing: 1.6px; font-weight: 750; }
   h1, h2, p { margin-top: 0; }
   .hero h1 { margin: 0; font-size: clamp(32px, 3.5vw, 48px); line-height: 1.02; letter-spacing: -1.7px; }
-  .hero-copy > p:not(.eyebrow) { margin: 13px 0 21px; color: #b6c1b9; font-size: 13px; }
+  .hero-copy > p:not(.eyebrow) { margin: 13px 0 21px; color: #b6c1b9; font-size: 13px; max-width: 480px; }
   .primary-button { display: inline-flex; align-items: center; justify-content: center; }
   .primary-button:hover, .search-box button:hover { background: #55e292; }
   .hero-orbit { width: 230px; height: 230px; margin-right: 45px; border-radius: 50%; display: grid; place-items: center; background: #6bed9c12; box-shadow: 0 0 0 24px #6bed9c0b, 0 0 0 50px #6bed9c08; }
   .hero-disc { width: 165px; height: 165px; border-radius: 50%; background: repeating-radial-gradient(circle, #151b17 0 2px, #202c24 3px 4px); display: grid; place-items: center; box-shadow: 0 24px 60px #0008; }
   .disc-center { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #39d97d, #157443); border: 8px solid #222b25; }
-  .section-heading { display: flex; justify-content: space-between; align-items: end; margin: 30px 0 13px; }
+  .section-heading { display: flex; justify-content: space-between; align-items: end; margin: 30px 0 13px; gap: 16px; }
   .section-heading .eyebrow { margin-bottom: 5px; }
   .section-heading h2 { margin: 0; font-size: 20px; letter-spacing: -.4px; }
   .page-title { margin: 4px 0 24px; }
@@ -615,16 +773,25 @@
   .spinner { width: 25px; height: 25px; border: 2px solid #2b3a30; border-top-color: #5ddb91; border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .notice { margin: 20px 0; padding: 12px 14px; border: 1px solid #614b35; border-radius: 10px; background: #2b231a; color: #e8c99e; font-size: 12px; }
-  .remote-card { max-width: 820px; padding: 24px; border: 1px solid #2a3a2f; border-radius: 18px; background: linear-gradient(145deg, #1d2720, #171b18 72%); }
-  .remote-intro { display: grid; justify-items: start; gap: 12px; margin-bottom: 20px; }
-  .remote-intro .quick-icon { width: 48px; height: 48px; }
-  .remote-intro .quick-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .remote-intro h2, .remote-device-heading h2 { margin: 0; font-size: 19px; }
-  .remote-intro p { max-width: 540px; margin: 0; color: #9da69f; font-size: 12px; line-height: 1.6; }
-  .remote-card > .primary-button { min-height: 38px; }
+  .remote-card { max-width: 860px; padding: 24px; border: 1px solid #2a3a2f; border-radius: 18px; background: linear-gradient(145deg, #1d2720, #171b18 72%); }
+  .pairing-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px; align-items: center; }
+  .qr-panel { width: 220px; height: 220px; padding: 12px; border-radius: 18px; background: #ffffff; display: grid; place-items: center; box-shadow: 0 18px 40px #0006; }
+  .qr-svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
+  .qr-placeholder { color: #333; font-size: 12px; }
+  .pairing-details { display: grid; gap: 12px; }
+  .pairing-details h2 { margin: 0; font-size: 22px; }
+  .pairing-sub { margin: 0; color: #b4c0b7; font-size: 12.5px; line-height: 1.55; }
+  .url-box { padding: 10px 14px; border-radius: 10px; background: #101512; border: 1px solid #2c3830; overflow: auto; }
+  .url-box code { color: #69e49c; font-size: 12px; word-break: break-all; }
+  .pairing-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .status-pill { font-size: 11px; padding: 6px 12px; border-radius: 999px; background: #232a25; color: #9ea9a1; border: 1px solid #303932; }
+  .status-pill.online { background: #2ed27622; color: #6be59d; border-color: #2ed27666; font-weight: 650; }
   .secondary-button { min-height: 36px; border: 1px solid #34463a; border-radius: 9px; padding: 0 14px; background: #222c25; color: #b9dfc6; font-size: 12px; font-weight: 650; cursor: pointer; }
   .secondary-button:hover { border-color: #4a9367; background: #29382e; }
   .secondary-button:disabled { opacity: .55; cursor: default; }
+  .remote-intro { display: grid; justify-items: start; gap: 10px; margin-bottom: 18px; }
+  .remote-intro h2, .remote-device-heading h2 { margin: 0; font-size: 19px; }
+  .remote-intro p { max-width: 540px; margin: 0; color: #9da69f; font-size: 12px; line-height: 1.6; }
   .device-list { display: grid; gap: 7px; margin-top: 16px; }
   .device-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 9px 13px; border: 1px solid #2c3730; border-radius: 10px; background: #1c231e; text-align: left; cursor: pointer; }
   .device-row:hover { border-color: #4a9367; }
@@ -637,11 +804,10 @@
   .manual-connect > div { display: flex; gap: 9px; }
   .manual-connect input { min-width: 0; flex: 1; height: 38px; padding: 0 11px; border: 1px solid #303a33; border-radius: 8px; outline: 0; background: #121613; color: #f3f5f2; font-size: 12px; }
   .manual-connect input:focus { border-color: #4a9367; }
-  .remote-message { margin: 16px 0 0; color: #b7c8bb; font-size: 11px; }
+  .remote-message { margin: 8px 0 0; color: #b7c8bb; font-size: 11.5px; }
   .remote-device-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .remote-device-heading .eyebrow { margin-bottom: 6px; }
-  .remote-device-heading span { display: inline-block; margin-top: 6px; color: #87938a; font-size: 11px; }
-  .remote-track { display: flex; align-items: center; gap: 13px; margin: 27px 0 18px; padding: 15px; border-radius: 12px; background: #111613; }
+  .remote-device-heading span { display: inline-block; margin-top: 4px; color: #87938a; font-size: 11px; }
+  .remote-track { display: flex; align-items: center; gap: 13px; margin: 22px 0 16px; padding: 14px; border-radius: 12px; background: #111613; }
   .remote-track .track-copy { flex: 1; }
   .remote-controls { display: flex; justify-content: center; align-items: center; gap: 20px; }
   .remote-controls .icon-button { width: 38px; height: 38px; border-radius: 50%; font-size: 26px; }
@@ -650,11 +816,12 @@
   .remote-seek { display: grid; grid-template-columns: 38px 1fr 38px; gap: 10px; align-items: center; margin-top: 16px; color: #87918a; font-size: 10px; font-variant-numeric: tabular-nums; }
   .remote-volume { display: grid; grid-template-columns: 55px minmax(100px, 240px) 42px; justify-content: center; gap: 12px; align-items: center; margin-top: 15px; }
   .remote-volume > span:last-child { color: #9da69f; font-size: 10px; text-align: right; }
-  .remote-queue { max-width: 820px; }
-  .remote-queue-row { min-height: 54px; display: grid; grid-template-columns: 34px minmax(160px, 1fr) minmax(100px, .7fr); gap: 12px; align-items: center; padding: 7px 12px; border-bottom: 1px solid #252c28; color: #818c84; font-size: 11px; }
+  .remote-queue { max-width: 860px; display: grid; gap: 4px; }
+  .remote-queue-row { width: 100%; min-height: 54px; display: grid; grid-template-columns: 34px minmax(160px, 1fr) minmax(100px, .5fr); gap: 12px; align-items: center; padding: 7px 12px; border: 0; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; color: #818c84; font-size: 11px; }
+  .remote-queue-row:hover { background: #1e2420; }
+  .remote-queue-row.current-row { background: #223027; color: #6be59d; }
   .remote-queue-row .track-copy { color: #f2f5f2; }
-  .remote-queue-row > small { overflow: hidden; color: #929c94; text-overflow: ellipsis; white-space: nowrap; }
-  .remote-empty { color: #929c94; font-size: 12px; }
+  .remote-queue-row > small { overflow: hidden; color: #6be59d; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
   .player-bar { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(180px, 1fr) minmax(280px, 1.5fr) minmax(140px, 1fr); align-items: center; gap: 24px; padding: 0 22px; background: #181c19; border-top: 1px solid #2a302c; z-index: 2; }
   .now-playing { min-width: 0; display: flex; align-items: center; gap: 11px; }
   .now-playing img { width: 48px; height: 48px; border-radius: 7px; object-fit: cover; }
@@ -672,30 +839,9 @@
   .player-volume input { width: 92px; }
   @media (max-width: 1000px) {
     .window { grid-template-columns: 185px minmax(0, 1fr); }
+    .pairing-grid { grid-template-columns: 1fr; }
     .sidebar { padding-inline: 9px; }
-    .content { min-width: 0; }
     .page-scroll { padding-inline: 22px; }
     .hero-orbit { margin-right: 0; transform: scale(.8); }
-    .track-header, .track-row { grid-template-columns: 30px minmax(180px, 1.5fr) minmax(90px, 1fr) 30px; gap: 7px; }
-  }
-  @media (max-width: 760px) {
-    .window { grid-template-columns: 70px minmax(0, 1fr); }
-    .brand { padding-inline: 8px; }
-    .brand > span, .nav-item span, .profile-copy { display: none; }
-    .nav-item { justify-content: center; padding: 0; }
-    .sidebar-bottom { justify-content: center; padding-inline: 0; }
-    .topbar { gap: 10px; padding-inline: 14px; }
-    .search-box { width: 100%; }
-    .back-forward, .version { display: none; }
-    .hero { min-height: 220px; padding: 24px; }
-    .hero-orbit { display: none; }
-    .quick-grid { grid-template-columns: 1fr; }
-    .player-bar { grid-template-columns: minmax(120px, 1fr) minmax(180px, 1.2fr); gap: 10px; padding-inline: 10px; }
-    .player-volume { display: none; }
-    .remote-card { padding: 17px; }
-    .remote-device-heading { align-items: start; }
-    .remote-device-heading .secondary-button { flex: 0 0 auto; }
-    .album-name, .track-header span:nth-child(3) { display: none; }
-    .track-header, .track-row { grid-template-columns: 26px minmax(130px, 1fr) 30px; }
   }
 </style>

@@ -150,7 +150,7 @@ class TrackDownloadManager @Inject constructor(
         internal const val MIN_PARALLEL_DOWNLOAD_BYTES = 2L * 1024 * 1024
         /** googlevideo range limit (same as playback's ChunkedRangeDataSource). */
         internal const val YOUTUBE_RANGE_BYTES = 512L * 1024
-        internal const val MIN_VALID_AUDIO_BYTES = 1_024L
+        internal const val MIN_VALID_AUDIO_BYTES = 50L * 1024L
         internal const val RECONNECT_POLL_INTERVAL_MS = 500L
         internal const val RECONNECT_RETRY_BASE_DELAY_MS = 1_000L
         internal const val RECONNECT_RETRY_MAX_DELAY_MS = 30_000L
@@ -888,7 +888,7 @@ class TrackDownloadManager @Inject constructor(
                 }
 
                 if (!isYouTubeRequested && !losslessMusicApi.isCoolingDown) {
-                    updateStage("Finding lossless stream”¦")
+                    updateStage("Finding lossless stream…")
                     // Single source of truth: same tier order as streaming
                     // (LosslessMusicApi.getQualityAttemptOrder). Rules:
                     // - YouTube requested: strict, never reaches here.
@@ -1285,20 +1285,19 @@ class TrackDownloadManager @Inject constructor(
                                 }
 
                                 if (!isDashModuleDownload) {
-                                    val detected = detectValidContainer(rawFile)
-                                    if (detected != null) {
-                                        extension = detected
-                                        mimeType = when (detected) {
-                                            "m4a" -> "audio/mp4"
-                                            "webm" -> "audio/webm"
-                                            "opus" -> "audio/ogg"
-                                            "mp3" -> "audio/mpeg"
-                                            "flac" -> "audio/flac"
-                                            else -> mimeType
-                                        }
-                                    } else if (useParallelDownload && !hasExpectedContainer(rawFile, extension)) {
-                                        throw IOException("Downloaded payload is not a valid ${extension.uppercase()} audio file")
+                                    val detected = validateDownloadedAudio(rawFile)
+                                    extension = detected
+                                    mimeType = when (detected) {
+                                        "m4a" -> "audio/mp4"
+                                        "webm" -> "audio/webm"
+                                        "opus" -> "audio/ogg"
+                                        "mp3" -> "audio/mpeg"
+                                        "flac" -> "audio/flac"
+                                        "wav" -> "audio/wav"
+                                        else -> mimeType
                                     }
+                                } else {
+                                    validateDownloadedAudio(rawFile)
                                 }
                                 downloadSucceeded = true
                             }
@@ -1351,7 +1350,7 @@ class TrackDownloadManager @Inject constructor(
                     ytAttempt++
                     failedYtStream = null
                     try {
-                        updateStage("Finding YouTube stream”¦", notify = true)
+                        updateStage("Finding YouTube stream…", notify = true)
                         val lookupArtist = safeArtist?.trim()?.takeIf { it.isNotBlank() } ?: ""
                         // Same path as playback (SimpMusic/Metrolist/ArchiveTune style):
                         // explicit videoId first, then cached/broad search candidates.
@@ -1614,7 +1613,7 @@ class TrackDownloadManager @Inject constructor(
                         // network) so a playable song never shows a generic skip.
                         val reason = ytError.localizedMessage?.takeIf { it.isNotBlank() }
                             ?: "Stream unavailable"
-                        val shortReason = if (reason.length > 90) reason.take(90) + "”¦" else reason
+                        val shortReason = if (reason.length > 90) reason.take(90) + "…" else reason
                         android.util.Log.w("TrackDownloadManager", "YouTube download failed for $title by $artist: $reason", ytError)
                         tempDownloadFile?.let { runCatching { if (it.exists()) it.delete() } }
                         tempDownloadFile = null
@@ -1903,16 +1902,35 @@ class TrackDownloadManager @Inject constructor(
                             copied
                         }
                     }
-                    if (copiedBytes != taggedFileLength) {
-                        throw IOException("Public file copy truncated: received $copiedBytes of $taggedFileLength bytes")
+                    if (copiedBytes != taggedFileLength || copiedBytes < MIN_VALID_AUDIO_BYTES) {
+                        throw IOException("Public file copy truncated or too small: received $copiedBytes of $taggedFileLength bytes")
+                    }
+
+                    // Atomically commit the .part file to its final destination path before DB insert.
+                    val committedFile = file?.let { partFile ->
+                        val targetFile = if (partFile.name.endsWith(".part")) {
+                            File(partFile.parentFile, partFile.name.removeSuffix(".part"))
+                        } else {
+                            partFile
+                        }
+                        if (targetFile != partFile) {
+                            if (targetFile.exists()) targetFile.delete()
+                            if (!partFile.renameTo(targetFile)) {
+                                partFile.copyTo(targetFile, overwrite = true)
+                                partFile.delete()
+                            }
+                            activeFiles[key] = targetFile
+                            destinationFile = targetFile
+                        }
+                        targetFile
                     }
 
                     // 6. Mark public MediaStore file as finished (IS_PENDING = 0)
                     finalizePublicFile(uri)
-                    if (file != null) {
+                    if (committedFile != null) {
                         MediaScannerConnection.scanFile(
                             context,
-                            arrayOf(file.absolutePath),
+                            arrayOf(committedFile.absolutePath),
                             arrayOf(mimeType),
                             null,
                         )
@@ -1922,7 +1940,7 @@ class TrackDownloadManager @Inject constructor(
                     val publicSubdir = if (subpath.isNotBlank()) File(publicMusicDir, subpath) else publicMusicDir
                     if (!publicSubdir.exists()) publicSubdir.mkdirs()
                     val expectedPublicFile = File(publicSubdir, safeFilename)
-                    val finalPath = file?.absolutePath
+                    val finalPath = committedFile?.absolutePath
                         ?: expectedPublicFile.takeIf { it.exists() && it.length() > 0 }?.absolutePath
                         ?: uri?.toString()
                         ?: expectedPublicFile.absolutePath

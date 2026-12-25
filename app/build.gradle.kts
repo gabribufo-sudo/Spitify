@@ -245,8 +245,8 @@ android {
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
-        versionCode = 78
-        versionName = "5.9.3"
+        versionCode = 79
+        versionName = "5.9.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -452,8 +452,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
-    // QR Code generation for LAN pairing
+    // QR Code generation & scanning for LAN pairing
     implementation("com.google.zxing:core:3.5.2")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -629,22 +630,28 @@ val copyArtifactsToDesktop = tasks.register("copyArtifactsToDesktop") {
         val altDesktopDir = File("C:/Users/gabribu/Desktop")
         val targets = listOf<File>(desktopDir, altDesktopDir)
 
-        val apkOutputFiles = listOf(
-            layoutRef.buildDirectory.file("outputs/apk/playStore/debug/app-playStore-debug.apk").get().asFile,
+        val releaseApks = listOf(
             layoutRef.buildDirectory.file("outputs/apk/playStore/release/app-playStore-release.apk").get().asFile,
-            layoutRef.buildDirectory.file("outputs/apk/github/debug/app-github-debug.apk").get().asFile,
             layoutRef.buildDirectory.file("outputs/apk/github/release/app-github-release.apk").get().asFile,
-            layoutRef.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
-        )
-        val aabOutputFiles = listOf(
-            layoutRef.buildDirectory.file("outputs/bundle/playStoreDebug/app-playStore-debug.aab").get().asFile,
+        ).filter { it.exists() }
+        val debugApks = listOf(
+            layoutRef.buildDirectory.file("outputs/apk/playStore/debug/app-playStore-debug.apk").get().asFile,
+            layoutRef.buildDirectory.file("outputs/apk/github/debug/app-github-debug.apk").get().asFile,
+            layoutRef.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile,
+        ).filter { it.exists() }
+        val releaseAabs = listOf(
             layoutRef.buildDirectory.file("outputs/bundle/playStoreRelease/app-playStore-release.aab").get().asFile,
+            layoutRef.buildDirectory.file("outputs/bundle/githubRelease/app-github-release.aab").get().asFile,
+        ).filter { it.exists() }
+        val debugAabs = listOf(
+            layoutRef.buildDirectory.file("outputs/bundle/playStoreDebug/app-playStore-debug.aab").get().asFile,
             layoutRef.buildDirectory.file("outputs/bundle/githubDebug/app-github-debug.aab").get().asFile,
-            layoutRef.buildDirectory.file("outputs/bundle/githubRelease/app-github-release.aab").get().asFile
-        )
+        ).filter { it.exists() }
 
-        val apkFile = apkOutputFiles.firstOrNull { it.exists() }
-        val aabFile = aabOutputFiles.firstOrNull { it.exists() }
+        val apkFile = releaseApks.maxByOrNull { it.lastModified() }
+            ?: debugApks.maxByOrNull { it.lastModified() }
+        val aabFile = releaseAabs.maxByOrNull { it.lastModified() }
+            ?: debugAabs.maxByOrNull { it.lastModified() }
 
         targets.forEach { target ->
             try {
