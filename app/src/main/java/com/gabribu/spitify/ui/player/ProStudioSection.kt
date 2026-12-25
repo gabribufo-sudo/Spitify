@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,8 +73,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -288,7 +291,6 @@ internal fun ProStudioInlineSection(
 ) {
     val mixState by ProStudioMixerSession.state.collectAsStateWithLifecycle()
     val nativeEngine = remember(player) { player.nativeAudioEngine.get() }
-    val foreground = LocalPlayerForeground.current
     val systemEffectsFlattened = nativeEngine.systemFlattened
 
     val mixerActive = mixState.active
@@ -337,40 +339,54 @@ internal fun ProStudioInlineSection(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Section header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        // Dark scrim ensures white header text remains readable over bright album covers.
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFF14171E).copy(alpha = 0.78f),
+            contentColor = Color.White,
+            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.18f)),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                modifier = Modifier.size(36.dp),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = ProStudioIcons.TuningForkWave,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = ProStudioIcons.TuningForkWave,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "Pro Studio",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            shadow = Shadow(
+                                color = Color.Black.copy(alpha = 0.65f),
+                                offset = Offset(0f, 2f),
+                                blurRadius = 6f,
+                            ),
+                        ),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = "Tre moduli studio intelligenti in tempo reale",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.84f),
                     )
                 }
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = "Pro Studio",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = foreground,
-                )
-                Text(
-                    text = "Tre moduli studio intelligenti in tempo reale",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = foreground.copy(alpha = 0.72f),
-                )
             }
         }
 
@@ -843,6 +859,7 @@ private fun MixerChannelSlider(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProStudioSpeedPitchCard(
     player: MusicPlayer,
@@ -896,11 +913,10 @@ private fun ProStudioSpeedPitchCard(
                     },
                     valueRange = 0.50f..1.50f,
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     listOf(0.50f, 0.75f, 1.00f, 1.25f, 1.50f).forEach { preset ->
                         FilterChip(
@@ -910,7 +926,14 @@ private fun ProStudioSpeedPitchCard(
                                 sliderSpeed = preset
                                 player.setSpeed(preset)
                             },
-                            label = { Text("${String.format(java.util.Locale.US, "%.2f", preset)}x", maxLines = 1) },
+                            modifier = Modifier.wrapContentWidth(),
+                            label = {
+                                Text(
+                                    "${String.format(java.util.Locale.US, "%.2f", preset)}x",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            },
                         )
                     }
                 }

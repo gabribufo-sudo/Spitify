@@ -161,20 +161,20 @@ jobs:
           body: |
             Windows build artifacts for ${{ github.ref_name }}
             
-            - `Spitify-v${{ github.ref_name }}.windows-x64-portable.zip` — Portable (no install)
-            - `Spitify-v${{ github.ref_name }}.windows-x64-setup.exe` — NSIS Installer
-            - `Spitify-v${{ github.ref_name }}.windows-x64.msi` — MSI Installer
-            - `Spitify-v${{ github.ref_name }}.MicrosoftStore-x64.msix` — **Microsoft Store Package** (Identity: `Gabribu.Spitify`, Publisher: `CN=4E98D693-01D1-43C3-A811-270CB729AAF8`, Version: `5.7.5.0`)
+            - `Spitify-${{ github.ref_name }}-windows-x64-portable.zip` — Portable (no install)
+            - `Spitify-${{ github.ref_name }}-windows-x64-setup.exe` — NSIS Installer
+            - `Spitify-${{ github.ref_name }}-windows-x64.msi` — MSI Installer
+            - `Spitify-${{ github.ref_name }}-MicrosoftStore-x64.msix` — **Microsoft Store Package** (Identity: `Gabribu.Spitify`, Publisher: `CN=4E98D693-01D1-43C3-A811-270CB729AAF8`, Version: `${{ github.ref_name }}`)
             
             SHA256 checksums in `SHA256SUMS.txt`
           draft: false
           prerelease: false
           make_latest: true
           files: |
-            ./artifacts-windows/Spitify-v${{ github.ref_name }}.windows-x64-portable.zip
-            ./artifacts-windows/Spitify-v${{ github.ref_name }}.windows-x64-setup.exe
-            ./artifacts-windows/Spitify-v${{ github.ref_name }}.windows-x64.msi
-            ./artifacts-windows/Spitify-v${{ github.ref_name }}.MicrosoftStore-x64.msix
+            ./artifacts-windows/Spitify-${{ github.ref_name }}-windows-x64-portable.zip
+            ./artifacts-windows/Spitify-${{ github.ref_name }}-windows-x64-setup.exe
+            ./artifacts-windows/Spitify-${{ github.ref_name }}-windows-x64.msi
+            ./artifacts-windows/Spitify-${{ github.ref_name }}-MicrosoftStore-x64.msix
             ./artifacts-windows/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
