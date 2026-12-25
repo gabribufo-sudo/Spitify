@@ -131,49 +131,53 @@ internal class ProStudioSessionAnalyzer {
         if (audioSessionId < 0) return
         if (visualizer != null && attachedSessionId == audioSessionId) return
         stop()
-        try {
-            val captureSize = Visualizer.getCaptureSizeRange()[1].coerceAtMost(1024)
-            val rate = Visualizer.getMaxCaptureRate().coerceAtMost(25_000)
-            val vis = Visualizer(audioSessionId).apply {
-                this.captureSize = captureSize
-                scalingMode = Visualizer.SCALING_MODE_NORMALIZED
-                setDataCaptureListener(
-                    object : Visualizer.OnDataCaptureListener {
-                        override fun onWaveFormDataCapture(
-                            v: Visualizer?,
-                            waveform: ByteArray?,
-                            samplingRate: Int,
-                        ) {
-                            if (waveform != null) {
-                                processWaveform(waveform, samplingRate / 1000.0)
+        val sessions = if (audioSessionId > 0) intArrayOf(audioSessionId, 0) else intArrayOf(0)
+        for (session in sessions) {
+            try {
+                val captureSize = Visualizer.getCaptureSizeRange()[1].coerceAtMost(1024)
+                val rate = Visualizer.getMaxCaptureRate().coerceAtMost(25_000)
+                val vis = Visualizer(session).apply {
+                    this.captureSize = captureSize
+                    scalingMode = Visualizer.SCALING_MODE_NORMALIZED
+                    setDataCaptureListener(
+                        object : Visualizer.OnDataCaptureListener {
+                            override fun onWaveFormDataCapture(
+                                v: Visualizer?,
+                                waveform: ByteArray?,
+                                samplingRate: Int,
+                            ) {
+                                if (waveform != null) {
+                                    processWaveform(waveform, samplingRate / 1000.0)
+                                }
                             }
-                        }
 
-                        override fun onFftDataCapture(
-                            v: Visualizer?,
-                            fft: ByteArray?,
-                            samplingRate: Int,
-                        ) {
-                            if (fft != null) {
-                                processFft(fft, (samplingRate / 1000).coerceAtLeast(8000))
-                                onFftFrame?.invoke(fft)
+                            override fun onFftDataCapture(
+                                v: Visualizer?,
+                                fft: ByteArray?,
+                                samplingRate: Int,
+                            ) {
+                                if (fft != null) {
+                                    processFft(fft, (samplingRate / 1000).coerceAtLeast(8000))
+                                    onFftFrame?.invoke(fft)
+                                }
                             }
-                        }
-                    },
-                    rate,
-                    true,
-                    true,
-                )
-                enabled = true
+                        },
+                        rate,
+                        true,
+                        true,
+                    )
+                    enabled = true
+                }
+                visualizer = vis
+                attachedSessionId = audioSessionId
+                _telemetry.value = _telemetry.value.copy(visualizerActive = true)
+                return
+            } catch (_: Throwable) {
+                visualizer = null
+                attachedSessionId = -1
             }
-            visualizer = vis
-            attachedSessionId = audioSessionId
-            _telemetry.value = _telemetry.value.copy(visualizerActive = true)
-        } catch (_: Throwable) {
-            visualizer = null
-            attachedSessionId = -1
-            _telemetry.value = _telemetry.value.copy(visualizerActive = false)
         }
+        _telemetry.value = _telemetry.value.copy(visualizerActive = false)
     }
 
     fun stop() {

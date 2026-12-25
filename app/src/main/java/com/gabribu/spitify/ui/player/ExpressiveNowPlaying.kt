@@ -176,8 +176,6 @@ internal fun ExpressiveNowPlaying(
                         ProStudioInlineSection(
                             player = player,
                             state = state,
-                            onOpenFullEqualizer = onOpenEqualizer,
-                            onOpenAutoEq = onOpenAutoEq,
                             onOpenJam = onOpenJam,
                         )
                     }
@@ -193,8 +191,6 @@ internal fun ExpressiveNowPlaying(
                     ProStudioInlineSection(
                         player = player,
                         state = state,
-                        onOpenFullEqualizer = onOpenEqualizer,
-                        onOpenAutoEq = onOpenAutoEq,
                         onOpenJam = onOpenJam,
                         modifier = Modifier.padding(top = 8.dp, bottom = 28.dp),
                     )

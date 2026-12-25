@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.SpeakerPhone
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -339,6 +340,48 @@ object SettingsSearchIndex {
                     parentTab = SettingsTab.AUDIO,
                     section = "Audio & Playback",
                     type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.equalizer",
+                    title = "Equalizer",
+                    subtitle = "Shape your sound across 15 frequencies",
+                    keywords = listOf("equalizer", "equalizzatore", "eq", "bass", "treble", "preset", "15-band"),
+                    icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Equalizzatore & Adattamento Uscita",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.autoeq",
+                    title = "AutoEQ",
+                    subtitle = "Headphone correction profiles from the AutoEQ database",
+                    keywords = listOf("autoeq", "auto eq", "headphones", "cuffie", "parametric", "harman", "profili"),
+                    icon = Icons.Rounded.Headphones,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Equalizzatore & Adattamento Uscita",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.adaptive_output",
+                    title = "Auto-EQ Cuffie / Bluetooth / Altoparlanti",
+                    subtitle = "Automatically adapts the sound profile to wired, Bluetooth, USB or speaker output",
+                    keywords = listOf("autoeq", "bluetooth", "speaker", "altoparlante", "cuffie", "adattamento", "uscita"),
+                    icon = Icons.Rounded.Headphones,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Equalizzatore & Adattamento Uscita",
+                    type = EntryType.TOGGLE,
                 )
             )
             add(
@@ -1596,20 +1639,6 @@ object SettingsSearchIndex {
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.ABOUT,
                     section = "About & Community",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "social.wrapped",
-                    title = "Il tuo Spitify Wrapped",
-                    subtitle = "Mood for you, statistiche reali e Party d'Ascolto",
-                    keywords = listOf("wrapped", "mood for you", "statistiche", "party", "storie", "anno"),
-                    icon = Icons.Rounded.AutoAwesome,
-                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.ROOT,
-                    section = "Collaboration & Social",
                     type = EntryType.ACTION,
                 )
             )

@@ -18,8 +18,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.navigationBarsPadding
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -239,6 +245,7 @@ private fun <T> navSpring() = spring<T>(dampingRatio = 0.82f, stiffness = 420f)
 @Composable
 fun MainShell(
     onOpenSettings: () -> Unit,
+    onOpenWrapped: () -> Unit = {},
     onOpenSearch: () -> Unit,
     onOpenDiscover: () -> Unit,
     onOpenGenres: () -> Unit,
@@ -615,217 +622,333 @@ fun MainShell(
     }
 
     if (showAccountMenu) {
-        ModalBottomSheet(
-            onDismissRequest = { showAccountMenu = false },
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        var drawerVisible by remember { mutableStateOf(false) }
+        val dismissDrawer: (afterClose: (() -> Unit)?) -> Unit = { afterClose ->
+            drawerVisible = false
+            scope.launch {
+                delay(210L)
+                showAccountMenu = false
+                afterClose?.invoke()
+            }
+        }
+        LaunchedEffect(Unit) { drawerVisible = true }
+
+        val castAvailable = remember(musicPlayer) { musicPlayer.initializeCast() }
+        var routeButton by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
+
+        Dialog(
+            onDismissRequest = { dismissDrawer(null) },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(com.gabribu.spitify.ui.common.GroupGap),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            Box(Modifier.fillMaxSize()) {
+                AnimatedVisibility(
+                    visible = drawerVisible,
+                    enter = fadeIn(tween(220)),
+                    exit = fadeOut(tween(190)),
                 ) {
-                    Text(
-                        text = "Quick Actions",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.56f))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = { dismissDrawer(null) },
+                            ),
                     )
-                    IconButton(onClick = { showAccountMenu = false }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close")
-                    }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                AnimatedVisibility(
+                    visible = drawerVisible,
+                    enter = slideInHorizontally(spring(dampingRatio = 0.86f, stiffness = 420f)) { it },
+                    exit = slideOutHorizontally(tween(200)) { it },
+                    modifier = Modifier.align(Alignment.CenterEnd),
                 ) {
-                    com.gabribu.spitify.ui.home.ProfileAvatar(
-                        avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
-                        modifier = Modifier.size(64.dp),
-                    )
-                    Column(Modifier.weight(1f)) {
-                        TextButton(onClick = { profileImagePicker.launch(arrayOf("image/*")) }) {
-                            Text("Choose profile image")
-                        }
-                        if (customProfileImage != null) {
-                            TextButton(onClick = { profileImageViewModel.resetImage(context) }) {
-                                Text("Reset to YouTube Music image")
+                    Surface(
+                        shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        tonalElevation = 6.dp,
+                        modifier = Modifier
+                            .fillMaxWidth(0.84f)
+                            .widthIn(max = 360.dp)
+                            .fillMaxHeight(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding()
+                                .navigationBarsPadding()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                com.gabribu.spitify.ui.home.ProfileAvatar(
+                                    avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
+                                    modifier = Modifier.size(56.dp),
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = ytConnection.accountName.takeIf { ytConnection.isConnected && it.isNotBlank() }
+                                            ?: "Profilo Spitify",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        text = if (ytConnection.isConnected) "YouTube Music connesso" else "Libreria locale",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                }
+                                IconButton(onClick = { dismissDrawer(null) }) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Chiudi")
+                                }
                             }
-                        }
-                    }
-                }
 
-                // 1. Settings
-                Surface(
-                    onClick = {
-                        showAccountMenu = false
-                        onOpenSettings()
-                    },
-                    shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.TOP),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Rounded.Settings,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Settings", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text("App preferences and audio options", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = { profileImagePicker.launch(arrayOf("image/*")) }) {
+                                    Text("Cambia foto")
+                                }
+                                if (customProfileImage != null) {
+                                    TextButton(onClick = { profileImageViewModel.resetImage(context) }) {
+                                        Text("Ripristina")
+                                    }
+                                }
+                            }
 
-                // 2. Jam
-                Surface(
-                    onClick = {
-                        showAccountMenu = false
-                        showJamSheet = true
-                    },
-                    shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.MIDDLE),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Rounded.Group,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Jam", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text("Listen together in real time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
+                            Spacer(Modifier.height(2.dp))
 
-                // 3. Listening stats
-                Surface(
-                    onClick = {
-                        showAccountMenu = false
-                        onOpenListeningStats()
-                    },
-                    shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.MIDDLE),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.tertiaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Rounded.Leaderboard,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Listening stats", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text("Your top artists, tracks & recaps", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
+                            // 1. Il tuo Spitify Wrapped — directly ABOVE Impostazioni (Spotify style)
+                            Surface(
+                                onClick = { dismissDrawer { onOpenWrapped() } },
+                                shape = RoundedCornerShape(22.dp),
+                                color = Color.Transparent,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        brush = Brush.linearGradient(
+                                            listOf(
+                                                Color(0xFF1DB954).copy(alpha = 0.24f),
+                                                Color(0xFFFF2E93).copy(alpha = 0.24f),
+                                                Color(0xFF7C3AED).copy(alpha = 0.26f),
+                                            ),
+                                        ),
+                                        shape = RoundedCornerShape(22.dp),
+                                    ),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                Brush.linearGradient(
+                                                    listOf(Color(0xFF1DB954), Color(0xFFFF2E93), Color(0xFFFFD23F)),
+                                                ),
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(21.dp),
+                                        )
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            "Il tuo Spitify Wrapped",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.ExtraBold,
+                                        )
+                                        Text(
+                                            "Storie 2026, Mood for you e Top brani",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = Color(0xFFFF2E93),
+                                    ) {
+                                        Text(
+                                            "2026",
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Black,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                }
+                            }
 
-                // 4. Cast
-                val castAvailable = remember(musicPlayer) { musicPlayer.initializeCast() }
-                var routeButton by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
-                Surface(
-                    onClick = {
-                        showAccountMenu = false
-                        if (castAvailable) routeButton?.performClick()
-                        else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
-                    },
-                    shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.BOTTOM),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (castAvailable) {
-                                androidx.compose.ui.viewinterop.AndroidView(
-                                    modifier = Modifier.size(24.dp),
-                                    factory = { viewContext ->
-                                        androidx.mediarouter.app.MediaRouteButton(viewContext).apply {
-                                            background = null
-                                            com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(viewContext, this)
-                                            routeButton = this
+                            Column(verticalArrangement = Arrangement.spacedBy(com.gabribu.spitify.ui.common.GroupGap)) {
+                                // 2. Impostazioni
+                                Surface(
+                                    onClick = { dismissDrawer { onOpenSettings() } },
+                                    shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.TOP),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Settings,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                        Spacer(Modifier.width(14.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Impostazioni", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                            Text("Preferenze app e opzioni audio", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+
+                                // 3. Jam
+                                Surface(
+                                    onClick = { dismissDrawer { showJamSheet = true } },
+                                    shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.MIDDLE),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Group,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                        Spacer(Modifier.width(14.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Party d'Ascolto (Jam)", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                            Text("Ascolta insieme in tempo reale", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+
+                                // 4. Listening stats
+                                Surface(
+                                    onClick = { dismissDrawer { onOpenListeningStats() } },
+                                    shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.MIDDLE),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.tertiaryContainer),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Leaderboard,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                        Spacer(Modifier.width(14.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Statistiche d'ascolto", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                            Text("Artisti, brani e riepiloghi", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+
+                                // 5. Cast
+                                Surface(
+                                    onClick = {
+                                        dismissDrawer {
+                                            if (castAvailable) routeButton?.performClick()
+                                            else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
                                         }
                                     },
-                                )
-                            } else {
-                                Icon(
-                                    Icons.Rounded.Cast,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(20.dp),
-                                )
+                                    shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.BOTTOM),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (castAvailable) {
+                                                androidx.compose.ui.viewinterop.AndroidView(
+                                                    modifier = Modifier.size(24.dp),
+                                                    factory = { viewContext ->
+                                                        androidx.mediarouter.app.MediaRouteButton(viewContext).apply {
+                                                            background = null
+                                                            com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(viewContext, this)
+                                                            routeButton = this
+                                                        }
+                                                    },
+                                                )
+                                            } else {
+                                                Icon(
+                                                    Icons.Rounded.Cast,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.width(14.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text("Trasmetti (Cast)", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                            Text("Invia a TV o altoparlanti", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
                             }
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Cast", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text("Stream to TV or speaker", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
-
             }
         }
     }

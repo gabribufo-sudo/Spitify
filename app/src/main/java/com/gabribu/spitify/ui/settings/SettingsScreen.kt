@@ -446,7 +446,6 @@ fun SettingsScreen(
     onOpenSpotifyLogin: () -> Unit = {},
     onOpenSpotifyTokenImport: () -> Unit = {},
     onOpenJam: () -> Unit = {},
-    onOpenWrapped: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     jamViewModel: SpitifyJamViewModel = hiltViewModel(),
 ) {
@@ -480,6 +479,9 @@ fun SettingsScreen(
     val usbVolumeMode by viewModel.usbVolumeMode.collectAsStateWithLifecycle()
     val internalDirectAvailability by viewModel.internalDirectAvailability.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
+    val equalizer by viewModel.equalizer.collectAsStateWithLifecycle()
+    val adaptiveOutputEnabled by viewModel.autoEqController.adaptiveOutputEnabled.collectAsStateWithLifecycle()
+    val currentOutputDevice by viewModel.autoEqController.currentDevice.collectAsStateWithLifecycle()
     val discordPresenceEnabled by viewModel.discordPresenceEnabled.collectAsStateWithLifecycle()
     val discordShowWhenPaused by viewModel.discordShowWhenPaused.collectAsStateWithLifecycle()
     val isLastFmConnected by viewModel.isLastFmConnected.collectAsStateWithLifecycle()
@@ -531,6 +533,8 @@ fun SettingsScreen(
     var showLyricsAutoHideDialog by remember { mutableStateOf(false) }
     var showTranslationLanguageDialog by remember { mutableStateOf(false) }
     var showLoudnessDialog by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
+    var showAutoEq by remember { mutableStateOf(false) }
     var showUsbBufferDialog by rememberSaveable(showUsbBuffer) { mutableStateOf(false) }
     var showDsdOutputModeDialog by remember { mutableStateOf(false) }
     var showUsbVolumeModeDialog by remember { mutableStateOf(false) }
@@ -755,32 +759,20 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Collaboration & Social")
-                                SettingsGroup(rowCount = 2) { index, position ->
-                                    when (index) {
-                                        0 -> SettingsActionCard(
-                                            icon = Icons.Rounded.Group,
-                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            title = stringResource(R.string.settings_jam_title),
-                                            subtitle = if (jamUiState.isConnected) {
-                                                "In Session: #${jamUiState.roomCode} \u2022 ${jamUiState.participants.size} listening together"
-                                            } else {
-                                                stringResource(R.string.settings_jam_sub)
-                                            },
-                                            onClick = onOpenJam,
-                                            position = position,
-                                        )
-                                        else -> SettingsActionCard(
-                                            icon = Icons.Rounded.AutoAwesome,
-                                            iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                            title = stringResource(R.string.settings_wrapped_title),
-                                            subtitle = stringResource(R.string.settings_wrapped_sub),
-                                            onClick = onOpenWrapped,
-                                            position = position,
-                                            isHighlighted = (highlightedSettingId == "social.wrapped"),
-                                        )
-                                    }
+                                SettingsGroup(rowCount = 1) { _, position ->
+                                    SettingsActionCard(
+                                        icon = Icons.Rounded.Group,
+                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        title = stringResource(R.string.settings_jam_title),
+                                        subtitle = if (jamUiState.isConnected) {
+                                            "In Session: #${jamUiState.roomCode} \u2022 ${jamUiState.participants.size} listening together"
+                                        } else {
+                                            stringResource(R.string.settings_jam_sub)
+                                        },
+                                        onClick = onOpenJam,
+                                        position = position,
+                                    )
                                 }
                             }
                         }
@@ -1524,6 +1516,60 @@ fun SettingsScreen(
                     }
                     SettingsGroup(rowCount = audioRows.size) { index, position ->
                         audioRows[index](position)
+                    }
+                }
+            }
+
+                        item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionLabel("Equalizzatore & Adattamento Uscita")
+                    val eqSubtitle = when {
+                        !equalizer.enabled -> stringResource(R.string.settings_equalizer_sub)
+                        misc.isBitPerfectEnabled -> stringResource(R.string.set_eq_on_preset, equalizer.presetName)
+                        else -> stringResource(R.string.set_eq_on_band, equalizer.presetName)
+                    }
+                    val autoEqRowSubtitle = com.gabribu.spitify.ui.settings.autoeq.autoEqSummary()
+                    val deviceLabel = currentOutputDevice?.label
+                    val adaptiveSubtitle = if (adaptiveOutputEnabled) {
+                        "Attivo \u2022 Profilo adattato a ${deviceLabel ?: "uscita attiva"}"
+                    } else {
+                        "Rileva cuffie cablate, Bluetooth e altoparlanti adattando automaticamente l'audio" +
+                            (deviceLabel?.let { " ($it)" } ?: "")
+                    }
+                    SettingsGroup(rowCount = 3) { index, position ->
+                        when (index) {
+                            0 -> SettingsActionCard(
+                                icon = Icons.Rounded.GraphicEq,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_equalizer),
+                                subtitle = eqSubtitle,
+                                onClick = { showEqualizer = true },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.equalizer"),
+                            )
+                            1 -> SettingsActionCard(
+                                icon = Icons.Rounded.Headphones,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = stringResource(R.string.autoeq_title),
+                                subtitle = if (deviceLabel != null) "$autoEqRowSubtitle \u2022 $deviceLabel" else autoEqRowSubtitle,
+                                onClick = { showAutoEq = true },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.autoeq"),
+                            )
+                            else -> SettingsToggleCard(
+                                icon = Icons.Rounded.Headphones,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = "Auto-EQ Cuffie / Bluetooth / Altoparlanti",
+                                subtitle = adaptiveSubtitle,
+                                checked = adaptiveOutputEnabled,
+                                onCheckedChange = viewModel.autoEqController::setAdaptiveOutputEnabled,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.adaptive_output"),
+                            )
+                        }
                     }
                 }
             }
@@ -3500,6 +3546,27 @@ fun SettingsScreen(
                 showUsbVolumeModeDialog = false
             },
             onDismiss = { showUsbVolumeModeDialog = false },
+        )
+    }
+
+    if (showEqualizer) {
+        EqualizerDialog(
+            onDismiss = { showEqualizer = false },
+            onOpenAutoEq = {
+                showEqualizer = false
+                showAutoEq = true
+            },
+            viewModel = viewModel,
+        )
+    }
+
+    if (showAutoEq) {
+        com.gabribu.spitify.ui.settings.autoeq.AutoEqDialog(
+            onDismiss = { showAutoEq = false },
+            onOpenGraphicEq = {
+                showAutoEq = false
+                showEqualizer = true
+            },
         )
     }
 

@@ -57,8 +57,15 @@ data class AutoEqState(
     val isCustom: Boolean = false,
 )
 
+/** Output route category used for automatic acoustic compensation. */
+enum class OutputDeviceKind { BLUETOOTH, USB, WIRED, SPEAKER }
+
 /** Current audio output, as the per-device association sees it. */
-data class OutputDevice(val key: String, val label: String)
+data class OutputDevice(
+    val key: String,
+    val label: String,
+    val kind: OutputDeviceKind = OutputDeviceKind.SPEAKER,
+)
 
 internal val Context.autoEqDataStore: DataStore<Preferences> by preferencesDataStore(name = "autoeq_prefs")
 
@@ -85,6 +92,9 @@ class AutoEqController @Inject constructor(
 
     val autoPerDevice: StateFlow<Boolean> = data.map { it[KEY_AUTO_DEVICE] != false }
         .stateIn(scope, SharingStarted.Eagerly, true)
+
+    val adaptiveOutputEnabled: StateFlow<Boolean> = data.map { it[KEY_ADAPTIVE_OUTPUT] == true }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     val deviceProfiles: StateFlow<Map<String, AutoEqState>> = data.map { prefs ->
         prefs[KEY_DEVICES]?.let { raw -> runCatching { json.decodeFromString(deviceMapSerializer, raw) }.getOrNull() }
@@ -144,6 +154,29 @@ class AutoEqController @Inject constructor(
     fun setEnabled(on: Boolean) = scope.launch { store.edit { it[KEY_ENABLED] = on } }
 
     fun setAutoPerDevice(on: Boolean) = scope.launch { store.edit { it[KEY_AUTO_DEVICE] = on } }
+
+    fun setAdaptiveOutputEnabled(on: Boolean) = scope.launch {
+        val device = _currentDevice.value ?: runCatching { pickOutput() }.getOrNull()
+        store.edit { prefs ->
+            prefs[KEY_ADAPTIVE_OUTPUT] = on
+            if (on && device != null) {
+                val profiles = prefs[KEY_DEVICES]?.let { raw ->
+                    runCatching { json.decodeFromString(deviceMapSerializer, raw) }.getOrNull()
+                }.orEmpty()
+                val target = profiles[device.key] ?: adaptiveProfileFor(device.kind)
+                prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), target)
+                prefs[KEY_ENABLED] = true
+            } else if (!on) {
+                val current = prefs[KEY_STATE]?.let { raw ->
+                    runCatching { json.decodeFromString(AutoEqState.serializer(), raw) }.getOrNull()
+                }
+                if (current?.entry?.encodedPath?.startsWith(ADAPTIVE_PREFIX) == true) {
+                    prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), AutoEqState())
+                    prefs[KEY_ENABLED] = false
+                }
+            }
+        }
+    }
 
     /** Downloads (or reuses) the lab profile and makes it current, keeping target/bass/tilt choices. */
     suspend fun selectProfile(entry: AutoEqEntry): Result<Unit> = runBusy<Unit> {
@@ -288,13 +321,27 @@ class AutoEqController @Inject constructor(
         if (device == null || device.key == previous?.key) return
         scope.launch {
             store.edit { prefs ->
-                if (prefs[KEY_AUTO_DEVICE] == false || currentDevice.value?.key != device.key) return@edit
+                if (currentDevice.value?.key != device.key) return@edit
+                val autoDeviceOn = prefs[KEY_AUTO_DEVICE] != false
+                val adaptiveOn = prefs[KEY_ADAPTIVE_OUTPUT] == true
+                if (!autoDeviceOn && !adaptiveOn) return@edit
                 val profiles = prefs[KEY_DEVICES]?.let { raw ->
                     runCatching { json.decodeFromString(deviceMapSerializer, raw) }.getOrNull()
                 }.orEmpty()
-                val saved = profiles[device.key] ?: return@edit
-                Log.i(TAG, "Output ${device.label}: applying its AutoEQ profile")
-                prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), saved)
+                val saved = profiles[device.key]
+                when {
+                    saved != null && autoDeviceOn -> {
+                        Log.i(TAG, "Output ${device.label}: applying its AutoEQ profile")
+                        prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), saved)
+                        prefs[KEY_ENABLED] = true
+                    }
+                    adaptiveOn -> {
+                        Log.i(TAG, "Output ${device.label}: applying adaptive ${device.kind} profile")
+                        val adaptive = adaptiveProfileFor(device.kind)
+                        prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), adaptive)
+                        prefs[KEY_ENABLED] = true
+                    }
+                }
             }
         }
     }
@@ -312,32 +359,81 @@ class AutoEqController @Inject constructor(
         val best = devices.filter { rank(it.type) < 9 }.minByOrNull { rank(it.type) } ?: return null
         val name = best.productName?.toString()?.trim().orEmpty()
         val kind = when (rank(best.type)) {
-            0 -> "bt"
-            1 -> "usb"
-            2 -> "wired"
-            else -> "speaker"
+            0 -> OutputDeviceKind.BLUETOOTH
+            1 -> OutputDeviceKind.USB
+            2 -> OutputDeviceKind.WIRED
+            else -> OutputDeviceKind.SPEAKER
         }
         val label = when (kind) {
-            "wired" -> name.ifBlank { "Wired headphones" }
-            "speaker" -> "Phone speaker"
-            else -> name.ifBlank { kind.uppercase() }
+            OutputDeviceKind.WIRED -> name.ifBlank { "Cuffie cablate" }
+            OutputDeviceKind.SPEAKER -> "Altoparlante telefono"
+            OutputDeviceKind.BLUETOOTH -> name.ifBlank { "Bluetooth" }
+            OutputDeviceKind.USB -> name.ifBlank { "USB DAC" }
         }
         // Wired jacks report the phone model as product name: one key for all.
         val key = when (kind) {
-            "wired" -> "wired"
-            "speaker" -> "speaker"
-            else -> "$kind:${name.lowercase()}"
+            OutputDeviceKind.WIRED -> "wired"
+            OutputDeviceKind.SPEAKER -> "speaker"
+            OutputDeviceKind.BLUETOOTH -> "bt:${name.lowercase()}"
+            OutputDeviceKind.USB -> "usb:${name.lowercase()}"
         }
-        return OutputDevice(key, label)
+        return OutputDevice(key, label, kind)
     }
 
     companion object {
         private const val TAG = "AutoEqController"
+        const val ADAPTIVE_PREFIX = "adaptive:"
         private val KEY_ENABLED = booleanPreferencesKey("enabled")
         private val KEY_STATE = stringPreferencesKey("state")
         private val KEY_AUTO_DEVICE = booleanPreferencesKey("auto_per_device")
+        private val KEY_ADAPTIVE_OUTPUT = booleanPreferencesKey("adaptive_output_profile")
         private val KEY_DEVICES = stringPreferencesKey("device_profiles")
         private val KEY_DEVICE_LABELS = stringPreferencesKey("device_labels")
+
+        /** Built-in acoustic compensation curves used when automatic output adaptation is active. */
+        internal fun adaptiveProfileFor(kind: OutputDeviceKind): AutoEqState {
+            val (name, settings) = when (kind) {
+                OutputDeviceKind.SPEAKER -> "Adattamento Altoparlante" to PeqSettings(
+                    preampDb = -2.0,
+                    filters = listOf(
+                        PeqFilter(PeqFilterType.LOW_SHELF, 80.0, -2.5, 0.707),
+                        PeqFilter(PeqFilterType.PEAKING, 160.0, 1.5, 1.0),
+                        PeqFilter(PeqFilterType.PEAKING, 2800.0, 1.8, 1.2),
+                        PeqFilter(PeqFilterType.HIGH_SHELF, 8000.0, 1.2, 0.707),
+                    ),
+                )
+                OutputDeviceKind.WIRED -> "Adattamento Cuffie Cablate" to PeqSettings(
+                    preampDb = -2.0,
+                    filters = listOf(
+                        PeqFilter(PeqFilterType.LOW_SHELF, 85.0, 1.8, 0.707),
+                        PeqFilter(PeqFilterType.PEAKING, 3000.0, 0.8, 1.1),
+                        PeqFilter(PeqFilterType.HIGH_SHELF, 10000.0, 0.6, 0.707),
+                    ),
+                )
+                OutputDeviceKind.BLUETOOTH -> "Adattamento Bluetooth" to PeqSettings(
+                    preampDb = -2.0,
+                    filters = listOf(
+                        PeqFilter(PeqFilterType.LOW_SHELF, 75.0, 1.5, 0.707),
+                        PeqFilter(PeqFilterType.PEAKING, 220.0, -1.0, 1.2),
+                        PeqFilter(PeqFilterType.PEAKING, 6500.0, 1.5, 1.1),
+                        PeqFilter(PeqFilterType.HIGH_SHELF, 12000.0, 1.2, 0.707),
+                    ),
+                )
+                OutputDeviceKind.USB -> "Adattamento USB Reference" to PeqSettings(
+                    preampDb = -0.5,
+                    filters = listOf(
+                        PeqFilter(PeqFilterType.LOW_SHELF, 60.0, 0.5, 0.707),
+                    ),
+                )
+            }
+            val entry = AutoEqEntry(
+                name = name,
+                source = "Spitify Auto-EQ",
+                rig = kind.name,
+                encodedPath = "$ADAPTIVE_PREFIX${kind.name.lowercase()}",
+            )
+            return AutoEqState(entry = entry, base = settings, settings = settings, isCustom = false)
+        }
     }
 }
 

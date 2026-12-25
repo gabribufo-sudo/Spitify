@@ -148,6 +148,7 @@ class SettingsClearAllDataTest {
             libreFmClient = libreFmClient,
             discordPresencePreferences = discordPresencePreferences,
             equalizerPreferences = equalizerPreferences,
+            autoEqController = mockk(relaxed = true),
             loudnessPrefs = loudnessPrefs,
             ytAuthManager = ytAuthManager,
             ytMusicSyncManager = ytMusicSyncManager,

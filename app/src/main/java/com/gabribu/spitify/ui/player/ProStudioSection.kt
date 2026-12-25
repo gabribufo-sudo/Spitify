@@ -86,20 +86,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.gabribu.spitify.data.local.EQ_BAND_FREQS_HZ
-import com.gabribu.spitify.data.local.EQ_MAX_GAIN_DB
-import com.gabribu.spitify.data.local.EqualizerPresets
-import com.gabribu.spitify.data.local.EqualizerSettings
-import com.gabribu.spitify.data.local.eqBandLabel
 import com.gabribu.spitify.playback.MusicPlayer
 import com.gabribu.spitify.playback.MusicPlayerState
 import com.gabribu.spitify.playback.NativeAudioEngine
 import com.gabribu.spitify.playback.ProStudioSessionAnalyzer
-import com.gabribu.spitify.ui.common.ConnectedButtonGroup
-import com.gabribu.spitify.ui.common.ConnectedButtonItem
 import com.gabribu.spitify.ui.common.MetronomeIcons
 import com.gabribu.spitify.ui.common.ProStudioIcons
-import com.gabribu.spitify.ui.settings.EqualizerCurveGraph
 import com.gabribu.spitify.ui.theme.LiquidGlassPreset
 import com.gabribu.spitify.ui.theme.LiquidGlassSurface
 import com.gabribu.spitify.ui.theme.LocalIsDarkTheme
@@ -290,19 +282,14 @@ internal object ProStudioMixerSession {
 internal fun ProStudioInlineSection(
     player: MusicPlayer,
     state: MusicPlayerState,
-    onOpenFullEqualizer: () -> Unit,
-    onOpenAutoEq: () -> Unit,
     onOpenJam: () -> Unit = {},
     sharedAnalyzer: ProStudioSessionAnalyzer? = null,
     modifier: Modifier = Modifier,
 ) {
-    val eqSettings by player.equalizerPreferences.settings.collectAsStateWithLifecycle(
-        initialValue = EqualizerSettings(),
-    )
     val mixState by ProStudioMixerSession.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     val nativeEngine = remember(player) { player.nativeAudioEngine.get() }
     val foreground = LocalPlayerForeground.current
+    val systemEffectsFlattened = nativeEngine.systemFlattened
 
     val mixerActive = mixState.active
     val vocalLevel = mixState.vocal
@@ -380,7 +367,7 @@ internal fun ProStudioInlineSection(
                     color = foreground,
                 )
                 Text(
-                    text = "Quattro moduli audio intelligenti in tempo reale",
+                    text = "Tre moduli studio intelligenti in tempo reale",
                     style = MaterialTheme.typography.bodySmall,
                     color = foreground.copy(alpha = 0.72f),
                 )
@@ -402,25 +389,10 @@ internal fun ProStudioInlineSection(
             onResetOriginal = { applyMixer(false, 1f, 1f, 1f) },
         )
 
-        // Card 2: Equalizzatore Studio
-        ProStudioEqualizerCard(
-            eq = eqSettings,
-            onSetEnabled = { enabled -> scope.launch { player.equalizerPreferences.setEnabled(enabled) } },
-            onApplyPreset = { presetName ->
-                EqualizerPresets.byName(presetName)?.let { preset ->
-                    scope.launch { player.equalizerPreferences.applyPreset(preset) }
-                }
-            },
-            onSetBandGain = { index, gain ->
-                scope.launch { player.equalizerPreferences.setBandGain(index, gain) }
-            },
-            onOpenFullEqualizer = onOpenFullEqualizer,
-            onOpenAutoEq = onOpenAutoEq,
-        )
-
-        // Card 3: Bilanciamento & Mixer Tracce
+        // Card 2: Bilanciamento & Mixer Tracce
         ProStudioBalanceMixerCard(
             nativeAvailable = nativeEngine.isAvailable,
+            systemEffectsFlattened = systemEffectsFlattened,
             mixerActive = mixerActive,
             vocalLevel = vocalLevel,
             rhythmLevel = rhythmLevel,
@@ -435,7 +407,7 @@ internal fun ProStudioInlineSection(
             onSetHarmony = { applyMixer(true, vocalLevel, rhythmLevel, it) },
         )
 
-        // Card 4: Tempo & Tonalità
+        // Card 3: Tempo & Tonalità
         ProStudioSpeedPitchCard(
             player = player,
             state = state,
@@ -756,160 +728,9 @@ private fun ProStudioAnalysisCard(
 }
 
 @Composable
-private fun ProStudioEqualizerCard(
-    eq: EqualizerSettings,
-    onSetEnabled: (Boolean) -> Unit,
-    onApplyPreset: (String) -> Unit,
-    onSetBandGain: (Int, Float) -> Unit,
-    onOpenFullEqualizer: () -> Unit,
-    onOpenAutoEq: () -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    val scheme = MaterialTheme.colorScheme
-    var bandGroup by rememberSaveable { mutableIntStateOf(0) }
-    var localGains by remember(eq.gainsDb) {
-        mutableStateOf(
-            FloatArray(EQ_BAND_FREQS_HZ.size) { idx ->
-                eq.gainsDb.getOrNull(idx)?.takeIf { it.isFinite() }?.coerceIn(-EQ_MAX_GAIN_DB, EQ_MAX_GAIN_DB) ?: 0f
-            },
-        )
-    }
-
-    val quickPresets = listOf(
-        "Studio Flat" to EqualizerPresets.FLAT.name,
-        "Rock" to "Rock",
-        "Pop" to "Pop",
-        "Jazz" to "Jazz",
-        "Classica" to "Classical",
-        "Bass Boost" to EqualizerPresets.BASS_HEAVY.name,
-    )
-
-    ProStudioGlassCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProStudioSectionTitle(
-                number = 2,
-                icon = Icons.Rounded.GraphicEq,
-                tint = scheme.primary,
-                title = "Equalizzatore Studio",
-                subtitle = "Preset rapidi in alto e 15 bande ordinate di precisione",
-                trailing = {
-                    Switch(
-                        checked = eq.enabled,
-                        onCheckedChange = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSetEnabled(it)
-                        },
-                    )
-                },
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                quickPresets.forEach { (label, presetKey) ->
-                    val selected = eq.enabled && eq.presetName.equals(presetKey, ignoreCase = true)
-                    FilterChip(
-                        selected = selected,
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            onApplyPreset(presetKey)
-                        },
-                        label = { Text(label, maxLines = 1, softWrap = false) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = scheme.primary.copy(alpha = 0.25f),
-                            selectedLabelColor = scheme.primary,
-                        ),
-                    )
-                }
-            }
-
-            EqualizerCurveGraph(gains = localGains, enabled = eq.enabled)
-
-            ConnectedButtonGroup(
-                items = listOf("Bassi", "Medi", "Alti").map { ConnectedButtonItem(it) },
-                selectedIndex = bandGroup,
-                onSelect = { bandGroup = it },
-            )
-
-            val startBand = bandGroup * 5
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (index in startBand until startBand + 5) {
-                    val gain = localGains[index]
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = "${eqBandLabel(EQ_BAND_FREQS_HZ[index])} Hz",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.width(56.dp),
-                            maxLines = 1,
-                        )
-                        Slider(
-                            value = gain,
-                            onValueChange = { value ->
-                                val clamped = value.coerceIn(-EQ_MAX_GAIN_DB, EQ_MAX_GAIN_DB)
-                                localGains = localGains.copyOf().also { it[index] = clamped }
-                            },
-                            onValueChangeFinished = {
-                                if (!eq.enabled) onSetEnabled(true)
-                                onSetBandGain(index, localGains[index])
-                            },
-                            valueRange = -EQ_MAX_GAIN_DB..EQ_MAX_GAIN_DB,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = String.format(java.util.Locale.ROOT, "%+.1f dB", gain),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (abs(gain) > 0.2f && eq.enabled) scheme.primary else Color.Unspecified,
-                            modifier = Modifier.width(54.dp),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = { onApplyPreset(EqualizerPresets.FLAT.name) },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                ) {
-                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Studio Flat", maxLines = 1, softWrap = false)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(
-                        onClick = onOpenAutoEq,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Text("AutoEQ", maxLines = 1, softWrap = false)
-                    }
-                    OutlinedButton(
-                        onClick = onOpenFullEqualizer,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Text("Avanzato", maxLines = 1, softWrap = false)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun ProStudioBalanceMixerCard(
     nativeAvailable: Boolean,
+    systemEffectsFlattened: Boolean,
     mixerActive: Boolean,
     vocalLevel: Float,
     rhythmLevel: Float,
@@ -926,7 +747,7 @@ private fun ProStudioBalanceMixerCard(
     ProStudioGlassCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ProStudioSectionTitle(
-                number = 3,
+                number = 2,
                 icon = Icons.Rounded.Tune,
                 tint = scheme.secondary,
                 title = "Bilanciamento & Mixer Tracce",
@@ -969,7 +790,13 @@ private fun ProStudioBalanceMixerCard(
             MixerChannelSlider("Ritmo / 808", rhythmLevel, Icons.Rounded.GraphicEq, scheme.secondary, onSetRhythm)
             MixerChannelSlider("Armonia / Strumenti", harmonyLevel, Icons.Rounded.MusicNote, scheme.tertiary, onSetHarmony)
 
-            if (!nativeAvailable) {
+            if (systemEffectsFlattened) {
+                Text(
+                    text = "Effetti audio di sistema attivi: disattivali in Impostazioni → Audio per abilitare il mixer tracce.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.tertiary,
+                )
+            } else if (!nativeAvailable) {
                 Text(
                     text = "I livelli sono pronti; la separazione attiva richiede il motore DSP nativo.",
                     style = MaterialTheme.typography.labelSmall,
@@ -1031,7 +858,7 @@ private fun ProStudioSpeedPitchCard(
     ProStudioGlassCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ProStudioSectionTitle(
-                number = 4,
+                number = 3,
                 icon = Icons.Rounded.Speed,
                 tint = scheme.tertiary,
                 title = "Tempo & Tonalità",

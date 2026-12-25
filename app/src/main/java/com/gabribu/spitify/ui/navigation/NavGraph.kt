@@ -260,6 +260,9 @@ private fun KeptShell(
                 onOpenSettings = {
                     navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 },
+                onOpenWrapped = {
+                    navController.navigate(Screen.SpitifyWrapped.route) { launchSingleTop = true }
+                },
                 onOpenSearch = { navController.navigate(Screen.Search.createRoute()) },
                 onOpenDiscover = { navController.navigate(Screen.Discover.route) },
                 onOpenGenres = { navController.navigate(Screen.Genres.route) },
@@ -551,7 +554,6 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
                     onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
                     onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
-                    onOpenWrapped = { navController.navigate(Screen.SpitifyWrapped.route) },
                 )
             }
         }

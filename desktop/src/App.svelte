@@ -21,6 +21,8 @@
     token: string;
     wsUrl: string;
     connectedClients: number;
+    serverReady?: boolean;
+    serverError?: string | null;
   };
 
   type RemoteDevice = { name: string; address: string };
@@ -63,6 +65,18 @@
   let desktopInfo: DesktopRemoteInfo | null = null;
   let qrSvg: { viewBox: string; path: string } | null = null;
   let copyHint = "";
+  let refreshing = false;
+  let desktopStatusNote = "";
+
+  function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error(`${label}: timeout`)), ms);
+      promise.then(
+        (value) => { window.clearTimeout(timer); resolve(value); },
+        (error) => { window.clearTimeout(timer); reject(error); },
+      );
+    });
+  }
 
   // Optional reverse control: PC controlling Android
   let showReverseRemote = false;
@@ -101,7 +115,15 @@
         const p = event.payload ?? {};
         switch (p.cmd) {
           case "play":
-            if (current) void audio.play().then(() => { playing = true; void pushPlaybackSnapshot(); }).catch(() => {});
+            if (current) {
+              void audio.play().then(() => { playing = true; void pushPlaybackSnapshot(); }).catch(() => {});
+            } else if (queue.length > 0) {
+              void playFromQueue(queue, Math.max(0, queueIndex));
+            } else if (library.length > 0) {
+              void playFromQueue(library, 0);
+            } else {
+              void pushPlaybackSnapshot();
+            }
             break;
           case "pause":
             audio?.pause();
@@ -147,18 +169,53 @@
     };
   });
 
-  async function loadDesktopRemoteInfo() {
+  async function loadDesktopRemoteInfo(forceRefresh = false) {
     try {
-      desktopInfo = await invoke<DesktopRemoteInfo>("get_desktop_remote_info");
-      updateQr(desktopInfo?.wsUrl);
+      const info = await withTimeout(
+        invoke<DesktopRemoteInfo>("get_desktop_remote_info", { forceRefresh }),
+        3500,
+        "Stato server desktop",
+      );
+      desktopInfo = info;
+      updateQr(info?.wsUrl);
+      desktopStatusNote = info?.serverError
+        ? info.serverError
+        : info?.serverReady === false
+          ? "Server WebSocket in avvio…"
+          : "";
     } catch {
-      // ignore during dev preview without Tauri backend
+      desktopStatusNote = "Modalità locale pronta (server LAN non disponibile)";
+    }
+  }
+
+  async function refreshAll() {
+    if (refreshing) return;
+    refreshing = true;
+    try {
+      await loadDesktopRemoteInfo(true);
+      await pushPlaybackSnapshot();
+      if (remoteConnection) {
+        await refreshRemoteStatus(false);
+        await syncRemoteQueue();
+      }
+      copyHint = desktopInfo?.serverReady
+        ? "Stato aggiornato"
+        : desktopStatusNote || "Aggiornato";
+      window.setTimeout(() => {
+        if (copyHint === "Stato aggiornato" || copyHint === "Aggiornato") copyHint = "";
+      }, 2200);
+    } finally {
+      refreshing = false;
     }
   }
 
   async function regenerateToken() {
     try {
-      desktopInfo = await invoke<DesktopRemoteInfo>("regenerate_desktop_remote_token");
+      desktopInfo = await withTimeout(
+        invoke<DesktopRemoteInfo>("regenerate_desktop_remote_token"),
+        3500,
+        "Rigenera token",
+      );
       updateQr(desktopInfo?.wsUrl);
       copyHint = "Nuovo token generato";
       window.setTimeout(() => (copyHint = ""), 2200);
@@ -467,6 +524,14 @@
         <button type="submit" disabled={busy || !query.trim()}>{busy ? "Cerco…" : "Cerca"}</button>
       </form>
       <button
+        class="refresh-button"
+        disabled={refreshing}
+        onclick={() => void refreshAll()}
+        title="Aggiorna stato server e connessione LAN"
+      >
+        {refreshing ? "Aggiorno…" : "↻ Aggiorna"}
+      </button>
+      <button
         class="version"
         onclick={() => void openExternalUrl("https://spitify-website.vercel.app/")}
         title="spitify-website.vercel.app"
@@ -558,13 +623,19 @@
               </div>
               <div class="pairing-actions">
                 <button class="primary-button" onclick={copyPairingUrl}>Copia link</button>
+                <button class="secondary-button" disabled={refreshing} onclick={() => void refreshAll()}>
+                  {refreshing ? "Aggiorno…" : "Aggiorna"}
+                </button>
                 <button class="secondary-button" onclick={regenerateToken}>Rigenera token</button>
                 <span class="status-pill" class:online={(desktopInfo?.connectedClients ?? 0) > 0}>
                   {(desktopInfo?.connectedClients ?? 0) > 0
                     ? `${desktopInfo?.connectedClients} telefono connesso`
-                    : "In attesa di connessione"}
+                    : desktopInfo?.serverError
+                      ? "Errore porta 8767"
+                      : "In attesa di connessione"}
                 </span>
               </div>
+              {#if desktopStatusNote}<p class="remote-message">{desktopStatusNote}</p>{/if}
               {#if copyHint}<p class="remote-message">{copyHint}</p>{/if}
             </div>
           </div>
@@ -722,7 +793,10 @@
   .search-box input::placeholder { color: #818b83; }
   .search-box button, .primary-button { border: 0; border-radius: 9px; background: #2ed276; color: #10251a; padding: 9px 15px; font-weight: 700; font-size: 12px; cursor: pointer; }
   .search-box button:disabled { opacity: .5; cursor: default; }
-  .version { margin-left: auto; font-size: 11px; color: #89928b; letter-spacing: .5px; border: 1px solid #2a312c; background: #191d1a; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  .refresh-button { margin-left: auto; font-size: 11.5px; font-weight: 600; color: #b6c1b9; border: 1px solid #2e3b32; background: #19211c; border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+  .refresh-button:hover:not(:disabled) { color: #f3f5f2; border-color: #4a9367; }
+  .refresh-button:disabled { opacity: .6; cursor: default; }
+  .version { font-size: 11px; color: #89928b; letter-spacing: .5px; border: 1px solid #2a312c; background: #191d1a; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
   .version:hover { color: #e9eee9; border-color: #3b5745; }
   .page-scroll { overflow: auto; padding: 28px 34px 36px; }
   .hero { min-height: 260px; border-radius: 20px; padding: 32px 38px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; background: radial-gradient(ellipse at 75% 30%, #234f36 0%, #1c3326 25%, #1c2420 66%, #1b201d 100%); border: 1px solid #2a3a2f; }

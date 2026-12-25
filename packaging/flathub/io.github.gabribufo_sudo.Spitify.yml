@@ -25,7 +25,7 @@ modules:
     build-commands:
       - npm --prefix desktop ci --offline
       - npm --prefix desktop run build
-      - cargo --offline build --manifest-path desktop/src-tauri/Cargo.toml --release
+      - cargo --offline build --manifest-path desktop/src-tauri/Cargo.toml --release --features custom-protocol
       - install -Dm755 desktop/src-tauri/target/release/spitify-desktop /app/bin/spitify
       - install -Dm644 packaging/flathub/io.github.gabribufo_sudo.Spitify.metainfo.xml /app/share/metainfo/io.github.gabribufo_sudo.Spitify.metainfo.xml
       - install -Dm644 desktop/src-tauri/icons/32x32.png /app/share/icons/hicolor/32x32/apps/io.github.gabribufo_sudo.Spitify.png

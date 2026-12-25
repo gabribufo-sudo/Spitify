@@ -230,18 +230,7 @@ class LanRemoteServer @Inject constructor(
         }
     }
 
-    private fun extractToken(request: String): String? {
-        val queryToken = request.lines()
-            .firstOrNull { it.startsWith("GET") || it.startsWith("POST") }
-            ?.let { line ->
-                val urlPart = line.split(" ")[1]
-                urlPart.substringAfter("token=").split("&")[0].takeIf { it.isNotBlank() }
-            }
-        val headerToken = request.lines()
-            .firstOrNull { it.startsWith("Authorization:") }
-            ?.substringAfter("Bearer ")?.trim()
-        return queryToken ?: headerToken
-    }
+    private fun extractToken(request: String): String? = extractLanRemoteToken(request)
 
     private fun checkToken(token: String?): Boolean {
         return token != null && token == _pairingToken.value
@@ -359,9 +348,9 @@ class LanRemoteServer @Inject constructor(
     }
 
     private fun mergeLibraries(request: String): String {
-        val body = request.substringAfterLast("\r\n\r\n")
-        val playlistIds = body.substringAfter("playlist_ids=").split("&")[0]
-            .split(",").map { it.toLongOrNull() }.filterNotNull().toSet()
+        val body = requestBody(request)
+        val playlistIds = body.substringAfter("playlist_ids=", "").substringBefore("&")
+            .split(",").mapNotNull { it.toLongOrNull() }.toSet()
 
         // In a real implementation, this would sync tracks from the remote device
         val json = """{"success": true, "merged_playlists": ${playlistIds.size}, "message": "Library merge initiated"}"""
@@ -385,5 +374,33 @@ class LanRemoteServer @Inject constructor(
 
     private fun generatePairingToken(): String {
         return java.util.UUID.randomUUID().toString().substring(0, 8).uppercase()
+    }
+}
+
+internal fun extractLanRemoteToken(request: String): String? {
+    val lines = request.lines()
+    val queryToken = lines
+        .firstOrNull { it.startsWith("GET ") || it.startsWith("POST ") }
+        ?.split(" ")
+        ?.getOrNull(1)
+        ?.substringAfter("?", "")
+        ?.split("&")
+        ?.firstNotNullOfOrNull { param ->
+            param.takeIf { it.startsWith("token=") }
+                ?.substringAfter("token=", "")
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+        }
+    if (queryToken != null) return queryToken
+
+    val authValue = lines
+        .firstOrNull { it.startsWith("Authorization:", ignoreCase = true) }
+        ?.substringAfter(":", "")
+        ?.trim()
+        ?: return null
+    return if (authValue.startsWith("Bearer ", ignoreCase = true)) {
+        authValue.substring(7).trim().takeIf { it.isNotBlank() }
+    } else {
+        null
     }
 }

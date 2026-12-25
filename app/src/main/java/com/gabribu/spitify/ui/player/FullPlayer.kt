@@ -220,6 +220,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -708,16 +709,18 @@ internal fun FullPlayer(
     val smartTrackKey = track.videoId ?: "${track.artist}|${track.title}"
     var smartPhase by remember(smartTrackKey) { mutableStateOf(SmartSyncButtonPhase.IDLE) }
     var smartBpm by remember(smartTrackKey) { mutableIntStateOf(120) }
+    var smartExactBpm by remember(smartTrackKey) { mutableDoubleStateOf(120.0) }
     var smartMeter by remember(smartTrackKey) { mutableIntStateOf(4) }
     var smartFirstBeatOffsetMs by remember(smartTrackKey) { mutableLongStateOf(0L) }
     var smartBeatPulse by remember(smartTrackKey) { mutableStateOf(false) }
     var pendingSmartSyncPermission by remember { mutableStateOf(false) }
+    val currentIsPlaying by rememberUpdatedState(state.isPlaying)
+    val currentPlaybackSpeed by rememberUpdatedState(state.speed)
     val smartMainHandler = remember { Handler(Looper.getMainLooper()) }
     val smartSessionAnalyzer = remember { com.gabribu.spitify.playback.ProStudioSessionAnalyzer() }
     val smartTempoAnalyzer = remember(smartTrackKey) { PrecisionTempoAnalyzer(20L) }
     val smartMetronome = remember { PrecisionMetronomeEngine() }
     val smartPositionClock = remember { Media3PositionClock() }
-    val smartCaptureAnchorMs = remember(smartTrackKey) { java.util.concurrent.atomic.AtomicLong(-1L) }
     val smartAudioSessionId = player.currentAudioSessionId()
 
     val smartAudioPermissionLauncher = rememberLauncherForActivityResult(
@@ -763,10 +766,15 @@ internal fun FullPlayer(
         }
     }
 
-    LaunchedEffect(player, state.isPlaying, smartPhase) {
+    // Keep position clock continuously synchronized even while paused so seeks re-anchor instantly.
+    LaunchedEffect(player, smartPhase) {
         if (smartPhase == SmartSyncButtonPhase.ANALYZING || smartPhase == SmartSyncButtonPhase.ACTIVE) {
-            while (state.isPlaying) {
-                smartPositionClock.update(player.currentPositionMs())
+            while (true) {
+                smartPositionClock.update(
+                    position = player.currentPositionMs(),
+                    playing = currentIsPlaying,
+                    speed = currentPlaybackSpeed,
+                )
                 delay(8L)
             }
         }
@@ -775,22 +783,17 @@ internal fun FullPlayer(
     LaunchedEffect(smartPhase, smartTrackKey, smartAudioSessionId) {
         if (smartPhase == SmartSyncButtonPhase.ANALYZING) {
             smartTempoAnalyzer.clear()
-            smartCaptureAnchorMs.set(-1L)
-            if (smartAudioSessionId > 0) {
-                smartSessionAnalyzer.start(smartAudioSessionId)
-                smartSessionAnalyzer.onFftFrame = { fft ->
-                    smartCaptureAnchorMs.compareAndSet(-1L, smartPositionClock.positionMs())
-                    smartTempoAnalyzer.addSpectrum(fft)
-                }
+            smartSessionAnalyzer.start(smartAudioSessionId.coerceAtLeast(0))
+            smartSessionAnalyzer.onFftFrame = { fft ->
+                smartTempoAnalyzer.addSpectrum(fft, smartPositionClock.positionMs())
             }
             var locked: TempoResult? = null
-            // Allow ~950ms capture first so BPM analysis locks right around ~1s
-            delay(950L)
-            repeat(9) {
+            // Capture ~1.3s of real timestamped FFT frames for accurate tempo & phase locking.
+            delay(1300L)
+            repeat(10) {
                 val candidate = smartTempoAnalyzer.analyze()
-                val anchor = smartCaptureAnchorMs.get()
-                if (candidate != null && anchor >= 0L) {
-                    locked = candidate.copy(firstBeatOffsetMs = anchor + candidate.firstBeatOffsetMs)
+                if (candidate != null) {
+                    locked = candidate
                     return@repeat
                 }
                 delay(220L)
@@ -798,9 +801,10 @@ internal fun FullPlayer(
             smartSessionAnalyzer.onFftFrame = null
             smartSessionAnalyzer.stop()
             if (locked != null) {
-                smartBpm = locked.bpm
-                smartMeter = locked.beatsPerBar
-                smartFirstBeatOffsetMs = locked.firstBeatOffsetMs
+                smartBpm = locked!!.bpm
+                smartExactBpm = locked!!.exactBpm
+                smartMeter = locked!!.beatsPerBar
+                smartFirstBeatOffsetMs = locked!!.firstBeatOffsetMs
                 smartPhase = SmartSyncButtonPhase.LOCKED_CHECK
             } else {
                 Toast.makeText(
@@ -818,16 +822,19 @@ internal fun FullPlayer(
         }
     }
 
-    LaunchedEffect(smartPhase, smartBpm, smartMeter, smartFirstBeatOffsetMs, state.isPlaying) {
-        if (smartPhase == SmartSyncButtonPhase.ACTIVE && state.isPlaying) {
+    // Do NOT key on state.isPlaying so pause/resume never orphans or restarts the AudioTrack worker.
+    LaunchedEffect(smartPhase, smartExactBpm, smartMeter, smartFirstBeatOffsetMs) {
+        if (smartPhase == SmartSyncButtonPhase.ACTIVE) {
             smartMetronome.start(
                 bpm = smartBpm,
+                exactBpm = smartExactBpm,
                 beatsPerBar = smartMeter,
                 subdivision = Subdivision.QUARTER,
                 clickSound = ClickSound.WOOD,
                 beatModes = List(smartMeter) { idx -> if (idx == 0) BeatMode.ACCENT else BeatMode.NORMAL },
                 firstBeatOffsetMs = smartFirstBeatOffsetMs,
-                playing = { state.isPlaying },
+                playing = { currentIsPlaying },
+                playbackSpeed = { currentPlaybackSpeed },
                 positionMs = smartPositionClock::positionMs,
                 onBeatCallback = { _, _ ->
                     smartMainHandler.post {
@@ -841,7 +848,7 @@ internal fun FullPlayer(
                     }
                 },
             )
-        } else if (smartPhase != SmartSyncButtonPhase.ACTIVE) {
+        } else {
             smartMetronome.stop()
         }
     }
@@ -2253,8 +2260,6 @@ internal fun FullPlayer(
                                     ProStudioInlineSection(
                                         player = player,
                                         state = state,
-                                        onOpenFullEqualizer = { showEqualizer = true },
-                                        onOpenAutoEq = { showAutoEq = true },
                                         onOpenJam = onOpenJam,
                                         sharedAnalyzer = smartSessionAnalyzer,
                                         modifier = Modifier

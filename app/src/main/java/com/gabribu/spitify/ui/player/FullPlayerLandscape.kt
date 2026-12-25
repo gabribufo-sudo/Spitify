@@ -564,8 +564,6 @@ internal fun FullPlayerLandscape(
             ProStudioInlineSection(
                 player = player,
                 state = state,
-                onOpenFullEqualizer = onOpenEqualizer,
-                onOpenAutoEq = onOpenAutoEq,
                 onOpenJam = onOpenJam,
                 sharedAnalyzer = sharedAnalyzer,
                 modifier = Modifier

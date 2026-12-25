@@ -125,14 +125,19 @@ struct DesktopRemoteInfo {
     token: String,
     ws_url: String,
     connected_clients: usize,
+    server_ready: bool,
+    server_error: Option<String>,
 }
 
 struct DesktopRemoteInner {
     device_name: String,
     lan_ip: String,
+    last_ip_refresh: Instant,
     token: String,
     snapshot: DesktopPlaybackSnapshot,
     clients: Vec<Arc<Mutex<TcpStream>>>,
+    server_ready: bool,
+    server_error: Option<String>,
 }
 
 #[derive(Clone)]
@@ -152,17 +157,32 @@ impl DesktopRemoteHub {
             inner: Arc::new(Mutex::new(DesktopRemoteInner {
                 device_name,
                 lan_ip,
+                last_ip_refresh: Instant::now(),
                 token: generate_token(),
                 snapshot: DesktopPlaybackSnapshot::default(),
                 clients: Vec::new(),
+                server_ready: false,
+                server_error: None,
             })),
         }
     }
 
-    fn info(&self) -> DesktopRemoteInfo {
-        let ip = detect_lan_ipv4();
+    fn info(&self, force_refresh: bool) -> DesktopRemoteInfo {
+        let should_refresh = {
+            let g = self.inner.lock().unwrap();
+            force_refresh || g.last_ip_refresh.elapsed() > Duration::from_secs(15)
+        };
+        let refreshed_ip = if should_refresh {
+            Some(detect_lan_ipv4())
+        } else {
+            None
+        };
         let mut g = self.inner.lock().unwrap();
-        g.lan_ip = ip.clone();
+        if let Some(ip) = refreshed_ip {
+            g.lan_ip = ip;
+            g.last_ip_refresh = Instant::now();
+        }
+        let ip = g.lan_ip.clone();
         let ws_url = format!("ws://{ip}:{DESKTOP_WS_PORT}/?token={}", g.token);
         DesktopRemoteInfo {
             device_name: g.device_name.clone(),
@@ -172,19 +192,29 @@ impl DesktopRemoteHub {
             token: g.token.clone(),
             ws_url,
             connected_clients: g.clients.len(),
+            server_ready: g.server_ready,
+            server_error: g.server_error.clone(),
         }
     }
 
-    fn regenerate_token(&self) -> DesktopRemoteInfo {
+    fn set_server_status(&self, ready: bool, error: Option<String>) {
         let mut g = self.inner.lock().unwrap();
-        g.token = generate_token();
-        for client in g.clients.drain(..) {
+        g.server_ready = ready;
+        g.server_error = error;
+    }
+
+    fn regenerate_token(&self) -> DesktopRemoteInfo {
+        let old_clients = {
+            let mut g = self.inner.lock().unwrap();
+            g.token = generate_token();
+            std::mem::take(&mut g.clients)
+        };
+        for client in old_clients {
             if let Ok(stream) = client.lock() {
                 let _ = stream.shutdown(std::net::Shutdown::Both);
             }
         }
-        drop(g);
-        self.info()
+        self.info(true)
     }
 
     fn state_json(inner: &DesktopRemoteInner) -> String {
@@ -204,15 +234,27 @@ impl DesktopRemoteHub {
     }
 
     fn broadcast_snapshot(&self, snapshot: DesktopPlaybackSnapshot) {
-        let mut g = self.inner.lock().unwrap();
-        g.snapshot = snapshot;
-        let frame = encode_ws_text_frame(&Self::state_json(&g));
-        g.clients.retain(|client| {
-            client
+        // Clone writers and release the hub mutex BEFORE writing so slow LAN sockets
+        // can never stall the WebView2 UI thread or incoming RPCs.
+        let (frame, targets) = {
+            let mut g = self.inner.lock().unwrap();
+            g.snapshot = snapshot;
+            (encode_ws_text_frame(&Self::state_json(&g)), g.clients.clone())
+        };
+        let mut dead: Vec<Arc<Mutex<TcpStream>>> = Vec::new();
+        for client in targets {
+            let ok = client
                 .lock()
                 .map(|mut stream| stream.write_all(&frame).is_ok())
-                .unwrap_or(false)
-        });
+                .unwrap_or(false);
+            if !ok {
+                dead.push(client);
+            }
+        }
+        if !dead.is_empty() {
+            let mut g = self.inner.lock().unwrap();
+            g.clients.retain(|c| !dead.iter().any(|d| Arc::ptr_eq(c, d)));
+        }
     }
 }
 
@@ -390,7 +432,7 @@ fn spawn_desktop_remote_servers(hub: DesktopRemoteHub, app: AppHandle) {
         while let Ok((len, sender)) = socket.recv_from(&mut buf) {
             if let Ok(req) = std::str::from_utf8(&buf[..len]) {
                 if req.trim() == DESKTOP_DISCOVERY_REQUEST {
-                    let info = discovery_hub.info();
+                    let info = discovery_hub.info(false);
                     let resp = json!({
                         "service": DESKTOP_DISCOVERY_SERVICE,
                         "version": 1,
@@ -407,8 +449,15 @@ fn spawn_desktop_remote_servers(hub: DesktopRemoteHub, app: AppHandle) {
     });
 
     std::thread::spawn(move || {
-        let Ok(listener) = TcpListener::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, DESKTOP_WS_PORT))) else {
-            return;
+        let listener = match TcpListener::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, DESKTOP_WS_PORT))) {
+            Ok(l) => {
+                hub.set_server_status(true, None);
+                l
+            }
+            Err(err) => {
+                hub.set_server_status(false, Some(format!("Porta {DESKTOP_WS_PORT} non disponibile: {err}")));
+                return;
+            }
         };
         for incoming in listener.incoming().flatten() {
             let client_hub = hub.clone();
@@ -420,6 +469,7 @@ fn spawn_desktop_remote_servers(hub: DesktopRemoteHub, app: AppHandle) {
 
 fn handle_ws_client(mut stream: TcpStream, hub: DesktopRemoteHub, app: AppHandle) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
+    let _ = stream.set_write_timeout(Some(Duration::from_millis(500)));
     let mut buf = [0u8; 4096];
     let n = match stream.read(&mut buf) {
         Ok(n) if n > 0 => n,
@@ -517,21 +567,36 @@ fn handle_ws_client(mut stream: TcpStream, hub: DesktopRemoteHub, app: AppHandle
 }
 
 #[tauri::command]
-fn get_desktop_remote_info(hub: State<'_, DesktopRemoteHub>) -> DesktopRemoteInfo {
-    hub.info()
+async fn get_desktop_remote_info(
+    hub: State<'_, DesktopRemoteHub>,
+    force_refresh: Option<bool>,
+) -> Result<DesktopRemoteInfo, String> {
+    let hub = hub.inner().clone();
+    let force = force_refresh.unwrap_or(false);
+    tauri::async_runtime::spawn_blocking(move || hub.info(force))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn regenerate_desktop_remote_token(hub: State<'_, DesktopRemoteHub>) -> DesktopRemoteInfo {
-    hub.regenerate_token()
+async fn regenerate_desktop_remote_token(
+    hub: State<'_, DesktopRemoteHub>,
+) -> Result<DesktopRemoteInfo, String> {
+    let hub = hub.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || hub.regenerate_token())
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-fn sync_desktop_playback_state(
+async fn sync_desktop_playback_state(
     hub: State<'_, DesktopRemoteHub>,
     snapshot: DesktopPlaybackSnapshot,
-) {
-    hub.broadcast_snapshot(snapshot);
+) -> Result<(), String> {
+    let hub = hub.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || hub.broadcast_snapshot(snapshot))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 fn client_context() -> Value {
@@ -548,6 +613,8 @@ fn client_context() -> Value {
 fn post_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .user_agent(USER_AGENT)
+        .connect_timeout(Duration::from_secs(4))
+        .timeout(Duration::from_secs(8))
         .build()
         .map_err(|error| error.to_string())
 }

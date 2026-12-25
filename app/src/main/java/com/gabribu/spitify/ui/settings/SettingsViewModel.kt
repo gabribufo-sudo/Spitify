@@ -122,6 +122,7 @@ class SettingsViewModel @Inject constructor(
     private val libreFmClient: LibreFmClient,
     private val discordPresencePreferences: com.gabribu.spitify.presence.DiscordPresencePreferences,
     private val equalizerPreferences: com.gabribu.spitify.data.local.EqualizerPreferences,
+    val autoEqController: com.gabribu.spitify.data.autoeq.AutoEqController,
     private val loudnessPrefs: com.gabribu.spitify.playback.LoudnessPrefs,
     private val ytAuthManager: com.gabribu.spitify.data.ytmusic.YtMusicAuthManager,
     private val ytMusicSyncManager: com.gabribu.spitify.data.ytmusic.YtMusicSyncManager,

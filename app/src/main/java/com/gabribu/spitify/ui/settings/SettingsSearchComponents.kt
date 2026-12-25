@@ -274,7 +274,11 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
     return when (entry.parentTab) {
         SettingsTab.ROOT -> if (entry.section == "Services & Add-ons") 1 else 0
         SettingsTab.DISCORD -> 0
-        SettingsTab.AUDIO -> if (entry.section == "Output & Loudness") 1 else 0
+        SettingsTab.AUDIO -> when (entry.section) {
+            "Equalizzatore & Adattamento Uscita" -> 1
+            "Output & Loudness" -> 2
+            else -> 0
+        }
         SettingsTab.APPEARANCE -> when (entry.section) {
             "Accent Color" -> 1
             "Navigation & menus" -> 3

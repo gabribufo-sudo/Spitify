@@ -63,7 +63,9 @@ StemMixer::CrossoverFilter::Biquad StemMixer::CrossoverFilter::Biquad::lowPass(d
 }
 
 void StemMixer::CrossoverFilter::configure(double sampleRate) noexcept {
-    const double q = 0.7071067811865476; // Butterworth
+    // Butterworth low-pass cascades used in subtractive complementary split
+    // so (bass + vocal + drum + other) sums identically to the input at unity.
+    const double q = 0.7071067811865476;
     bassLowPass_ = Biquad::lowPass(sampleRate, 200.0, q);
     bassHighPass_ = Biquad::highPass(sampleRate, 20.0, q);
     vocalLowPass_ = Biquad::lowPass(sampleRate, 2000.0, q);
@@ -84,20 +86,16 @@ void StemMixer::CrossoverFilter::clear() noexcept {
 }
 
 void StemMixer::CrossoverFilter::split(float input, float& bass, float& vocal, float& drum, float& other, std::size_t ch) noexcept {
-    // Bass: 20-200 Hz
-    float bassLp = bassLowPass_.tick(input, ch);
-    bass = bassHighPass_.tick(bassLp, ch);
+    // Complementary subtractive split guarantees zero phase-cancellation notches
+    // when all stems sit at 100%.
+    bass = bassLowPass_.tick(input, ch);
+    const float aboveBass = input - bass;
 
-    // Vocals: 200-2000 Hz (bandpass)
-    float vocalHp = vocalHighPass_.tick(input, ch);
-    vocal = vocalLowPass_.tick(vocalHp, ch);
+    vocal = vocalLowPass_.tick(aboveBass, ch);
+    const float aboveVocal = aboveBass - vocal;
 
-    // Drums: 2000-8000 Hz (bandpass)
-    float drumHp = drumHighPass_.tick(input, ch);
-    drum = drumLowPass_.tick(drumHp, ch);
-
-    // Other: >8000 Hz
-    other = otherHighPass_.tick(input, ch);
+    drum = drumLowPass_.tick(aboveVocal, ch);
+    other = aboveVocal - drum;
 }
 
 void StemMixer::configure(double sampleRate) noexcept {
@@ -193,8 +191,11 @@ void StemMixer::process(float* interleaved, std::int32_t frameCount, std::int32_
                           : (targetMutes_[kOther].load(std::memory_order_acquire) ? 0.0F : currentLevels_[kOther]),
             };
 
-            // Reconstruct output
-            interleaved[offset + ch] = bass * levels[0] + vocal * levels[1] + drum * levels[2] + other * levels[3];
+            // Reconstruct output; guard against NaN/Inf so DSP never mutes playback.
+            const float reconstructed = bass * levels[0] + vocal * levels[1] + drum * levels[2] + other * levels[3];
+            interleaved[offset + ch] = std::isfinite(reconstructed)
+                ? std::clamp(reconstructed, -1.0F, 1.0F)
+                : input;
         }
     }
 }
