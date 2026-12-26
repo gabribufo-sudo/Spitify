@@ -42,8 +42,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,16 +55,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gabribu.spitify.playback.DetectedInstrumentState
@@ -328,17 +337,15 @@ internal fun ProStudioInlineSection(
         }
     }
 
-    // Always lead the volume list with Voce (without the quote button), followed by detected instruments.
+    // Strictly show ONLY sound sources actually detected in the current track (Voce first IF present),
+    // ordered by stable InstrumentKind.ordinal so cards never swap positions under the user's finger.
     val visibleInstruments: List<DetectedInstrumentState> = remember(latchedInstruments.toMap()) {
-        val list = mutableListOf(
-            DetectedInstrumentState(InstrumentKind.VOCALS, latchedInstruments[InstrumentKind.VOCALS] ?: 1.0f),
-        )
-        InstrumentKind.entries
-            .filter { it != InstrumentKind.VOCALS }
-            .forEach { kind ->
-                latchedInstruments[kind]?.let { conf -> list.add(DetectedInstrumentState(kind, conf)) }
-            }
-        list
+        latchedInstruments.entries
+            .map { (kind, conf) -> DetectedInstrumentState(kind, conf) }
+            .sortedWith(
+                compareByDescending<DetectedInstrumentState> { it.kind == InstrumentKind.VOCALS }
+                    .thenBy { it.kind.ordinal },
+            )
     }
 
     val sectionScheme = remember(currentScheme) {
@@ -494,23 +501,36 @@ internal fun ProStudioInlineSection(
                                 color = MaterialTheme.colorScheme.tertiary,
                             )
                         }
-                        visibleInstruments.forEach { item ->
-                            val currentLevel = (mixLevels[item.kind] ?: 1.0f).coerceIn(0f, 1f)
-                            val pct = (currentLevel * 100f).roundToInt()
-                            InstrumentMixerRow(
-                                instrument = item,
-                                level = currentLevel,
-                                percentage = pct,
-                                mixEnabled = !nativeEngine.systemFlattened,
-                                glassEnabled = glassEnabled,
-                                onLevelChange = { nextGain ->
-                                    val updated = mixLevels.toMutableMap().apply {
-                                        put(item.kind, nextGain)
-                                    }
-                                    InstrumentMixerSession.apply(nativeEngine, updated)
-                                },
-                                onOpenScore = { onOpenInstrumentScore(item.kind) },
-                            )
+                        // Ordered 3-column grid per row: name on top, VERTICAL fader (0-100), quotes-only ” button below
+                        visibleInstruments.chunked(3).forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                rowItems.forEach { item ->
+                                    val currentLevel = (mixLevels[item.kind] ?: 1.0f).coerceIn(0f, 1f)
+                                    val pct = (currentLevel * 100f).roundToInt()
+                                    VerticalInstrumentColumn(
+                                        instrument = item,
+                                        level = currentLevel,
+                                        percentage = pct,
+                                        mixEnabled = !nativeEngine.systemFlattened,
+                                        glassEnabled = glassEnabled,
+                                        onLevelChange = { nextGain ->
+                                            val updated = mixLevels.toMutableMap().apply {
+                                                put(item.kind, nextGain)
+                                            }
+                                            InstrumentMixerSession.apply(nativeEngine, updated)
+                                        },
+                                        onOpenScore = { onOpenInstrumentScore(item.kind) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                repeat(3 - rowItems.size) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
                 }
@@ -532,7 +552,7 @@ internal fun ProStudioInlineSection(
 }
 
 @Composable
-private fun InstrumentMixerRow(
+private fun VerticalInstrumentColumn(
     instrument: DetectedInstrumentState,
     level: Float,
     percentage: Int,
@@ -540,88 +560,171 @@ private fun InstrumentMixerRow(
     glassEnabled: Boolean,
     onLevelChange: (Float) -> Unit,
     onOpenScore: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val isVocals = instrument.kind == InstrumentKind.VOCALS
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    val haptics = LocalHapticFeedback.current
+    val accent = MaterialTheme.colorScheme.primary
+    val mutedColor = MaterialTheme.colorScheme.error
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White.copy(alpha = 0.06f),
+        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
+        modifier = modifier,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = instrument.kind.icon,
-                contentDescription = null,
-                tint = if (percentage == 0) Color.White.copy(alpha = 0.38f) else MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = instrument.kind.displayName,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = if (percentage == 0) Color.White.copy(alpha = 0.55f) else Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = if (percentage == 0) "0" else "$percentage",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (percentage == 0) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.86f),
-            )
-        }
-        Slider(
-            value = level,
-            onValueChange = onLevelChange,
-            valueRange = 0f..1f,
-            enabled = mixEnabled,
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = Color.White.copy(alpha = 0.20f),
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // Voce has NO quote button; every detected instrument shows the Liquid Glass ” button underneath its slider.
-        if (!isVocals) {
-            LiquidGlassSurface(
-                onClick = hapticClick(action = onOpenScore),
-                shape = RoundedCornerShape(14.dp),
-                color = liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
-                contentColor = Color.White,
-                glassModifier = Modifier.liquidGlassChrome(
-                    RoundedCornerShape(14.dp),
-                    glassEnabled,
-                    LiquidGlassPreset.FloatingControls,
-                ),
-                modifier = Modifier
-                    .height(40.dp)
-                    .semantics {
-                        contentDescription = "Spartito ${instrument.kind.displayName}"
-                    },
+            // 1. Source name at top
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.height(42.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Icon(
+                    imageVector = instrument.kind.icon,
+                    contentDescription = null,
+                    tint = if (percentage == 0) Color.White.copy(alpha = 0.36f) else accent,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = instrument.kind.shortName,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = if (percentage == 0) Color.White.copy(alpha = 0.50f) else Color.White,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            // 2. Vertical volume slider (0 - 100) in the center
+            Text(
+                text = "$percentage",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (percentage == 0) mutedColor else Color.White.copy(alpha = 0.88f),
+            )
+            VerticalLiquidFader(
+                value = level,
+                enabled = mixEnabled,
+                accentColor = accent,
+                onValueChange = onLevelChange,
+                contentDesc = "${instrument.kind.displayName} $percentage",
+                modifier = Modifier.height(148.dp).width(44.dp),
+            )
+
+            // 3. Liquid Glass quotes-only ” button (NO text, NO button under Voce)
+            if (!isVocals) {
+                LiquidGlassSurface(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpenScore()
+                    },
+                    shape = CircleShape,
+                    color = liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
+                    contentColor = Color.White,
+                    glassModifier = Modifier.liquidGlassChrome(
+                        CircleShape,
+                        glassEnabled,
+                        LiquidGlassPreset.FloatingControls,
+                    ),
+                    modifier = Modifier
+                        .size(40.dp)
+                        .semantics {
+                            contentDescription = "Spartito ${instrument.kind.displayName}"
+                        },
                 ) {
-                    Text(
-                        text = "”",
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                    )
-                    Text(
-                        text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.player_score_btn),
-                        color = Color.White.copy(alpha = 0.90f),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Text(
+                            text = "”",
+                            color = Color.White,
+                            fontSize = 24.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.Black,
+                            style = androidx.compose.ui.text.TextStyle(
+                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                            ),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            } else {
+                Spacer(Modifier.size(40.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerticalLiquidFader(
+    value: Float,
+    enabled: Boolean,
+    accentColor: Color,
+    onValueChange: (Float) -> Unit,
+    contentDesc: String,
+    modifier: Modifier = Modifier,
+) {
+    val clamped = value.coerceIn(0f, 1f)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
+            .semantics { contentDescription = contentDesc }
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                detectTapGestures { offset ->
+                    val ratio = (1f - offset.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    onValueChange(ratio)
                 }
             }
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                detectVerticalDragGestures { change, _ ->
+                    change.consume()
+                    val ratio = (1f - change.position.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    onValueChange(ratio)
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val trackW = 10.dp.toPx()
+            val thumbH = 14.dp.toPx()
+            val thumbW = 28.dp.toPx()
+            val padY = thumbH / 2f + 4.dp.toPx()
+            val usableH = (size.height - padY * 2f).coerceAtLeast(1f)
+            val cx = size.width / 2f
+
+            // Background translucent track
+            drawRoundRect(
+                color = Color.White.copy(alpha = if (enabled) 0.18f else 0.08f),
+                topLeft = Offset(cx - trackW / 2f, padY),
+                size = Size(trackW, usableH),
+                cornerRadius = CornerRadius(trackW / 2f, trackW / 2f),
+            )
+            // Filled active level (bottom -> top)
+            val activeH = usableH * clamped
+            val thumbCenterY = padY + usableH - activeH
+            if (activeH > 1f) {
+                drawRoundRect(
+                    color = accentColor.copy(alpha = if (enabled) 0.92f else 0.35f),
+                    topLeft = Offset(cx - trackW / 2f, thumbCenterY),
+                    size = Size(trackW, activeH),
+                    cornerRadius = CornerRadius(trackW / 2f, trackW / 2f),
+                )
+            }
+            // Crisp specular thumb pill
+            drawRoundRect(
+                color = Color.White.copy(alpha = if (enabled) 0.96f else 0.45f),
+                topLeft = Offset(cx - thumbW / 2f, thumbCenterY - thumbH / 2f),
+                size = Size(thumbW, thumbH),
+                cornerRadius = CornerRadius(thumbH / 2f, thumbH / 2f),
+            )
         }
     }
 }

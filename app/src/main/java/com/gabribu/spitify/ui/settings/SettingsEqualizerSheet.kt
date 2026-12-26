@@ -363,7 +363,7 @@ internal fun InlineEqualizerCard(
                     onClick = onOpenFullEqualizer,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Preset & Dettagli", maxLines = 1)
+                    Text("Preset", maxLines = 1)
                 }
             }
 

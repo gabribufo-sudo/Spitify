@@ -421,10 +421,18 @@ class SpitifyWrappedViewModel @Inject constructor(
         musicPlayer.setAppVolume(if (next) 0f else 1f)
     }
 
-    override fun onCleared() {
+    fun stopSoundtrack() {
         if (_muted.value) {
             musicPlayer.setAppVolume(1f)
         }
+        if (soundtrackStarted && musicPlayer.state.value.isPlaying) {
+            musicPlayer.togglePlayPause()
+        }
+        soundtrackStarted = false
+    }
+
+    override fun onCleared() {
+        stopSoundtrack()
         super.onCleared()
     }
 
@@ -666,6 +674,31 @@ fun SpitifyWrappedScreen(
     val latestIndex by rememberUpdatedState(currentIndex)
     val latestPaused by rememberUpdatedState(isManuallyPaused || isHolding || !isResumed)
     val latestPlaying by rememberUpdatedState(isPlaying)
+    val sfx = remember { WrappedSoundEffects() }
+    val exitWrapped: () -> Unit = {
+        viewModel.stopSoundtrack()
+        onBack()
+    }
+
+    LaunchedEffect(isAudioMuted) {
+        sfx.muted = isAudioMuted
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            sfx.release()
+            viewModel.stopSoundtrack()
+        }
+    }
+
+    LaunchedEffect(state.loading, currentIndex, showReplayHub) {
+        if (state.loading || showReplayHub) return@LaunchedEffect
+        when (currentIndex) {
+            0 -> sfx.playOpenChime()
+            4 -> sfx.playSpotlightZoom()
+            9 -> sfx.playWarpRiser()
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, _ ->
@@ -834,7 +867,7 @@ fun SpitifyWrappedScreen(
             WrappedReplayHub(
                 state = state,
                 backdrop = backdrop,
-                onBack = onBack,
+                onBack = exitWrapped,
                 onSelectSlide = { idx -> goToSlide(idx) },
                 onReplayAll = {
                     isManuallyPaused = false
@@ -896,6 +929,7 @@ fun SpitifyWrappedScreen(
                     5 -> AlbumDeck3DSlide(
                         state = state,
                         backdrop = backdrop,
+                        onPageSwipeSfx = sfx::playPaperWhoosh,
                         onPlayAlbumSample = {
                             (state.tracks.firstOrNull { t -> t.album.equals(it.album, true) }
                                 ?: state.tracks.firstOrNull())?.let(viewModel::playTrackRow)
@@ -912,6 +946,8 @@ fun SpitifyWrappedScreen(
                         state = state,
                         phaseProvider = { continuousPhase.floatValue },
                         backdrop = backdrop,
+                        onFoilRipSfx = { sfx.playFoilRipTick(it) },
+                        onCardSwipeSfx = sfx::playPaperWhoosh,
                         onCardSwipeNextSlide = { goToSlide(8) },
                     )
                     8 -> ArtistOneAndStageSlide(
@@ -947,10 +983,10 @@ fun SpitifyWrappedScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                WrappedCircleIconBtn(onClick = onBack, backdrop = backdrop) {
+                WrappedCircleIconBtn(onClick = exitWrapped, backdrop = backdrop) {
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Chiudi Wrapped",
+                        contentDescription = stringResource(R.string.wrapped_close),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp),
                     )
@@ -1798,11 +1834,19 @@ private fun SongsMosaicAndTop5Slide(
 private fun AlbumDeck3DSlide(
     state: WrappedState,
     backdrop: Backdrop,
+    onPageSwipeSfx: () -> Unit = {},
     onPlayAlbumSample: (WrappedAlbumStory) -> Unit,
 ) {
     val cards = state.albumStories
     val pagerState = rememberPagerState(initialPage = cards.lastIndex.coerceAtLeast(0)) {
         maxOf(1, cards.size)
+    }
+    var lastPage by remember { mutableIntStateOf(pagerState.currentPage) }
+    LaunchedEffect(pagerState.currentPage) {
+        if (pagerState.currentPage != lastPage) {
+            lastPage = pagerState.currentPage
+            onPageSwipeSfx()
+        }
     }
 
     Column(
@@ -2022,6 +2066,8 @@ private fun ArtistCardPack3DSlide(
     state: WrappedState,
     phaseProvider: () -> Float,
     backdrop: Backdrop,
+    onFoilRipSfx: (Float) -> Unit = {},
+    onCardSwipeSfx: () -> Unit = {},
     onCardSwipeNextSlide: () -> Unit,
 ) {
     var foilOpened by remember { mutableStateOf(false) }
@@ -2091,11 +2137,19 @@ private fun ArtistCardPack3DSlide(
                             detectVerticalDragGestures { _, drag ->
                                 if (drag < -8f || drag > 8f) {
                                     tearProgress = (tearProgress + 0.25f).coerceAtMost(1f)
-                                    if (tearProgress >= 0.65f) foilOpened = true
+                                    onFoilRipSfx(tearProgress)
+                                    if (tearProgress >= 0.65f) {
+                                        onCardSwipeSfx()
+                                        foilOpened = true
+                                    }
                                 }
                             }
                         }
-                        .clickable { foilOpened = true },
+                        .clickable {
+                            onFoilRipSfx(1f)
+                            onCardSwipeSfx()
+                            foilOpened = true
+                        },
                 ) {
                     // Crimped top & bottom foil seal bars
                     Box(
@@ -2417,7 +2471,11 @@ private fun ArtistCardPack3DSlide(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        onClick = { flipped = false; cardCursor = (cardCursor - 1).coerceAtLeast(0) },
+                        onClick = {
+                            flipped = false
+                            onCardSwipeSfx()
+                            cardCursor = (cardCursor - 1).coerceAtLeast(0)
+                        },
                         shape = CircleShape,
                         color = Color.White.copy(alpha = 0.14f),
                         enabled = cardCursor > 0,
@@ -2428,6 +2486,7 @@ private fun ArtistCardPack3DSlide(
                     Surface(
                         onClick = {
                             flipped = false
+                            onCardSwipeSfx()
                             cardCursor++
                         },
                         shape = CircleShape,

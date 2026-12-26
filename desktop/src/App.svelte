@@ -106,10 +106,13 @@
   let instrumentLevels = $state<Record<InstrumentId, number>>({
     vocals: 1,
     drums: 1,
+    percussion: 1,
     bass: 1,
     guitar: 1,
     piano: 1,
     strings_synth: 1,
+    synth_lead: 1,
+    dj_deck: 1,
   });
   let liveChord = $state<ChordSnapshot>({
     name: "Do",
@@ -597,7 +600,7 @@
 
   function resetInstrumentGains() {
     instrumentLevels = {
-      vocals: 1, drums: 1, bass: 1, guitar: 1, piano: 1, strings_synth: 1,
+      vocals: 1, drums: 1, percussion: 1, bass: 1, guitar: 1, piano: 1, strings_synth: 1, synth_lead: 1, dj_deck: 1,
     };
     audioEngine.applyStemLevels(instrumentLevels);
   }
@@ -1234,106 +1237,122 @@
           </div>
         </div>
 
-        <!-- CARD 1 LIQUID GLASS: REGOLATORE VOLUME (0 - 100) -->
-        <section class="glass-panel" style="padding: 22px;">
-          <div class="row-between" style="margin-bottom: 14px;">
-            <div>
-              <h2 style="margin: 0;">{t("volume_mixer")}</h2>
-            </div>
-            {#if Object.values(instrumentLevels).some((v) => v < 0.99)}
-              <button class="btn-glass" onclick={resetInstrumentGains}>Ripristina 100</button>
-            {/if}
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 16px;">
-            <!-- Always starts with Voce (NO ” button) -->
-            <div>
-              <div class="row-between" style="margin-bottom: 4px;">
-                <strong>Voce</strong>
-                <span class="track-sub">{Math.round((instrumentLevels["vocals"] ?? 1) * 100)}</span>
-              </div>
-              <input
-                class="slider-clean"
-                type="range"
-                min="0"
-                max="100"
-                step="1"
-                value={Math.round((instrumentLevels["vocals"] ?? 1) * 100)}
-                oninput={(e) => setInstrumentGain("vocals", Number((e.currentTarget as HTMLInputElement).value) / 100)}
-              />
-            </div>
-
-            {#each detectedInstruments.filter((d) => d.id !== "vocals") as det}
-              {@const info = INSTRUMENTS.find((x) => x.id === det.id)!}
-              {@const level = instrumentLevels[det.id] ?? 1}
+        <!-- STRICTLY TWO LIQUID GLASS CARDS BELOW PLAYER (side-by-side on wide PC/Tablet) -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; align-items: start;">
+          <!-- CARD 1 LIQUID GLASS: REGOLATORE VOLUME (3-COLUMN VERTICAL FADERS) -->
+          <section class="glass-panel" style="padding: 22px;">
+            <div class="row-between" style="margin-bottom: 14px;">
               <div>
-                <div class="row-between" style="margin-bottom: 4px;">
-                  <strong>{info.name}</strong>
-                  <span class="track-sub">{Math.round(level * 100)}</span>
+                <h2 style="margin: 0;">{t("volume_mixer")}</h2>
+                <div class="track-sub">
+                  {detectedInstruments.length
+                    ? `${detectedInstruments.length} sorgenti rilevate`
+                    : playing ? "Analisi tracce sonore in corso..." : "Avvia il brano per rilevare le tracce"}
                 </div>
-                <input
-                  class="slider-clean"
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={Math.round(level * 100)}
-                  oninput={(e) => setInstrumentGain(det.id, Number((e.currentTarget as HTMLInputElement).value) / 100)}
-                />
+              </div>
+              {#if Object.values(instrumentLevels).some((v) => v < 0.99)}
+                <button class="btn-glass" onclick={resetInstrumentGains}>Ripristina 100</button>
+              {/if}
+            </div>
+
+            {#if !detectedInstruments.length}
+              <div style="padding: 18px; text-align: center; color: var(--muted); font-size: 13px;">
+                {playing ? "Rilevamento dinamico voce, strumenti e tracce DJ…" : "Premi Riproduci per rilevare solo le sorgenti realmente presenti"}
+              </div>
+            {:else}
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+                {#each detectedInstruments as det (det.id)}
+                  {@const info = INSTRUMENTS.find((x) => x.id === det.id)!}
+                  {@const level = instrumentLevels[det.id] ?? 1}
+                  {@const isVocals = det.id === "vocals"}
+                  <div
+                    style="
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      gap: 8px;
+                      padding: 12px 8px;
+                      border-radius: 18px;
+                      background: rgba(255,255,255,0.06);
+                      border: 1px solid rgba(255,255,255,0.14);
+                    "
+                  >
+                    <strong style="font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">{info.name}</strong>
+                    <span class="track-sub" style="font-weight: 800;">{Math.round(level * 100)}</span>
+                    <div style="height: 140px; display: flex; align-items: center; justify-content: center;">
+                      <input
+                        class="slider-clean"
+                        style="writing-mode: vertical-lr; direction: rtl; width: 22px; height: 132px; cursor: pointer;"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="1"
+                        aria-label="{info.name}"
+                        value={Math.round(level * 100)}
+                        oninput={(e) => setInstrumentGain(det.id, Number((e.currentTarget as HTMLInputElement).value) / 100)}
+                      />
+                    </div>
+                    {#if !isVocals}
+                      <button
+                        class="btn-glass-circle"
+                        style="width: 38px; height: 38px; font-size: 22px; font-weight: 900;"
+                        onclick={() => (activeScoreInstrument = det.id)}
+                        title="Spartito {info.name}"
+                        aria-label="Spartito {info.name}"
+                      >
+                        ”
+                      </button>
+                    {:else}
+                      <div style="height: 38px;"></div>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
+            {/if}
+          </section>
+
+          <!-- CARD 2 LIQUID GLASS: EQUALIZZATORE -->
+          <section class="glass-panel" style="padding: 22px;">
+            <div class="row-between" style="margin-bottom: 12px;">
+              <div>
+                <p class="eyebrow">AUDIO ENGINE • 15 BANDE</p>
+                <h2 style="margin: 0;">Equalizzatore</h2>
+              </div>
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" checked={eqEnabled} onchange={(e) => toggleEqEnabled((e.currentTarget as HTMLInputElement).checked)} />
+                <strong>{eqEnabled ? "Attivo" : "Disattivato"}</strong>
+              </label>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+              {#each Object.keys(EQ_PRESETS) as pName}
                 <button
                   class="btn-glass"
-                  style="margin-top: 8px; height: 34px; padding: 0 14px; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; font-weight: 900;"
-                  onclick={() => (activeScoreInstrument = det.id)}
-                  title="Apri spartito {info.name}"
+                  style="height: 32px; background: {eqPreset === pName ? 'rgba(224,109,122,0.26)' : ''}; border-color: {eqPreset === pName ? 'var(--accent)' : ''};"
+                  onclick={() => applyEqPreset(pName)}
                 >
-                  <span style="font-size: 18px; line-height: 1;">”</span>
-                  <span style="font-size: 12px;">{t("score")}</span>
+                  {pName}
                 </button>
-              </div>
-            {/each}
-          </div>
-        </section>
-        <!-- SECTION 2 UNDER SONG: EQUALIZZATORE -->
-        <section class="glass-panel" style="padding: 22px;">
-          <div class="row-between" style="margin-bottom: 12px;">
-            <div>
-              <p class="eyebrow">AUDIO ENGINE • 15 BANDE</p>
-              <h2 style="margin: 0;">Equalizzatore</h2>
+              {/each}
             </div>
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-              <input type="checkbox" checked={eqEnabled} onchange={(e) => toggleEqEnabled((e.currentTarget as HTMLInputElement).checked)} />
-              <strong>{eqEnabled ? "Attivo" : "Disattivato"}</strong>
-            </label>
-          </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-            {#each Object.keys(EQ_PRESETS) as pName}
-              <button
-                class="btn-glass"
-                style="height: 32px; background: {eqPreset === pName ? 'rgba(224,109,122,0.26)' : ''}; border-color: {eqPreset === pName ? 'var(--accent)' : ''};"
-                onclick={() => applyEqPreset(pName)}
-              >
-                {pName}
-              </button>
-            {/each}
-          </div>
-          <div class="eq-grid" style="opacity: {eqEnabled ? 1 : 0.45};">
-            {#each EQ_BAND_FREQS as hz, idx}
-              <div class="eq-col">
-                <span>{eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}</span>
-                <input
-                  type="range"
-                  min="-12"
-                  max="12"
-                  step="0.5"
-                  value={eqGains[idx]}
-                  disabled={!eqEnabled}
-                  oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))}
-                />
-                <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
-              </div>
-            {/each}
-          </div>
-        </section>
+            <div class="eq-grid" style="opacity: {eqEnabled ? 1 : 0.45};">
+              {#each EQ_BAND_FREQS as hz, idx}
+                <div class="eq-col">
+                  <span>{eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}</span>
+                  <input
+                    type="range"
+                    min="-12"
+                    max="12"
+                    step="0.5"
+                    value={eqGains[idx]}
+                    disabled={!eqEnabled}
+                    oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))}
+                  />
+                  <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
+                </div>
+              {/each}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   {/if}
@@ -1438,6 +1457,10 @@
         if (wrappedMuted && audio) {
           wrappedMuted = false;
           audio.muted = false;
+        }
+        if (audio && !audio.paused) {
+          audio.pause();
+          playing = false;
         }
         showWrapped = false;
       }}

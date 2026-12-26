@@ -131,7 +131,6 @@ internal fun InstrumentScoreOverlay(
     val track = state.current ?: return
     val telemetry by analyzer.telemetry.collectAsStateWithLifecycle()
     val progress by player.progressState.collectAsStateWithLifecycle()
-    val playerForeground = LocalPlayerForeground.current
     val isDark = LocalIsDarkTheme.current
     val haptics = LocalHapticFeedback.current
     val glassEnabled = LocalLiquidGlass.current
@@ -153,20 +152,13 @@ internal fun InstrumentScoreOverlay(
         onDispose { metronomeEngine.stop() }
     }
 
-    val effectiveInk = when (colorMode) {
-        LyricsScoreColorMode.WHITE -> Color.White
-        LyricsScoreColorMode.BLACK -> Color(0xFF121216)
-        LyricsScoreColorMode.ADAPTIVE -> if (isDark) Color.White else playerForeground
-    }
-    val surfaceTint = when (colorMode) {
-        LyricsScoreColorMode.BLACK -> Color.White.copy(alpha = if (glassEnabled) 0.56f else 0.72f)
-        LyricsScoreColorMode.WHITE -> Color.White.copy(alpha = if (glassEnabled) 0.14f else 0.22f)
-        LyricsScoreColorMode.ADAPTIVE -> if (isDark) {
-            Color.White.copy(alpha = if (glassEnabled) 0.14f else 0.20f)
-        } else {
-            Color.White.copy(alpha = if (glassEnabled) 0.44f else 0.62f)
-        }
-    }
+    // Classical printed sheet music uses crisp WHITE paper (#FCFCFA) with dark ink (#141418) by default;
+    // selecting BLACK in Settings -> Testi & Spartiti flips the paper to dark stage ink (#141720).
+    val isWhitePaper = colorMode != LyricsScoreColorMode.BLACK
+    val paperColor = if (isWhitePaper) Color(0xFFFCFCFA) else Color(0xFF141720)
+    val sheetInk = if (isWhitePaper) Color(0xFF141418) else Color.White
+    val surfaceTint = Color(0xFF141720).copy(alpha = if (glassEnabled) 0.72f else 0.88f)
+    var showFullSheetDialog by remember { mutableStateOf(false) }
 
     val showDoubleStaff = when (stavesMode) {
         ScoreStavesMode.DOUBLE -> true
@@ -257,7 +249,7 @@ internal fun InstrumentScoreOverlay(
             trackArtist = track.artist,
             track = track,
             isPlaying = state.isPlaying,
-            playerForeground = effectiveInk,
+            playerForeground = Color.White,
             metronomeOn = metronomeOn,
             bpm = safeBpm,
             onToggleMetronome = {
@@ -317,7 +309,7 @@ internal fun InstrumentScoreOverlay(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = surfaceTint,
-            contentColor = effectiveInk,
+            contentColor = Color.White,
             border = BorderStroke(
                 1.dp,
                 Brush.verticalGradient(
@@ -344,17 +336,59 @@ internal fun InstrumentScoreOverlay(
                 modifier = contentModifier,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // Live musical staff (grand staff / doppio pentagramma for Piano or DOUBLE mode)
-                MusicalStaffCanvas(
-                    chord = activeChord,
-                    timeline = timeline,
-                    beatFloat = beatFloat,
-                    doubleStaff = showDoubleStaff,
-                    ink = effectiveInk,
-                    accent = MaterialTheme.colorScheme.primary,
+                val clefKind = remember(instrument, stavesMode) {
+                    resolveClefKind(instrument, stavesMode)
+                }
+                val sheetMeasures = remember(track.videoId, activeChord.name, timeline.size, progress.durationMs, safeBpm, instrument) {
+                    buildSheetMeasures(activeChord, timeline, progress.durationMs, safeBpm, instrument)
+                }
+
+                // Header pill + quick "Foglio Intero & Condividi" button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = when (clefKind) {
+                            ScoreClefKind.GRAND_STAFF -> "Doppio Pentagramma (Sol + Fa)"
+                            ScoreClefKind.BASS -> "Chiave di Fa"
+                            ScoreClefKind.PERCUSSION -> "Rigo Ritmico / Percussioni"
+                            ScoreClefKind.TREBLE -> "Chiave di Sol"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White.copy(alpha = 0.90f),
+                    )
+                    Surface(
+                        onClick = { showFullSheetDialog = true },
+                        shape = RoundedCornerShape(50),
+                        color = Color.White,
+                        contentColor = Color(0xFF141418),
+                    ) {
+                        Text(
+                            text = "Foglio Intero & Condividi",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+
+                // Authentic auto-scrolling classical sheet music on clean white paper
+                ClassicalSheetCanvasView(
+                    instrument = instrument,
+                    measures = sheetMeasures,
+                    clefKind = clefKind,
+                    syncedPositionMs = syncedPositionMs,
+                    bpm = safeBpm,
+                    paperColor = paperColor,
+                    inkColor = sheetInk,
+                    scrollDirection = scrollDirection,
+                    accentColor = Color(0xFFC24157),
                     modifier = Modifier
-                        .let { m -> if (scrollDirection == ScoreScrollDirection.HORIZONTAL) m.width(680.dp) else m.fillMaxWidth() }
-                        .height(if (showDoubleStaff) 196.dp else 112.dp),
+                        .fillMaxWidth()
+                        .height(if (showDoubleStaff) 232.dp else 172.dp),
                 )
 
                 when (instrument) {
@@ -362,12 +396,24 @@ internal fun InstrumentScoreOverlay(
                     InstrumentKind.GUITAR -> GuitarTabScoreView(activeChord, telemetry, timeline, beatIndex, beatPhase)
                     InstrumentKind.PIANO -> PianoKeysScoreView(activeChord, timeline, beatIndex)
                     InstrumentKind.BASS -> BassTabScoreView(activeChord, timeline, beatIndex, beatPhase)
-                    InstrumentKind.DRUMS -> DrumsPatternScoreView(telemetry, beatIndex, beatPhase, state.isPlaying)
-                    InstrumentKind.STRINGS_SYNTH -> StringsStaffScoreView(activeChord, timeline, beatIndex)
+                    InstrumentKind.DRUMS, InstrumentKind.PERCUSSION, InstrumentKind.DJ_DECK -> DrumsPatternScoreView(telemetry, beatIndex, beatPhase, state.isPlaying)
+                    InstrumentKind.STRINGS_SYNTH, InstrumentKind.SYNTH_LEAD -> StringsStaffScoreView(activeChord, timeline, beatIndex)
                 }
 
                 // Synchronized chord & measure progression strip
                 ChordTimelineStrip(timeline = timeline, currentPositionMs = syncedPositionMs, beatIndex = beatIndex)
+
+                if (showFullSheetDialog) {
+                    FullSheetMusicDialog(
+                        instrument = instrument,
+                        trackTitle = track.title,
+                        trackArtist = track.artist,
+                        measures = sheetMeasures,
+                        clefKind = clefKind,
+                        bpm = safeBpm,
+                        onDismiss = { showFullSheetDialog = false },
+                    )
+                }
             }
         }
 
@@ -376,91 +422,6 @@ internal fun InstrumentScoreOverlay(
             progress = progress,
             onSeek = player::seekTo,
         )
-        }
-    }
-}
-
-@Composable
-private fun MusicalStaffCanvas(
-    chord: DetectedChord,
-    timeline: List<TimedChordSnapshot>,
-    beatFloat: Float,
-    doubleStaff: Boolean,
-    ink: Color,
-    accent: Color,
-    modifier: Modifier = Modifier,
-) {
-    val notes = remember(timeline.toList(), chord.name) {
-        if (timeline.isNotEmpty()) timeline.takeLast(8).map { it.rootIndex } else listOf(chord.rootIndex)
-    }
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val lineColor = ink.copy(alpha = 0.45f)
-        val staffGap = 10.dp.toPx()
-
-        fun drawFiveLines(topY: Float) {
-            for (i in 0 until 5) {
-                val y = topY + i * staffGap
-                drawLine(
-                    color = lineColor,
-                    start = Offset(12.dp.toPx(), y),
-                    end = Offset(w - 12.dp.toPx(), y),
-                    strokeWidth = 1.2.dp.toPx(),
-                )
-            }
-        }
-
-        val trebleTop = if (doubleStaff) h * 0.12f else h * 0.24f
-        drawFiveLines(trebleTop)
-        if (doubleStaff) {
-            val bassTop = h * 0.56f
-            drawFiveLines(bassTop)
-            // Grand staff brace vertical bar
-            drawLine(
-                color = ink.copy(alpha = 0.72f),
-                start = Offset(12.dp.toPx(), trebleTop),
-                end = Offset(12.dp.toPx(), bassTop + 4 * staffGap),
-                strokeWidth = 2.6.dp.toPx(),
-            )
-        }
-
-        val playheadX = w * 0.30f + ((beatFloat % 4f) / 4f) * (w * 0.55f)
-        drawLine(
-            color = accent.copy(alpha = 0.85f),
-            start = Offset(playheadX, 6.dp.toPx()),
-            end = Offset(playheadX, h - 6.dp.toPx()),
-            strokeWidth = 2.dp.toPx(),
-        )
-
-        val count = notes.size.coerceAtLeast(1)
-        notes.forEachIndexed { idx, root ->
-            val x = 36.dp.toPx() + (idx.toFloat() / count.coerceAtLeast(1)) * (w - 64.dp.toPx())
-            val degree = root % 7
-            val yTreble = trebleTop + (4 - (degree % 5)) * staffGap * 0.65f + staffGap * 0.4f
-            val isActive = idx == notes.lastIndex
-            drawCircle(
-                color = if (isActive) accent else ink,
-                radius = if (isActive) 6.5.dp.toPx() else 5.2.dp.toPx(),
-                center = Offset(x, yTreble),
-            )
-            // Stem
-            drawLine(
-                color = if (isActive) accent else ink,
-                start = Offset(x + 5.dp.toPx(), yTreble),
-                end = Offset(x + 5.dp.toPx(), yTreble - 22.dp.toPx()),
-                strokeWidth = 1.6.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-            if (doubleStaff) {
-                val bassTop = h * 0.56f
-                val yBass = bassTop + (4 - ((degree + 2) % 5)) * staffGap * 0.65f + staffGap * 0.4f
-                drawCircle(
-                    color = if (isActive) accent else ink.copy(alpha = 0.86f),
-                    radius = if (isActive) 6.2.dp.toPx() else 5.dp.toPx(),
-                    center = Offset(x, yBass),
-                )
-            }
         }
     }
 }

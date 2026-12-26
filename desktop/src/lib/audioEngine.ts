@@ -1,10 +1,13 @@
 export type InstrumentId =
   | "vocals"
   | "drums"
+  | "percussion"
   | "bass"
   | "guitar"
   | "piano"
-  | "strings_synth";
+  | "strings_synth"
+  | "synth_lead"
+  | "dj_deck";
 
 export interface InstrumentDescriptor {
   id: InstrumentId;
@@ -16,10 +19,13 @@ export interface InstrumentDescriptor {
 export const INSTRUMENTS: InstrumentDescriptor[] = [
   { id: "vocals", name: "Voce", subtitle: "Linea melodica & tonalità", symbol: "Voc" },
   { id: "drums", name: "Batteria", subtitle: "Griglia ritmica & groove", symbol: "Drm" },
-  { id: "bass", name: "Basso", subtitle: "Tablatura 4 corde (EADG)", symbol: "Bas" },
-  { id: "guitar", name: "Chitarra", subtitle: "Accordi & tablatura (EADGBE)", symbol: "Gtr" },
-  { id: "piano", name: "Pianoforte / Tastiere", subtitle: "Tastiera accordi & note", symbol: "Key" },
+  { id: "percussion", name: "Percussioni", subtitle: "Rigo ritmico & accenti", symbol: "Prc" },
+  { id: "bass", name: "Basso", subtitle: "Chiave di Fa • 4 corde", symbol: "Bas" },
+  { id: "guitar", name: "Chitarra", subtitle: "Chiave di Sol • EADGBE", symbol: "Gtr" },
+  { id: "piano", name: "Tastiere", subtitle: "Doppio pentagramma Sol+Fa", symbol: "Key" },
   { id: "strings_synth", name: "Archi / Synth", subtitle: "Pentagramma & armonie", symbol: "Str" },
+  { id: "synth_lead", name: "Synth Lead", subtitle: "Chiave di Sol • linea synth", symbol: "Syn" },
+  { id: "dj_deck", name: "DJ / FX", subtitle: "Pattern elettronico & sweep", symbol: "DJ" },
 ];
 
 export const EQ_BAND_FREQS = [
@@ -79,8 +85,8 @@ export class DesktopAudioEngine {
   private attachedEl: HTMLMediaElement | null = null;
   private freqBuf: Uint8Array | null = null;
   private prevBins: Float32Array = new Float32Array(31);
-  private smoothedInst = new Float32Array(6);
-  private latchedInst = [false, false, false, false, false, false];
+  private smoothedInst = new Float32Array(INSTRUMENTS.length);
+  private latchedInst = Array<boolean>(INSTRUMENTS.length).fill(false);
   private eqEnabled = true;
 
   ensureConnected(audioEl: HTMLMediaElement | null): boolean {
@@ -191,12 +197,18 @@ export class DesktopAudioEngine {
     const now = this.ctx.currentTime;
     const clamp = (v: number | undefined) => Math.max(0, Math.min(1, v ?? 1));
     const vocals = clamp(levels.vocals);
-    const drums = clamp(levels.drums);
+    const rhythm = clamp(levels.drums) * 0.65 + clamp(levels.percussion) * 0.35;
     const bass = clamp(levels.bass);
-    const harmonic = (clamp(levels.guitar) * 0.4 + clamp(levels.piano) * 0.35 + clamp(levels.strings_synth) * 0.25);
+    const harmonic = (
+      clamp(levels.guitar) * 0.26 +
+      clamp(levels.piano) * 0.24 +
+      clamp(levels.strings_synth) * 0.18 +
+      clamp(levels.synth_lead) * 0.18 +
+      clamp(levels.dj_deck) * 0.14
+    );
 
     this.stemVocalGain?.gain.setTargetAtTime(vocals, now, 0.03);
-    this.stemDrumGain?.gain.setTargetAtTime(drums, now, 0.03);
+    this.stemDrumGain?.gain.setTargetAtTime(rhythm, now, 0.03);
     this.stemBassGain?.gain.setTargetAtTime(bass, now, 0.03);
     this.stemOtherGain?.gain.setTargetAtTime(harmonic, now, 0.03);
   }
@@ -256,17 +268,21 @@ export class DesktopAudioEngine {
       const rawScores = [
         Math.min(1, vocalPresence * 1.45 + upperMid * 0.45 - highs * 0.2), // vocals
         Math.min(1, sub * 0.7 + highs * 0.75 + lowFlux * 0.9 + highFlux * 0.7), // drums
+        Math.min(1, highFlux * 1.1 + upperMid * 0.65 + highs * 0.5 - sub * 0.25), // percussion
         Math.min(1, sub * 1.25 + bassMid * 0.7 - vocalPresence * 0.15), // bass
         Math.min(1, lowMid * 0.9 + upperMid * 0.85 + bassMid * 0.35), // guitar
         Math.min(1, bassMid * 0.7 + lowMid * 0.85 + upperMid * 0.7), // piano
         Math.min(1, lowMid * 0.7 + vocalPresence * 0.65 + highs * 0.35 - highFlux * 0.25), // strings_synth
+        Math.min(1, upperMid * 0.95 + vocalPresence * 0.45 + highs * 0.45 - lowFlux * 0.25), // synth_lead
+        Math.min(1, sub * 0.55 + highs * 0.9 + highFlux * 0.85 - lowMid * 0.2), // dj_deck
       ];
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < INSTRUMENTS.length; i++) {
         this.smoothedInst[i] = this.smoothedInst[i] === 0
           ? rawScores[i]
           : this.smoothedInst[i] * 0.72 + rawScores[i] * 0.28;
-        if (this.smoothedInst[i] >= 0.36) this.latchedInst[i] = true;
-        else if (this.smoothedInst[i] < 0.20) this.latchedInst[i] = false;
+        const enter = i === 0 ? 0.42 : 0.48;
+        if (this.smoothedInst[i] >= enter) this.latchedInst[i] = true;
+        else if (this.smoothedInst[i] < 0.24) this.latchedInst[i] = false;
       }
       this.prevBins.set(rta);
     }
@@ -276,6 +292,11 @@ export class DesktopAudioEngine {
       if (this.latchedInst[i]) {
         instruments.push({ id: desc.id, confidence: this.smoothedInst[i] });
       }
+    });
+    instruments.sort((a, b) => {
+      if (a.id === "vocals") return -1;
+      if (b.id === "vocals") return 1;
+      return b.confidence - a.confidence;
     });
 
     // Derive live 12-tone chromagram from 65 Hz .. 2.1 kHz

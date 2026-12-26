@@ -206,7 +206,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         currentRoute == Screen.YouTubeLogin.route
 
                     val hideFullscreenChrome = isJamScreen ||
-                        currentRoute == Screen.SpitifyWrapped.route
+                        currentRoute?.startsWith(Screen.SpitifyWrapped.route) == true
 
                     val artworkVm: ArtworkViewModel = hiltViewModel()
                     val artworkCellular by artworkVm.isCellular.collectAsStateWithLifecycle()

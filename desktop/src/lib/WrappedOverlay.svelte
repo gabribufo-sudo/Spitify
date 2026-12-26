@@ -21,6 +21,10 @@
     type WrappedArtistStat,
     type WrappedTrackStat,
   } from "./wrappedVisuals3D";
+  import { DesktopWrappedSfx } from "./wrappedSfx";
+
+  const sfx = new DesktopWrappedSfx();
+  let lastRipTickAt = 0;
 
   export type { WrappedAlbumStat, WrappedArtistStat, WrappedTrackStat };
 
@@ -252,6 +256,11 @@
         lastRenderedSlide = currentIndex;
         slideElapsedMs = 0;
         progress = 0;
+        sfx.muted = isMuted;
+        if (currentIndex === 0) sfx.playOpenChime();
+        else if (currentIndex === 4) sfx.playSpotlightZoom();
+        else if (currentIndex === 9) sfx.playWarpRiser();
+        else if (currentIndex === 5) sfx.playPaperWhoosh();
       }
       if (!isManuallyPaused && !isHolding) {
         if (currentIndex >= SLIDE_COUNT - 1) {
@@ -331,6 +340,7 @@
   });
 
   onDestroy(() => {
+    sfx.dispose();
     window.removeEventListener("keydown", onKeyDown);
     if (rafId !== null) cancelAnimationFrame(rafId);
   });
@@ -873,14 +883,25 @@
               if (!foilDragging) return;
               const dy = Math.abs(e.clientY - foilDragStartY);
               foilTearProgress = Math.min(1, dy / 110);
+              const nowMs = performance.now();
+              if (nowMs - lastRipTickAt > 75) {
+                lastRipTickAt = nowMs;
+                sfx.muted = isMuted;
+                sfx.playFoilRipTick(foilTearProgress);
+              }
               if (foilTearProgress >= 0.65) {
                 foilDragging = false;
+                sfx.muted = isMuted;
+                sfx.playPaperWhoosh();
                 foilOpened = true;
                 foilBurstProgress = 0;
               }
             }}
             onpointerup={() => (foilDragging = false)}
             onclick={() => {
+              sfx.muted = isMuted;
+              sfx.playFoilRipTick(1);
+              sfx.playPaperWhoosh();
               foilOpened = true;
               foilBurstProgress = 0;
             }}
