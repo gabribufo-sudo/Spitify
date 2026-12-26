@@ -66,13 +66,13 @@ void StemMixer::CrossoverFilter::configure(double sampleRate) noexcept {
     // Butterworth low-pass cascades used in subtractive complementary split
     // so (bass + vocal + drum + other) sums identically to the input at unity.
     const double q = 0.7071067811865476;
-    bassLowPass_ = Biquad::lowPass(sampleRate, 200.0, q);
+    bassLowPass_ = Biquad::lowPass(sampleRate, 180.0, q);
     bassHighPass_ = Biquad::highPass(sampleRate, 20.0, q);
-    vocalLowPass_ = Biquad::lowPass(sampleRate, 2000.0, q);
-    vocalHighPass_ = Biquad::highPass(sampleRate, 200.0, q);
-    drumLowPass_ = Biquad::lowPass(sampleRate, 8000.0, q);
-    drumHighPass_ = Biquad::highPass(sampleRate, 2000.0, q);
-    otherHighPass_ = Biquad::highPass(sampleRate, 8000.0, q);
+    vocalLowPass_ = Biquad::lowPass(sampleRate, 1850.0, q);
+    vocalHighPass_ = Biquad::highPass(sampleRate, 180.0, q);
+    drumLowPass_ = Biquad::lowPass(sampleRate, 5400.0, q);
+    drumHighPass_ = Biquad::highPass(sampleRate, 1850.0, q);
+    otherHighPass_ = Biquad::highPass(sampleRate, 5400.0, q);
 }
 
 void StemMixer::CrossoverFilter::clear() noexcept {

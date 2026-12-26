@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -20,100 +21,75 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gabribu.spitify.playback.DetectedInstrumentState
+import com.gabribu.spitify.playback.HybridInstrumentClassifier
+import com.gabribu.spitify.playback.InstrumentKind
 import com.gabribu.spitify.playback.MusicPlayer
 import com.gabribu.spitify.playback.MusicPlayerState
 import com.gabribu.spitify.playback.NativeAudioEngine
 import com.gabribu.spitify.playback.ProStudioSessionAnalyzer
+import com.gabribu.spitify.playback.computeNativeStemLevels
+import com.gabribu.spitify.ui.common.ExpressiveMotion
 import com.gabribu.spitify.ui.common.MetronomeIcons
-import com.gabribu.spitify.ui.common.ProStudioIcons
+import com.gabribu.spitify.ui.settings.InlineEqualizerCard
 import com.gabribu.spitify.ui.theme.LiquidGlassPreset
 import com.gabribu.spitify.ui.theme.LiquidGlassSurface
 import com.gabribu.spitify.ui.theme.LocalIsDarkTheme
 import com.gabribu.spitify.ui.theme.LocalLiquidGlass
 import com.gabribu.spitify.ui.theme.liquidGlassChrome
 import com.gabribu.spitify.ui.theme.liquidGlassContainerColor
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.ln
-import kotlin.math.pow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.roundToInt
 
 private val LOCKED_CHECK_GREEN = Color(0xFF22C55E)
-
-private val BEAT_DJ_KEYWORDS = listOf(
-    "rap", "trap", "hip hop", "hip-hop", "drill", "edm", "electro", "house",
-    "techno", "dj", "remix", "club", "dubstep", "dnb", "phonk", "beat", "808",
-    "freestyle", "bass boost", "type beat",
-)
 
 internal enum class SmartSyncButtonPhase {
     IDLE,
@@ -236,729 +212,392 @@ internal fun SmartSyncMetronomeButton(
     }
 }
 
-private data class DetectedInstrument(
-    val label: String,
-    val icon: ImageVector,
-    val level: Float,
-)
-
-internal data class ProStudioMixerState(
-    val active: Boolean = false,
-    val vocal: Float = 1.0f,
-    val rhythm: Float = 1.0f,
-    val harmony: Float = 1.0f,
-)
-
-/** Survives opening lyrics / minimizing player so Karaoke/Acapella/Beat mix is never wiped. */
-internal object ProStudioMixerSession {
-    val state = kotlinx.coroutines.flow.MutableStateFlow(ProStudioMixerState())
+/**
+ * Holds independent per-instrument gain levels across lyrics/player overlays so
+ * musicians can solo/mute instruments cleanly without losing their mix.
+ */
+internal object InstrumentMixerSession {
+    val state = MutableStateFlow<Map<InstrumentKind, Float>>(emptyMap())
 
     fun apply(
         nativeEngine: NativeAudioEngine,
-        enabled: Boolean,
-        vocal: Float,
-        rhythm: Float,
-        harmony: Float,
+        levels: Map<InstrumentKind, Float>,
     ) {
-        val next = ProStudioMixerState(enabled, vocal.coerceIn(0f, 1f), rhythm.coerceIn(0f, 1f), harmony.coerceIn(0f, 1f))
-        state.value = next
+        val normalized = levels.mapValues { (_, v) -> v.coerceIn(0f, 1f) }
+        state.value = normalized
         if (!nativeEngine.isAvailable) return
-        if (!next.active) {
+        val anyAttenuated = normalized.values.any { it < 0.99f }
+        if (!anyAttenuated) {
             nativeEngine.resetAllStems()
             nativeEngine.setStemMixerEnabled(false)
             return
         }
+        val stems = computeNativeStemLevels(normalized)
         nativeEngine.setStemMixerEnabled(true)
-        // Native stem indices: 0 = Drums, 1 = Vocals, 2 = Bass, 3 = Other/Harmony
-        nativeEngine.setStemMute(1, next.vocal < 0.02f)
-        nativeEngine.setStemLevel(1, next.vocal)
-        nativeEngine.setStemMute(0, next.rhythm < 0.02f)
-        nativeEngine.setStemMute(2, next.rhythm < 0.02f)
-        nativeEngine.setStemLevel(0, next.rhythm)
-        nativeEngine.setStemLevel(2, next.rhythm)
-        nativeEngine.setStemMute(3, next.harmony < 0.02f)
-        nativeEngine.setStemLevel(3, next.harmony)
+        for (idx in 0 until 4) {
+            nativeEngine.setStemMute(idx, stems[idx] < 0.02f)
+            nativeEngine.setStemLevel(idx, stems[idx])
+        }
+    }
+
+    fun reset(nativeEngine: NativeAudioEngine) {
+        state.value = emptyMap()
+        if (!nativeEngine.isAvailable) return
+        nativeEngine.resetAllStems()
+        nativeEngine.setStemMixerEnabled(false)
     }
 }
 
+/**
+ * Essential Musician Stack placed directly beneath PlayerScreen:
+ * 1. "Strumenti & Voce" — detects active instruments via the offline hybrid engine,
+ *    provides smooth per-instrument volume sliders and a Liquid Glass ♪ notes button.
+ * 2. "Equalizzatore" — inline 15-band graphic EQ + presets & AutoEQ shortcut.
+ */
 @Composable
 internal fun ProStudioInlineSection(
     player: MusicPlayer,
     state: MusicPlayerState,
-    onOpenJam: () -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onOpenJam: () -> Unit = {},
     sharedAnalyzer: ProStudioSessionAnalyzer? = null,
+    onOpenFullEqualizer: () -> Unit = {},
+    onOpenAutoEq: () -> Unit = {},
+    onOpenInstrumentScore: (InstrumentKind) -> Unit = {},
+    onAudioPermissionGranted: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val mixState by ProStudioMixerSession.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val currentScheme = MaterialTheme.colorScheme
     val nativeEngine = remember(player) { player.nativeAudioEngine.get() }
-    val systemEffectsFlattened = nativeEngine.systemFlattened
+    val mixLevels by InstrumentMixerSession.state.collectAsStateWithLifecycle()
 
-    val mixerActive = mixState.active
-    val vocalLevel = mixState.vocal
-    val rhythmLevel = mixState.rhythm
-    val harmonyLevel = mixState.harmony
+    val ownAnalyzer = remember(sharedAnalyzer == null) {
+        if (sharedAnalyzer == null) ProStudioSessionAnalyzer() else null
+    }
+    val activeAnalyzer = sharedAnalyzer ?: ownAnalyzer!!
+    val telemetry by activeAnalyzer.telemetry.collectAsStateWithLifecycle()
 
-    fun applyMixer(enabled: Boolean, vocal: Float, rhythm: Float, harmony: Float) {
-        ProStudioMixerSession.apply(nativeEngine, enabled, vocal, rhythm, harmony)
-        if (!enabled && !state.isCasting) {
-            player.setAppVolume(1.0f)
+    var hasAudioPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO,
+            ) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasAudioPermission = granted
+        if (granted) onAudioPermissionGranted()
+    }
+
+    if (ownAnalyzer != null) {
+        val sessionId = player.currentAudioSessionId()
+        LaunchedEffect(state.isPlaying, sessionId, hasAudioPermission) {
+            if (state.isPlaying && hasAudioPermission) {
+                ownAnalyzer.start(sessionId.coerceAtLeast(0))
+            } else {
+                ownAnalyzer.stop()
+            }
+        }
+        DisposableEffect(Unit) {
+            onDispose { ownAnalyzer.stop() }
         }
     }
 
-    val currentScheme = MaterialTheme.colorScheme
-    val proStudioScheme = remember(currentScheme) {
-        // Pro Studio always sits over FullPlayer's dark artwork backdrop, even in Light Mode.
+    val trackKey = remember(state.current?.videoId, state.current?.title, state.current?.artist) {
+        state.current?.videoId ?: "${state.current?.artist}|${state.current?.title}"
+    }
+    val classifier = remember(trackKey) { HybridInstrumentClassifier(context) }
+    val latchedInstruments = remember(trackKey) { mutableStateMapOf<InstrumentKind, Float>() }
+    var previousBands by remember(trackKey) { mutableStateOf<FloatArray?>(null) }
+
+    LaunchedEffect(trackKey, telemetry.rtaBands, telemetry.waveform, state.isPlaying) {
+        if (!hasAudioPermission || telemetry.rtaBands.size < 31) return@LaunchedEffect
+        val detected = classifier.detect(
+            rtaBands = telemetry.rtaBands,
+            waveform = telemetry.waveform,
+            previousBands = previousBands,
+        )
+        previousBands = telemetry.rtaBands.copyOf()
+        if (detected.isNotEmpty()) {
+            detected.forEach { item ->
+                val prev = latchedInstruments[item.kind] ?: 0f
+                latchedInstruments[item.kind] = maxOf(prev * 0.6f + item.confidence * 0.4f, item.confidence)
+            }
+        }
+    }
+
+    val visibleInstruments: List<DetectedInstrumentState> = remember(latchedInstruments.toMap()) {
+        InstrumentKind.entries
+            .mapNotNull { kind ->
+                latchedInstruments[kind]?.let { conf -> DetectedInstrumentState(kind, conf) }
+            }
+    }
+
+    val sectionScheme = remember(currentScheme) {
         androidx.compose.material3.darkColorScheme(
             primary = currentScheme.primary,
             onPrimary = currentScheme.onPrimary,
             primaryContainer = currentScheme.primaryContainer,
             onPrimaryContainer = currentScheme.onPrimaryContainer,
             secondary = currentScheme.secondary,
-            onSecondary = currentScheme.onSecondary,
-            secondaryContainer = currentScheme.secondaryContainer,
-            onSecondaryContainer = currentScheme.onSecondaryContainer,
             tertiary = currentScheme.tertiary,
-            onTertiary = currentScheme.onTertiary,
-            tertiaryContainer = currentScheme.tertiaryContainer,
-            onTertiaryContainer = currentScheme.onTertiaryContainer,
             surface = Color(0xFF14171E),
-            surfaceContainerLowest = Color(0xFF0E1117),
-            surfaceContainerLow = Color(0xFF161A22),
-            surfaceContainer = Color(0xFF1A1E28),
-            surfaceContainerHigh = Color(0xFF222734),
-            surfaceContainerHighest = Color(0xFF2B3140),
+            surfaceContainerHigh = Color(0xFF1C2029),
             onSurface = Color.White,
-            onSurfaceVariant = Color(0xFFD0D5DD),
-            outline = Color(0xFF475467),
-            outlineVariant = Color(0xFF344054),
+            onSurfaceVariant = Color.White.copy(alpha = 0.72f),
+            outline = Color.White.copy(alpha = 0.24f),
         )
     }
 
-    MaterialTheme(colorScheme = proStudioScheme) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        // Dark scrim ensures white header text remains readable over bright album covers.
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF14171E).copy(alpha = 0.78f),
-            contentColor = Color.White,
-            border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.18f)),
-            modifier = Modifier.fillMaxWidth(),
+    val glassEnabled = LocalLiquidGlass.current
+
+    MaterialTheme(colorScheme = sectionScheme) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(
+            // ── 1. Strumenti & Voce ─────────────────────────────────────────
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = Color(0xFF14171E).copy(alpha = 0.80f),
+                contentColor = Color.White,
+                border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.16f)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .animateContentSize(ExpressiveMotion.spatialDefault()),
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                    modifier = Modifier.size(36.dp),
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = ProStudioIcons.TuningForkWave,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.GraphicEq,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(8.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "Strumenti & Voce",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = when {
+                                    !hasAudioPermission -> "Consenti l'analisi audio per isolare ogni strumento"
+                                    visibleInstruments.isNotEmpty() -> "${visibleInstruments.size} strumenti rilevati nel brano"
+                                    state.isPlaying -> "Analisi strumenti in tempo reale..."
+                                    else -> "Avvia il brano per rilevare voce e strumenti"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.70f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (mixLevels.values.any { it < 0.99f }) {
+                            TextButton(
+                                onClick = hapticClick { InstrumentMixerSession.reset(nativeEngine) },
+                            ) {
+                                Icon(
+                                    Icons.Rounded.RestartAlt,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("Ripristina")
+                            }
+                        }
+                    }
+
+                    if (!hasAudioPermission) {
+                        Surface(
+                            onClick = hapticClick { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    Icons.Rounded.MusicNote,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Attiva rilevamento strumenti",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                )
+                            }
+                        }
+                    } else if (visibleInstruments.isEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (state.isPlaying) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Text(
+                                text = if (state.isPlaying) {
+                                    "Ascolto frequenze e transienti del brano..."
+                                } else {
+                                    "Premi Play per rilevare gli strumenti presenti"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.72f),
+                            )
+                        }
+                    } else {
+                        if (nativeEngine.systemFlattened) {
+                            Text(
+                                text = "Mixer DSP in pausa in modalità USB Bit-Perfect",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
+                        visibleInstruments.forEach { item ->
+                            val currentLevel = (mixLevels[item.kind] ?: 1.0f).coerceIn(0f, 1f)
+                            val pct = (currentLevel * 100f).roundToInt()
+                            InstrumentMixerRow(
+                                instrument = item,
+                                level = currentLevel,
+                                percentage = pct,
+                                mixEnabled = !nativeEngine.systemFlattened,
+                                glassEnabled = glassEnabled,
+                                onLevelChange = { nextGain ->
+                                    val updated = mixLevels.toMutableMap().apply {
+                                        put(item.kind, nextGain)
+                                    }
+                                    InstrumentMixerSession.apply(nativeEngine, updated)
+                                },
+                                onOpenScore = { onOpenInstrumentScore(item.kind) },
+                            )
+                        }
                     }
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = "Pro Studio",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            shadow = Shadow(
-                                color = Color.Black.copy(alpha = 0.65f),
-                                offset = Offset(0f, 2f),
-                                blurRadius = 6f,
-                            ),
-                        ),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
-                    )
-                    Text(
-                        text = "Tre moduli studio intelligenti in tempo reale",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.84f),
-                    )
-                }
             }
-        }
 
-        // Card 1: Analisi & Strumenti Rilevati (o Modalità Beat / DJ & Vocal Studio)
-        ProStudioAnalysisCard(
-            player = player,
-            state = state,
-            nativeAvailable = nativeEngine.isAvailable,
-            sharedAnalyzer = sharedAnalyzer,
-            mixerActive = mixerActive,
-            vocalLevel = vocalLevel,
-            rhythmLevel = rhythmLevel,
-            harmonyLevel = harmonyLevel,
-            onActivateAcapella = { applyMixer(true, 1f, 0f, 0f) },
-            onActivateBeat808 = { applyMixer(true, 0f, 1f, 0f) },
-            onResetOriginal = { applyMixer(false, 1f, 1f, 1f) },
-        )
-
-        // Card 2: Bilanciamento & Mixer Tracce
-        ProStudioBalanceMixerCard(
-            nativeAvailable = nativeEngine.isAvailable,
-            systemEffectsFlattened = systemEffectsFlattened,
-            mixerActive = mixerActive,
-            vocalLevel = vocalLevel,
-            rhythmLevel = rhythmLevel,
-            harmonyLevel = harmonyLevel,
-            onToggleActive = { enabled ->
-                if (enabled) applyMixer(true, vocalLevel, rhythmLevel, harmonyLevel)
-                else applyMixer(false, 1f, 1f, 1f)
-            },
-            onApplyPreset = { vocal, rhythm, harmony -> applyMixer(true, vocal, rhythm, harmony) },
-            onSetVocal = { applyMixer(true, it, rhythmLevel, harmonyLevel) },
-            onSetRhythm = { applyMixer(true, vocalLevel, it, harmonyLevel) },
-            onSetHarmony = { applyMixer(true, vocalLevel, rhythmLevel, it) },
-        )
-
-        // Card 3: Tempo & Tonalità
-        ProStudioSpeedPitchCard(
-            player = player,
-            state = state,
-        )
-
-        // Party d'Ascolto shortcut
-        Button(
-            onClick = onOpenJam,
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Crea Party d'Ascolto", fontWeight = FontWeight.Bold)
-        }
-    }
-    }
-}
-
-@Composable
-private fun ProStudioGlassCard(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val glassEnabled = LocalLiquidGlass.current
-    val shape = RoundedCornerShape(24.dp)
-    val baseColor = Color(0xFF14171E).copy(alpha = if (glassEnabled) 0.68f else 0.86f)
-    Surface(
-        shape = shape,
-        color = baseColor,
-        contentColor = Color.White,
-        border = BorderStroke(
-            0.8.dp,
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.24f),
-                    Color.White.copy(alpha = 0.06f),
-                ),
-            ),
-        ),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .liquidGlassChrome(shape, glassEnabled, LiquidGlassPreset.Card),
-    ) {
-        Box(Modifier.padding(18.dp)) {
-            content()
+            // ── 2. Equalizzatore ────────────────────────────────────────────
+            InlineEqualizerCard(
+                onOpenFullEqualizer = onOpenFullEqualizer,
+                onOpenAutoEq = onOpenAutoEq,
+            )
         }
     }
 }
 
 @Composable
-private fun ProStudioSectionTitle(
-    number: Int,
-    icon: ImageVector,
-    tint: Color,
-    title: String,
-    subtitle: String,
-    trailing: @Composable (() -> Unit)? = null,
+private fun InstrumentMixerRow(
+    instrument: DetectedInstrumentState,
+    level: Float,
+    percentage: Int,
+    mixEnabled: Boolean,
+    glassEnabled: Boolean,
+    onLevelChange: (Float) -> Unit,
+    onOpenScore: () -> Unit,
 ) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = instrument.kind.icon,
+                contentDescription = null,
+                tint = if (percentage == 0) Color.White.copy(alpha = 0.38f) else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = instrument.kind.displayName,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (percentage == 0) Color.White.copy(alpha = 0.55f) else Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = if (percentage == 0) "Escluso (0%)" else "$percentage%",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
+                color = if (percentage == 0) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.78f),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.weight(1f),
         ) {
-            Surface(
+            Slider(
+                value = level,
+                onValueChange = onLevelChange,
+                valueRange = 0f..1f,
+                enabled = mixEnabled,
+                colors = SliderDefaults.colors(
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    inactiveTrackColor = Color.White.copy(alpha = 0.18f),
+                ),
+                modifier = Modifier.weight(1f),
+            )
+            LiquidGlassSurface(
+                onClick = hapticClick(action = onOpenScore),
                 shape = CircleShape,
-                color = tint.copy(alpha = 0.20f),
-                modifier = Modifier.size(32.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = number.toString(),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tint,
-                    )
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                )
-            }
-        }
-        trailing?.invoke()
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ProStudioAnalysisCard(
-    player: MusicPlayer,
-    state: MusicPlayerState,
-    nativeAvailable: Boolean,
-    sharedAnalyzer: ProStudioSessionAnalyzer?,
-    mixerActive: Boolean,
-    vocalLevel: Float,
-    rhythmLevel: Float,
-    harmonyLevel: Float,
-    onActivateAcapella: () -> Unit,
-    onActivateBeat808: () -> Unit,
-    onResetOriginal: () -> Unit,
-) {
-    val context = LocalContext.current
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val track = state.current
-    val audioSessionId = player.currentAudioSessionId()
-    var hasRecordAudio by remember(context) {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
-        )
-    }
-    DisposableEffect(lifecycleOwner, context) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                hasRecordAudio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        hasRecordAudio = granted
-    }
-    val ownedAnalyzer = remember(sharedAnalyzer) { if (sharedAnalyzer == null) ProStudioSessionAnalyzer() else null }
-    val analyzer = sharedAnalyzer ?: ownedAnalyzer!!
-    val telemetry by analyzer.telemetry.collectAsStateWithLifecycle()
-
-    DisposableEffect(ownedAnalyzer, audioSessionId, state.isPlaying, hasRecordAudio) {
-        if (ownedAnalyzer != null && hasRecordAudio && state.isPlaying && audioSessionId > 0) {
-            ownedAnalyzer.start(audioSessionId)
-        }
-        onDispose { ownedAnalyzer?.stop() }
-    }
-
-    val metadataHaystack = remember(track?.title, track?.artist, track?.album, state.sourceLabel) {
-        listOfNotNull(track?.title, track?.artist, track?.album, state.sourceLabel)
-            .joinToString(" ")
-            .lowercase()
-    }
-    val bands = telemetry.rtaBands
-    val subBass = remember(bands) { if (bands.size >= 8) bands.sliceArray(0..6).average().toFloat() else 0f }
-    val midBand = remember(bands) { if (bands.size >= 22) bands.sliceArray(10..21).average().toFloat() else 0f }
-    val vocalBand = remember(bands) { if (bands.size >= 24) bands.sliceArray(14..23).average().toFloat() else 0f }
-    val highBand = remember(bands) { if (bands.size >= 31) bands.sliceArray(24..30).average().toFloat() else 0f }
-    val harmonyBand = remember(bands) { if (bands.size >= 18) bands.sliceArray(9..17).average().toFloat() else 0f }
-
-    val keywordBeatDj = remember(metadataHaystack) { BEAT_DJ_KEYWORDS.any { metadataHaystack.contains(it) } }
-    val spectralBeatDj = telemetry.visualizerActive && subBass > 0.36f && subBass > midBand * 1.25f
-    val isBeatDjMode = keywordBeatDj || spectralBeatDj
-
-    val detectedInstruments = remember(telemetry.visualizerActive, subBass, midBand, vocalBand, highBand, harmonyBand) {
-        if (!telemetry.visualizerActive) {
-            emptyList()
-        } else {
-            buildList {
-                if (vocalBand >= 0.16f) add(DetectedInstrument("Voce", Icons.Rounded.Mic, vocalBand))
-                if (subBass >= 0.18f || highBand >= 0.20f) add(DetectedInstrument("Batteria & Percussioni", Icons.Rounded.MusicNote, maxOf(subBass, highBand)))
-                if (subBass >= 0.15f) add(DetectedInstrument("Basso", Icons.Rounded.GraphicEq, subBass))
-                if (harmonyBand >= 0.16f) add(DetectedInstrument("Chitarra / Armonia", Icons.Rounded.MusicNote, harmonyBand))
-                if (highBand >= 0.18f && harmonyBand >= 0.14f) add(DetectedInstrument("Synth / Tastiere", Icons.Rounded.Piano, (highBand + harmonyBand) / 2f))
-            }
-        }
-    }
-
-    val isAcapella = mixerActive && vocalLevel > 0.8f && rhythmLevel < 0.05f && harmonyLevel < 0.05f
-    val isBeat808 = mixerActive && vocalLevel < 0.05f && rhythmLevel > 0.8f && harmonyLevel < 0.05f
-    val scheme = MaterialTheme.colorScheme
-
-    ProStudioGlassCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProStudioSectionTitle(
-                number = 1,
-                icon = Icons.Rounded.AutoAwesome,
-                tint = if (isBeatDjMode) scheme.tertiary else scheme.primary,
-                title = if (isBeatDjMode) "Modalità Beat / DJ & Vocal Studio" else "Analisi & Strumenti Rilevati",
-                subtitle = if (isBeatDjMode) {
-                    "Profilo Rap, Trap, Elettronico o DJ attivo con controlli rapidi"
-                } else {
-                    "Mostra automaticamente solo gli strumenti presenti nel brano"
-                },
-            )
-
-            if (isBeatDjMode) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(
-                        selected = isAcapella,
-                        onClick = { if (isAcapella) onResetOriginal() else onActivateAcapella() },
-                        label = { Text("Isolamento Voce / Acapella", maxLines = 1) },
-                        enabled = nativeAvailable,
-                    )
-                    FilterChip(
-                        selected = isBeat808,
-                        onClick = { if (isBeat808) onResetOriginal() else onActivateBeat808() },
-                        label = { Text("Beat & 808", maxLines = 1) },
-                        enabled = nativeAvailable,
-                    )
-                    if (mixerActive) {
-                        FilterChip(
-                            selected = false,
-                            onClick = onResetOriginal,
-                            label = { Text("Originale 100%", maxLines = 1) },
-                        )
-                    }
-                }
-                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.25f))
-                Text(
-                    text = "BPM & Pitch DJ rapido",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    listOf(0.96f to "-4%", 1.00f to "0%", 1.04f to "+4%").forEach { (spd, label) ->
-                        FilterChip(
-                            selected = abs(state.speed - spd) < 0.01f,
-                            onClick = { player.setSpeed(spd) },
-                            label = { Text("BPM $label", maxLines = 1) },
-                        )
-                    }
-                    listOf(-2 to "-2 st", 0 to "0 st", 2 to "+2 st").forEach { (st, label) ->
-                        val targetPitch = 2.0.pow(st / 12.0).toFloat()
-                        FilterChip(
-                            selected = abs(state.pitch - targetPitch) < 0.02f,
-                            onClick = { player.setPitch(targetPitch) },
-                            label = { Text("Pitch $label", maxLines = 1) },
-                        )
-                    }
-                }
-            } else if (detectedInstruments.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    detectedInstruments.forEach { item ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(item.icon, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = item.label,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.width(156.dp),
-                            )
-                            LinearProgressIndicator(
-                                progress = { item.level.coerceIn(0f, 1f) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = if (!hasRecordAudio) {
-                            "Concedi il permesso audio per rilevare in diretta gli strumenti presenti nel brano."
-                        } else if (!state.isPlaying) {
-                            "Avvia la riproduzione per analizzare gli strumenti del brano."
-                        } else {
-                            "Analisi spettrale attiva: nessun elemento dominante rilevato al momento."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                    if (!hasRecordAudio) {
-                        OutlinedButton(onClick = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }) {
-                            Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Attiva rilevamento audio")
-                        }
-                    }
-                }
-            }
-
-            telemetry.detectedChord?.let { chord ->
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = scheme.primary.copy(alpha = 0.14f),
-                ) {
-                    Text(
-                        text = "Accordo rilevato: ${chord.name}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.primary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProStudioBalanceMixerCard(
-    nativeAvailable: Boolean,
-    systemEffectsFlattened: Boolean,
-    mixerActive: Boolean,
-    vocalLevel: Float,
-    rhythmLevel: Float,
-    harmonyLevel: Float,
-    onToggleActive: (Boolean) -> Unit,
-    onApplyPreset: (Float, Float, Float) -> Unit,
-    onSetVocal: (Float) -> Unit,
-    onSetRhythm: (Float) -> Unit,
-    onSetHarmony: (Float) -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    val scheme = MaterialTheme.colorScheme
-
-    ProStudioGlassCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProStudioSectionTitle(
-                number = 2,
-                icon = Icons.Rounded.Tune,
-                tint = scheme.secondary,
-                title = "Bilanciamento & Mixer Tracce",
-                subtitle = "Regola Voce, Ritmo/808 e Armonia/Strumenti (default 100%)",
-                trailing = {
-                    Switch(
-                        checked = mixerActive,
-                        onCheckedChange = { enabled ->
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onToggleActive(enabled)
-                        },
-                    )
-                },
-            )
-
-            Row(
+                color = liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
+                contentColor = Color.White,
+                glassModifier = Modifier.liquidGlassChrome(
+                    CircleShape,
+                    glassEnabled,
+                    LiquidGlassPreset.FloatingControls,
+                ),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = abs(vocalLevel - 1f) < 0.02f && abs(rhythmLevel - 1f) < 0.02f && abs(harmonyLevel - 1f) < 0.02f,
-                    onClick = { onApplyPreset(1f, 1f, 1f) },
-                    label = { Text("Originale 100%", maxLines = 1) },
-                )
-                FilterChip(
-                    selected = vocalLevel < 0.05f && rhythmLevel > 0.8f && harmonyLevel > 0.8f,
-                    onClick = { onApplyPreset(0f, 1f, 1f) },
-                    label = { Text("Karaoke", maxLines = 1) },
-                )
-                FilterChip(
-                    selected = vocalLevel > 0.8f && rhythmLevel < 0.05f && harmonyLevel < 0.05f,
-                    onClick = { onApplyPreset(1f, 0f, 0f) },
-                    label = { Text("Solo Voce", maxLines = 1) },
-                )
-            }
-
-            MixerChannelSlider("Voce", vocalLevel, Icons.Rounded.Mic, scheme.primary, onSetVocal)
-            MixerChannelSlider("Ritmo / 808", rhythmLevel, Icons.Rounded.GraphicEq, scheme.secondary, onSetRhythm)
-            MixerChannelSlider("Armonia / Strumenti", harmonyLevel, Icons.Rounded.MusicNote, scheme.tertiary, onSetHarmony)
-
-            if (systemEffectsFlattened) {
-                Text(
-                    text = "Effetti audio di sistema attivi: disattivali in Impostazioni → Audio per abilitare il mixer tracce.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.tertiary,
-                )
-            } else if (!nativeAvailable) {
-                Text(
-                    text = "I livelli sono pronti; la separazione attiva richiede il motore DSP nativo.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurfaceVariant.copy(alpha = 0.78f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MixerChannelSlider(
-    label: String,
-    level: Float,
-    icon: ImageVector,
-    accent: Color,
-    onValueChange: (Float) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            }
-            Text(
-                text = if (level < 0.02f) "Muto" else "${(level * 100).roundToInt()}%",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (level < 0.02f) MaterialTheme.colorScheme.error else accent,
-            )
-        }
-        Slider(
-            value = level.coerceIn(0f, 1f),
-            onValueChange = { onValueChange(it.coerceIn(0f, 1f)) },
-            valueRange = 0f..1f,
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ProStudioSpeedPitchCard(
-    player: MusicPlayer,
-    state: MusicPlayerState,
-) {
-    val haptics = LocalHapticFeedback.current
-    val scheme = MaterialTheme.colorScheme
-    var sliderSpeed by remember(state.speed) { mutableFloatStateOf(state.speed.coerceIn(0.50f, 1.50f)) }
-    val currentSemitones = remember(state.pitch) {
-        ((12.0 * (ln(state.pitch.toDouble().coerceIn(0.5, 2.0)) / ln(2.0))).roundToInt()).coerceIn(-6, 6)
-    }
-
-    ProStudioGlassCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProStudioSectionTitle(
-                number = 3,
-                icon = Icons.Rounded.Speed,
-                tint = scheme.tertiary,
-                title = "Tempo & Tonalità",
-                subtitle = "Regola Velocità (0.5x–1.5x) e Tonalità (-6/+6 semitoni)",
-                trailing = {
-                    TextButton(
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            sliderSpeed = 1.0f
-                            player.setPlaybackParameters(1.0f, 1.0f)
-                            if (!state.isCasting) player.setAppVolume(1.0f)
-                        },
-                    ) {
-                        Text("Ripristina", maxLines = 1)
-                    }
-                },
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Velocità", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                    Text(
-                        "${String.format(java.util.Locale.US, "%.2f", sliderSpeed)}x",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.primary,
-                    )
-                }
-                Slider(
-                    value = sliderSpeed,
-                    onValueChange = { raw ->
-                        val rounded = ((raw * 100f).roundToInt() / 100f).coerceIn(0.50f, 1.50f)
-                        sliderSpeed = rounded
-                        player.setSpeed(rounded)
+                    .size(48.dp)
+                    .semantics {
+                        contentDescription = "Note e spartito ${instrument.kind.displayName}"
                     },
-                    valueRange = 0.50f..1.50f,
-                )
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    listOf(0.50f, 0.75f, 1.00f, 1.25f, 1.50f).forEach { preset ->
-                        FilterChip(
-                            selected = abs(sliderSpeed - preset) < 0.015f,
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                sliderSpeed = preset
-                                player.setSpeed(preset)
-                            },
-                            modifier = Modifier.wrapContentWidth(),
-                            label = {
-                                Text(
-                                    "${String.format(java.util.Locale.US, "%.2f", preset)}x",
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.25f))
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Tonalità (Semitoni)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                    Text(
-                        text = if (currentSemitones > 0) "+$currentSemitones st" else "$currentSemitones st",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.tertiary,
-                    )
-                }
-                Slider(
-                    value = currentSemitones.toFloat(),
-                    onValueChange = { raw ->
-                        val st = raw.roundToInt().coerceIn(-6, 6)
-                        player.setPitch(2.0.pow(st / 12.0).toFloat())
-                    },
-                    valueRange = -6f..6f,
-                    steps = 11,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }

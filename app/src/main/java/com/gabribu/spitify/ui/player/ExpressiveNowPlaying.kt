@@ -91,6 +91,9 @@ internal fun ExpressiveNowPlaying(
     onOpenEqualizer: () -> Unit = {},
     onOpenAutoEq: () -> Unit = {},
     onOpenJam: () -> Unit = {},
+    onOpenInstrumentScore: (com.gabribu.spitify.playback.InstrumentKind) -> Unit = {},
+    onAudioPermissionGranted: () -> Unit = {},
+    sharedAnalyzer: com.gabribu.spitify.playback.ProStudioSessionAnalyzer? = null,
     modifier: Modifier = Modifier,
 ) {
     val scheme = backgroundColorScheme ?: remember(ambientColor) {
@@ -177,6 +180,11 @@ internal fun ExpressiveNowPlaying(
                             player = player,
                             state = state,
                             onOpenJam = onOpenJam,
+                            sharedAnalyzer = sharedAnalyzer,
+                            onOpenFullEqualizer = onOpenEqualizer,
+                            onOpenAutoEq = onOpenAutoEq,
+                            onOpenInstrumentScore = onOpenInstrumentScore,
+                            onAudioPermissionGranted = onAudioPermissionGranted,
                         )
                     }
                 }
@@ -192,6 +200,11 @@ internal fun ExpressiveNowPlaying(
                         player = player,
                         state = state,
                         onOpenJam = onOpenJam,
+                        sharedAnalyzer = sharedAnalyzer,
+                        onOpenFullEqualizer = onOpenEqualizer,
+                        onOpenAutoEq = onOpenAutoEq,
+                        onOpenInstrumentScore = onOpenInstrumentScore,
+                        onAudioPermissionGranted = onAudioPermissionGranted,
                         modifier = Modifier.padding(top = 8.dp, bottom = 28.dp),
                     )
                 }

@@ -205,6 +205,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         currentRoute == Screen.SpotifyTokenImport.route ||
                         currentRoute == Screen.YouTubeLogin.route
 
+                    val hideFullscreenChrome = isJamScreen ||
+                        currentRoute == Screen.SpitifyWrapped.route
+
                     val artworkVm: ArtworkViewModel = hiltViewModel()
                     val artworkCellular by artworkVm.isCellular.collectAsStateWithLifecycle()
 
@@ -215,7 +218,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         PlayerHost(
                             hasBottomNavigation = hasBottomNavigation,
                             material3NavigationEnabled = themeState.md3NavBar,
-                            hideMiniPlayer = isJamScreen,
+                            hideMiniPlayer = hideFullscreenChrome,
                             webContentScreen = isWebLoginScreen,
                         ) {
                             SpitifyNavHost(navController)
@@ -369,10 +372,15 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             runCatching { appRouteNavigator.get().navigateTo(Screen.Jam.createRoute(code)) }
             return
         }
+        val navigateTarget = intent.getStringExtra(com.gabribu.spitify.data.download.TrackDownloadManager.EXTRA_NAVIGATE_TO)
         val isDownloadsTarget = intent.action == com.gabribu.spitify.data.download.TrackDownloadManager.ACTION_VIEW_DOWNLOADS ||
-            intent.getStringExtra(com.gabribu.spitify.data.download.TrackDownloadManager.EXTRA_NAVIGATE_TO) == Screen.Downloads.route
+            navigateTarget == Screen.Downloads.route
         if (isDownloadsTarget) {
             runCatching { appRouteNavigator.get().navigateTo(Screen.Downloads.route) }
+            return
+        }
+        if (navigateTarget == Screen.NewReleases.route) {
+            runCatching { appRouteNavigator.get().navigateTo(Screen.NewReleases.route) }
         }
     }
 

@@ -1,8 +1,25 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
+  import "./lib/styles.css";
   import { generateQrSvgPath } from "./qr";
+  import {
+    DesktopAudioEngine,
+    DesktopMetronomeEngine,
+    EQ_BAND_FREQS,
+    EQ_PRESETS,
+    INSTRUMENTS,
+    type ChordSnapshot,
+    type ClickKind,
+    type DetectedInstrument,
+    type InstrumentId,
+  } from "./lib/audioEngine";
+  import WrappedOverlay, {
+    type WrappedArtistStat,
+    type WrappedTrackStat,
+  } from "./lib/WrappedOverlay.svelte";
+  import ScoreOverlay from "./lib/ScoreOverlay.svelte";
 
   type Track = {
     videoId: string;
@@ -26,6 +43,7 @@
   };
 
   type RemoteDevice = { name: string; address: string };
+  type RemoteConnection = { name: string; address: string; token: string };
   type RemoteStatus = {
     playing: boolean;
     title: string;
@@ -37,121 +55,246 @@
     shuffle: boolean;
     repeat: number;
   };
-  type RemoteTrack = {
-    title: string;
-    artist: string;
-    album?: string | null;
-    videoId?: string | null;
-    artworkUrl?: string | null;
-    durationMs?: number | null;
-  };
-  type RemoteConnection = { name: string; address: string; token: string };
 
-  let page = "Home";
-  let query = "";
-  let results: Track[] = [];
-  let library: Track[] = [];
-  let queue: Track[] = [];
-  let queueIndex = -1;
-  let current: Track | null = null;
-  let playing = false;
-  let busy = false;
-  let message = "";
+  type LyricLine = { timeSec: number; text: string };
+
+  type MainTab = "Home" | "Statistiche" | "Libreria" | "Metronomo";
+  type SettingsTab = "Audio" | "Aspetto" | "Controllo Remoto" | "Informazioni";
+
+  const STATS_KEY = "spitify.desktop.stats.v1";
+
+  let tab = $state<MainTab>("Home");
+  let query = $state("");
+  let searchResults = $state<Track[]>([]);
+  let homePicks = $state<Track[]>([]);
+  let library = $state<Track[]>([]);
+  let queue = $state<Track[]>([]);
+  let queueIndex = $state(-1);
+  let current = $state<Track | null>(null);
+  let playing = $state(false);
+  let playhead = $state(0);
+  let duration = $state(0);
+  let volume = $state(0.85);
+  let searching = $state(false);
+  let statusBanner = $state("");
+
   let audio: HTMLAudioElement;
-  let playhead = 0;
-  let duration = 0;
-  let volume = 0.8;
+  const audioEngine = new DesktopAudioEngine();
+  const metronomeEngine = new DesktopMetronomeEngine();
 
-  let desktopInfo: DesktopRemoteInfo | null = null;
-  let qrSvg: { viewBox: string; path: string } | null = null;
-  let copyHint = "";
-  let refreshing = false;
-  let desktopStatusNote = "";
+  // Overlays & Modals
+  let playerOpen = $state(false);
+  let showProfileSheet = $state(false);
+  let showWrapped = $state(false);
+  let showSettings = $state(false);
+  let settingsTab = $state<SettingsTab>("Audio");
+  let lyricsOpen = $state(false);
+  let lyricsLines = $state<LyricLine[]>([]);
+  let lyricsLoading = $state(false);
+  let activeScoreInstrument = $state<InstrumentId | null>(null);
+
+  // Strumenti & Voce + 15-band Equalizer
+  let detectedInstruments = $state<DetectedInstrument[]>([]);
+  let instrumentLevels = $state<Record<InstrumentId, number>>({
+    vocals: 1,
+    drums: 1,
+    bass: 1,
+    guitar: 1,
+    piano: 1,
+    strings_synth: 1,
+  });
+  let liveChord = $state<ChordSnapshot>({
+    name: "Do",
+    rootIndex: 0,
+    quality: "",
+    notes: ["Do", "Mi", "Sol"],
+    guitarFrets: [0, 3, 2, 0, 1, 0],
+    pianoKeys: [0, 4, 7],
+  });
+  let eqEnabled = $state(true);
+  let eqPreset = $state("Flat");
+  let eqGains = $state<number[]>([...EQ_PRESETS.Flat]);
+
+  // Metronome state (PC tab + Smart Sync button)
+  let metroRunning = $state(false);
+  let metroBpm = $state(120);
+  let metroBeats = $state(4);
+  let metroDiv = $state(1);
+  let metroSound = $state<ClickKind>("wood");
+  let metroLitBeat = $state(-1);
+  let smartSyncActive = $state(false);
+  let tapTimes: number[] = [];
+  let pendulumDeg = $state(0);
+  let pendulumRaf: number | null = null;
+  let metroStartedMs = 0;
+
+  // Appearance toggles
+  let liquidGlassIntensity = $state(100);
+  let ambientGlow = $state(true);
+
+  // Remote state (stored inside Impostazioni -> Controllo Remoto)
+  let desktopInfo = $state<DesktopRemoteInfo | null>(null);
+  let qrSvg = $state<{ viewBox: string; path: string } | null>(null);
+  let refreshing = $state(false);
+  let remoteHint = $state("");
+  let remoteAddress = $state("");
+  let remoteDevices = $state<RemoteDevice[]>([]);
+  let remoteConnection = $state<RemoteConnection | null>(null);
+  let remoteStatus = $state<RemoteStatus | null>(null);
+  let remoteBusy = $state(false);
+
+  // Listening Stats (persisted in localStorage)
+  let totalMinutes = $state(0);
+  let trackStats = $state<Record<string, WrappedTrackStat>>({});
+  let artistStats = $state<Record<string, WrappedArtistStat>>({});
+
+  let analysisTimer: number | null = null;
+  let pollTimer: number | null = null;
+  let lastStatAccumMs = 0;
+  let unlistenCmd: (() => void) | null = null;
+
+  function loadPersistedStats() {
+    try {
+      const raw = localStorage.getItem(STATS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.totalMinutes === "number") totalMinutes = parsed.totalMinutes;
+      if (parsed.trackStats) trackStats = parsed.trackStats;
+      if (parsed.artistStats) artistStats = parsed.artistStats;
+    } catch {
+      // ignore corrupted stats
+    }
+  }
+
+  function savePersistedStats() {
+    try {
+      localStorage.setItem(
+        STATS_KEY,
+        JSON.stringify({ totalMinutes, trackStats, artistStats }),
+      );
+    } catch {
+      // ignore quota errors
+    }
+  }
+
+  function recordListeningSlice(track: Track, secondsDelta: number, isNewPlay: boolean) {
+    const mins = secondsDelta / 60;
+    totalMinutes += mins;
+    const key = track.videoId || `${track.artist}|${track.title}`;
+    const curT = trackStats[key] ?? {
+      videoId: key,
+      title: track.title,
+      artist: track.artist,
+      artworkUrl: track.artworkUrl ?? null,
+      plays: 0,
+      minutes: 0,
+    };
+    curT.plays += isNewPlay ? 1 : 0;
+    curT.minutes += mins;
+    trackStats = { ...trackStats, [key]: curT };
+
+    const artistName = track.artist.trim() || "Artista";
+    const curA = artistStats[artistName] ?? { name: artistName, plays: 0, minutes: 0 };
+    curA.plays += isNewPlay ? 1 : 0;
+    curA.minutes += mins;
+    artistStats = { ...artistStats, [artistName]: curA };
+    savePersistedStats();
+  }
+
+  const topTracksList = $derived(
+    Object.values(trackStats).sort((a, b) => b.minutes - a.minutes || b.plays - a.plays),
+  );
+  const topArtistsList = $derived(
+    Object.values(artistStats).sort((a, b) => b.minutes - a.minutes || b.plays - a.plays),
+  );
 
   function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-      const timer = window.setTimeout(() => reject(new Error(`${label}: timeout`)), ms);
+      const id = window.setTimeout(() => reject(new Error(`${label}: timeout`)), ms);
       promise.then(
-        (value) => { window.clearTimeout(timer); resolve(value); },
-        (error) => { window.clearTimeout(timer); reject(error); },
+        (v) => { window.clearTimeout(id); resolve(v); },
+        (e) => { window.clearTimeout(id); reject(e); },
       );
     });
   }
 
-  // Optional reverse control: PC controlling Android
-  let showReverseRemote = false;
-  let remoteAddress = "";
-  let remoteDevices: RemoteDevice[] = [];
-  let remoteConnection: RemoteConnection | null = null;
-  let remoteStatus: RemoteStatus | null = null;
-  let remoteQueue: RemoteTrack[] = [];
-  let remoteBusy = false;
-  let remoteMessage = "";
-
   function updateQr(url?: string) {
-    if (!url) {
-      qrSvg = null;
-      return;
-    }
-    try {
-      qrSvg = generateQrSvgPath(url, 2);
-    } catch {
-      qrSvg = null;
-    }
+    if (!url) { qrSvg = null; return; }
+    try { qrSvg = generateQrSvgPath(url, 2); } catch { qrSvg = null; }
   }
 
   onMount(() => {
-    void loadDesktopRemoteInfo();
-    const poll = window.setInterval(() => {
-      void loadDesktopRemoteInfo();
-      void pushPlaybackSnapshot();
-      if (remoteConnection) void refreshRemoteStatus(true);
+    loadPersistedStats();
+    // Never block startup UI on network: load remote info & home picks asynchronously.
+    void refreshDesktopInfo(false);
+    void loadInitialHomePicks();
+
+    pollTimer = window.setInterval(() => {
+      void refreshDesktopInfo(false);
+      void pushSnapshot();
+      if (remoteConnection) void pollRemoteStatus();
     }, 2000);
 
-    let unlisten: (() => void) | null = null;
+    analysisTimer = window.setInterval(() => {
+      if (playing && current) {
+        const res = audioEngine.sampleAnalysis();
+        if (res.instruments.length > 0) {
+          detectedInstruments = res.instruments;
+        }
+        liveChord = res.chord;
+        const now = performance.now();
+        if (lastStatAccumMs > 0) {
+          const dtSec = Math.min(2, (now - lastStatAccumMs) / 1000);
+          if (dtSec > 0.2) recordListeningSlice(current, dtSec, false);
+        }
+        lastStatAccumMs = now;
+      } else {
+        lastStatAccumMs = 0;
+      }
+    }, 180);
+
     void listen<{ cmd?: string; positionMs?: number; volume?: number; index?: number }>(
       "desktop-remote-command",
-      (event) => {
-        const p = event.payload ?? {};
+      (ev) => {
+        const p = ev.payload ?? {};
         switch (p.cmd) {
           case "play":
             if (current) {
-              void audio.play().then(() => { playing = true; void pushPlaybackSnapshot(); }).catch(() => {});
-            } else if (queue.length > 0) {
+              audioEngine.resume();
+              void audio?.play().then(() => { playing = true; void pushSnapshot(); }).catch(() => {});
+            } else if (queue.length) {
               void playFromQueue(queue, Math.max(0, queueIndex));
-            } else if (library.length > 0) {
-              void playFromQueue(library, 0);
-            } else {
-              void pushPlaybackSnapshot();
+            } else if (homePicks.length) {
+              void playFromQueue(homePicks, 0);
             }
             break;
           case "pause":
             audio?.pause();
             playing = false;
-            void pushPlaybackSnapshot();
+            void pushSnapshot();
             break;
           case "toggle":
-            togglePlayback();
+            togglePlay();
             break;
           case "next":
             playNext();
             break;
           case "previous":
-            playPrevious();
+            playPrev();
             break;
           case "seek":
             if (typeof p.positionMs === "number" && audio) {
-              const target = Math.max(0, p.positionMs / 1000);
-              audio.currentTime = target;
-              playhead = target;
-              void pushPlaybackSnapshot();
+              const sec = Math.max(0, p.positionMs / 1000);
+              audio.currentTime = sec;
+              playhead = sec;
+              void pushSnapshot();
             }
             break;
           case "volume":
             if (typeof p.volume === "number" && audio) {
               volume = Math.max(0, Math.min(1, p.volume));
               audio.volume = volume;
-              void pushPlaybackSnapshot();
+              void pushSnapshot();
             }
             break;
           case "playIndex":
@@ -161,81 +304,298 @@
             break;
         }
       },
-    ).then((fn) => (unlisten = fn));
-
-    return () => {
-      window.clearInterval(poll);
-      unlisten?.();
-    };
+    ).then((fn) => (unlistenCmd = fn));
   });
 
-  async function loadDesktopRemoteInfo(forceRefresh = false) {
+  onDestroy(() => {
+    if (pollTimer !== null) window.clearInterval(pollTimer);
+    if (analysisTimer !== null) window.clearInterval(analysisTimer);
+    if (pendulumRaf !== null) cancelAnimationFrame(pendulumRaf);
+    metronomeEngine.stop();
+    unlistenCmd?.();
+  });
+
+  async function loadInitialHomePicks() {
     try {
-      const info = await withTimeout(
-        invoke<DesktopRemoteInfo>("get_desktop_remote_info", { forceRefresh }),
-        3500,
-        "Stato server desktop",
+      const picks = await withTimeout(
+        invoke<Track[]>("search_music", { query: "Top Hits Italia" }),
+        4500,
+        "Catalogo Home",
       );
-      desktopInfo = info;
-      updateQr(info?.wsUrl);
-      desktopStatusNote = info?.serverError
-        ? info.serverError
-        : info?.serverReady === false
-          ? "Server WebSocket in avvio…"
-          : "";
+      if (picks.length > 0 && homePicks.length === 0) homePicks = picks.slice(0, 12);
     } catch {
-      desktopStatusNote = "Modalità locale pronta (server LAN non disponibile)";
+      // Offline / firewall fallback stays immediate and quiet
     }
   }
 
-  async function refreshAll() {
+  async function refreshDesktopInfo(force: boolean) {
+    try {
+      const info = await withTimeout(
+        invoke<DesktopRemoteInfo>("get_desktop_remote_info", { forceRefresh: force }),
+        2500,
+        "Server LAN",
+      );
+      desktopInfo = info;
+      updateQr(info?.wsUrl);
+    } catch {
+      // Safe local fallback if outside Tauri preview
+    }
+  }
+
+  async function refreshAllNonBlocking() {
     if (refreshing) return;
     refreshing = true;
     try {
-      await loadDesktopRemoteInfo(true);
-      await pushPlaybackSnapshot();
-      if (remoteConnection) {
-        await refreshRemoteStatus(false);
-        await syncRemoteQueue();
-      }
-      copyHint = desktopInfo?.serverReady
-        ? "Stato aggiornato"
-        : desktopStatusNote || "Aggiornato";
-      window.setTimeout(() => {
-        if (copyHint === "Stato aggiornato" || copyHint === "Aggiornato") copyHint = "";
-      }, 2200);
+      await Promise.allSettled([
+        refreshDesktopInfo(true),
+        pushSnapshot(),
+        loadInitialHomePicks(),
+        remoteConnection ? pollRemoteStatus() : Promise.resolve(),
+      ]);
+      remoteHint = desktopInfo?.serverReady ? "Stato aggiornato" : "Modalità locale attiva";
+      window.setTimeout(() => (remoteHint = ""), 2200);
     } finally {
       refreshing = false;
     }
   }
 
-  async function regenerateToken() {
+  async function runSearch(e?: Event) {
+    e?.preventDefault();
+    const q = query.trim();
+    if (!q || searching) return;
+    searching = true;
+    statusBanner = "";
     try {
-      desktopInfo = await withTimeout(
-        invoke<DesktopRemoteInfo>("regenerate_desktop_remote_token"),
-        3500,
-        "Rigenera token",
+      searchResults = await withTimeout(invoke<Track[]>("search_music", { query: q }), 6000, "Ricerca");
+      if (!searchResults.length) statusBanner = "Nessun brano trovato per questa ricerca.";
+    } catch (err) {
+      statusBanner = String(err);
+    } finally {
+      searching = false;
+    }
+  }
+
+  async function playFromQueue(list: Track[], index: number) {
+    const track = list[index];
+    if (!track || !audio) return;
+    queue = [...list];
+    queueIndex = index;
+    current = track;
+    playhead = 0;
+    duration = 0;
+    detectedInstruments = [];
+    audioEngine.resetDetection();
+    resetInstrumentGains();
+    recordListeningSlice(track, 1, true);
+    void loadLyricsFor(track);
+
+    try {
+      let src = track.localUrl;
+      if (!src) {
+        const res = await withTimeout(
+          invoke<{ url: string; mimeType: string }>("resolve_stream", { videoId: track.videoId }),
+          7000,
+          "Stream Audio",
+        );
+        src = res.url;
+      }
+      audio.crossOrigin = "anonymous";
+      audio.src = src;
+      audio.volume = volume;
+      audioEngine.ensureConnected(audio);
+      audioEngine.setEqualizer(eqEnabled, eqGains);
+      audioEngine.resume();
+      await audio.play();
+      playing = true;
+      void pushSnapshot();
+    } catch (err) {
+      statusBanner = `Riproduzione non avviata: ${err}`;
+      playing = false;
+    }
+  }
+
+  function togglePlay() {
+    if (!audio) return;
+    if (!current) {
+      if (queue.length) void playFromQueue(queue, Math.max(0, queueIndex));
+      else if (library.length) void playFromQueue(library, 0);
+      else if (homePicks.length) void playFromQueue(homePicks, 0);
+      return;
+    }
+    if (audio.paused) {
+      audioEngine.ensureConnected(audio);
+      audioEngine.resume();
+      void audio.play().then(() => { playing = true; void pushSnapshot(); }).catch(() => {});
+    } else {
+      audio.pause();
+      playing = false;
+      void pushSnapshot();
+    }
+  }
+
+  function playNext() {
+    if (queueIndex + 1 < queue.length) void playFromQueue(queue, queueIndex + 1);
+  }
+
+  function playPrev() {
+    if (playhead > 3 && audio) {
+      audio.currentTime = 0;
+      playhead = 0;
+    } else if (queueIndex > 0) {
+      void playFromQueue(queue, queueIndex - 1);
+    }
+  }
+
+  function chooseLocalFiles(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    if (!files.length) return;
+    const added: Track[] = files.map((file, idx) => ({
+      videoId: `local-${file.name}-${file.size}-${idx}`,
+      title: file.name.replace(/\.[^.]+$/, ""),
+      artist: "File Locale PC",
+      album: "Libreria Desktop",
+      localUrl: URL.createObjectURL(file),
+    }));
+    library = [...added, ...library];
+    tab = "Libreria";
+    if (!current) void playFromQueue(library, 0);
+  }
+
+  async function loadLyricsFor(track: Track) {
+    lyricsLoading = true;
+    lyricsLines = [];
+    try {
+      const res = await withTimeout(
+        invoke<{ syncedLyrics?: string | null; plainLyrics?: string | null }>("fetch_lyrics", {
+          title: track.title,
+          artist: track.artist,
+        }),
+        4500,
+        "Testi",
       );
-      updateQr(desktopInfo?.wsUrl);
-      copyHint = "Nuovo token generato";
-      window.setTimeout(() => (copyHint = ""), 2200);
-    } catch (error) {
-      message = String(error);
-    }
-  }
-
-  async function copyPairingUrl() {
-    if (!desktopInfo?.wsUrl) return;
-    try {
-      await navigator.clipboard.writeText(desktopInfo.wsUrl);
-      copyHint = "Link copiato";
-      window.setTimeout(() => (copyHint = ""), 2000);
+      if (res.syncedLyrics) {
+        lyricsLines = parseLrc(res.syncedLyrics);
+      } else if (res.plainLyrics) {
+        lyricsLines = res.plainLyrics
+          .split(/\r?\n/)
+          .filter((l) => l.trim().length > 0)
+          .map((text, idx) => ({ timeSec: idx * 3, text }));
+      }
     } catch {
-      copyHint = "Copia non disponibile";
+      lyricsLines = [];
+    } finally {
+      lyricsLoading = false;
     }
   }
 
-  async function pushPlaybackSnapshot() {
+  function parseLrc(raw: string): LyricLine[] {
+    const out: LyricLine[] = [];
+    for (const line of raw.split(/\r?\n/)) {
+      const m = line.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
+      if (m) {
+        const sec = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
+        const text = m[3].trim();
+        if (text) out.push({ timeSec: sec, text });
+      }
+    }
+    return out;
+  }
+
+  const activeLyricIdx = $derived.by(() => {
+    let idx = -1;
+    for (let i = 0; i < lyricsLines.length; i++) {
+      if (playhead + 0.15 >= lyricsLines[i].timeSec) idx = i;
+      else break;
+    }
+    return idx;
+  });
+
+  function setInstrumentGain(id: InstrumentId, val: number) {
+    instrumentLevels = { ...instrumentLevels, [id]: val };
+    audioEngine.applyStemLevels(instrumentLevels);
+  }
+
+  function resetInstrumentGains() {
+    instrumentLevels = {
+      vocals: 1, drums: 1, bass: 1, guitar: 1, piano: 1, strings_synth: 1,
+    };
+    audioEngine.applyStemLevels(instrumentLevels);
+  }
+
+  function applyEqPreset(name: string) {
+    const arr = EQ_PRESETS[name];
+    if (!arr) return;
+    eqPreset = name;
+    eqGains = [...arr];
+    audioEngine.setEqualizer(eqEnabled, eqGains);
+  }
+
+  function setEqBand(idx: number, db: number) {
+    const copy = [...eqGains];
+    copy[idx] = db;
+    eqPreset = "Custom";
+    eqGains = copy;
+    audioEngine.setEqualizer(eqEnabled, eqGains);
+  }
+
+  function toggleEqEnabled(next: boolean) {
+    eqEnabled = next;
+    audioEngine.setEqualizer(eqEnabled, eqGains);
+  }
+
+  function toggleMetronome(isSmart = false) {
+    const nextState = isSmart ? !smartSyncActive : !metroRunning;
+    if (isSmart) {
+      smartSyncActive = nextState;
+      metroRunning = false;
+    } else {
+      metroRunning = nextState;
+      smartSyncActive = false;
+    }
+    if (nextState) {
+      metroStartedMs = performance.now();
+      metronomeEngine.start(metroBpm, metroBeats, metroDiv, metroSound, (beatIdx) => {
+        metroLitBeat = beatIdx;
+      });
+      const stepPendulum = () => {
+        if (!metroRunning && !smartSyncActive) {
+          pendulumDeg = 0;
+          return;
+        }
+        const elapsed = performance.now() - metroStartedMs;
+        const beatMs = 60000 / metroBpm;
+        const phase = (elapsed % (2 * beatMs)) / beatMs;
+        pendulumDeg = Math.sin(phase * Math.PI) * 24;
+        pendulumRaf = requestAnimationFrame(stepPendulum);
+      };
+      pendulumRaf = requestAnimationFrame(stepPendulum);
+    } else {
+      metronomeEngine.stop();
+      metroLitBeat = -1;
+      pendulumDeg = 0;
+    }
+  }
+
+  function onBpmChange(nextBpm: number) {
+    metroBpm = Math.max(30, Math.min(300, nextBpm));
+    if (metroRunning || smartSyncActive) {
+      metronomeEngine.updateParams(metroBpm, metroBeats, metroDiv, metroSound);
+    }
+  }
+
+  function tapTempo() {
+    const now = performance.now();
+    tapTimes = [...tapTimes.filter((t) => now - t < 2500), now];
+    if (tapTimes.length >= 2) {
+      const spans = [];
+      for (let i = 1; i < tapTimes.length; i++) spans.push(tapTimes[i] - tapTimes[i - 1]);
+      const avg = spans.reduce((a, b) => a + b, 0) / spans.length;
+      if (avg > 180) onBpmChange(Math.round(60000 / avg));
+    }
+  }
+
+  async function pushSnapshot() {
     try {
       await invoke("sync_desktop_playback_state", {
         snapshot: {
@@ -250,672 +610,826 @@
         },
       });
     } catch {
-      // ignore in browser-only preview
+      // ignore
     }
   }
 
-  async function openExternalUrl(url: string) {
+  async function regenerateToken() {
     try {
-      await invoke("open_external_url", { url });
-    } catch (error) {
-      message = String(error);
+      desktopInfo = await withTimeout(invoke<DesktopRemoteInfo>("regenerate_desktop_remote_token"), 2500, "Token");
+      updateQr(desktopInfo?.wsUrl);
+      remoteHint = "Nuovo token generato";
+    } catch (e) {
+      remoteHint = String(e);
     }
   }
 
-  async function search() {
-    const term = query.trim();
-    if (!term) return;
-    page = "Search";
-    busy = true;
-    message = "";
+  async function copyWsUrl() {
+    if (!desktopInfo?.wsUrl) return;
     try {
-      results = await invoke<Track[]>("search_music", { query: term });
-      if (results.length === 0) message = "Nessun brano trovato.";
-    } catch (error) {
-      message = String(error);
-    } finally {
-      busy = false;
+      await navigator.clipboard.writeText(desktopInfo.wsUrl);
+      remoteHint = "URL WebSocket copiato";
+    } catch {
+      remoteHint = "Copia non riuscita";
     }
   }
 
-  async function playFromQueue(list: Track[], index: number) {
-    if (index < 0 || index >= list.length) return;
-    queue = list;
-    queueIndex = index;
-    const track = list[index];
-    current = track;
-    playing = false;
-    message = "";
-    try {
-      if (!track.localUrl) {
-        const stream = await invoke<{ url: string; mimeType: string }>("resolve_stream", {
-          videoId: track.videoId,
-        });
-        audio.src = stream.url;
-      } else {
-        audio.src = track.localUrl;
-      }
-      audio.volume = volume;
-      await audio.play();
-      playing = true;
-      void pushPlaybackSnapshot();
-    } catch (error) {
-      message = String(error);
-    }
-  }
-
-  function playNext() {
-    if (queue.length === 0) return;
-    const nextIdx = queueIndex + 1;
-    if (nextIdx < queue.length) {
-      void playFromQueue(queue, nextIdx);
-    } else {
-      playing = false;
-      void pushPlaybackSnapshot();
-    }
-  }
-
-  function playPrevious() {
-    if (queue.length === 0) return;
-    if (playhead > 3) {
-      audio.currentTime = 0;
-      playhead = 0;
-      void pushPlaybackSnapshot();
-      return;
-    }
-    const prevIdx = Math.max(0, queueIndex - 1);
-    void playFromQueue(queue, prevIdx);
-  }
-
-  function togglePlayback() {
-    if (!current) return;
-    if (playing) {
-      audio.pause();
-      playing = false;
-      void pushPlaybackSnapshot();
-    } else {
-      void audio
-        .play()
-        .then(() => {
-          playing = true;
-          void pushPlaybackSnapshot();
-        })
-        .catch((error) => (message = String(error)));
-    }
-  }
-
-  function chooseLocalFiles(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
-    const additions = files.map((file, index): Track => ({
-      videoId: `local:${Date.now()}:${index}`,
-      title: file.name.replace(/\.[^.]+$/, ""),
-      artist: "File locale",
-      album: "",
-      localUrl: URL.createObjectURL(file),
-    }));
-    library = [...library, ...additions];
-    input.value = "";
-  }
-
-  function formatTime(value: number) {
-    if (!Number.isFinite(value) || value <= 0) return "0:00";
-    const mins = Math.floor(value / 60);
-    const secs = Math.floor(value % 60).toString().padStart(2, "0");
-    return `${mins}:${secs}`;
-  }
-
-  function onAudioTime() {
-    playhead = audio.currentTime || 0;
-  }
-
-  function onAudioMetadata() {
-    duration = audio.duration || 0;
-    void pushPlaybackSnapshot();
-  }
-
-  function onEnded() {
-    playNext();
-  }
-
-  function setVolume(event: Event) {
-    volume = Number((event.currentTarget as HTMLInputElement).value);
-    if (audio) audio.volume = volume;
-    void pushPlaybackSnapshot();
-  }
-
-  async function discoverRemote() {
+  async function scanAndroidDevices() {
     remoteBusy = true;
-    remoteMessage = "";
     try {
-      remoteDevices = await invoke<RemoteDevice[]>("discover_remote_devices");
-      if (remoteDevices.length === 0) {
-        remoteMessage = "Nessun telefono Spitify trovato sulla rete Wi-Fi.";
-      }
-    } catch (error) {
-      remoteMessage = String(error);
+      remoteDevices = await withTimeout(invoke<RemoteDevice[]>("discover_remote_devices"), 3500, "Ricerca LAN");
+      remoteHint = remoteDevices.length ? `${remoteDevices.length} telefoni trovati` : "Nessun telefono trovato sulla LAN";
+    } catch (e) {
+      remoteHint = String(e);
     } finally {
       remoteBusy = false;
     }
   }
 
-  async function connectRemote(address = remoteAddress) {
-    const target = address.trim();
-    if (!target) return;
+  async function pairAndroid(addr: string) {
     remoteBusy = true;
-    remoteMessage = "";
     try {
-      const connection = await invoke<RemoteConnection>("pair_remote_device", {
-        address: target,
-        deviceName: "Spitify Desktop",
-      });
-      remoteConnection = connection;
-      remoteAddress = connection.address;
-      remoteQueue = [];
-      await refreshRemoteStatus();
-      await syncRemoteQueue();
-      remoteMessage = `Connesso a ${connection.name}.`;
-    } catch (error) {
-      remoteConnection = null;
-      remoteStatus = null;
-      remoteMessage = String(error);
+      remoteConnection = await withTimeout(
+        invoke<RemoteConnection>("pair_remote_device", { address: addr, deviceName: desktopInfo?.deviceName ?? "Spitify PC" }),
+        4500,
+        "Abbinamento",
+      );
+      await pollRemoteStatus();
+      remoteHint = `Abbinato a ${remoteConnection.name}`;
+    } catch (e) {
+      remoteHint = String(e);
     } finally {
       remoteBusy = false;
     }
   }
 
-  function disconnectRemote() {
-    remoteConnection = null;
-    remoteStatus = null;
-    remoteQueue = [];
-    remoteMessage = "Disconnesso da Android.";
-  }
-
-  async function refreshRemoteStatus(silent = false) {
+  async function pollRemoteStatus() {
     if (!remoteConnection) return;
     try {
-      remoteStatus = await invoke<RemoteStatus>("get_remote_status", {
-        address: remoteConnection.address,
-        token: remoteConnection.token,
-      });
-    } catch (error) {
-      if (!silent) remoteMessage = String(error);
+      remoteStatus = await withTimeout(
+        invoke<RemoteStatus>("get_remote_status", { address: remoteConnection.address, token: remoteConnection.token }),
+        2500,
+        "Stato telefono",
+      );
+    } catch {
+      // keep stale state until reconnect
     }
   }
 
-  async function syncRemoteQueue() {
+  async function sendToAndroid(command: string, extra: Record<string, unknown> = {}) {
     if (!remoteConnection) return;
-    remoteBusy = true;
-    try {
-      const result = await invoke<{ queue: RemoteTrack[] }>("get_remote_queue", {
-        address: remoteConnection.address,
-        token: remoteConnection.token,
-      });
-      remoteQueue = result.queue;
-      remoteMessage = `Coda sincronizzata (${remoteQueue.length} brani).`;
-    } catch (error) {
-      remoteMessage = String(error);
-    } finally {
-      remoteBusy = false;
-    }
-  }
-
-  async function controlRemote(command: string, value?: number) {
-    if (!remoteConnection) return;
-    remoteBusy = true;
     try {
       await invoke("control_remote", {
         address: remoteConnection.address,
         token: remoteConnection.token,
         command,
-        positionMs: command === "seek" ? value : null,
-        volume: command === "volume" ? value : null,
+        ...extra,
       });
-      await refreshRemoteStatus();
-    } catch (error) {
-      remoteMessage = String(error);
-    } finally {
-      remoteBusy = false;
+      await pollRemoteStatus();
+    } catch (e) {
+      remoteHint = String(e);
     }
+  }
+
+  async function openExternal(url: string) {
+    try { await invoke("open_external_url", { url }); } catch { /* ignore */ }
+  }
+
+  function fmtTime(s: number) {
+    if (!Number.isFinite(s) || s < 0) return "0:00";
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${m}:${String(sec).padStart(2, "0")}`;
   }
 </script>
 
-<svelte:head>
-  <title>Spitify</title>
-  <meta name="theme-color" content="#111312" />
-</svelte:head>
+<div class="app-canvas">
+  <!-- Hidden shared audio element wired to 15-band Web Audio EQ + Stem Crossover + Analyser -->
+  <audio
+    bind:this={audio}
+    ontimeupdate={() => (playhead = audio?.currentTime || 0)}
+    ondurationchange={() => (duration = audio?.duration || 0)}
+    onended={() => { playing = false; playNext(); }}
+    onplay={() => { playing = true; void pushSnapshot(); }}
+    onpause={() => { playing = false; void pushSnapshot(); }}
+  ></audio>
 
-<div class="window">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <button type="button" class="brand-mark" style="background:transparent;border:0;padding:0;" onclick={() => (tab = "Home")}>
+      <div class="brand-badge">S</div>
       <span>Spitify</span>
-    </div>
+    </button>
 
-    <nav aria-label="Main navigation">
-      {#each ["Home", "Search", "Your Library", "Controllo Remoto / Dispositivi"] as item}
-        <button class:active={page === item} class="nav-item" onclick={() => (page = item)}>
-          {#if item === "Home"}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
-          {:else if item === "Search"}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
-          {:else if item === "Your Library"}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16" /><path d="M7 5v14" /></svg>
-          {:else}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" /><rect x="15" y="9" width="6" height="11" rx="1.5" /></svg>
-          {/if}
-          <span>{item}</span>
-        </button>
-      {/each}
-    </nav>
+    <form class="search-bar glass-pill" onsubmit={runSearch}>
+      <span>⌕</span>
+      <input bind:value={query} placeholder="Cerca brani, artisti o accordi su Spitify…" aria-label="Cerca musica" />
+      <button type="submit" class="btn-primary" disabled={searching || !query.trim()}>
+        {searching ? "Cerco…" : "Cerca"}
+      </button>
+    </form>
 
-    <div class="sidebar-bottom">
-      <div class="profile-mark">G</div>
-      <div class="profile-copy"><strong>Sviluppato da Gabribu</strong><span>Spitify Desktop Console</span></div>
-    </div>
-  </aside>
-
-  <main class="content">
-    <header class="topbar">
-      <div class="back-forward" aria-hidden="true"><span>‹</span><span>›</span></div>
-      <form class="search-box" onsubmit={(event) => { event.preventDefault(); void search(); }}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
-        <input id="main-search" bind:value={query} placeholder="Cosa vuoi ascoltare?" aria-label="Search music" />
-        <button type="submit" disabled={busy || !query.trim()}>{busy ? "Cerco…" : "Cerca"}</button>
-      </form>
-      <button
-        class="refresh-button"
-        disabled={refreshing}
-        onclick={() => void refreshAll()}
-        title="Aggiorna stato server e connessione LAN"
-      >
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <button class="btn-glass" onclick={() => void refreshAllNonBlocking()} disabled={refreshing}>
         {refreshing ? "Aggiorno…" : "↻ Aggiorna"}
       </button>
       <button
-        class="version"
-        onclick={() => void openExternalUrl("https://spitify-website.vercel.app/")}
-        title="spitify-website.vercel.app"
+        class="profile-btn"
+        onclick={() => (showProfileSheet = true)}
+        title="Profilo Spitify & Wrapped"
+        aria-label="Apri menu profilo"
       >
-        v5.9.4
+        G
       </button>
-    </header>
+    </div>
+  </header>
 
-    <section class="page-scroll">
-      {#if page === "Home"}
-        <div class="hero">
-          <div class="hero-copy">
-            <p class="eyebrow">CONSOLE DESKTOP SPITIFY</p>
-            <h1>La tua musica,<br />su grande schermo.</h1>
-            <p>Cerca brani, riproduci file locali o controlla il PC direttamente dal telefono con QR Code.</p>
-            <div class="hero-actions">
-              <button class="primary-button" onclick={() => document.querySelector<HTMLInputElement>("#main-search")?.focus()}>Esplora musica</button>
-              <button class="secondary-button" onclick={() => (page = "Controllo Remoto / Dispositivi")}>Abbina telefono (QR)</button>
-            </div>
+  <!-- MAIN CONTENT -->
+  <main class="main-scroll">
+    {#if statusBanner}
+      <div class="glass-panel row-between" style="padding: 10px 16px; margin-bottom: 14px; border-color: rgba(255,209,102,0.4);">
+        <span style="font-size: 13px;">{statusBanner}</span>
+        <button class="btn-glass" style="height: 30px;" onclick={() => (statusBanner = "")}>OK</button>
+      </div>
+    {/if}
+
+    {#if tab === "Home"}
+      <section class="hero-glass glass-panel">
+        <div>
+          <p class="eyebrow">SPITIFY DESKTOP • LIQUID GLASS</p>
+          <h1>Musica pura, strumenti<br />e sincronia al millesimo.</h1>
+          <p>
+            Ascolta i tuoi brani con equalizzatore a 15 bande, isola Voce, Batteria o Chitarra con partitura Live e controlla tutto anche dal tuo telefono in Impostazioni.
+          </p>
+          <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
+            <label class="btn-primary" style="display: inline-flex; align-items: center;">
+              ＋ Aggiungi Audio Locale
+              <input type="file" accept="audio/*" multiple hidden onchange={chooseLocalFiles} />
+            </label>
+            <button class="btn-glass" onclick={() => (tab = "Metronomo")}>Apri Metronomo</button>
+            <button class="btn-glass" onclick={() => { showSettings = true; settingsTab = "Controllo Remoto"; }}>
+              Collega Telefono
+            </button>
           </div>
-          <div class="hero-orbit"><div class="hero-disc"><div class="disc-center"></div></div></div>
         </div>
+        <div class="art-box" style="width: 150px; border-radius: 28px; flex-shrink: 0;">♪</div>
+      </section>
 
-        <div class="section-heading">
-          <div><p class="eyebrow">ACCESSO RAPIDO</p><h2>Inizia da qui</h2></div>
+      {#if searchResults.length}
+        <div class="row-between" style="margin: 18px 0 10px;">
+          <div><p class="eyebrow">RISULTATI RICERCA</p><h2 style="margin:0;">{query}</h2></div>
+          <button class="btn-glass" onclick={() => (searchResults = [])}>Pulisci</button>
         </div>
-        <div class="quick-grid">
-          <button class="quick-card" onclick={() => (page = "Search")}>
-            <span class="quick-icon">⌕</span><strong>Cerca brani</strong><span>Trova tracce e avvia la coda PC</span>
-          </button>
-          <label class="quick-card file-card">
-            <span class="quick-icon">＋</span><strong>Libreria locale</strong><span>Aggiungi file audio da questo PC</span>
-            <input type="file" accept="audio/*" multiple onchange={chooseLocalFiles} />
-          </label>
+        <div class="cards-grid">
+          {#each searchResults as track, i}
+            <button class="track-card glass-panel" onclick={() => void playFromQueue(searchResults, i)}>
+              <div class="art-box">
+                {#if track.artworkUrl}<img src={track.artworkUrl} alt="" />{:else}♫{/if}
+              </div>
+              <div class="track-title">{track.title}</div>
+              <div class="track-sub">{track.artist}</div>
+            </button>
+          {/each}
         </div>
+      {/if}
 
-        {#if results.length}
-          <div class="section-heading"><div><p class="eyebrow">RICERCA RECENTE</p><h2>Risultati</h2></div><button class="text-button" onclick={() => (page = "Search")}>Vedi tutti</button></div>
-          {@render TrackList(results)}
-        {/if}
-      {:else if page === "Search"}
-        <div class="section-heading page-title"><div><p class="eyebrow">SCOPRI</p><h1>Cerca musica</h1></div></div>
-        {#if busy}
-          <div class="empty-state"><div class="spinner"></div><p>Ricerca in corso…</p></div>
-        {:else if results.length}
-          {@render TrackList(results)}
-        {:else}
-          <div class="empty-state"><div class="empty-note">⌕</div><h2>Cerca un brano o un artista</h2><p>I risultati compariranno qui.</p></div>
-        {/if}
-      {:else if page === "Your Library"}
-        <div class="section-heading page-title">
-          <div><p class="eyebrow">SU QUESTO PC</p><h1>La tua libreria</h1></div>
-          <label class="primary-button file-button">Aggiungi file audio<input type="file" accept="audio/*" multiple onchange={chooseLocalFiles} /></label>
+      {#if homePicks.length}
+        <div class="row-between" style="margin: 22px 0 10px;">
+          <div><p class="eyebrow">CONSIGLIATI OGGI</p><h2 style="margin:0;">Selezioni Popolari</h2></div>
         </div>
-        {#if library.length}
-          {@render TrackList(library)}
+        <div class="cards-grid">
+          {#each homePicks as track, i}
+            <button class="track-card glass-panel" onclick={() => void playFromQueue(homePicks, i)}>
+              <div class="art-box">
+                {#if track.artworkUrl}<img src={track.artworkUrl} alt="" />{:else}♪{/if}
+              </div>
+              <div class="track-title">{track.title}</div>
+              <div class="track-sub">{track.artist}</div>
+            </button>
+          {/each}
+        </div>
+      {:else if !searchResults.length && !library.length}
+        <div class="glass-panel" style="padding: 26px; text-align: center;">
+          <p class="eyebrow">PRONTO ALL'ASCOLTO</p>
+          <h3 style="margin: 4px 0;">Cerca un brano in alto oppure carica file audio dal PC</h3>
+          <p style="color: var(--muted); margin: 0;">Avvio istantaneo anche offline grazie alla libreria locale e al motore Web Audio.</p>
+        </div>
+      {/if}
+
+    {:else if tab === "Statistiche"}
+      <div class="row-between" style="margin-bottom: 16px;">
+        <div><p class="eyebrow">ANALISI ASCOLTI PC</p><h1 style="margin:0;">Le tue Statistiche</h1></div>
+        <button class="btn-primary" onclick={() => (showWrapped = true)}>Apri Spitify Wrapped 2026</button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px;">
+        <div class="glass-panel" style="padding: 20px;">
+          <p class="eyebrow">MINUTI ASCOLTATI</p>
+          <strong style="font-size: 32px; color: var(--accent);">{Math.round(totalMinutes)} min</strong>
+        </div>
+        <div class="glass-panel" style="padding: 20px;">
+          <p class="eyebrow">BRANI TRACCIATI</p>
+          <strong style="font-size: 32px;">{topTracksList.length}</strong>
+        </div>
+        <div class="glass-panel" style="padding: 20px;">
+          <p class="eyebrow">ARTISTA #1</p>
+          <strong style="font-size: 22px;">{topArtistsList[0]?.name ?? "Nessuno ancora"}</strong>
+        </div>
+      </div>
+
+      <div class="glass-panel" style="padding: 20px;">
+        <p class="eyebrow">TOP BRANI</p>
+        {#if topTracksList.length}
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+            {#each topTracksList.slice(0, 10) as t, idx}
+              <div class="row-between" style="padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.05);">
+                <span><strong style="color: var(--accent);">#{idx + 1}</strong> {t.title} — <span style="color: var(--muted);">{t.artist}</span></span>
+                <span style="color: var(--muted); font-size: 13px;">{t.plays} play • {t.minutes.toFixed(1)} min</span>
+              </div>
+            {/each}
+          </div>
         {:else}
-          <div class="empty-state"><div class="empty-note">♫</div><h2>La tua libreria inizia qui</h2><p>Aggiungi file audio salvati sul PC.</p></div>
+          <p style="color: var(--muted);">Ascolta qualsiasi traccia per vedere le statistiche qui in tempo reale.</p>
         {/if}
+      </div>
+
+    {:else if tab === "Libreria"}
+      <div class="row-between" style="margin-bottom: 16px;">
+        <div><p class="eyebrow">RACCOLTA LOCALE & CODA</p><h1 style="margin:0;">La tua Libreria</h1></div>
+        <label class="btn-primary" style="display: inline-flex; align-items: center;">
+          ＋ Carica File Audio
+          <input type="file" accept="audio/*" multiple hidden onchange={chooseLocalFiles} />
+        </label>
+      </div>
+      {#if library.length}
+        <div class="cards-grid">
+          {#each library as track, i}
+            <button class="track-card glass-panel" onclick={() => void playFromQueue(library, i)}>
+              <div class="art-box">♫</div>
+              <div class="track-title">{track.title}</div>
+              <div class="track-sub">{track.artist}</div>
+            </button>
+          {/each}
+        </div>
       {:else}
-        <div class="section-heading page-title">
-          <div><p class="eyebrow">SPITIFY CONNECT • LAN / WI-FI</p><h1>Controllo Remoto / Dispositivi</h1></div>
-          <button class="secondary-button" onclick={() => (showReverseRemote = !showReverseRemote)}>
-            {showReverseRemote ? "Mostra QR PC" : "Controlla telefono da PC"}
-          </button>
+        <div class="glass-panel" style="padding: 36px; text-align: center;">
+          <h3>Nessun file locale caricato</h3>
+          <p style="color: var(--muted);">Seleziona MP3, FLAC o WAV dal tuo computer: suoneranno istantaneamente attraverso il mixer strumenti & EQ.</p>
+        </div>
+      {/if}
+
+    {:else if tab === "Metronomo"}
+      <div class="glass-panel" style="padding: 28px; max-width: 760px; margin: 0 auto;">
+        <div class="row-between" style="margin-bottom: 18px;">
+          <div>
+            <p class="eyebrow">CLOCK HARDWARE WEB AUDIO (PRECISIONE ASSOLUTA)</p>
+            <h1 style="margin:0;">{metroBpm} BPM</h1>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn-glass" onclick={tapTempo}>Tap Tempo</button>
+            <button class="btn-primary" onclick={() => toggleMetronome(false)}>
+              {metroRunning ? "■ Ferma" : "▶ Avvia Metronomo"}
+            </button>
+          </div>
         </div>
 
-        {#if !showReverseRemote}
-          <div class="remote-card pairing-grid">
-            <div class="qr-panel">
-              {#if qrSvg}
-                <svg class="qr-svg" viewBox={qrSvg.viewBox} role="img" aria-label="QR Code abbinamento LAN">
-                  <rect width="100%" height="100%" fill="#ffffff" />
-                  <path d={qrSvg.path} fill="#111312" />
-                </svg>
-              {:else}
-                <div class="qr-placeholder">QR non pronto</div>
-              {/if}
-            </div>
-            <div class="pairing-details">
-              <p class="eyebrow">SCANSIONA DALL'APP ANDROID</p>
-              <h2>{desktopInfo?.deviceName ?? "Spitify Desktop"}</h2>
-              <p class="pairing-sub">
-                Apri <strong>Impostazioni → Collegamento Desktop</strong> sul telefono sulla stessa rete Wi-Fi.
-                Il PC è anche rilevabile automaticamente via UDP (porta {desktopInfo?.discoveryPort ?? 8768}).
-              </p>
-              <div class="url-box">
-                <code>{desktopInfo?.wsUrl ?? "Avvio server WebSocket…"}</code>
-              </div>
-              <div class="pairing-actions">
-                <button class="primary-button" onclick={copyPairingUrl}>Copia link</button>
-                <button class="secondary-button" disabled={refreshing} onclick={() => void refreshAll()}>
-                  {refreshing ? "Aggiorno…" : "Aggiorna"}
-                </button>
-                <button class="secondary-button" onclick={regenerateToken}>Rigenera token</button>
-                <span class="status-pill" class:online={(desktopInfo?.connectedClients ?? 0) > 0}>
-                  {(desktopInfo?.connectedClients ?? 0) > 0
-                    ? `${desktopInfo?.connectedClients} telefono connesso`
-                    : desktopInfo?.serverError
-                      ? "Errore porta 8767"
-                      : "In attesa di connessione"}
-                </span>
-              </div>
-              {#if desktopStatusNote}<p class="remote-message">{desktopStatusNote}</p>{/if}
-              {#if copyHint}<p class="remote-message">{copyHint}</p>{/if}
-            </div>
+        <!-- Visual Pendulum & LEDs -->
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px 0 20px;">
+          <div style="height: 110px; display: flex; align-items: flex-end; justify-content: center;">
+            <div style="width: 6px; height: 96px; border-radius: 99px; background: linear-gradient(180deg, var(--accent), #fff); transform-origin: bottom center; transform: rotate({pendulumDeg}deg);"></div>
           </div>
+          <div class="led-row">
+            {#each Array(metroBeats) as _, idx}
+              <div class="led-dot" class:accent={idx === 0} class:lit={metroLitBeat === idx && metroRunning}></div>
+            {/each}
+          </div>
+        </div>
 
-          {#if queue.length}
-            <div class="section-heading"><div><p class="eyebrow">CODA PC SINCRONIZZATA</p><h2>Coda attiva ({queue.length})</h2></div></div>
-            <div class="remote-queue">
-              {#each queue as track, index (`${index}-${track.videoId}`)}
-                <button class="remote-queue-row" class:current-row={index === queueIndex} onclick={() => playFromQueue(queue, index)}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <div class="track-copy"><strong>{track.title}</strong><span>{track.artist}</span></div>
-                  <small>{index === queueIndex ? "In riproduzione" : ""}</small>
+        <input
+          class="slider-clean"
+          type="range"
+          min="30"
+          max="300"
+          value={metroBpm}
+          oninput={(e) => onBpmChange(Number((e.currentTarget as HTMLInputElement).value))}
+        />
+
+        <div style="display: flex; gap: 14px; flex-wrap: wrap; margin-top: 18px;">
+          <div>
+            <span class="eyebrow">Metro</span>
+            <div style="display: flex; gap: 6px;">
+              {#each [2, 3, 4, 5, 6] as b}
+                <button class="btn-glass" style="height: 32px; background: {metroBeats === b ? 'rgba(110,247,178,0.22)' : ''};" onclick={() => { metroBeats = b; onBpmChange(metroBpm); }}>
+                  {b}/4
                 </button>
               {/each}
             </div>
-          {/if}
-        {:else}
-          <div class="remote-card">
-            {#if remoteConnection && remoteStatus}
-              <div class="remote-connected">
-                <div class="remote-device-heading">
-                  <div><p class="eyebrow">DISPOSITIVO CONNESSO</p><h2>Spitify su Android</h2><span>{remoteConnection.address}</span></div>
-                  <div class="pairing-actions">
-                    <button class="secondary-button" disabled={remoteBusy} onclick={syncRemoteQueue}>Sincronizza coda</button>
-                    <button class="text-button" onclick={disconnectRemote}>Disconnetti</button>
-                  </div>
-                </div>
-                <div class="remote-track">
-                  <div class="cover-placeholder">♫</div>
-                  <div class="track-copy"><strong>{remoteStatus.title || "Nessun brano"}</strong><span>{remoteStatus.artist || remoteStatus.album || "Avvia la riproduzione su Android"}</span></div>
-                </div>
-                <div class="remote-controls">
-                  <button class="icon-button" aria-label="Previous track" disabled={remoteBusy} onclick={() => controlRemote("previous")}>‹</button>
-                  <button class="play-button" aria-label={remoteStatus.playing ? "Pause" : "Play"} disabled={remoteBusy} onclick={() => controlRemote(remoteStatus!.playing ? "pause" : "play")}>{remoteStatus.playing ? "Ⅱ" : "▶"}</button>
-                  <button class="icon-button" aria-label="Next track" disabled={remoteBusy} onclick={() => controlRemote("next")}>›</button>
-                </div>
-                <div class="remote-seek">
-                  <span>{formatTime(remoteStatus.position / 1000)}</span>
-                  <input aria-label="Seek Android playback" type="range" min="0" max={remoteStatus.duration || 1} step="1000" value={remoteStatus.position} oninput={(event) => controlRemote("seek", Number((event.currentTarget as HTMLInputElement).value))} />
-                  <span>{formatTime(remoteStatus.duration / 1000)}</span>
-                </div>
-                <label class="remote-volume"><span>Volume</span><input aria-label="Android volume" type="range" min="0" max="1" step="0.01" value={remoteStatus.volume} oninput={(event) => controlRemote("volume", Number((event.currentTarget as HTMLInputElement).value))} /><span>{Math.round(remoteStatus.volume * 100)}%</span></label>
-              </div>
-            {:else}
-              <div class="remote-intro">
-                <h2>Controlla Android dal PC</h2>
-                <p>Attiva il server remoto su Android mentre entrambi i dispositivi sono sullo stesso Wi-Fi.</p>
-              </div>
-              <button class="primary-button" disabled={remoteBusy} onclick={discoverRemote}>{remoteBusy ? "Ricerca…" : "Trova dispositivo Android"}</button>
-              {#if remoteDevices.length}
-                <div class="device-list">
-                  {#each remoteDevices as device (device.address)}
-                    <button class="device-row" disabled={remoteBusy} onclick={() => connectRemote(device.address)}>
-                      <span><strong>{device.name}</strong><small>{device.address}</small></span><span class="row-play">Connetti</span>
-                    </button>
-                  {/each}
-                </div>
-              {/if}
-              <form class="manual-connect" onsubmit={(event) => { event.preventDefault(); void connectRemote(); }}>
-                <label for="remote-address">Oppure inserisci l'IP Android</label>
-                <div><input id="remote-address" bind:value={remoteAddress} placeholder="192.168.1.25" autocomplete="off" /><button class="secondary-button" disabled={remoteBusy || !remoteAddress.trim()}>Connetti</button></div>
-              </form>
-            {/if}
-            {#if remoteMessage}<p class="remote-message" role="status">{remoteMessage}</p>{/if}
           </div>
-        {/if}
-      {/if}
-
-      {#if message}
-        <div class="notice" role="status">{message}</div>
-      {/if}
-    </section>
+          <div>
+            <span class="eyebrow">Suddivisioni</span>
+            <div style="display: flex; gap: 6px;">
+              {#each [[1, "¼"], [2, "⅛"], [3, "⅜"], [4, "⅟₁₆"]] as [d, lbl]}
+                <button class="btn-glass" style="height: 32px; background: {metroDiv === d ? 'rgba(110,247,178,0.22)' : ''};" onclick={() => { metroDiv = Number(d); onBpmChange(metroBpm); }}>
+                  {lbl}
+                </button>
+              {/each}
+            </div>
+          </div>
+          <div>
+            <span class="eyebrow">Suono</span>
+            <div style="display: flex; gap: 6px;">
+              {#each [["wood", "Legno"], ["beep", "Beep"], ["rimshot", "Rimshot"], ["cowbell", "Cowbell"]] as [id, label]}
+                <button class="btn-glass" style="height: 32px; background: {metroSound === id ? 'rgba(110,247,178,0.22)' : ''};" onclick={() => { metroSound = id as ClickKind; onBpmChange(metroBpm); }}>
+                  {label}
+                </button>
+              {/each}
+            </div>
+          </div>
+        </div>
+      </div>
+    {/if}
   </main>
 
-  <footer class="player-bar">
-    <div class="now-playing">
-      {#if current?.artworkUrl}
-        <img src={current.artworkUrl} alt="" />
-      {:else}
-        <div class="cover-placeholder">♫</div>
-      {/if}
-      <div class="track-copy">
-        <strong title={current?.title ?? ""}>{current?.title ?? "Scegli un brano"}</strong>
-        <span>{current?.artist ?? "Spitify"}</span>
+  <!-- FLOATING LIQUID GLASS MINI PLAYER & NAVIGATION PILL -->
+  <div class="floating-dock">
+    {#if current}
+      <div
+        class="mini-player glass-panel"
+        onclick={() => (playerOpen = true)}
+        onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") playerOpen = true; }}
+        role="button"
+        tabindex="0"
+      >
+        <div class="mini-art">
+          {#if current.artworkUrl}<img src={current.artworkUrl} alt="" />{:else}♫{/if}
+        </div>
+        <div style="min-width: 0; flex: 1;">
+          <div class="track-title">{current.title}</div>
+          <div class="track-sub">{current.artist} • {fmtTime(playhead)} / {fmtTime(duration)}</div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;" onclick={(e) => e.stopPropagation()} role="none">
+          <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={playPrev} aria-label="Precedente">⏮</button>
+          <button class="btn-primary" onclick={togglePlay}>{playing ? "❚❚" : "▶"}</button>
+          <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={playNext} aria-label="Successivo">⏭</button>
+        </div>
       </div>
-    </div>
-    <div class="player-controls">
-      <div class="control-row">
-        <button class="icon-button secondary-control" aria-label="Previous track" disabled={!queue.length} onclick={playPrevious}>‹</button>
-        <button class="play-button" aria-label={playing ? "Pause" : "Play"} onclick={togglePlayback}>{playing ? "Ⅱ" : "▶"}</button>
-        <button class="icon-button secondary-control" aria-label="Next track" disabled={!queue.length} onclick={playNext}>›</button>
-      </div>
-      <div class="seek-row">
-        <span>{formatTime(playhead)}</span>
-        <input aria-label="Seek" type="range" min="0" max={duration || 1} step="1" value={playhead} oninput={(event) => { playhead = Number((event.currentTarget as HTMLInputElement).value); if (audio) audio.currentTime = playhead; void pushPlaybackSnapshot(); }} />
-        <span>{formatTime(duration)}</span>
-      </div>
-    </div>
-    <div class="player-volume">
-      <span aria-hidden="true">◖</span>
-      <input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={volume} oninput={setVolume} />
-    </div>
-  </footer>
+    {/if}
 
-  <audio bind:this={audio} ontimeupdate={onAudioTime} onloadedmetadata={onAudioMetadata} onended={onEnded}></audio>
-</div>
-
-{#snippet TrackList(tracks: Track[])}
-  <div class="track-list">
-    <div class="track-header"><span>#</span><span>Titolo</span><span>Album</span><span class="duration-heading">Azione</span></div>
-    {#each tracks as track, index (track.videoId)}
-      <button class="track-row" onclick={() => playFromQueue(tracks, index)}>
-        <span class="track-number">{String(index + 1).padStart(2, "0")}</span>
-        <span class="track-title">
-          {#if track.artworkUrl}<img src={track.artworkUrl} alt="" />{:else}<span class="cover-placeholder small">♫</span>{/if}
-          <span class="track-copy"><strong>{track.title}</strong><span>{track.artist}</span></span>
-        </span>
-        <span class="album-name">{track.album || (track.localUrl ? "File locale" : "YouTube Music")}</span>
-        <span class="row-play">▶</span>
-      </button>
-    {/each}
+    <nav class="bottom-nav glass-pill" aria-label="Navigazione principale">
+      {#each [["Home", "⌂"], ["Statistiche", "◔"], ["Libreria", "▤"], ["Metronomo", "◷"]] as [name, icon]}
+        <button class="nav-pill-btn" class:active={tab === name} onclick={() => (tab = name as MainTab)}>
+          <span>{icon}</span>
+          <span>{name}</span>
+        </button>
+      {/each}
+    </nav>
   </div>
-{/snippet}
 
-<style>
-  :global(*) { box-sizing: border-box; }
-  :global(html, body, #app) { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111312; color: #f3f5f2; font-family: "Segoe UI", "Inter", sans-serif; }
-  :global(button, input) { font: inherit; }
-  :global(button) { color: inherit; }
-  .window { height: 100vh; display: grid; grid-template-columns: 244px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 92px; background: #111312; }
-  .sidebar { grid-row: 1 / 3; background: #171a18; border-right: 1px solid #252a27; display: flex; flex-direction: column; padding: 26px 14px 18px; min-width: 0; }
-  .brand { display: flex; align-items: center; gap: 12px; padding: 0 12px 34px; font-size: 22px; font-weight: 750; letter-spacing: -.5px; }
-  .brand-mark { width: 25px; height: 25px; display: flex; align-items: center; justify-content: space-between; }
-  .brand-mark span { width: 3px; border-radius: 6px; background: #2ed276; }
-  .brand-mark span:nth-child(1), .brand-mark span:nth-child(5) { height: 9px; }
-  .brand-mark span:nth-child(2), .brand-mark span:nth-child(4) { height: 17px; }
-  .brand-mark span:nth-child(3) { height: 24px; }
-  nav { display: grid; gap: 5px; }
-  .nav-item { width: 100%; min-height: 46px; border: 0; border-radius: 12px; background: transparent; color: #9da69f; display: flex; align-items: center; gap: 12px; padding: 8px 13px; text-align: left; cursor: pointer; font-size: 13.5px; font-weight: 600; }
-  .nav-item svg, .search-box svg { width: 19px; height: 19px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .nav-item:hover { color: #e9eee9; background: #202522; }
-  .nav-item.active { color: #f3f5f2; background: #222a25; }
-  .nav-item.active svg { color: #55db8b; }
-  .sidebar-bottom { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 14px 9px 2px; border-top: 1px solid #2a302c; }
-  .profile-mark { width: 35px; height: 35px; border-radius: 50%; display: grid; place-items: center; background: #29352d; color: #5ae08d; font-weight: 700; }
-  .profile-copy, .track-copy { min-width: 0; display: grid; gap: 4px; }
-  .profile-copy strong { font-size: 12px; }
-  .profile-copy span { color: #89928b; font-size: 11px; }
-  .content { display: grid; grid-template-rows: 76px minmax(0, 1fr); min-width: 0; }
-  .topbar { display: flex; align-items: center; gap: 20px; padding: 0 32px; border-bottom: 1px solid #252a27; }
-  .back-forward { display: flex; gap: 8px; color: #79827b; font-size: 26px; }
-  .search-box { height: 42px; max-width: 650px; width: min(58vw, 650px); background: #1d221f; border: 1px solid #2a312c; border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 0 9px 0 13px; color: #9da69f; }
-  .search-box:focus-within { border-color: #4a9367; box-shadow: 0 0 0 3px #2b6b4638; }
-  .search-box input { flex: 1; min-width: 0; border: 0; outline: 0; color: #f3f5f2; background: transparent; font-size: 13px; }
-  .search-box input::placeholder { color: #818b83; }
-  .search-box button, .primary-button { border: 0; border-radius: 9px; background: #2ed276; color: #10251a; padding: 9px 15px; font-weight: 700; font-size: 12px; cursor: pointer; }
-  .search-box button:disabled { opacity: .5; cursor: default; }
-  .refresh-button { margin-left: auto; font-size: 11.5px; font-weight: 600; color: #b6c1b9; border: 1px solid #2e3b32; background: #19211c; border-radius: 999px; padding: 6px 13px; cursor: pointer; }
-  .refresh-button:hover:not(:disabled) { color: #f3f5f2; border-color: #4a9367; }
-  .refresh-button:disabled { opacity: .6; cursor: default; }
-  .version { font-size: 11px; color: #89928b; letter-spacing: .5px; border: 1px solid #2a312c; background: #191d1a; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
-  .version:hover { color: #e9eee9; border-color: #3b5745; }
-  .page-scroll { overflow: auto; padding: 28px 34px 36px; }
-  .hero { min-height: 260px; border-radius: 20px; padding: 32px 38px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; background: radial-gradient(ellipse at 75% 30%, #234f36 0%, #1c3326 25%, #1c2420 66%, #1b201d 100%); border: 1px solid #2a3a2f; }
-  .hero-copy { position: relative; z-index: 1; }
-  .hero-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .eyebrow { margin: 0 0 10px; color: #66dd95; font-size: 10px; letter-spacing: 1.6px; font-weight: 750; }
-  h1, h2, p { margin-top: 0; }
-  .hero h1 { margin: 0; font-size: clamp(32px, 3.5vw, 48px); line-height: 1.02; letter-spacing: -1.7px; }
-  .hero-copy > p:not(.eyebrow) { margin: 13px 0 21px; color: #b6c1b9; font-size: 13px; max-width: 480px; }
-  .primary-button { display: inline-flex; align-items: center; justify-content: center; }
-  .primary-button:hover, .search-box button:hover { background: #55e292; }
-  .hero-orbit { width: 230px; height: 230px; margin-right: 45px; border-radius: 50%; display: grid; place-items: center; background: #6bed9c12; box-shadow: 0 0 0 24px #6bed9c0b, 0 0 0 50px #6bed9c08; }
-  .hero-disc { width: 165px; height: 165px; border-radius: 50%; background: repeating-radial-gradient(circle, #151b17 0 2px, #202c24 3px 4px); display: grid; place-items: center; box-shadow: 0 24px 60px #0008; }
-  .disc-center { width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #39d97d, #157443); border: 8px solid #222b25; }
-  .section-heading { display: flex; justify-content: space-between; align-items: end; margin: 30px 0 13px; gap: 16px; }
-  .section-heading .eyebrow { margin-bottom: 5px; }
-  .section-heading h2 { margin: 0; font-size: 20px; letter-spacing: -.4px; }
-  .page-title { margin: 4px 0 24px; }
-  .page-title h1 { margin: 0; font-size: 30px; letter-spacing: -1px; }
-  .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(190px, 1fr)); gap: 13px; max-width: 760px; }
-  .quick-card { min-height: 112px; display: grid; grid-template-columns: 46px 1fr; grid-template-rows: 1fr 1fr; align-items: end; column-gap: 13px; text-align: left; padding: 17px; border: 1px solid #2a302c; border-radius: 14px; background: #191d1a; cursor: pointer; }
-  .quick-card:hover { background: #202722; border-color: #3b5745; }
-  .quick-icon { grid-row: 1 / 3; align-self: center; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; color: #65e49a; background: #2ed27618; font-size: 27px; }
-  .quick-card strong { align-self: end; font-size: 14px; }
-  .quick-card > span:last-of-type { align-self: start; color: #929c94; font-size: 11px; margin-top: 5px; }
-  .quick-card input, .file-button input { display: none; }
-  .file-card { cursor: pointer; }
-  .text-button { padding: 5px 0; border: 0; background: none; color: #74d99a; cursor: pointer; font-size: 12px; }
-  .track-list { display: grid; }
-  .track-header, .track-row { display: grid; grid-template-columns: 38px minmax(240px, 1.6fr) minmax(130px, 1fr) 48px; gap: 12px; align-items: center; }
-  .track-header { padding: 0 12px 9px; border-bottom: 1px solid #303632; color: #858f87; font-size: 10px; text-transform: uppercase; letter-spacing: .9px; }
-  .track-row { width: 100%; min-height: 62px; padding: 6px 12px; text-align: left; border: 0; border-radius: 9px; background: transparent; cursor: pointer; color: #b9c1bb; font-size: 12px; }
-  .track-row:hover { background: #1e2420; color: #f2f5f2; }
-  .track-number { color: #7f8981; font-variant-numeric: tabular-nums; }
-  .track-title { min-width: 0; display: flex; align-items: center; gap: 12px; }
-  .track-title img, .cover-placeholder.small { width: 42px; height: 42px; border-radius: 7px; object-fit: cover; flex: 0 0 auto; }
-  .track-copy strong, .track-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .track-copy strong { color: #f2f5f2; font-size: 12px; font-weight: 650; }
-  .track-copy span { color: #909b92; font-size: 11px; }
-  .album-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9ea79f; }
-  .row-play { justify-self: center; color: #62dd91; opacity: 0; }
-  .track-row:hover .row-play { opacity: 1; }
-  .cover-placeholder { width: 46px; height: 46px; border-radius: 9px; background: linear-gradient(135deg, #254532, #17241b); color: #68e19a; display: grid; place-items: center; font-size: 20px; }
-  .empty-state { min-height: 350px; display: grid; justify-items: center; align-content: center; gap: 8px; color: #929c94; text-align: center; }
-  .empty-state h2 { margin: 7px 0 0; color: #e9eee9; font-size: 18px; }
-  .empty-state p { margin: 0; font-size: 12px; }
-  .empty-note { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; background: #202a23; color: #61df94; font-size: 26px; }
-  .spinner { width: 25px; height: 25px; border: 2px solid #2b3a30; border-top-color: #5ddb91; border-radius: 50%; animation: spin .8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .notice { margin: 20px 0; padding: 12px 14px; border: 1px solid #614b35; border-radius: 10px; background: #2b231a; color: #e8c99e; font-size: 12px; }
-  .remote-card { max-width: 860px; padding: 24px; border: 1px solid #2a3a2f; border-radius: 18px; background: linear-gradient(145deg, #1d2720, #171b18 72%); }
-  .pairing-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px; align-items: center; }
-  .qr-panel { width: 220px; height: 220px; padding: 12px; border-radius: 18px; background: #ffffff; display: grid; place-items: center; box-shadow: 0 18px 40px #0006; }
-  .qr-svg { width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
-  .qr-placeholder { color: #333; font-size: 12px; }
-  .pairing-details { display: grid; gap: 12px; }
-  .pairing-details h2 { margin: 0; font-size: 22px; }
-  .pairing-sub { margin: 0; color: #b4c0b7; font-size: 12.5px; line-height: 1.55; }
-  .url-box { padding: 10px 14px; border-radius: 10px; background: #101512; border: 1px solid #2c3830; overflow: auto; }
-  .url-box code { color: #69e49c; font-size: 12px; word-break: break-all; }
-  .pairing-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .status-pill { font-size: 11px; padding: 6px 12px; border-radius: 999px; background: #232a25; color: #9ea9a1; border: 1px solid #303932; }
-  .status-pill.online { background: #2ed27622; color: #6be59d; border-color: #2ed27666; font-weight: 650; }
-  .secondary-button { min-height: 36px; border: 1px solid #34463a; border-radius: 9px; padding: 0 14px; background: #222c25; color: #b9dfc6; font-size: 12px; font-weight: 650; cursor: pointer; }
-  .secondary-button:hover { border-color: #4a9367; background: #29382e; }
-  .secondary-button:disabled { opacity: .55; cursor: default; }
-  .remote-intro { display: grid; justify-items: start; gap: 10px; margin-bottom: 18px; }
-  .remote-intro h2, .remote-device-heading h2 { margin: 0; font-size: 19px; }
-  .remote-intro p { max-width: 540px; margin: 0; color: #9da69f; font-size: 12px; line-height: 1.6; }
-  .device-list { display: grid; gap: 7px; margin-top: 16px; }
-  .device-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; padding: 9px 13px; border: 1px solid #2c3730; border-radius: 10px; background: #1c231e; text-align: left; cursor: pointer; }
-  .device-row:hover { border-color: #4a9367; }
-  .device-row span:first-child { display: grid; gap: 4px; }
-  .device-row strong { font-size: 12px; }
-  .device-row small { color: #8d9990; font-size: 11px; }
-  .device-row .row-play { opacity: 1; }
-  .manual-connect { display: grid; gap: 9px; max-width: 560px; margin-top: 22px; }
-  .manual-connect label, .remote-volume > span:first-child { color: #a4aea6; font-size: 11px; font-weight: 650; }
-  .manual-connect > div { display: flex; gap: 9px; }
-  .manual-connect input { min-width: 0; flex: 1; height: 38px; padding: 0 11px; border: 1px solid #303a33; border-radius: 8px; outline: 0; background: #121613; color: #f3f5f2; font-size: 12px; }
-  .manual-connect input:focus { border-color: #4a9367; }
-  .remote-message { margin: 8px 0 0; color: #b7c8bb; font-size: 11.5px; }
-  .remote-device-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .remote-device-heading span { display: inline-block; margin-top: 4px; color: #87938a; font-size: 11px; }
-  .remote-track { display: flex; align-items: center; gap: 13px; margin: 22px 0 16px; padding: 14px; border-radius: 12px; background: #111613; }
-  .remote-track .track-copy { flex: 1; }
-  .remote-controls { display: flex; justify-content: center; align-items: center; gap: 20px; }
-  .remote-controls .icon-button { width: 38px; height: 38px; border-radius: 50%; font-size: 26px; }
-  .remote-controls .icon-button:hover { color: #f2f5f2; background: #28332b; }
-  .remote-controls .play-button { width: 42px; height: 42px; }
-  .remote-seek { display: grid; grid-template-columns: 38px 1fr 38px; gap: 10px; align-items: center; margin-top: 16px; color: #87918a; font-size: 10px; font-variant-numeric: tabular-nums; }
-  .remote-volume { display: grid; grid-template-columns: 55px minmax(100px, 240px) 42px; justify-content: center; gap: 12px; align-items: center; margin-top: 15px; }
-  .remote-volume > span:last-child { color: #9da69f; font-size: 10px; text-align: right; }
-  .remote-queue { max-width: 860px; display: grid; gap: 4px; }
-  .remote-queue-row { width: 100%; min-height: 54px; display: grid; grid-template-columns: 34px minmax(160px, 1fr) minmax(100px, .5fr); gap: 12px; align-items: center; padding: 7px 12px; border: 0; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; color: #818c84; font-size: 11px; }
-  .remote-queue-row:hover { background: #1e2420; }
-  .remote-queue-row.current-row { background: #223027; color: #6be59d; }
-  .remote-queue-row .track-copy { color: #f2f5f2; }
-  .remote-queue-row > small { overflow: hidden; color: #6be59d; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
-  .player-bar { grid-column: 1 / 3; display: grid; grid-template-columns: minmax(180px, 1fr) minmax(280px, 1.5fr) minmax(140px, 1fr); align-items: center; gap: 24px; padding: 0 22px; background: #181c19; border-top: 1px solid #2a302c; z-index: 2; }
-  .now-playing { min-width: 0; display: flex; align-items: center; gap: 11px; }
-  .now-playing img { width: 48px; height: 48px; border-radius: 7px; object-fit: cover; }
-  .now-playing .track-copy { flex: 1; }
-  .player-controls { display: grid; justify-items: center; gap: 4px; }
-  .control-row { display: flex; align-items: center; gap: 17px; }
-  .icon-button, .play-button { border: 0; display: grid; place-items: center; cursor: pointer; }
-  .icon-button { background: transparent; color: #a4aea6; font-size: 22px; }
-  .icon-button:disabled { opacity: .4; cursor: default; }
-  .play-button { width: 31px; height: 31px; border-radius: 50%; color: #10251a; background: #f0f3f0; font-size: 13px; }
-  .play-button:hover { background: #6be599; transform: scale(1.05); }
-  .seek-row { width: min(100%, 520px); display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; gap: 8px; color: #87918a; font-size: 10px; font-variant-numeric: tabular-nums; }
-  input[type="range"] { width: 100%; accent-color: #3ad77d; }
-  .player-volume { display: flex; align-items: center; justify-content: end; gap: 10px; color: #9aa39b; }
-  .player-volume input { width: 92px; }
-  @media (max-width: 1000px) {
-    .window { grid-template-columns: 185px minmax(0, 1fr); }
-    .pairing-grid { grid-template-columns: 1fr; }
-    .sidebar { padding-inline: 9px; }
-    .page-scroll { padding-inline: 22px; }
-    .hero-orbit { margin-right: 0; transform: scale(.8); }
-  }
-</style>
+  <!-- FULL SCREEN PLAYER OVERLAY WITH LYRICS, STRUMENTI & VOCE (♪), EQUALIZZATORE -->
+  {#if playerOpen && current}
+    <div class="overlay-full" style="padding: 22px 28px;" role="dialog" aria-label="Lettore Spitify">
+      {#if ambientGlow && current.artworkUrl}
+        <div
+          style="
+            position: fixed;
+            inset: -40px;
+            background-image: url('{current.artworkUrl}');
+            background-size: cover;
+            background-position: center;
+            filter: blur(60px) brightness(0.38) saturate(1.4);
+            z-index: -1;
+          "
+        ></div>
+      {/if}
+
+      <div style="width: min(980px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 40px;">
+        <div class="row-between">
+          <button class="btn-glass" onclick={() => (playerOpen = false)}>⌄ Riduci</button>
+          <div style="display: flex; gap: 8px;">
+            <button
+              class="btn-glass"
+              style="border-color: {smartSyncActive ? 'var(--accent)' : ''}; color: {smartSyncActive ? 'var(--accent)' : ''};"
+              onclick={() => toggleMetronome(true)}
+            >
+              {smartSyncActive ? `✓ Smart Sync (${metroBpm} BPM)` : "◷ Smart Sync"}
+            </button>
+            <button
+              class="btn-glass-circle"
+              style="width: 40px; height: 40px; font-weight: 800;"
+              onclick={() => (lyricsOpen = !lyricsOpen)}
+              title="Testi Vocali"
+            >
+              ”
+            </button>
+          </div>
+        </div>
+
+        <!-- Upper Player Card (Cover / Lyrics + Transport) -->
+        <div class="glass-panel" style="padding: 24px; display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 26px; align-items: center;">
+          <div class="art-box" style="border-radius: 24px;">
+            {#if current.artworkUrl}<img src={current.artworkUrl} alt="" />{:else}♪{/if}
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+            {#if lyricsOpen}
+              <div style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 6px;">
+                {#if lyricsLoading}
+                  <p style="color: var(--muted);">Caricamento testi vocali…</p>
+                {:else if lyricsLines.length}
+                  {#each lyricsLines as line, i}
+                    <button
+                      style="text-align: left; border: 0; background: transparent; cursor: pointer; font-size: {i === activeLyricIdx ? '19px' : '15px'}; font-weight: {i === activeLyricIdx ? 800 : 500}; color: {i === activeLyricIdx ? '#fff' : 'rgba(255,255,255,0.45)'}; transition: all 0.16s ease;"
+                      onclick={() => { if (audio) audio.currentTime = line.timeSec; }}
+                    >
+                      {line.text}
+                    </button>
+                  {/each}
+                {:else}
+                  <p style="color: var(--muted);">Testo non trovato per questo brano.</p>
+                {/if}
+              </div>
+            {:else}
+              <div>
+                <p class="eyebrow">IN RIPRODUZIONE</p>
+                <h1 style="margin: 4px 0 6px; font-size: 28px;">{current.title}</h1>
+                <p style="color: var(--muted); margin: 0; font-size: 16px;">{current.artist}</p>
+              </div>
+            {/if}
+
+            <div>
+              <input
+                class="slider-clean"
+                type="range"
+                min="0"
+                max={duration || 1}
+                step="0.25"
+                value={playhead}
+                oninput={(e) => { if (audio) audio.currentTime = Number((e.currentTarget as HTMLInputElement).value); }}
+              />
+              <div class="row-between" style="font-size: 12px; color: var(--muted);">
+                <span>{fmtTime(playhead)}</span>
+                <span>{fmtTime(duration)}</span>
+              </div>
+            </div>
+
+            <div class="row-between">
+              <div style="display: flex; gap: 10px; align-items: center;">
+                <button class="btn-glass-circle" onclick={playPrev}>⏮</button>
+                <button class="btn-primary" style="height: 46px; padding: 0 26px; font-size: 16px;" onclick={togglePlay}>
+                  {playing ? "❚❚ Pausa" : "▶ Riproduci"}
+                </button>
+                <button class="btn-glass-circle" onclick={playNext}>⏭</button>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; width: 150px;">
+                <span style="font-size: 12px; color: var(--muted);">Vol</span>
+                <input
+                  class="slider-clean"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.02"
+                  value={volume}
+                  oninput={(e) => {
+                    volume = Number((e.currentTarget as HTMLInputElement).value);
+                    if (audio) audio.volume = volume;
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 1 UNDER SONG: STRUMENTI & VOCE (Detected Instruments + Sliders + ♪ Glass Button) -->
+        <section class="glass-panel" style="padding: 22px;">
+          <div class="row-between" style="margin-bottom: 14px;">
+            <div>
+              <p class="eyebrow">MIXER REAL-TIME & PARTITURE</p>
+              <h2 style="margin: 0;">Strumenti & Voce</h2>
+            </div>
+            {#if Object.values(instrumentLevels).some((v) => v < 0.99)}
+              <button class="btn-glass" onclick={resetInstrumentGains}>Ripristina 100%</button>
+            {/if}
+          </div>
+
+          {#if detectedInstruments.length}
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              {#each detectedInstruments as det}
+                {@const info = INSTRUMENTS.find((x) => x.id === det.id)!}
+                {@const level = instrumentLevels[det.id] ?? 1}
+                <div style="display: flex; align-items: center; gap: 14px;">
+                  <div style="width: 170px; flex-shrink: 0;">
+                    <strong>{info.name}</strong>
+                    <div class="track-sub">{Math.round(level * 100)}% {level < 0.02 ? "• Escluso" : ""}</div>
+                  </div>
+                  <input
+                    class="slider-clean"
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.02"
+                    value={level}
+                    oninput={(e) => setInstrumentGain(det.id, Number((e.currentTarget as HTMLInputElement).value))}
+                  />
+                  <button
+                    class="btn-glass-circle"
+                    onclick={() => (activeScoreInstrument = det.id)}
+                    title="Apri note e spartito {info.name}"
+                    aria-label="Note {info.name}"
+                  >
+                    ♪
+                  </button>
+                </div>
+              {/each}
+            </div>
+          {:else}
+            <p style="color: var(--muted); margin: 0;">
+              {playing ? "Rilevamento strumenti dal segnale audio in corso…" : "Premi Play per rilevare gli strumenti presenti in questo brano."}
+            </p>
+          {/if}
+        </section>
+
+        <!-- SECTION 2 UNDER SONG: EQUALIZZATORE -->
+        <section class="glass-panel" style="padding: 22px;">
+          <div class="row-between" style="margin-bottom: 12px;">
+            <div>
+              <p class="eyebrow">AUDIO ENGINE • 15 BANDE</p>
+              <h2 style="margin: 0;">Equalizzatore</h2>
+            </div>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" checked={eqEnabled} onchange={(e) => toggleEqEnabled((e.currentTarget as HTMLInputElement).checked)} />
+              <strong>{eqEnabled ? "Attivo" : "Disattivato"}</strong>
+            </label>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+            {#each Object.keys(EQ_PRESETS) as pName}
+              <button
+                class="btn-glass"
+                style="height: 32px; background: {eqPreset === pName ? 'rgba(110,247,178,0.24)' : ''}; border-color: {eqPreset === pName ? 'var(--accent)' : ''};"
+                onclick={() => applyEqPreset(pName)}
+              >
+                {pName}
+              </button>
+            {/each}
+          </div>
+          <div class="eq-grid" style="opacity: {eqEnabled ? 1 : 0.45};">
+            {#each EQ_BAND_FREQS as hz, idx}
+              <div class="eq-col">
+                <span>{eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}</span>
+                <input
+                  type="range"
+                  min="-12"
+                  max="12"
+                  step="0.5"
+                  value={eqGains[idx]}
+                  disabled={!eqEnabled}
+                  oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))}
+                />
+                <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
+              </div>
+            {/each}
+          </div>
+        </section>
+      </div>
+    </div>
+  {/if}
+
+  <!-- SYNCHRONIZED INSTRUMENT SCORE OVERLAY (♪) -->
+  {#if activeScoreInstrument && current}
+    <ScoreOverlay
+      instrumentId={activeScoreInstrument}
+      trackTitle={current.title}
+      trackArtist={current.artist}
+      artworkUrl={current.artworkUrl}
+      {playing}
+      {playhead}
+      {duration}
+      chord={liveChord}
+      bpm={metroBpm}
+      onTogglePlay={togglePlay}
+      onPrev={playPrev}
+      onNext={playNext}
+      onSeek={(s) => { if (audio) audio.currentTime = s; }}
+      onClose={() => (activeScoreInstrument = null)}
+    />
+  {/if}
+
+  <!-- LIQUID GLASS PROFILE SHEET (Squared Bottom + Rounded Top Corners, Wrapped ABOVE Impostazioni) -->
+  {#if showProfileSheet}
+    <div class="sheet-backdrop" onclick={() => (showProfileSheet = false)} role="none">
+      <div
+        class="glass-panel profile-bottom-sheet"
+        onclick={(e) => e.stopPropagation()}
+        onkeydown={(e) => { if (e.key === "Escape") showProfileSheet = false; }}
+        role="dialog"
+        tabindex="-1"
+        aria-label="Menu Profilo"
+      >
+        <div class="row-between" style="margin-bottom: 16px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="profile-btn" style="width: 48px; height: 48px; font-size: 18px;">G</div>
+            <div>
+              <strong>Profilo Spitify</strong>
+              <div class="track-sub">Sviluppato da Gabribu</div>
+            </div>
+          </div>
+          <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={() => (showProfileSheet = false)}>✕</button>
+        </div>
+
+        <!-- Il tuo Spitify Wrapped RIGHT ABOVE Impostazioni -->
+        <button
+          class="wrapped-card-gradient"
+          style="margin-bottom: 10px;"
+          onclick={() => { showProfileSheet = false; showWrapped = true; }}
+        >
+          <div>
+            <strong style="font-size: 16px; display: block;">Il tuo Spitify Wrapped</strong>
+            <span style="font-size: 12px; opacity: 0.9;">Rivivi il tuo 2026 in musica</span>
+          </div>
+          <span class="glass-pill" style="padding: 4px 12px; font-weight: 800; background: rgba(0,0,0,0.28);">2026</span>
+        </button>
+
+        <button
+          class="btn-glass"
+          style="width: 100%; height: 48px; border-radius: 16px; justify-content: space-between; margin-bottom: 8px;"
+          onclick={() => { showProfileSheet = false; showSettings = true; }}
+        >
+          <span>⚙ Impostazioni</span>
+          <span style="color: var(--muted);">Audio • Controllo Remoto • Info</span>
+        </button>
+
+        <button
+          class="btn-glass"
+          style="width: 100%; height: 46px; border-radius: 16px; justify-content: space-between;"
+          onclick={() => { showProfileSheet = false; tab = "Statistiche"; }}
+        >
+          <span>◔ Statistiche d'ascolto</span>
+          <span style="color: var(--muted);">{Math.round(totalMinutes)} min</span>
+        </button>
+      </div>
+    </div>
+  {/if}
+
+  <!-- SPITIFY WRAPPED MODAL -->
+  {#if showWrapped}
+    <WrappedOverlay
+      {totalMinutes}
+      topTracks={topTracksList}
+      topArtists={topArtistsList}
+      moodTitle={topTracksList.length ? "Energia Live & Groove" : "Focus Acustico"}
+      moodDesc="Stile d'ascolto dinamico tra sessioni strumentali e brani preferiti."
+      onClose={() => (showWrapped = false)}
+      onCreateParty={() => { showWrapped = false; showSettings = true; settingsTab = "Controllo Remoto"; }}
+      onPlayTopTrack={(stat) => {
+        const match = [...homePicks, ...library, ...searchResults].find((t) => t.videoId === stat.videoId);
+        if (match && !playing) void playFromQueue([match], 0);
+      }}
+    />
+  {/if}
+
+  <!-- IMPOSTAZIONI (Audio, Aspetto, Controllo Remoto inside Settings, Informazioni) -->
+  {#if showSettings}
+    <div class="overlay-full" style="padding: 26px;" role="dialog" aria-label="Impostazioni Spitify">
+      <div style="width: min(880px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px;">
+        <div class="row-between">
+          <div><p class="eyebrow">PREFERENZE & SISTEMA</p><h1 style="margin:0;">Impostazioni</h1></div>
+          <button class="btn-glass-circle" onclick={() => (showSettings = false)} aria-label="Chiudi Impostazioni">✕</button>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          {#each ["Audio", "Aspetto", "Controllo Remoto", "Informazioni"] as tName}
+            <button
+              class="btn-glass"
+              style="background: {settingsTab === tName ? 'rgba(110,247,178,0.22)' : ''}; border-color: {settingsTab === tName ? 'var(--accent)' : ''};"
+              onclick={() => (settingsTab = tName as SettingsTab)}
+            >
+              {tName}
+            </button>
+          {/each}
+        </div>
+
+        {#if settingsTab === "Audio"}
+          <div class="glass-panel" style="padding: 24px;">
+            <div class="row-between" style="margin-bottom: 14px;">
+              <div>
+                <h2 style="margin:0;">Equalizzatore Grafico 15 Bande</h2>
+                <p class="track-sub">Attivo su file locali e stream attraverso la pipeline Web Audio</p>
+              </div>
+              <button class="btn-primary" onclick={() => toggleEqEnabled(!eqEnabled)}>
+                {eqEnabled ? "Disattiva EQ" : "Attiva EQ"}
+              </button>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+              {#each Object.keys(EQ_PRESETS) as pName}
+                <button class="btn-glass" onclick={() => applyEqPreset(pName)}>{pName}</button>
+              {/each}
+            </div>
+            <div class="eq-grid">
+              {#each EQ_BAND_FREQS as hz, idx}
+                <div class="eq-col">
+                  <span>{eqGains[idx]}</span>
+                  <input type="range" min="-12" max="12" step="0.5" value={eqGains[idx]} oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))} />
+                  <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
+                </div>
+              {/each}
+            </div>
+          </div>
+
+        {:else if settingsTab === "Aspetto"}
+          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+            <h2 style="margin:0;">Stile Liquid Glass</h2>
+            <label class="row-between">
+              <span>Bagliore copertina nel lettore</span>
+              <input type="checkbox" bind:checked={ambientGlow} />
+            </label>
+            <div>
+              <div class="row-between"><span>Intensità vetro traslucido</span><span>{liquidGlassIntensity}%</span></div>
+              <input class="slider-clean" type="range" min="40" max="100" bind:value={liquidGlassIntensity} />
+            </div>
+          </div>
+
+        {:else if settingsTab === "Controllo Remoto"}
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+            <!-- Telefono -> PC (QR Code & LAN WebSocket) -->
+            <div class="glass-panel" style="padding: 22px;">
+              <p class="eyebrow">CONTROLLA IL PC DAL TELEFONO</p>
+              <h2 style="margin: 2px 0 12px;">QR Code & Indirizzo LAN</h2>
+              {#if qrSvg}
+                <div style="background: #fff; padding: 14px; border-radius: 18px; width: 200px; margin: 0 auto 14px;">
+                  <svg viewBox={qrSvg.viewBox} style="width: 100%; display: block;">
+                    <path d={qrSvg.path} fill="#0b0d12" />
+                  </svg>
+                </div>
+              {/if}
+              <div style="font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px;">
+                <div>IP LAN: <strong style="color: #fff;">{desktopInfo?.lanIp ?? "127.0.0.1"}:{desktopInfo?.port ?? 8767}</strong></div>
+                <div>Token: <strong style="color: var(--accent);">{desktopInfo?.token ?? "---"}</strong></div>
+                <div>Telefoni connessi: <strong>{desktopInfo?.connectedClients ?? 0}</strong></div>
+                <div style="word-break: break-all;">{desktopInfo?.wsUrl ?? "Avvio server WebSocket…"}</div>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
+                <button class="btn-primary" onclick={() => void copyWsUrl()}>Copia URL</button>
+                <button class="btn-glass" onclick={() => void regenerateToken()}>Rigenera Token</button>
+                <button class="btn-glass" onclick={() => void refreshAllNonBlocking()}>Aggiorna</button>
+              </div>
+              {#if remoteHint}<p style="color: var(--accent); font-size: 13px; margin: 10px 0 0;">{remoteHint}</p>{/if}
+            </div>
+
+            <!-- PC -> Telefono (Scoperta & Controlli) -->
+            <div class="glass-panel" style="padding: 22px;">
+              <p class="eyebrow">CONTROLLA IL TELEFONO DAL PC</p>
+              <h2 style="margin: 2px 0 12px;">Dispositivi Android su Rete Locale</h2>
+              <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                <input
+                  class="glass-pill"
+                  style="flex: 1; padding: 8px 14px; border-radius: 12px; background: rgba(255,255,255,0.06);"
+                  bind:value={remoteAddress}
+                  placeholder="http://192.168.1.x:8765"
+                />
+                <button class="btn-primary" disabled={remoteBusy || !remoteAddress.trim()} onclick={() => void pairAndroid(remoteAddress)}>
+                  Collega
+                </button>
+              </div>
+              <button class="btn-glass" style="margin-bottom: 12px;" disabled={remoteBusy} onclick={() => void scanAndroidDevices()}>
+                {remoteBusy ? "Ricerca…" : "Scansiona Rete Wi-Fi / LAN"}
+              </button>
+
+              {#each remoteDevices as dev}
+                <div class="row-between" style="padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.05); margin-bottom: 8px;">
+                  <span>{dev.name} ({dev.address})</span>
+                  <button class="btn-glass" style="height: 30px;" onclick={() => void pairAndroid(dev.address)}>Abbina</button>
+                </div>
+              {/each}
+
+              {#if remoteConnection && remoteStatus}
+                <div style="padding: 14px; border-radius: 16px; background: rgba(110,247,178,0.09); border: 1px solid rgba(110,247,178,0.3); margin-top: 8px;">
+                  <strong>{remoteStatus.title || "In pausa"}</strong>
+                  <div class="track-sub" style="margin-bottom: 10px;">{remoteStatus.artist}</div>
+                  <div style="display: flex; gap: 8px;">
+                    <button class="btn-glass" onclick={() => void sendToAndroid("previous")}>⏮</button>
+                    <button class="btn-primary" onclick={() => void sendToAndroid(remoteStatus?.playing ? "pause" : "play")}>
+                      {remoteStatus.playing ? "Pausa" : "Play"}
+                    </button>
+                    <button class="btn-glass" onclick={() => void sendToAndroid("next")}>⏭</button>
+                  </div>
+                </div>
+              {/if}
+            </div>
+          </div>
+
+        {:else}
+          <div class="glass-panel" style="padding: 26px;">
+            <p class="eyebrow">SPITIFY DESKTOP v5.9.4</p>
+            <h2 style="margin: 4px 0 6px;">Sviluppato da Gabribu</h2>
+            <p style="color: var(--muted); margin: 0 0 18px;">
+              App desktop multipiattaforma in stile Liquid Glass con audio Web Audio a 15 bande, analisi strumenti e sincronia LAN bidirezionale.
+            </p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button class="btn-primary" onclick={() => void openExternal("https://spitify-website.vercel.app/")}>Sito Web</button>
+              <button class="btn-glass" onclick={() => void openExternal("https://t.me/spitify_official")}>Telegram</button>
+              <button class="btn-glass" onclick={() => void openExternal("https://discord.gg/spitify")}>Discord</button>
+            </div>
+          </div>
+        {/if}
+      </div>
+    </div>
+  {/if}
+</div>

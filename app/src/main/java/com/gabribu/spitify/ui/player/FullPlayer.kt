@@ -723,9 +723,20 @@ internal fun FullPlayer(
     val smartPositionClock = remember { Media3PositionClock() }
     val smartAudioSessionId = player.currentAudioSessionId()
 
+    var activeInstrumentScore by remember(smartTrackKey) { mutableStateOf<com.gabribu.spitify.playback.InstrumentKind?>(null) }
+    var audioPermissionGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO,
+            ) == PackageManager.PERMISSION_GRANTED,
+        )
+    }
+
     val smartAudioPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
+        audioPermissionGranted = granted
         if (granted && pendingSmartSyncPermission) {
             pendingSmartSyncPermission = false
             smartPhase = SmartSyncButtonPhase.ANALYZING
@@ -780,6 +791,16 @@ internal fun FullPlayer(
         }
     }
 
+    // Keep live FFT/RTA analyzer running for both Smart Sync BPM lock and Strumenti & Voce.
+    LaunchedEffect(isOpen, state.isPlaying, smartAudioSessionId, audioPermissionGranted) {
+        if (isOpen && state.isPlaying && audioPermissionGranted) {
+            smartSessionAnalyzer.start(smartAudioSessionId.coerceAtLeast(0))
+        } else {
+            smartSessionAnalyzer.onFftFrame = null
+            smartSessionAnalyzer.stop()
+        }
+    }
+
     LaunchedEffect(smartPhase, smartTrackKey, smartAudioSessionId) {
         if (smartPhase == SmartSyncButtonPhase.ANALYZING) {
             smartTempoAnalyzer.clear()
@@ -799,7 +820,6 @@ internal fun FullPlayer(
                 delay(220L)
             }
             smartSessionAnalyzer.onFftFrame = null
-            smartSessionAnalyzer.stop()
             if (locked != null) {
                 smartBpm = locked!!.bpm
                 smartExactBpm = locked!!.exactBpm
@@ -822,6 +842,17 @@ internal fun FullPlayer(
         }
     }
 
+    var smartBeatPulseId by remember(smartTrackKey) { mutableIntStateOf(0) }
+    val smartPulseAnim = remember(smartTrackKey) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(smartBeatPulseId, smartPhase) {
+        if (smartPhase == SmartSyncButtonPhase.ACTIVE && smartBeatPulseId > 0) {
+            smartBeatPulse = true
+            smartPulseAnim.snapTo(1f)
+            smartPulseAnim.animateTo(0f, tween(110))
+        }
+        smartBeatPulse = false
+    }
+
     // Do NOT key on state.isPlaying so pause/resume never orphans or restarts the AudioTrack worker.
     LaunchedEffect(smartPhase, smartExactBpm, smartMeter, smartFirstBeatOffsetMs) {
         if (smartPhase == SmartSyncButtonPhase.ACTIVE) {
@@ -836,11 +867,9 @@ internal fun FullPlayer(
                 playing = { currentIsPlaying },
                 playbackSpeed = { currentPlaybackSpeed },
                 positionMs = smartPositionClock::positionMs,
+                syncToPlayer = true,
                 onBeatCallback = { _, _ ->
-                    smartMainHandler.post {
-                        smartBeatPulse = true
-                        smartMainHandler.postDelayed({ smartBeatPulse = false }, 110L)
-                    }
+                    smartMainHandler.post { smartBeatPulseId++ }
                 },
                 onError = {
                     smartMainHandler.post {
@@ -901,7 +930,7 @@ internal fun FullPlayer(
             }
             // Lyrics too: its list claims vertical drags first, so swiping down
             // anywhere else (art pane, empty state, controls) closes the player.
-            .playerVerticalSwipe(enabled = currentTab != FullPlayerTab.QUEUE),
+            .playerVerticalSwipe(enabled = currentTab != FullPlayerTab.QUEUE && activeInstrumentScore == null),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val bgWidth = constraints.maxWidth.toFloat()
@@ -1630,6 +1659,9 @@ internal fun FullPlayer(
                                     onOpenEqualizer = { showEqualizer = true },
                                     onOpenAutoEq = { showAutoEq = true },
                                     onOpenJam = onOpenJam,
+                                    onOpenInstrumentScore = { activeInstrumentScore = it },
+                                    onAudioPermissionGranted = { audioPermissionGranted = true },
+                                    sharedAnalyzer = smartSessionAnalyzer,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             } else if (isTabletLandscape) {
@@ -1666,6 +1698,8 @@ internal fun FullPlayer(
                                     onOpenEqualizer = { showEqualizer = true },
                                     onOpenAutoEq = { showAutoEq = true },
                                     onOpenJam = onOpenJam,
+                                    onOpenInstrumentScore = { activeInstrumentScore = it },
+                                    onAudioPermissionGranted = { audioPermissionGranted = true },
                                     sharedAnalyzer = smartSessionAnalyzer,
                                 )
                             } else {
@@ -2262,6 +2296,10 @@ internal fun FullPlayer(
                                         state = state,
                                         onOpenJam = onOpenJam,
                                         sharedAnalyzer = smartSessionAnalyzer,
+                                        onOpenFullEqualizer = { showEqualizer = true },
+                                        onOpenAutoEq = { showAutoEq = true },
+                                        onOpenInstrumentScore = { activeInstrumentScore = it },
+                                        onAudioPermissionGranted = { audioPermissionGranted = true },
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = 20.dp)
@@ -2310,6 +2348,23 @@ internal fun FullPlayer(
                             }
                         }
                     }
+                }
+            }
+            val openInstrument = activeInstrumentScore
+            if (openInstrument != null) {
+                PredictiveBackScreen(
+                    enabled = true,
+                    backgroundColor = Color.Transparent,
+                    onBack = { activeInstrumentScore = null },
+                ) {
+                    InstrumentScoreOverlay(
+                        instrument = openInstrument,
+                        player = player,
+                        state = state,
+                        analyzer = smartSessionAnalyzer,
+                        detectedBpm = smartBpm,
+                        onClose = { activeInstrumentScore = null },
+                    )
                 }
             }
         }

@@ -262,6 +262,157 @@ internal fun EqualizerDialog(
     )
 }
 
+/**
+ * Compact inline Equalizer block for PlayerScreen (toggle, live curve, presets,
+ * expandable 15-band sliders, and shortcut to the full Equalizer / AutoEQ dialogs).
+ */
+@Composable
+internal fun InlineEqualizerCard(
+    onOpenFullEqualizer: () -> Unit,
+    onOpenAutoEq: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val eq by viewModel.equalizer.collectAsStateWithLifecycle()
+    val misc by viewModel.misc.collectAsStateWithLifecycle()
+    var showSliders by rememberSaveable { mutableStateOf(false) }
+    var bandGroup by rememberSaveable { mutableStateOf(0) }
+    var gains by remember(eq.gainsDb) {
+        mutableStateOf(
+            FloatArray(EQ_BAND_FREQS_HZ.size) { index ->
+                eq.gainsDb.getOrNull(index)?.takeIf { it.isFinite() }?.coerceIn(-EQ_MAX_DB, EQ_MAX_DB) ?: 0f
+            },
+        )
+    }
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFF14171E).copy(alpha = 0.78f),
+        contentColor = Color.White,
+        border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.16f)),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Rounded.GraphicEq,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Equalizzatore",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        if (eq.enabled) "Attivo • ${eq.presetName}" else "Disattivato",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.75f),
+                    )
+                }
+                Switch(
+                    checked = eq.enabled,
+                    onCheckedChange = viewModel::setEqualizerEnabled,
+                )
+            }
+
+            if (misc.isBitPerfectEnabled) {
+                Text(
+                    "Modalità Bit-Perfect attiva: l'EQ è bypassato fino allo spegnimento nelle Impostazioni Audio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+
+            EqualizerCurveGraph(gains = gains, enabled = eq.enabled)
+
+            ConnectedButtonGroup(
+                items = EqualizerPresets.BASS_PRESETS.map { ConnectedButtonItem(it.name) },
+                selectedIndex = EqualizerPresets.BASS_PRESETS.indexOfFirst { it.name == eq.presetName },
+                onSelect = { viewModel.applyEqPreset(EqualizerPresets.BASS_PRESETS[it].name) },
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = { showSliders = !showSliders },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(if (showSliders) "Nascondi 15 bande" else "Regola 15 bande", maxLines = 1)
+                }
+                FilledTonalButton(
+                    onClick = onOpenFullEqualizer,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Preset & Dettagli", maxLines = 1)
+                }
+            }
+
+            if (showSliders) {
+                ConnectedButtonGroup(
+                    items = listOf("Bass", "Mids", "Treble").map { ConnectedButtonItem(it) },
+                    selectedIndex = bandGroup,
+                    onSelect = { bandGroup = it },
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().alpha(if (eq.enabled) 1f else 0.45f),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    val startBand = bandGroup * 5
+                    for (index in startBand until startBand + 5) {
+                        EqNativeSlider(
+                            gainDb = gains[index],
+                            hz = EQ_BAND_FREQS_HZ[index],
+                            enabled = eq.enabled,
+                            onGainChange = { value ->
+                                gains = gains.copyOf().also { it[index] = value }
+                                viewModel.previewEqBandGain(index, value)
+                            },
+                            onChangeFinished = { viewModel.setEqBandGain(index, gains[index]) },
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = { viewModel.applyEqPreset(EqualizerPresets.FLAT.name) }) {
+                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.set_eq_reset))
+                }
+                TextButton(onClick = onOpenAutoEq) {
+                    Icon(Icons.Rounded.Headphones, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("AutoEQ Cuffie")
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EqualizerSheet(

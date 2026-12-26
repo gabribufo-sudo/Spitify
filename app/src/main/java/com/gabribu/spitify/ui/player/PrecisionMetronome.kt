@@ -110,10 +110,92 @@ enum class BeatMode(val label: String) {
     MUTE("Silenzio / Muto")
 }
 
+internal data class ActiveClickVoice(
+    val samples: ShortArray,
+    var readOffset: Int = 0,
+    var startInChunk: Int = 0,
+)
+
 /**
- * Sample-accurate metronome using AudioTrack in MODE_STREAM with real-time PCM sample generation.
- * Uses a high-priority audio thread with exact sample counting at 44.1kHz for sub-millisecond precision.
- * Supports 30-300 BPM, any time signature, subdivisions, and automatic tempo detection.
+ * Pure math & sample-accurate PCM scheduler at fixed DAC sample rate (default 44,100 Hz).
+ * Eliminates coroutine/wall-clock drift by expressing every beat as an exact sample index.
+ */
+internal object MetronomeSampleClock {
+
+    fun computeSamplesPerBeat(sampleRateHz: Int, bpm: Double): Int {
+        val safeBpm = bpm.coerceIn(30.0, 300.0)
+        return (sampleRateHz.toDouble() * 60.0 / safeBpm).roundToInt()
+    }
+
+    fun exactSamplesPerSubdivision(
+        sampleRateHz: Int,
+        bpm: Double,
+        divisions: Int,
+        speed: Float = 1f,
+    ): Double {
+        val safeBpm = bpm.coerceIn(30.0, 300.0)
+        val safeSpeed = speed.coerceIn(0.25f, 3.0f)
+        val safeDiv = divisions.coerceAtLeast(1)
+        return (sampleRateHz.toDouble() * 60.0) / (safeBpm * safeSpeed * safeDiv)
+    }
+
+    fun computeSmartAnchor(
+        writtenSamples: Long,
+        sampleRateHz: Int,
+        trackPositionMs: Long,
+        firstBeatOffsetMs: Long,
+        bpm: Double,
+        divisions: Int,
+        speed: Float,
+    ): Pair<Long, Double> {
+        val safeBpm = bpm.coerceIn(30.0, 300.0)
+        val safeSpeed = speed.coerceIn(0.25f, 3.0f)
+        val safeDiv = divisions.coerceAtLeast(1)
+        val subIntervalMs = 60_000.0 / (safeBpm * safeSpeed * safeDiv)
+        val elapsedMs = trackPositionMs - firstBeatOffsetMs
+        val stepIndex = kotlin.math.ceil((elapsedMs / subIntervalMs) - 1e-6).toLong()
+        val nextSubTrackMs = firstBeatOffsetMs + stepIndex * subIntervalMs
+        val deltaMs = (nextSubTrackMs - trackPositionMs).coerceAtLeast(0.0)
+        val nextSample = writtenSamples.toDouble() + (deltaMs * sampleRateHz.toDouble() / 1000.0)
+        return stepIndex to nextSample
+    }
+
+    fun renderVoicesIntoBuffer(
+        voices: MutableList<ActiveClickVoice>,
+        outBuffer: ShortArray,
+        chunkFrames: Int,
+    ) {
+        val accum = IntArray(chunkFrames)
+        val it = voices.iterator()
+        while (it.hasNext()) {
+            val voice = it.next()
+            val startOut = voice.startInChunk.coerceIn(0, chunkFrames - 1)
+            val avail = voice.samples.size - voice.readOffset
+            val room = chunkFrames - startOut
+            val copyLen = minOf(avail, room)
+            if (copyLen > 0) {
+                for (k in 0 until copyLen) {
+                    accum[startOut + k] += voice.samples[voice.readOffset + k].toInt()
+                }
+                voice.readOffset += copyLen
+            }
+            voice.startInChunk = 0
+            if (voice.readOffset >= voice.samples.size) {
+                it.remove()
+            }
+        }
+        for (i in 0 until chunkFrames) {
+            outBuffer[i] = accum[i]
+                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+                .toShort()
+        }
+    }
+}
+
+/**
+ * Sample-accurate metronome using AudioTrack in MODE_STREAM with hardware-paced PCM generation.
+ * Clicks are placed at exact sample indices computed at 44.1 kHz (`samplesPerBeat = 44100 * 60 / bpm`),
+ * making timing drift physically impossible. Supports both standalone playhead and Smart Sync lock.
  */
 internal class PrecisionMetronomeEngine {
 
@@ -121,7 +203,7 @@ internal class PrecisionMetronomeEngine {
     private val sessionSeq = AtomicLong(0L)
     @Volatile private var worker: Thread? = null
 
-    // Audio configuration
+    // Audio configuration (44.1 kHz hardware PCM stream priority)
     private val preferredSampleRates = intArrayOf(44_100, 48_000)
     private val channelConfig = AudioFormat.CHANNEL_OUT_MONO
     private val encoding = AudioFormat.ENCODING_PCM_16BIT
@@ -135,7 +217,7 @@ internal class PrecisionMetronomeEngine {
         val durationMs: Int,
         val decayMs: Int,
         val frequency2: Double = 0.0,
-        val sampleRate: Int = 44_100
+        val sampleRate: Int = 44_100,
     )
 
     fun start(
@@ -151,6 +233,7 @@ internal class PrecisionMetronomeEngine {
         onError: ((Exception) -> Unit)? = null,
         exactBpm: Double = bpm.toDouble(),
         playbackSpeed: () -> Float = { 1f },
+        syncToPlayer: Boolean = false,
     ) {
         val mySeq = sessionSeq.incrementAndGet()
         val prevWorker = worker
@@ -179,9 +262,7 @@ internal class PrecisionMetronomeEngine {
 
                 val safeBpm = (if (exactBpm.isFinite()) exactBpm else bpm.toDouble()).coerceIn(30.0, 300.0)
                 val safeBeatsPerBar = beatsPerBar.coerceAtLeast(1)
-                val beatDurationMs = 60_000.0 / safeBpm
                 val subDivisions = subdivision.divisions.coerceAtLeast(1)
-                val subIntervalMs = beatDurationMs / subDivisions
 
                 // Pre-generate clicks for this session at the resolved AudioTrack rate.
                 val clickSet = makeClicks(clickSound, subdivision, activeSampleRate)
@@ -189,20 +270,21 @@ internal class PrecisionMetronomeEngine {
                 val regularClick = clickSet.regularClick
                 val subdivisionClick = clickSet.subdivisionClick
 
-                // Stream continuous ~5 ms PCM chunks so Samsung/Android AudioTrack never underruns.
-                val chunkFrames = (activeSampleRate / 200).coerceAtLeast(128)
+                // Stream continuous 44.1 kHz PCM frames (~10 ms blocks) paced by DAC clock.
+                val chunkFrames = (activeSampleRate / 100).coerceAtLeast(256)
                 val mixBuffer = ShortArray(chunkFrames)
-                var activeClick: ShortArray? = null
-                var activeClickOffset = 0
-                var wasPlaying = false
-                var lastPosMs = Long.MIN_VALUE
-                var lastBeatStep = Long.MIN_VALUE
-                var lastSubStep = Long.MIN_VALUE
+                val activeVoices = ArrayList<ActiveClickVoice>(8)
 
-                fun triggerClick(samples: ShortArray) {
-                    activeClick = samples
-                    activeClickOffset = 0
-                }
+                var writtenSamples = 0L
+                var stepIndex = 0L
+                var localStep = 0L
+                var anchorBaseSample = 0.0
+                var wasPlaying = false
+
+                // Smart Sync anchor coordinates (locked at start/seek/speed-change; drift-free in between).
+                var anchorTrackPosMs = 0L
+                var anchorWrittenSamples = 0L
+                var lastSpeedScale = 1f
 
                 while (!Thread.currentThread().isInterrupted && sessionSeq.get() == mySeq) {
                     val nowPlaying = playing()
@@ -212,94 +294,129 @@ internal class PrecisionMetronomeEngine {
                                 output.pause()
                                 output.flush()
                             }
-                            activeClick = null
-                            activeClickOffset = 0
+                            activeVoices.clear()
                             wasPlaying = false
-                            lastPosMs = Long.MIN_VALUE
                         }
                         LockSupport.parkNanos(10_000_000L)
                         continue
                     }
 
-                    val position = positionMs().coerceAtLeast(0L)
-                    val elapsedFromOffset = position - firstBeatOffsetMs
-                    val currentSubStep = kotlin.math.floor(elapsedFromOffset / subIntervalMs).toLong()
-                    val currentBeatStep = kotlin.math.floor(elapsedFromOffset / beatDurationMs).toLong()
-
-                    val jumpedBack = lastPosMs != Long.MIN_VALUE && position < lastPosMs - 40L
-                    val jumpedForward = lastPosMs != Long.MIN_VALUE && position > lastPosMs + 250L
-                    val needsReanchor = !wasPlaying || jumpedBack || jumpedForward ||
-                        lastBeatStep == Long.MIN_VALUE || currentBeatStep < lastBeatStep ||
-                        currentBeatStep > lastBeatStep + 1L
+                    val speedScale = if (syncToPlayer) playbackSpeed().coerceIn(0.25f, 3.0f) else 1f
+                    val exactSamplesPerSub = MetronomeSampleClock.exactSamplesPerSubdivision(
+                        sampleRateHz = activeSampleRate,
+                        bpm = safeBpm,
+                        divisions = subDivisions,
+                        speed = speedScale,
+                    )
 
                     if (!wasPlaying) {
                         runCatching { output.play() }
                         wasPlaying = true
-                    } else if (jumpedBack || jumpedForward) {
-                        runCatching {
-                            output.pause()
-                            output.flush()
-                            output.play()
+                        activeVoices.clear()
+                        localStep = 0L
+                        if (syncToPlayer) {
+                            val currentPos = positionMs().coerceAtLeast(0L)
+                            val (anchorStep, anchorSample) = MetronomeSampleClock.computeSmartAnchor(
+                                writtenSamples = writtenSamples,
+                                sampleRateHz = activeSampleRate,
+                                trackPositionMs = currentPos,
+                                firstBeatOffsetMs = firstBeatOffsetMs,
+                                bpm = safeBpm,
+                                divisions = subDivisions,
+                                speed = speedScale,
+                            )
+                            stepIndex = anchorStep
+                            anchorBaseSample = anchorSample
+                            anchorTrackPosMs = currentPos
+                            anchorWrittenSamples = writtenSamples
+                            lastSpeedScale = speedScale
+                        } else {
+                            stepIndex = 0L
+                            anchorBaseSample = writtenSamples.toDouble()
                         }
-                        activeClick = null
-                        activeClickOffset = 0
+                    } else if (syncToPlayer) {
+                        // Re-anchor ONLY on track seek jump or playback speed change — never continuously.
+                        val currentPos = positionMs().coerceAtLeast(0L)
+                        val elapsedAnchoredMs = ((writtenSamples - anchorWrittenSamples) * 1000.0 * lastSpeedScale / activeSampleRate).toLong()
+                        val expectedPosMs = anchorTrackPosMs + elapsedAnchoredMs
+                        val jumped = abs(currentPos - expectedPosMs) > 160L
+                        val speedChanged = abs(speedScale - lastSpeedScale) > 0.01f
+                        if (jumped || speedChanged) {
+                            runCatching {
+                                output.pause()
+                                output.flush()
+                                output.play()
+                            }
+                            activeVoices.clear()
+                            localStep = 0L
+                            val (anchorStep, anchorSample) = MetronomeSampleClock.computeSmartAnchor(
+                                writtenSamples = writtenSamples,
+                                sampleRateHz = activeSampleRate,
+                                trackPositionMs = currentPos,
+                                firstBeatOffsetMs = firstBeatOffsetMs,
+                                bpm = safeBpm,
+                                divisions = subDivisions,
+                                speed = speedScale,
+                            )
+                            stepIndex = anchorStep
+                            anchorBaseSample = anchorSample
+                            anchorTrackPosMs = currentPos
+                            anchorWrittenSamples = writtenSamples
+                            lastSpeedScale = speedScale
+                        }
                     }
 
-                    if (needsReanchor) {
-                        lastBeatStep = currentBeatStep
-                        lastSubStep = currentSubStep
-                        val phaseInBeatMs = elapsedFromOffset - currentBeatStep * beatDurationMs
-                        if (phaseInBeatMs in 0.0..25.0) {
-                            val currentBeatIndex = Math.floorMod(currentBeatStep.toInt(), safeBeatsPerBar)
+                    // Place every beat whose nearest sample index falls inside
+                    // [writtenSamples, writtenSamples + chunkFrames) without rounding overflow.
+                    val windowEndSample = writtenSamples + chunkFrames
+                    while (true) {
+                        val eventSample = (anchorBaseSample + localStep * exactSamplesPerSub).roundToLong()
+                        if (eventSample >= windowEndSample) break
+                        val offsetInChunk = (eventSample - writtenSamples)
+                            .toInt()
+                            .coerceIn(0, chunkFrames - 1)
+                        val isMainBeat = Math.floorMod(stepIndex, subDivisions.toLong()) == 0L
+                        if (isMainBeat) {
+                            val beatNumber = stepIndex / subDivisions
+                            val currentBeatIndex = Math.floorMod(beatNumber.toInt(), safeBeatsPerBar)
                             val mode = beatModes.getOrElse(currentBeatIndex) {
                                 if (currentBeatIndex == 0) BeatMode.ACCENT else BeatMode.NORMAL
                             }
                             if (mode != BeatMode.MUTE) {
-                                triggerClick(if (mode == BeatMode.ACCENT) accentClick else regularClick)
+                                val clickSamples = if (mode == BeatMode.ACCENT) accentClick else regularClick
+                                activeVoices.add(
+                                    ActiveClickVoice(
+                                        samples = clickSamples,
+                                        readOffset = 0,
+                                        startInChunk = offsetInChunk,
+                                    ),
+                                )
                             }
                             onBeatCallback?.invoke(currentBeatIndex, mode == BeatMode.ACCENT)
+                        } else {
+                            activeVoices.add(
+                                ActiveClickVoice(
+                                    samples = subdivisionClick,
+                                    readOffset = 0,
+                                    startInChunk = offsetInChunk,
+                                ),
+                            )
                         }
-                    } else if (currentBeatStep > lastBeatStep) {
-                        lastBeatStep = currentBeatStep
-                        lastSubStep = currentSubStep
-                        val currentBeatIndex = Math.floorMod(currentBeatStep.toInt(), safeBeatsPerBar)
-                        val mode = beatModes.getOrElse(currentBeatIndex) {
-                            if (currentBeatIndex == 0) BeatMode.ACCENT else BeatMode.NORMAL
-                        }
-                        if (mode != BeatMode.MUTE) {
-                            triggerClick(if (mode == BeatMode.ACCENT) accentClick else regularClick)
-                        }
-                        onBeatCallback?.invoke(currentBeatIndex, mode == BeatMode.ACCENT)
-                    } else if (subDivisions > 1 && currentSubStep > lastSubStep) {
-                        lastSubStep = currentSubStep
-                        val subWithinBeat = Math.floorMod(currentSubStep.toInt(), subDivisions)
-                        if (subWithinBeat > 0) {
-                            triggerClick(subdivisionClick)
-                        }
-                    }
-                    lastPosMs = position
-
-                    val click = activeClick
-                    if (click != null) {
-                        val remaining = click.size - activeClickOffset
-                        val copyCount = minOf(chunkFrames, remaining)
-                        System.arraycopy(click, activeClickOffset, mixBuffer, 0, copyCount)
-                        if (copyCount < chunkFrames) {
-                            mixBuffer.fill(0, copyCount, chunkFrames)
-                        }
-                        activeClickOffset += copyCount
-                        if (activeClickOffset >= click.size) {
-                            activeClick = null
-                            activeClickOffset = 0
-                        }
-                    } else {
-                        mixBuffer.fill(0)
+                        stepIndex++
+                        localStep++
                     }
 
-                    // Blocking write paces the loop cleanly to the audio hardware clock.
-                    val speedScale = playbackSpeed().coerceIn(0.25f, 3.0f)
+                    MetronomeSampleClock.renderVoicesIntoBuffer(
+                        voices = activeVoices,
+                        outBuffer = mixBuffer,
+                        chunkFrames = chunkFrames,
+                    )
+
+                    // Blocking write paces production 1:1 with the hardware DAC clock.
                     val written = output.write(mixBuffer, 0, chunkFrames, AudioTrack.WRITE_BLOCKING)
-                    if (written <= 0 || speedScale <= 0f) {
+                    if (written > 0) {
+                        writtenSamples += written
+                    } else {
                         LockSupport.parkNanos(2_000_000L)
                     }
                 }
@@ -538,15 +655,16 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
         }
         if (previousSpectrum.size != magnitudes.size) previousSpectrum = FloatArray(magnitudes.size)
 
-        // Spectral flux for tempo (sub-bass to presence bands)
+        // Weighted spectral flux for tempo (prioritize kick/bass punch & snare attack)
         val bandEdges = intArrayOf(2, 4, 8, 16, 32, 64, 128).map { it.coerceAtMost(magnitudes.lastIndex) }
+        val bandWeights = floatArrayOf(1.45f, 1.35f, 1.15f, 1.0f, 0.85f, 0.65f)
         var fluxSum = 0f
         for (band in 1 until bandEdges.size) {
             var bandFlux = 0f
             for (bin in bandEdges[band - 1] until bandEdges[band]) {
                 bandFlux += max(0f, magnitudes[bin] - previousSpectrum[bin])
             }
-            fluxSum += bandFlux
+            fluxSum += bandFlux * bandWeights[(band - 1).coerceAtMost(bandWeights.lastIndex)]
         }
         previousSpectrum = magnitudes
         if (timestampsMs.isNotEmpty() && timestampMs < timestampsMs.last() - 500L) {
@@ -624,37 +742,49 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
         val mean = smoothed.average().toFloat()
         for (i in smoothed.indices) smoothed[i] = max(0f, smoothed[i] - mean)
 
-        // Autocorrelation over 60–190 BPM with parabolic peak interpolation for fractional BPM precision.
+        // Autocorrelation over 60–190 BPM with octave disambiguation prior & parabolic refinement.
         val minLag = (60_000.0 / (190.0 * gridStepMs)).toInt().coerceAtLeast(1)
         val maxLag = maxOf(
             minLag,
             (60_000.0 / (60.0 * gridStepMs)).toInt().coerceAtMost((smoothed.size * 3 / 4).coerceAtLeast(minLag)),
         )
-        val scores = DoubleArray(maxLag + 1)
-        var bestLag = minLag
-        var bestScore = -1.0
-        var secondScore = 0.0
+        val rawScores = DoubleArray(maxLag + 1)
         for (lag in minLag..maxLag) {
             var score = 0.0
             val count = smoothed.size - lag
             if (count <= 0) continue
             for (i in 0 until count) score += smoothed[i] * smoothed[i + lag]
-            score /= count.toDouble()
-            scores[lag] = score
-            if (score > bestScore) {
-                secondScore = bestScore.coerceAtLeast(0.0)
-                bestScore = score
+            rawScores[lag] = score / count.toDouble()
+        }
+
+        var bestLag = minLag
+        var bestWeightedScore = -1.0
+        var bestRawScore = 0.0
+        var secondScore = 0.0
+        for (lag in minLag..maxLag) {
+            val raw = rawScores[lag]
+            if (raw <= 0.0) continue
+            val candidateBpm = 60_000.0 / (lag * gridStepMs)
+            // Gentle log-normal prior around 118 BPM avoids spurious 60/180 BPM octave flips.
+            val octaveDelta = log2(candidateBpm / 118.0)
+            val octavePrior = exp(-0.18 * octaveDelta * octaveDelta)
+            val harmonicBoost = if (lag * 2 <= maxLag) 0.22 * rawScores[lag * 2] else 0.0
+            val weighted = (raw + harmonicBoost) * octavePrior
+            if (weighted > bestWeightedScore) {
+                secondScore = bestWeightedScore.coerceAtLeast(0.0)
+                bestWeightedScore = weighted
+                bestRawScore = raw
                 bestLag = lag
-            } else if (score > secondScore) {
-                secondScore = score
+            } else if (weighted > secondScore) {
+                secondScore = weighted
             }
         }
-        if (bestScore <= 0.0) return null
+        if (bestRawScore <= 0.0) return null
 
         val refinedLag = if (bestLag in (minLag + 1) until maxLag) {
-            val y1 = scores[bestLag - 1]
-            val y2 = scores[bestLag]
-            val y3 = scores[bestLag + 1]
+            val y1 = rawScores[bestLag - 1]
+            val y2 = rawScores[bestLag]
+            val y3 = rawScores[bestLag + 1]
             val denom = (y1 - 2.0 * y2 + y3)
             if (abs(denom) > 1e-9) bestLag + (0.5 * (y1 - y3) / denom).coerceIn(-0.5, 0.5) else bestLag.toDouble()
         } else {
@@ -691,7 +821,7 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
         val meter = inferMeter(bestLag, smoothed, bestPhaseFrames)
 
         // Confidence
-        val tempoConfidence = (bestScore / (bestScore + secondScore + 1e-9)).toFloat().coerceIn(0f, 1f)
+        val tempoConfidence = (bestWeightedScore / (bestWeightedScore + secondScore + 1e-9)).toFloat().coerceIn(0f, 1f)
 
         // Key detection from accumulated chroma
         val keyResult = estimateKey()

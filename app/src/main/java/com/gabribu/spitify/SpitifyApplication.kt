@@ -140,6 +140,8 @@ class SpitifyApplication : Application(), ImageLoaderFactory {
             runCatching { trackDownloadManager.get().restoreDownloadsAfterReinstall() }
             runCatching { trackDownloadManager.get().syncDownloadsFromStorage() }
                 .onFailure { com.gabribu.spitify.diagnostics.AppLog.e("SpitifyStartup", "Download sync startup failed", it) }
+            runCatching { com.gabribu.spitify.data.newreleases.NewReleasesWorker.schedule(this@SpitifyApplication) }
+                .onFailure { com.gabribu.spitify.diagnostics.AppLog.e("SpitifyStartup", "NewReleasesWorker schedule skipped", it) }
         }
         // Discord Rich Presence (no-ops unless the switch is on AND the Discord
         // app is installed and signed in). Observes playback state only; it can

@@ -14,15 +14,15 @@
     "windows": [
       {
         "title": "Spitify",
-        "width": 1360,
-        "height": 860,
-        "minWidth": 980,
-        "minHeight": 640,
+        "width": 1160,
+        "height": 740,
+        "minWidth": 820,
+        "minHeight": 560,
         "center": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost https: data: blob:; media-src 'self' blob: asset: https://*.googlevideo.com; connect-src 'self' ipc: http://ipc.localhost https://music.youtube.com https://*.googlevideo.com"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost https: data: blob:; media-src 'self' blob: asset: http://127.0.0.1:* https://*.googlevideo.com https:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* https://music.youtube.com https://*.googlevideo.com https://lrclib.net"
     }
   },
   "bundle": {

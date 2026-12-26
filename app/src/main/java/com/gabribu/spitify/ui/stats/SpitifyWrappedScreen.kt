@@ -5,241 +5,171 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path as AndroidPath
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
-import android.text.TextUtils
 import android.text.TextPaint
+import android.text.TextUtils
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
+import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import coil.compose.AsyncImage
+import coil.Coil
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import com.gabribu.spitify.data.artwork.ArtworkRepository
 import com.gabribu.spitify.data.generate.GenresRepository
+import com.gabribu.spitify.data.local.SessionPreferences
+import com.gabribu.spitify.data.local.awaitLoadedSession
+import com.gabribu.spitify.data.playlist.PlaylistRepository
+import com.gabribu.spitify.data.repository.HomeAlbum
+import com.gabribu.spitify.data.repository.HomeArtistItem
+import com.gabribu.spitify.data.repository.HomeRepository
+import com.gabribu.spitify.data.repository.HomeTrack
 import com.gabribu.spitify.data.repository.LocalStatsRepository
+import com.gabribu.spitify.data.scrobbler.ExtraScrobblerPreferences
+import com.gabribu.spitify.data.scrobbler.ExtraService
+import com.gabribu.spitify.data.scrobbler.ExtraStatsRepository
+import com.gabribu.spitify.data.ytmusic.YtMusicPreferences
 import com.gabribu.spitify.playback.MusicPlayer
 import com.gabribu.spitify.playback.PlayableTrack
-import com.gabribu.spitify.ui.player.LocalMiniPlayerScrollClearance
-import com.gabribu.spitify.ui.theme.LiquidGlassPreset
-import com.gabribu.spitify.ui.theme.LocalLiquidGlass
-import com.gabribu.spitify.ui.theme.liquidGlassChrome
 import com.gabribu.spitify.util.FileExportHelper
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.Calendar
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
-import kotlin.math.cos
+import kotlin.math.PI
+import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 
-private const val WRAPPED_SLIDE_COUNT = 7
-private const val WRAPPED_SLIDE_DURATION_MS = 6500
-
-private val WrappedGreen = Color(0xFF1DB954)
-private val WrappedPink = Color(0xFFFF2E93)
-private val WrappedYellow = Color(0xFFFFD23F)
-private val WrappedViolet = Color(0xFF7C3AED)
-private val WrappedCyan = Color(0xFF00E5FF)
-private val WrappedOrange = Color(0xFFFF5E1A)
-
-internal data class WrappedMood(
-    val title: String,
-    val subtitle: String,
-    val peakSlotLabel: String,
-    val paletteArgb: List<Long>,
-) {
-    val colors: List<Color> get() = paletteArgb.map { Color(it.toInt()) }
-}
-
-internal fun computeMusicalMood(
-    historyHours: List<Int>,
-    topGenre: String?,
-    totalPlays: Long,
-): WrappedMood {
-    if (totalPlays <= 0L && historyHours.isEmpty()) {
-        return WrappedMood(
-            title = "Pronto a Iniziare",
-            subtitle = "Ascolta qualche brano per scoprire il tuo Mood personale",
-            peakSlotLabel = "Nessuna fascia oraria ancora",
-            paletteArgb = listOf(0xFF1A1C2EL, 0xFF2D2E4AL, 0xFF4F46E5L),
-        )
-    }
-
-    val nightCount = historyHours.count { it in 22..23 || it in 0..4 }
-    val morningCount = historyHours.count { it in 5..11 }
-    val afternoonCount = historyHours.count { it in 12..17 }
-    val eveningCount = historyHours.count { it in 18..21 }
-    val peakSlot = when (maxOf(nightCount, morningCount, afternoonCount, eveningCount)) {
-        0 -> "Ascolto bilanciato"
-        nightCount -> "Fascia preferita: Notte (22–04)"
-        morningCount -> "Fascia preferita: Mattina (05–11)"
-        afternoonCount -> "Fascia preferita: Pomeriggio (12–17)"
-        else -> "Fascia preferita: Sera (18–21)"
-    }
-    val genre = topGenre.orEmpty().lowercase()
-    return when {
-        listOf("rap", "trap", "hip", "drill", "urban").any { genre.contains(it) } -> WrappedMood(
-            title = "Vibe Urban/Rap",
-            subtitle = "Bassline pesanti, barre dirette e ritmo urbano nel DNA.",
-            peakSlotLabel = peakSlot,
-            paletteArgb = listOf(0xFF1E1019L, 0xFF7F1D1DL, 0xFFF97316L),
-        )
-        listOf("acoustic", "folk", "jazz", "classical", "ambient", "indie").any { genre.contains(it) } -> WrappedMood(
-            title = "Focus Acustico",
-            subtitle = "Atmosfere calde e curate per concentrazione e relax.",
-            peakSlotLabel = peakSlot,
-            paletteArgb = listOf(0xFF0F1F1CL, 0xFF115E59L, 0xFF34D399L),
-        )
-        nightCount > maxOf(morningCount, afternoonCount, eveningCount) && nightCount > 0 -> WrappedMood(
-            title = "Energia Notturna",
-            subtitle = "Le cuffie si accendono quando la città dorme.",
-            peakSlotLabel = peakSlot,
-            paletteArgb = listOf(0xFF0B1026L, 0xFF312E81L, 0xFF8B5CF6L),
-        )
-        morningCount > maxOf(afternoonCount, eveningCount) && morningCount > 0 -> WrappedMood(
-            title = "Risveglio Ritmico",
-            subtitle = "Energia positiva e groove fin dal primo caffè.",
-            peakSlotLabel = peakSlot,
-            paletteArgb = listOf(0xFF1F160EL, 0xFFB45309L, 0xFFFBBF24L),
-        )
-        else -> WrappedMood(
-            title = "Onda Melodica",
-            subtitle = "Equilibrio tra scoperte fresche e brani che non stancano mai.",
-            peakSlotLabel = peakSlot,
-            paletteArgb = listOf(0xFF0F172AL, 0xFF1D4ED8L, 0xFF38BDF8L),
-        )
-    }
-}
-
-internal data class WrappedTrackRow(
-    val title: String,
-    val artist: String,
-    val plays: Long,
-    val artworkUrl: String? = null,
-    val videoId: String? = null,
-    val album: String = "",
-)
-
-internal data class WrappedArtistRow(
-    val name: String,
-    val plays: Long,
-    val artworkUrl: String? = null,
-)
-
-internal data class WrappedState(
-    val loading: Boolean = true,
-    val minutes: Long = 0L,
-    val totalPlays: Long = 0L,
-    val artists: List<Pair<String, Long>> = emptyList(),
-    val artistRows: List<WrappedArtistRow> = emptyList(),
-    val topArtistArtworkUrl: String? = null,
-    val tracks: List<WrappedTrackRow> = emptyList(),
-    val topGenre: String = "Non disponibile",
-    val mood: WrappedMood = computeMusicalMood(emptyList(), null, 0L),
-)
+private const val WRAPPED_SLIDE_COUNT = 13
+private const val WRAPPED_DEFAULT_DURATION_MS = 7_500
 
 @HiltViewModel
 class SpitifyWrappedViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val localStats: LocalStatsRepository,
     private val genres: GenresRepository,
+    private val ytMusicPreferences: YtMusicPreferences,
+    private val sessionPreferences: SessionPreferences,
+    private val homeRepository: HomeRepository,
+    private val extraScrobblerPreferences: ExtraScrobblerPreferences,
+    private val extraStatsRepository: ExtraStatsRepository,
+    private val playlistRepository: PlaylistRepository,
+    private val artworkRepository: ArtworkRepository,
+    private val okHttpClient: OkHttpClient,
     private val fileExport: FileExportHelper,
     private val musicPlayer: MusicPlayer,
 ) : ViewModel() {
+
     private val _state = MutableStateFlow(WrappedState())
     internal val state = _state.asStateFlow()
 
@@ -247,217 +177,453 @@ class SpitifyWrappedViewModel @Inject constructor(
         .map { it.isPlaying }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), musicPlayer.state.value.isPlaying)
 
+    val currentTrackInfo: StateFlow<Pair<String, String>?> = musicPlayer.state
+        .map { st -> st.current?.let { it.title to it.artist } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _muted = MutableStateFlow(false)
+    val isAudioMuted: StateFlow<Boolean> = _muted.asStateFlow()
+
     private var soundtrackStarted = false
 
     init {
         viewModelScope.launch {
+            val ytConn = runCatching { ytMusicPreferences.connection.first() }.getOrNull()
+            val lastFm = runCatching { sessionPreferences.awaitLoadedSession() }.getOrNull()
+            val accountName = ytConn?.takeIf { it.isConnected }?.accountName
+                ?.substringBefore(' ')
+                ?.takeIf { it.isNotBlank() }
+                ?: lastFm?.username?.takeIf { it.isNotBlank() }
+            val uniqueKey = ytConn?.channelHandle
+                ?: ytConn?.accountName?.takeIf { it.isNotBlank() }
+                ?: lastFm?.username
+
+            val initialOpens = withContext(Dispatchers.IO) {
+                WrappedOpenCounter.recordUniqueOpen(appContext, uniqueKey)
+            }
+
             val local = withContext(Dispatchers.IO) { localStats.load() }
-            val genre = runCatching {
-                withContext(Dispatchers.IO) { genres.fetchGenreStats("overall").firstOrNull()?.name }
-            }.getOrNull()
-            val hours = withContext(Dispatchers.Default) {
-                val cal = Calendar.getInstance()
-                local.history.mapNotNull { row ->
-                    val ts = row.listenedAtMillis
-                    if (ts <= 0L) null else {
-                        cal.timeInMillis = ts
-                        cal.get(Calendar.HOUR_OF_DAY)
+            val genreStats = runCatching {
+                withContext(Dispatchers.IO) { genres.fetchGenreStats("overall") }
+            }.getOrDefault(emptyList())
+
+            val fallbackTracks = ArrayList<HomeTrack>()
+            val fallbackArtists = ArrayList<HomeArtistItem>()
+            val fallbackAlbums = ArrayList<HomeAlbum>()
+
+            // Backfill strictly from real user accounts / local & saved playlists when local history is short
+            if (local.topTracks.size < 5 || local.topArtists.size < 5 || local.knownListeningMs < 60_000L) {
+                if (lastFm != null && lastFm.isAuthenticated && lastFm.hasApiKey) {
+                    withContext(Dispatchers.IO) {
+                        runCatching { homeRepository.fetchTopTracksForPeriod("12month", 15, lastFm.username).getOrNull() }
+                            .getOrNull()?.let { fallbackTracks.addAll(it) }
+                        runCatching { homeRepository.fetchTopArtistsForPeriod("12month", 15, lastFm.username).getOrNull() }
+                            .getOrNull()?.let { fallbackArtists.addAll(it) }
+                        runCatching { homeRepository.fetchTopAlbums("12month", 10, lastFm.username).getOrNull() }
+                            .getOrNull()?.let { fallbackAlbums.addAll(it) }
+                    }
+                }
+                if (fallbackTracks.size < 5 || fallbackArtists.size < 5) {
+                    for (service in listOf(ExtraService.LISTENBRAINZ, ExtraService.LIBREFM)) {
+                        val acc = runCatching { extraScrobblerPreferences.current(service) }.getOrNull() ?: continue
+                        if (!acc.connected) continue
+                        val extra = runCatching {
+                            withContext(Dispatchers.IO) { extraStatsRepository.fetch(service, acc).getOrNull() }
+                        }.getOrNull() ?: continue
+                        fallbackTracks.addAll(extra.topTracks)
+                        fallbackArtists.addAll(extra.topArtists)
+                        fallbackAlbums.addAll(extra.topAlbums)
+                        if (fallbackTracks.size >= 5 && fallbackArtists.size >= 5) break
+                    }
+                }
+                if (local.topTracks.size + fallbackTracks.size < 5 || local.topArtists.size + fallbackArtists.size < 5) {
+                    withContext(Dispatchers.IO) {
+                        val playlists = runCatching { playlistRepository.playlists.first() }.getOrDefault(emptyList())
+                        val localPlaylist = runCatching { playlistRepository.getLocalSongs() }.getOrNull()
+                        val orderedTracks = buildList {
+                            // Prefer user's liked/custom playlists first, then imported Local songs.
+                            playlists.filter { it.mode != "local" }.forEach { addAll(it.tracks) }
+                            localPlaylist?.tracks?.let(::addAll)
+                        }
+                        orderedTracks.forEach { t ->
+                            if (t.name.isBlank()) return@forEach
+                            fallbackTracks.add(
+                                HomeTrack(
+                                    name = t.name,
+                                    artist = t.artist,
+                                    artworkUrl = t.artworkUrl,
+                                    timestampMillis = null,
+                                    playCount = (t.playcount ?: 1L).coerceAtLeast(1L).toInt(),
+                                    album = t.album.orEmpty(),
+                                    durationMs = (t.durationMs ?: 0L).coerceAtLeast(0L),
+                                ),
+                            )
+                            val alb = t.album?.trim().orEmpty()
+                            if (alb.isNotBlank()) {
+                                fallbackAlbums.add(HomeAlbum(alb, t.artist, t.artworkUrl, 1L))
+                            }
+                        }
                     }
                 }
             }
-            val totalPlays = local.stats.scrobbles
-            val topArtistRows = local.topArtists.take(5).map {
-                WrappedArtistRow(it.name, it.playCount, it.artworkUrl)
-            }
-            val topTrackRows = local.topTracks.take(5).map {
-                WrappedTrackRow(
-                    title = it.name,
-                    artist = it.artist,
-                    plays = it.playCount.toLong(),
-                    artworkUrl = it.artworkUrl,
-                    videoId = it.videoId,
-                    album = it.album,
+
+            fun rebuild(artMap: Map<String, String>, opensCount: Long): WrappedState =
+                buildWrappedState(
+                    local = local,
+                    genres = genreStats,
+                    userDisplayName = accountName,
+                    wrappedOpensCount = opensCount,
+                    fallbackTracks = fallbackTracks,
+                    fallbackArtists = fallbackArtists,
+                    fallbackAlbums = fallbackAlbums,
+                    artworkMap = artMap,
                 )
+
+            val initialState = withContext(Dispatchers.Default) {
+                rebuild(artworkRepository.resolved.value, initialOpens)
             }
-            _state.value = WrappedState(
-                loading = false,
-                minutes = local.knownListeningMs / 60_000L,
-                totalPlays = totalPlays,
-                artists = topArtistRows.map { it.name to it.plays },
-                artistRows = topArtistRows,
-                topArtistArtworkUrl = topArtistRows.firstOrNull()?.artworkUrl
-                    ?: topTrackRows.firstOrNull()?.artworkUrl,
-                tracks = topTrackRows,
-                topGenre = genre ?: "Non disponibile",
-                mood = computeMusicalMood(hours, genre, totalPlays),
-            )
+            _state.value = initialState
             startTopTrackSoundtrack()
+
+            // Enrich missing real Artist photos & Track covers concurrently via ArtworkRepository
+            launch(Dispatchers.IO) {
+                val snap = _state.value
+                supervisorScope {
+                    val jobs = buildList {
+                        snap.artistCards.forEach { card ->
+                            add(async { runCatching { artworkRepository.resolveArtist(card.name) } })
+                        }
+                        snap.tracks.forEach { tr ->
+                            if (tr.artworkUrl.isNullOrBlank()) {
+                                add(async { runCatching { artworkRepository.resolve(tr.title, tr.artist) } })
+                            }
+                        }
+                        snap.firstTrack?.let { first ->
+                            if (first.artworkUrl.isNullOrBlank()) {
+                                add(async { runCatching { artworkRepository.resolve(first.title, first.artist) } })
+                            }
+                        }
+                        snap.albumStories.forEach { alb ->
+                            if (alb.artworkUrl.isNullOrBlank() && alb.artist.isNotBlank()) {
+                                add(async { runCatching { artworkRepository.resolve(alb.album, alb.artist) } })
+                            }
+                        }
+                    }
+                    jobs.awaitAll()
+                }
+                currentCoroutineContext().ensureActive()
+                val updated = withContext(Dispatchers.Default) {
+                    rebuild(artworkRepository.resolved.value, _state.value.wrappedOpensCount)
+                }
+                _state.value = updated
+            }
+
+            // Live observe artwork cache updates so Artist #1 photo appears immediately as soon as resolved
+            launch {
+                artworkRepository.resolved.collect { artMap ->
+                    if (artMap.isEmpty() || _state.value.loading) return@collect
+                    val current = _state.value
+                    val needsArt = current.topArtistArtworkUrl.isNullOrBlank() ||
+                        current.artistCards.any { it.artworkUrl.isNullOrBlank() } ||
+                        current.tracks.any { it.artworkUrl.isNullOrBlank() }
+                    if (!needsArt) return@collect
+                    val refreshed = withContext(Dispatchers.Default) {
+                        rebuild(artMap, current.wrappedOpensCount)
+                    }
+                    if (refreshed.topArtistArtworkUrl != current.topArtistArtworkUrl ||
+                        refreshed.artistCards != current.artistCards ||
+                        refreshed.tracks != current.tracks
+                    ) {
+                        _state.value = refreshed
+                    }
+                }
+            }
+
+            // Non-blocking sync with Spitify's real remote Wrapped counter
+            launch(Dispatchers.IO) {
+                val remoteSynced = WrappedOpenCounter.syncWithSpitifyServer(appContext, okHttpClient, uniqueKey)
+                if (remoteSynced != null && remoteSynced > _state.value.wrappedOpensCount) {
+                    _state.value = _state.value.copy(wrappedOpensCount = remoteSynced)
+                }
+            }
         }
     }
 
     fun startTopTrackSoundtrack() {
         if (soundtrackStarted) return
-        val top = _state.value.tracks.firstOrNull() ?: return
+        val top = _state.value.tracks.firstOrNull() ?: _state.value.firstTrack ?: return
         soundtrackStarted = true
-        val current = musicPlayer.state.value.current
-        val alreadyPlayingSame = musicPlayer.state.value.isPlaying && current != null &&
-            current.title.equals(top.title, ignoreCase = true) &&
-            current.artist.equals(top.artist, ignoreCase = true)
-        if (!alreadyPlayingSame) {
-            musicPlayer.play(
-                track = PlayableTrack(
-                    title = top.title,
-                    artist = top.artist,
-                    album = top.album.takeIf { it.isNotBlank() },
-                    artworkUrl = top.artworkUrl,
-                    videoId = top.videoId,
-                ),
-                sourceLabel = "Spitify Wrapped",
-                startRadio = false,
-                playWhenReady = true,
-            )
-        }
+        playTrackRow(top)
     }
 
-    fun toggleSoundtrack() {
-        val current = musicPlayer.state.value
-        if (current.current == null) {
-            soundtrackStarted = false
-            startTopTrackSoundtrack()
-        } else {
+    internal fun playTrackRow(row: WrappedTrackRow) {
+        val current = musicPlayer.state.value.current
+        val samePlaying = musicPlayer.state.value.isPlaying && current != null &&
+            current.title.equals(row.title, ignoreCase = true) &&
+            current.artist.equals(row.artist, ignoreCase = true)
+        if (samePlaying) return
+        musicPlayer.play(
+            track = PlayableTrack(
+                title = row.title,
+                artist = row.artist,
+                album = row.album.takeIf { it.isNotBlank() },
+                artworkUrl = row.artworkUrl,
+                videoId = row.videoId,
+            ),
+            sourceLabel = "Spitify Wrapped 2026",
+            startRadio = false,
+            playWhenReady = true,
+        )
+    }
+
+    fun playTopPlaylist2026() {
+        val rows = _state.value.tracks
+        if (rows.isEmpty()) return
+        val tracks = rows.map { row ->
+            PlayableTrack(
+                title = row.title,
+                artist = row.artist,
+                album = row.album.takeIf { it.isNotBlank() },
+                artworkUrl = row.artworkUrl,
+                videoId = row.videoId,
+            )
+        }
+        musicPlayer.playQueue(
+            tracks = tracks,
+            startIndex = 0,
+            sourceLabel = "I tuoi brani più ascoltati 2026",
+        )
+    }
+
+    fun setPausedForStories(paused: Boolean) {
+        val currentlyPlaying = musicPlayer.state.value.isPlaying
+        if (paused && currentlyPlaying) {
+            musicPlayer.togglePlayPause()
+        } else if (!paused && !currentlyPlaying && musicPlayer.state.value.current != null) {
             musicPlayer.togglePlayPause()
         }
     }
 
-    fun share(context: Context) {
+    fun toggleAudioMute() {
+        val next = !_muted.value
+        _muted.value = next
+        musicPlayer.setAppVolume(if (next) 0f else 1f)
+    }
+
+    override fun onCleared() {
+        if (_muted.value) {
+            musicPlayer.setAppVolume(1f)
+        }
+        super.onCleared()
+    }
+
+    fun share(context: Context, slideIndex: Int = 11) {
         val snapshot = _state.value
         viewModelScope.launch {
-            val bitmap = withContext(Dispatchers.Default) { renderWrappedPosterBitmap(snapshot) }
+            val heroBitmap = withContext(Dispatchers.IO) {
+                loadShareHeroBitmap(context, snapshot.topArtistArtworkUrl)
+            }
+            val bitmap = withContext(Dispatchers.Default) {
+                renderWrappedCardBitmap(snapshot, heroBitmap, slideIndex)
+            }
             fileExport.shareImage(context, bitmap, "Spitify_Wrapped_2026")
         }
     }
 }
 
-private fun renderWrappedPosterBitmap(snapshot: WrappedState): Bitmap {
+private suspend fun loadShareHeroBitmap(context: Context, url: String?): Bitmap? {
+    if (url.isNullOrBlank()) return null
+    return runCatching {
+        val req = ImageRequest.Builder(context)
+            .data(url)
+            .allowHardware(false)
+            .size(900, 900)
+            .build()
+        val result = Coil.imageLoader(context).execute(req)
+        (result as? SuccessResult)?.drawable?.toBitmap()
+    }.getOrNull()
+}
+
+private fun renderWrappedCardBitmap(
+    snapshot: WrappedState,
+    heroBitmap: Bitmap?,
+    @Suppress("UNUSED_PARAMETER") slideIndex: Int,
+): Bitmap {
     val w = 1080
     val h = 1350
     val image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(image)
 
-    // Bold color-blocked Spotify Wrapped 2026 poster backdrop
-    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    bgPaint.shader = LinearGradient(
-        0f, 0f, w.toFloat(), h.toFloat(),
-        intArrayOf(
-            0xFF0A0B12.toInt(),
-            snapshot.mood.paletteArgb.getOrElse(1) { 0xFF7C3AEDL }.toInt(),
-            0xFF0E1117.toInt(),
-        ),
-        floatArrayOf(0f, 0.52f, 1f),
-        Shader.TileMode.CLAMP,
-    )
+    // Matte obsidian backdrop with subtle thermal corner blooms
+    val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(
+            0f, 0f, w.toFloat(), h.toFloat(),
+            intArrayOf(0xFF090A10.toInt(), 0xFF15192E.toInt(), 0xFF090A10.toInt()),
+            floatArrayOf(0f, 0.48f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
     canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
 
-    // Geometric ribbons
-    val deco = Paint(Paint.ANTI_ALIAS_FLAG)
-    deco.color = 0xFF1DB954.toInt()
-    canvas.drawCircle(980f, 160f, 220f, deco)
-    deco.color = 0xFFFF2E93.toInt()
-    canvas.drawOval(RectF(-160f, 880f, 430f, 1460f), deco)
-    deco.color = 0xFFFFD23F.toInt()
-    canvas.drawRoundRect(RectF(690f, 1020f, 1140f, 1170f), 80f, 80f, deco)
-
-    // Poster card
-    val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE610131C.toInt() }
-    val cardStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3f
-        color = 0x44FFFFFF
-    }
-    val cardRect = RectF(64f, 64f, w - 64f, h - 64f)
-    canvas.drawRoundRect(cardRect, 48f, 48f, cardPaint)
-    canvas.drawRoundRect(cardRect, 48f, 48f, cardStroke)
-
-    val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
-        typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-    }
-
-    text.color = 0xFF1DB954.toInt()
-    text.textSize = 36f
-    canvas.drawText("SPITIFY WRAPPED  •  2026", 116f, 152f, text)
-
-    text.color = android.graphics.Color.WHITE
-    text.textSize = 72f
-    canvas.drawText(snapshot.mood.title, 116f, 250f, text)
-
-    val sub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xCCFFFFFF.toInt()
-        textSize = 30f
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    }
-    canvas.drawText("${snapshot.minutes} minuti ascoltati  •  ${snapshot.totalPlays} ascolti  •  ${snapshot.topGenre}", 116f, 304f, sub)
-
-    // Two-column Top Artists & Top Songs poster layout
-    text.textSize = 28f
-    text.color = 0xFFFFD23F.toInt()
-    canvas.drawText("TOP ARTISTI", 116f, 404f, text)
-    canvas.drawText("TOP BRANI", 564f, 404f, text)
-
-    val rowPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE
-        textSize = 32f
-        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-    }
-    val numPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFFF2E93.toInt()
-        textSize = 34f
-        typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-    }
-    val colWidth = 370f
-
-    var y = 472f
-    snapshot.artists.take(5).forEachIndexed { idx, (name, _) ->
-        canvas.drawText("${idx + 1}", 116f, y, numPaint)
-        val clipped = TextUtils.ellipsize(name, rowPaint, colWidth, TextUtils.TruncateAt.END).toString()
-        canvas.drawText(clipped, 158f, y, rowPaint)
-        y += 84f
-    }
-
-    y = 472f
-    snapshot.tracks.take(5).forEachIndexed { idx, track ->
-        canvas.drawText("${idx + 1}", 564f, y, numPaint)
-        val clipped = TextUtils.ellipsize(track.title, rowPaint, colWidth, TextUtils.TruncateAt.END).toString()
-        canvas.drawText(clipped, 606f, y, rowPaint)
-        sub.textSize = 22f
-        val artistClip = TextUtils.ellipsize(track.artist, sub, colWidth, TextUtils.TruncateAt.END).toString()
-        canvas.drawText(artistClip, 606f, y + 30f, sub)
-        y += 84f
-    }
-
-    // Bottom highlight ribbon
-    val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = LinearGradient(
-            116f, 980f, 964f, 1110f,
-            intArrayOf(0xFF1DB954.toInt(), 0xFFFF2E93.toInt()),
+    val glowTop = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = android.graphics.RadialGradient(
+            w * 0.22f, h * 0.14f, 520f,
+            intArrayOf(0x5500E5FF, 0x00000000),
             null, Shader.TileMode.CLAMP,
         )
     }
-    canvas.drawRoundRect(RectF(116f, 980f, 964f, 1126f), 32f, 32f, pillPaint)
-    val pillLabel = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xAA000000.toInt()
-        textSize = 24f
-        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    val glowBot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = android.graphics.RadialGradient(
+            w * 0.80f, h * 0.86f, 560f,
+            intArrayOf(0x55FF2E93, 0x00000000),
+            null, Shader.TileMode.CLAMP,
+        )
     }
-    canvas.drawText("MINUTI TOTALI", 156f, 1030f, pillLabel)
-    text.color = android.graphics.Color.WHITE
-    text.textSize = 58f
-    canvas.drawText("${snapshot.minutes} min", 156f, 1094f, text)
-    canvas.drawText("2026", 760f, 1078f, text)
+    canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), glowTop)
+    canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), glowBot)
 
-    sub.textSize = 26f
-    sub.color = 0x99FFFFFF.toInt()
-    canvas.drawText("Generato con Spitify  •  Mood for you", 116f, 1218f, sub)
+    // Liquid Glass main card frame
+    val cardRect = RectF(64f, 64f, w - 64f, h - 64f)
+    val cardFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(
+            cardRect.left, cardRect.top, cardRect.right, cardRect.bottom,
+            intArrayOf(0xD91A1F30.toInt(), 0xD910131E.toInt(), 0xD9181A28.toInt()),
+            null, Shader.TileMode.CLAMP,
+        )
+    }
+    val cardStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.5f
+        shader = LinearGradient(
+            cardRect.left, cardRect.top, cardRect.right, cardRect.bottom,
+            intArrayOf(0xAAFFFFFF.toInt(), 0x8800E5FF.toInt(), 0x88FF2E93.toInt(), 0x66B4FF27),
+            null, Shader.TileMode.CLAMP,
+        )
+    }
+    canvas.drawRoundRect(cardRect, 48f, 48f, cardFill)
+    canvas.drawRoundRect(cardRect, 48f, 48f, cardStroke)
+
+    val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+    }
+    val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xAAFFFFFF.toInt()
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+    }
+
+    titlePaint.color = 0xFF00E5FF.toInt()
+    titlePaint.textSize = 28f
+    canvas.drawText("IL TUO ANNO IN MUSICA", 116f, 134f, titlePaint)
+
+    // Hero Artist #1 photo frame (real Bitmap or rich monogram gradient fallback)
+    val heroRect = RectF(116f, 162f, w - 116f, 592f)
+    val heroPath = AndroidPath().apply { addRoundRect(heroRect, 34f, 34f, AndroidPath.Direction.CW) }
+    canvas.save()
+    canvas.clipPath(heroPath)
+    if (heroBitmap != null) {
+        val scale = maxOf(heroRect.width() / heroBitmap.width, heroRect.height() / heroBitmap.height)
+        val sw = heroBitmap.width * scale
+        val sh = heroBitmap.height * scale
+        val left = heroRect.centerX() - sw * 0.5f
+        val top = heroRect.centerY() - sh * 0.5f
+        canvas.drawBitmap(heroBitmap, null, RectF(left, top, left + sw, top + sh), Paint(Paint.FILTER_BITMAP_FLAG))
+        val scrim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, heroRect.bottom - 170f, 0f, heroRect.bottom,
+                intArrayOf(0x00000000, 0xCC090B12.toInt()),
+                null, Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(heroRect, scrim)
+    } else {
+        val fallbackName = snapshot.artistCards.firstOrNull()?.name ?: "Spitify"
+        val grad = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                heroRect.left, heroRect.top, heroRect.right, heroRect.bottom,
+                intArrayOf(0xFF00E5FF.toInt(), 0xFF7C3AED.toInt(), 0xFFFF2E93.toInt()),
+                null, Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(heroRect, grad)
+        titlePaint.color = android.graphics.Color.WHITE
+        titlePaint.textSize = 150f
+        titlePaint.textAlign = Paint.Align.CENTER
+        canvas.drawText(artistInitials(fallbackName), heroRect.centerX(), heroRect.centerY() + 52f, titlePaint)
+        titlePaint.textAlign = Paint.Align.LEFT
+    }
+    snapshot.artistCards.firstOrNull()?.let { top1 ->
+        titlePaint.color = android.graphics.Color.WHITE
+        titlePaint.textSize = 44f
+        val clipped = TextUtils.ellipsize(top1.name, titlePaint, heroRect.width() - 60f, TextUtils.TruncateAt.END).toString()
+        canvas.drawText(clipped, heroRect.left + 30f, heroRect.bottom - 34f, titlePaint)
+    }
+    canvas.restore()
+
+    // Top 5 Artists & Top 5 Tracks side-by-side
+    labelPaint.textSize = 24f
+    canvas.drawText("Artisti più ascoltati", 116f, 650f, labelPaint)
+    canvas.drawText("Brani più ascoltati", 560f, 650f, labelPaint)
+
+    val numPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFB4FF27.toInt()
+        textSize = 30f
+        typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+    }
+    val rowPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        textSize = 29f
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+    }
+    val colWidth = 365f
+
+    var y = 702f
+    snapshot.artists.take(5).forEachIndexed { idx, (name, _) ->
+        canvas.drawText("${idx + 1}", 116f, y, numPaint)
+        val clipped = TextUtils.ellipsize(name, rowPaint, colWidth, TextUtils.TruncateAt.END).toString()
+        canvas.drawText(clipped, 152f, y, rowPaint)
+        y += 62f
+    }
+
+    y = 702f
+    snapshot.tracks.take(5).forEachIndexed { idx, track ->
+        canvas.drawText("${idx + 1}", 560f, y, numPaint)
+        val clipped = TextUtils.ellipsize(track.title, rowPaint, colWidth, TextUtils.TruncateAt.END).toString()
+        canvas.drawText(clipped, 596f, y, rowPaint)
+        y += 62f
+    }
+
+    // Bottom Metrics
+    labelPaint.textSize = 24f
+    canvas.drawText("Minuti ascoltati", 116f, 1054f, labelPaint)
+    canvas.drawText("Genere più ascoltato", 560f, 1054f, labelPaint)
+    titlePaint.color = android.graphics.Color.WHITE
+    titlePaint.textSize = 58f
+    canvas.drawText(formatItalianNumber(snapshot.minutes), 116f, 1122f, titlePaint)
+    titlePaint.color = 0xFFB4FF27.toInt()
+    titlePaint.textSize = 40f
+    val genreClip = TextUtils.ellipsize(snapshot.topGenre, titlePaint, 400f, TextUtils.TruncateAt.END).toString()
+    canvas.drawText(genreClip, 560f, 1114f, titlePaint)
+
+    // Official 5-bar Spitify mark + wordmark ONLY (no Spotify, no Gabribu)
+    val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF1ED760.toInt()
+        strokeWidth = 7f
+        strokeCap = Paint.Cap.ROUND
+    }
+    val bx = 122f
+    val by = 1212f
+    val heights = floatArrayOf(14f, 28f, 42f, 28f, 14f)
+    for (i in heights.indices) {
+        val x = bx + i * 11f
+        canvas.drawLine(x, by - heights[i] * 0.5f, x, by + heights[i] * 0.5f, barPaint)
+    }
+    titlePaint.color = android.graphics.Color.WHITE
+    titlePaint.textSize = 36f
+    canvas.drawText("Spitify", 192f, 1224f, titlePaint)
+    labelPaint.textSize = 24f
+    labelPaint.textAlign = Paint.Align.RIGHT
+    canvas.drawText("WRAPPED 2026", w - 116f, 1220f, labelPaint)
     return image
 }
 
@@ -469,1051 +635,2237 @@ fun SpitifyWrappedScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isPlaying by viewModel.isPlayingSoundtrack.collectAsStateWithLifecycle()
+    val trackInfo by viewModel.currentTrackInfo.collectAsStateWithLifecycle()
+    val isAudioMuted by viewModel.isAudioMuted.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var currentIndex by remember { mutableIntStateOf(0) }
+    var isManuallyPaused by remember { mutableStateOf(false) }
     var isHolding by remember { mutableStateOf(false) }
     val progress = remember { Animatable(0f) }
     val latestIndex by rememberUpdatedState(currentIndex)
-    val latestHolding by rememberUpdatedState(isHolding)
+    val latestPaused by rememberUpdatedState(isManuallyPaused || isHolding)
+    val latestPlaying by rememberUpdatedState(isPlaying)
 
-    val slideBackground: List<Color> = when (currentIndex) {
-        0 -> listOf(Color(0xFF0A0B10), Color(0xFF1F1147), WrappedPink.copy(alpha = 0.85f))
-        1 -> listOf(Color(0xFF061B12), Color(0xFF0D4D32), WrappedGreen.copy(alpha = 0.88f))
-        2 -> listOf(Color(0xFF21071C), Color(0xFF6B1152), WrappedOrange.copy(alpha = 0.85f))
-        3 -> listOf(Color(0xFF071324), Color(0xFF172D69), WrappedCyan.copy(alpha = 0.72f))
-        4 -> listOf(Color(0xFF1C1304), Color(0xFF704200), WrappedYellow.copy(alpha = 0.80f))
-        5 -> state.mood.colors
-        else -> listOf(Color(0xFF090A10), WrappedViolet.copy(alpha = 0.85f), WrappedPink.copy(alpha = 0.78f))
+    // True 120Hz frame-clock states read ONLY inside Canvas/graphicsLayer (zero tree recompositions!)
+    val continuousPhase = remember { mutableFloatStateOf(0f) }
+    val warpPhase = remember { mutableFloatStateOf(0f) }
+    val beatPulse = remember { mutableFloatStateOf(0.35f) }
+
+    LaunchedEffect(Unit) {
+        var lastNs = 0L
+        var elapsed = 0f
+        while (true) {
+            withFrameNanos { nowNs ->
+                val dt = if (lastNs == 0L) 0f else ((nowNs - lastNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                lastNs = nowNs
+                elapsed += dt
+                continuousPhase.floatValue = (elapsed * (2f * PI.toFloat()) / 8.5f) % (2f * PI.toFloat())
+                warpPhase.floatValue = (elapsed / 2.0f) % 1f
+                beatPulse.floatValue = if (latestPlaying) {
+                    (0.5f + 0.5f * sin(elapsed * 2f * PI.toFloat() * 1.92f))
+                } else {
+                    0.22f + 0.14f * (0.5f + 0.5f * sin(elapsed * 1.5f))
+                }
+            }
+        }
     }
 
-    // Resets and runs the progress bar; pauses instantly while user holds the screen.
+    val slideDurationMs = when (currentIndex) {
+        4, 7, 8 -> 10_500
+        11 -> 14_000
+        else -> WRAPPED_DEFAULT_DURATION_MS
+    }
+
     LaunchedEffect(currentIndex, state.loading) {
         if (state.loading) return@LaunchedEffect
         progress.snapTo(0f)
     }
-    LaunchedEffect(currentIndex, isHolding, state.loading) {
-        if (state.loading || isHolding) return@LaunchedEffect
-        val remaining = (1f - progress.value).coerceIn(0f, 1f)
-        if (remaining <= 0.001f) {
-            if (currentIndex < WRAPPED_SLIDE_COUNT - 1) currentIndex++
+
+    LaunchedEffect(currentIndex, isManuallyPaused, isHolding, state.loading) {
+        if (state.loading || isManuallyPaused || isHolding) return@LaunchedEffect
+        if (currentIndex >= WRAPPED_SLIDE_COUNT - 1) {
+            progress.animateTo(1f, animationSpec = tween(2600, easing = LinearEasing))
             return@LaunchedEffect
         }
-        val durationMs = (WRAPPED_SLIDE_DURATION_MS * remaining).toInt().coerceAtLeast(120)
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMs, easing = LinearEasing),
-        )
-        if (!latestHolding && latestIndex < WRAPPED_SLIDE_COUNT - 1) {
+        val remaining = (1f - progress.value).coerceIn(0f, 1f)
+        if (remaining <= 0.002f) {
+            currentIndex = (currentIndex + 1).coerceAtMost(WRAPPED_SLIDE_COUNT - 1)
+            return@LaunchedEffect
+        }
+        val animDuration = (slideDurationMs * remaining).toInt().coerceAtLeast(120)
+        progress.animateTo(1f, animationSpec = tween(animDuration, easing = LinearEasing))
+        if (!latestPaused && latestIndex < WRAPPED_SLIDE_COUNT - 1) {
             currentIndex = latestIndex + 1
         }
     }
 
-    val motion = rememberInfiniteTransition(label = "wrappedBgMotion")
-    val orbitPhase by motion.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(22_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "orbitPhase",
-    )
-    val pulsePhase by motion.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "pulsePhase",
-    )
+    val topWaveColors = remember(currentIndex) {
+        when (currentIndex) {
+            0, 9 -> listOf(WrappedCyan, WrappedViolet, WrappedLime)
+            1 -> listOf(WrappedGreen, WrappedOrange, WrappedCyan)
+            3 -> listOf(WrappedViolet, WrappedPink, WrappedCyan)
+            7 -> listOf(WrappedPink, WrappedCyan, WrappedViolet)
+            10 -> listOf(WrappedLime, WrappedCyan, WrappedViolet)
+            12 -> listOf(WrappedOrange, WrappedPink, WrappedLime)
+            else -> listOf(WrappedLime, WrappedCyan, WrappedPink, WrappedViolet)
+        }
+    }
+    val bottomWaveColors = remember(currentIndex) {
+        when (currentIndex) {
+            0, 9 -> listOf(WrappedViolet, WrappedCyan, WrappedPink)
+            2, 12 -> listOf(WrappedLime, WrappedOrange, WrappedCyan)
+            else -> listOf(WrappedPink, WrappedOrange, WrappedCyan, WrappedViolet)
+        }
+    }
+
+    fun goToSlide(target: Int) {
+        currentIndex = target.coerceIn(0, WRAPPED_SLIDE_COUNT - 1)
+    }
+
+    // Shared LayerBackdrop capturing animated background ONLY (never self-capturing glass overlays)
+    val backdrop = rememberLayerBackdrop()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.linearGradient(slideBackground)),
-    ) {
-        // Animated Spotify Wrapped geometric canvas
-        SpotifyWrappedBackdropCanvas(
-            slideIndex = currentIndex,
-            orbitDeg = orbitPhase,
-            pulse = pulsePhase,
-            accentColors = slideBackground,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Story tap/hold gesture layer positioned behind interactive buttons/controls
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(WRAPPED_SLIDE_COUNT) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val downTime = System.currentTimeMillis()
-                        var becameHold = false
-                        val pointerId = down.id
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                            val elapsed = System.currentTimeMillis() - downTime
-                            if (!becameHold && elapsed >= 160L) {
-                                becameHold = true
-                                isHolding = true
-                            }
-                            if (!change.pressed) {
-                                val wasShortTap = !becameHold && elapsed < 260L
-                                isHolding = false
-                                if (wasShortTap) {
-                                    val xFraction = down.position.x / size.width.coerceAtLeast(1)
-                                    if (xFraction < 0.32f) {
-                                        if (latestIndex > 0) currentIndex = latestIndex - 1
-                                    } else {
-                                        if (latestIndex < WRAPPED_SLIDE_COUNT - 1) currentIndex = latestIndex + 1
-                                    }
-                                }
-                                break
-                            }
-                        }
+            .background(Color(0xFF090A0F))
+            .pointerInput(currentIndex, state.loading) {
+                if (state.loading) return@pointerInput
+                detectTapGestures(
+                    onPress = {
+                        isHolding = true
+                        tryAwaitRelease()
                         isHolding = false
-                    }
-                },
-        )
+                    },
+                    onTap = { pos ->
+                        when {
+                            pos.x < size.width * 0.24f && currentIndex > 0 -> goToSlide(currentIndex - 1)
+                            pos.x > size.width * 0.76f && currentIndex < WRAPPED_SLIDE_COUNT - 1 -> goToSlide(currentIndex + 1)
+                        }
+                    },
+                )
+            },
+    ) {
+        // ── CAPTURED BACKGROUND LAYER FOR REAL LIQUID GLASS REFRACTION ──────
+        Box(modifier = Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+            WrappedThermalGrainBackdrop(
+                phaseProvider = { continuousPhase.floatValue },
+                beatProvider = { beatPulse.floatValue },
+                topColors = topWaveColors,
+                bottomColors = bottomWaveColors,
+                intensifyWaves = currentIndex != 6 && currentIndex != 7 && currentIndex != 11,
+            )
+            FloatingParticles3DCanvas(
+                phaseProvider = { continuousPhase.floatValue },
+                tint = topWaveColors.first(),
+                count = if (currentIndex == 11) 20 else 28,
+            )
+            if (currentIndex == 8) {
+                StageSpotlightCanvas(
+                    phaseProvider = { continuousPhase.floatValue },
+                    beatProvider = { beatPulse.floatValue },
+                )
+            } else if (currentIndex == 10) {
+                WarpSpeedBeamsCanvas(warpProvider = { warpPhase.floatValue })
+            }
+        }
 
         if (state.loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    CircularProgressIndicator(color = WrappedGreen)
-                    Text("Preparazione del tuo Wrapped 2026…", color = Color.White, fontWeight = FontWeight.Bold)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    SpitifyEmblem(size = 56.dp, thermalGradient = true)
+                    Spacer(Modifier.height(16.dp))
+                    CircularProgressIndicator(color = WrappedCyan)
                 }
             }
         } else {
-            Box(
+            // ── MAIN SLIDE STAGE ─────────────────────────────────────────────
+            AnimatedContent(
+                targetState = currentIndex,
+                transitionSpec = {
+                    if (targetState >= initialState) {
+                        (fadeIn(tween(320)) + slideInVertically(tween(360)) { it / 9 }) togetherWith
+                            (fadeOut(tween(220)) + slideOutVertically(tween(280)) { -it / 11 })
+                    } else {
+                        (fadeIn(tween(320)) + slideInVertically(tween(360)) { -it / 9 }) togetherWith
+                            (fadeOut(tween(220)) + slideOutVertically(tween(280)) { it / 11 })
+                    }
+                },
                 modifier = Modifier
                     .fillMaxSize()
-                    .safeDrawingPadding()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(top = 60.dp, bottom = 78.dp),
+                label = "wrappedSlideStage",
+            ) { slideIdx ->
+                when (slideIdx) {
+                    0 -> IntroGlobeCounterSlide(
+                        state = state,
+                        phaseProvider = { continuousPhase.floatValue },
+                        backdrop = backdrop,
+                    )
+                    1 -> FirstSongOfYearSlide(
+                        state = state,
+                        phaseProvider = { continuousPhase.floatValue },
+                        onPlayFirst = { state.firstTrack?.let(viewModel::playTrackRow) },
+                    )
+                    2 -> MinutesAndGenresSlide(
+                        state = state,
+                        backdrop = backdrop,
+                        onPlayGenre = { row -> row.sampleTrack?.let(viewModel::playTrackRow) },
+                    )
+                    3 -> MusicalStatus3DSlide(
+                        state = state,
+                        phaseProvider = { continuousPhase.floatValue },
+                        backdrop = backdrop,
+                    )
+                    4 -> SongsMosaicAndTop5Slide(
+                        state = state,
+                        backdrop = backdrop,
+                        onPlayTrack = viewModel::playTrackRow,
+                        onPlayPlaylist = viewModel::playTopPlaylist2026,
+                    )
+                    5 -> AlbumDeck3DSlide(
+                        state = state,
+                        backdrop = backdrop,
+                        onPlayAlbumSample = {
+                            (state.tracks.firstOrNull { t -> t.album.equals(it.album, true) }
+                                ?: state.tracks.firstOrNull())?.let(viewModel::playTrackRow)
+                        },
+                    )
+                    6 -> MusicalHabitatInteractiveSlide(
+                        state = state,
+                        phaseProvider = { continuousPhase.floatValue },
+                        beatProvider = { beatPulse.floatValue },
+                        backdrop = backdrop,
+                        onPlayTrack = viewModel::playTrackRow,
+                    )
+                    7 -> ArtistCardPack3DSlide(
+                        state = state,
+                        phaseProvider = { continuousPhase.floatValue },
+                        backdrop = backdrop,
+                        onCardSwipeNextSlide = { goToSlide(8) },
+                    )
+                    8 -> ArtistOneAndStageSlide(
+                        state = state,
+                        phaseProvider = { continuousPhase.floatValue },
+                        beatProvider = { beatPulse.floatValue },
+                        backdrop = backdrop,
+                    )
+                    9 -> MusicalAffinityGlobeSlide(
+                        state = state,
+                        phaseProvider = { continuousPhase.floatValue },
+                        backdrop = backdrop,
+                        onPlaySuggested = viewModel::playTrackRow,
+                    )
+                    10 -> TimeMachineSpitify2026Slide(
+                        state = state,
+                        phaseProvider = { continuousPhase.floatValue },
+                        backdrop = backdrop,
+                    )
+                    11 -> FinalLiquidGlassPosterSlide(
+                        state = state,
+                        backdrop = backdrop,
+                    )
+                    else -> WrappedPartyFinalSlide(onOpenJam = onOpenJam)
+                }
+            }
+
+            // ── TOP CHROME HUD: ← | Spitify emblem / live pill | Audio 🔊 ───
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                // Top segmented progress bars + header controls
-                Column(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
+                WrappedCircleIconBtn(onClick = onBack, backdrop = backdrop) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Chiudi Wrapped",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(horizontal = 8.dp)
+                        .wrappedLiquidGlass(
+                            shape = CircleShape,
+                            backdrop = backdrop,
+                            tintAlpha = 0.42f,
+                            borderAlpha = 0.30f,
+                        ),
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        for (i in 0 until WRAPPED_SLIDE_COUNT) {
-                            val barFill = when {
-                                i < currentIndex -> 1f
-                                i == currentIndex -> progress.value
-                                else -> 0f
-                            }
+                        SpitifyEmblem(
+                            size = 18.dp,
+                            thermalGradient = trackInfo == null,
+                            tint = Color.White,
+                        )
+                        val info = trackInfo
+                        if (info != null) {
+                            SpitifyLiveEqBars(
+                                playing = isPlaying && !isAudioMuted,
+                                phaseProvider = { continuousPhase.floatValue },
+                                color = WrappedLime,
+                            )
+                            Text(
+                                text = "${info.first} • ${info.second}",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        } else {
+                            Text(
+                                text = "Spitify",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Black,
+                            )
+                        }
+                    }
+                }
+
+                WrappedCircleIconBtn(onClick = viewModel::toggleAudioMute, backdrop = backdrop) {
+                    Icon(
+                        if (isAudioMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = if (isAudioMuted) "Riattiva audio" else "Silenzia audio",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
+            // ── RIGHT FLOATING VERTICAL 3 BUTTONS (Prev, Next, Pause/Play) ──
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                WrappedCircleIconBtn(
+                    onClick = { goToSlide(currentIndex - 1) },
+                    enabled = currentIndex > 0,
+                    backdrop = backdrop,
+                    sizeDp = 36,
+                ) {
+                    Icon(
+                        Icons.Rounded.VerticalAlignTop,
+                        contentDescription = "Slide precedente",
+                        tint = if (currentIndex > 0) Color.White else Color.White.copy(alpha = 0.35f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                WrappedCircleIconBtn(
+                    onClick = { goToSlide(currentIndex + 1) },
+                    enabled = currentIndex < WRAPPED_SLIDE_COUNT - 1,
+                    backdrop = backdrop,
+                    sizeDp = 36,
+                ) {
+                    Icon(
+                        Icons.Rounded.VerticalAlignBottom,
+                        contentDescription = "Slide successiva",
+                        tint = if (currentIndex < WRAPPED_SLIDE_COUNT - 1) Color.White else Color.White.copy(alpha = 0.35f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                WrappedCircleIconBtn(
+                    onClick = {
+                        val nextPaused = !isManuallyPaused
+                        isManuallyPaused = nextPaused
+                        viewModel.setPausedForStories(nextPaused)
+                    },
+                    backdrop = backdrop,
+                    sizeDp = 36,
+                ) {
+                    Icon(
+                        if (isManuallyPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                        contentDescription = if (isManuallyPaused) "Riprendi" else "Pausa",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            // ── BOTTOM HUD: Single thin progress line + ↓ Avanti + Condividi ─
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.22f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(progress.value.coerceIn(0f, 1f))
+                            .background(Color.White),
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (currentIndex < WRAPPED_SLIDE_COUNT - 1) {
+                        Row(
+                            modifier = Modifier.clickable { goToSlide(currentIndex + 1) },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(3.5.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(Color.White.copy(alpha = 0.28f)),
+                                    .size(36.dp)
+                                    .wrappedLiquidGlass(CircleShape, backdrop, tintAlpha = 0.36f, borderAlpha = 0.28f),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(barFill)
-                                        .height(3.5.dp)
-                                        .background(Color.White),
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color.Black.copy(alpha = 0.28f),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = WrappedYellow, modifier = Modifier.size(14.dp))
-                                Text(
-                                    text = "WRAPPED 2026",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = 1.2.sp,
-                                )
-                                if (isHolding) {
-                                    Icon(Icons.Rounded.Pause, contentDescription = "In pausa", tint = Color.White, modifier = Modifier.size(13.dp))
-                                }
-                            }
-                        }
-                        Spacer(Modifier.weight(1f))
-                        if (state.tracks.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.toggleSoundtrack() }) {
                                 Icon(
-                                    imageVector = if (isPlaying) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                                    contentDescription = if (isPlaying) "Metti in pausa colonna sonora" else "Riproduci Brano #1",
+                                    Icons.Rounded.ArrowDownward,
+                                    contentDescription = "Avanti",
                                     tint = Color.White,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
+                            Text(
+                                "Avanti",
+                                color = Color.White.copy(alpha = 0.88f),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Chiudi", tint = Color.White)
+                    } else {
+                        Spacer(Modifier.width(1.dp))
+                    }
+
+                    val showShare = currentIndex in setOf(1, 3, 4, 5, 6, 8, 9, 10, 11)
+                    if (showShare) {
+                        Button(
+                            onClick = { viewModel.share(context, currentIndex) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.White,
+                                contentColor = Color.Black,
+                            ),
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = if (currentIndex == 11) "Condividi" else "Condividi storia",
+                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }
-
-                // Story Content (7 sequential slides)
-                AnimatedContent(
-                    targetState = currentIndex,
-                    transitionSpec = {
-                        val forward = targetState >= initialState
-                        (fadeIn(tween(280)) + scaleIn(tween(340), initialScale = 0.92f) +
-                            slideInHorizontally(tween(340)) { if (forward) it / 6 else -it / 6 }) togetherWith
-                            (fadeOut(tween(180)) + scaleOut(tween(220), targetScale = 1.05f) +
-                                slideOutHorizontally(tween(220)) { if (forward) -it / 10 else it / 10 })
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = 66.dp, bottom = 36.dp + LocalMiniPlayerScrollClearance.current),
-                    label = "wrappedSlide2026",
-                ) { slide ->
-                    when (slide) {
-                        0 -> IntroWrappedSlide(state)
-                        1 -> TotalMinutesSlide(state)
-                        2 -> TopSongSlide(state, isPlaying)
-                        3 -> TopTracksGlassSlide(state)
-                        4 -> TopArtistsSlide(state)
-                        5 -> MoodForYouGlassSlide(state)
-                        else -> FinalPosterSlide(
-                            state = state,
-                            onShare = { viewModel.share(context) },
-                            onOpenJam = onOpenJam,
-                        )
-                    }
-                }
-
-                // Subtle hint at bottom
-                Text(
-                    text = if (isHolding) "In pausa — rilascia per continuare"
-                    else if (currentIndex < WRAPPED_SLIDE_COUNT - 1) "Tocca a destra o sinistra • Tieni premuto per mettere in pausa"
-                    else "Condividi il poster o ascolta insieme in un Party",
-                    color = Color.White.copy(alpha = 0.65f),
-                    style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 8.dp + LocalMiniPlayerScrollClearance.current),
-                )
             }
         }
     }
 }
 
 @Composable
-private fun SpotifyWrappedBackdropCanvas(
-    slideIndex: Int,
-    orbitDeg: Float,
-    pulse: Float,
-    accentColors: List<Color>,
-    modifier: Modifier = Modifier,
-) {
-    val primary = accentColors.lastOrNull() ?: WrappedGreen
-    val secondary = when (slideIndex) {
-        0 -> WrappedGreen
-        1 -> WrappedYellow
-        2 -> WrappedPink
-        3 -> WrappedViolet
-        4 -> WrappedOrange
-        5 -> WrappedCyan
-        else -> WrappedYellow
-    }
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-
-        // Big organic Spotify-style circle/orb
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(primary.copy(alpha = 0.55f), Color.Transparent),
-                center = Offset(w * 0.85f, h * 0.22f),
-                radius = w * 0.62f * pulse,
-            ),
-            radius = w * 0.62f * pulse,
-            center = Offset(w * 0.85f, h * 0.22f),
-        )
-
-        // Rotating kinetic ribbon stripes
-        rotate(degrees = orbitDeg * 0.35f + slideIndex * 28f, pivot = Offset(w * 0.15f, h * 0.78f)) {
-            drawRoundRect(
-                color = secondary.copy(alpha = 0.20f),
-                topLeft = Offset(-w * 0.35f, h * 0.62f),
-                size = Size(w * 1.15f, 92.dp.toPx()),
-                cornerRadius = CornerRadius(60.dp.toPx(), 60.dp.toPx()),
-            )
-        }
-
-        // Rhythmic wave ribbon
-        val wave = Path().apply {
-            val phase = Math.toRadians(orbitDeg.toDouble()).toFloat()
-            val yBase = h * (0.28f + (slideIndex % 3) * 0.16f)
-            moveTo(-40f, yBase)
-            val steps = 8
-            for (i in 0..steps) {
-                val x = (w + 80f) * (i / steps.toFloat()) - 40f
-                val y = yBase + sin(phase + i * 0.9f) * 38.dp.toPx()
-                lineTo(x, y)
-            }
-        }
-        drawPath(
-            path = wave,
-            color = Color.White.copy(alpha = 0.10f),
-            style = Stroke(width = 20.dp.toPx(), cap = StrokeCap.Round),
-        )
-
-        // Starburst lines in opposite corner
-        val cx = w * 0.16f
-        val cy = h * 0.19f
-        val rays = 10
-        for (i in 0 until rays) {
-            val angle = Math.toRadians((orbitDeg * 0.5f + i * (360f / rays)).toDouble())
-            val inner = 16.dp.toPx()
-            val outer = 68.dp.toPx() * pulse
-            drawLine(
-                color = Color.White.copy(alpha = 0.13f),
-                start = Offset(cx + (cos(angle) * inner).toFloat(), cy + (sin(angle) * inner).toFloat()),
-                end = Offset(cx + (cos(angle) * outer).toFloat(), cy + (sin(angle) * outer).toFloat()),
-                strokeWidth = 3.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-        }
-    }
-}
-
-@Composable
-private fun WrappedLiquidGlassCard(
-    modifier: Modifier = Modifier,
+private fun WrappedCircleIconBtn(
+    onClick: () -> Unit,
+    backdrop: Backdrop?,
+    enabled: Boolean = true,
+    sizeDp: Int = 40,
     content: @Composable () -> Unit,
 ) {
-    val glassEnabled = LocalLiquidGlass.current
-    val shape = RoundedCornerShape(28.dp)
-    Surface(
-        shape = shape,
-        color = Color(0xFF0E121A).copy(alpha = if (glassEnabled) 0.44f else 0.62f),
-        contentColor = Color.White,
-        border = BorderStroke(
-            1.dp,
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.36f),
-                    Color.White.copy(alpha = 0.08f),
-                ),
-            ),
-        ),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .liquidGlassChrome(shape, glassEnabled, LiquidGlassPreset.Card),
-    ) {
-        Box(Modifier.padding(20.dp)) {
-            content()
-        }
-    }
-}
-
-// Slide 0 — Explosive Intro
-@Composable
-private fun IntroWrappedSlide(state: WrappedState) {
-    val scale = remember { Animatable(0.75f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 260f))
-    }
-    Column(
+    Box(
         modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
-            },
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.Start,
-    ) {
-        Surface(shape = RoundedCornerShape(50), color = WrappedGreen) {
-            Text(
-                "EDIZIONE UFFICIALE",
-                color = Color(0xFF08140C),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 1.6.sp,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            .size(sizeDp.dp)
+            .wrappedLiquidGlass(
+                shape = CircleShape,
+                backdrop = backdrop,
+                tintAlpha = if (enabled) 0.44f else 0.22f,
+                borderAlpha = if (enabled) 0.32f else 0.14f,
+                interactive = enabled,
             )
-        }
-        Spacer(Modifier.height(18.dp))
-        Text(
-            "IL TUO",
-            color = Color.White,
-            fontSize = 54.sp,
-            lineHeight = 56.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = (-1.5).sp,
-        )
-        Text(
-            "2026",
-            color = WrappedYellow,
-            fontSize = 92.sp,
-            lineHeight = 92.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = (-3).sp,
-        )
-        Text(
-            "WRAPPED",
-            color = WrappedPink,
-            fontSize = 60.sp,
-            lineHeight = 62.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = (-1.5).sp,
-        )
-        Spacer(Modifier.height(22.dp))
-        Text(
-            text = if (state.totalPlays > 0) {
-                "Tutte le canzoni, i minuti e il mood che hanno segnato il tuo anno su Spitify."
-            } else {
-                "Inizia ad ascoltare i tuoi brani preferiti per sbloccare le tue statistiche reali."
-            },
-            color = Color.White.copy(alpha = 0.88f),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Medium,
-        )
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }
 
-// Slide 1 — Totale Minuti Ascoltati with roll-up counter
+// ── SLIDE 0: Intro + 3D Rotating Thermal Globe + Real Spitify Open Counter ───
 @Composable
-private fun TotalMinutesSlide(state: WrappedState) {
-    val counter = remember(state.minutes) { Animatable(0f) }
-    LaunchedEffect(state.minutes) {
-        counter.animateTo(state.minutes.toFloat(), tween(1200, easing = FastOutSlowInEasing))
+private fun IntroGlobeCounterSlide(
+    state: WrappedState,
+    phaseProvider: () -> Float,
+    backdrop: Backdrop,
+) {
+    val openAnim = remember(state.wrappedOpensCount) { Animatable(0f) }
+    LaunchedEffect(state.wrappedOpensCount) {
+        openAnim.animateTo(state.wrappedOpensCount.toFloat(), tween(1100, easing = FastOutSlowInEasing))
     }
-    val hours = state.minutes / 60L
+
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val greeting = if (state.userDisplayName.isNotBlank()) {
+            "Allaccia le cinture, ${state.userDisplayName}"
+        } else {
+            "Allaccia le cinture"
+        }
         Text(
-            "TEMPO DI ASCOLTO",
-            color = WrappedYellow,
-            style = MaterialTheme.typography.labelLarge,
-            letterSpacing = 2.2.sp,
-            fontWeight = FontWeight.Black,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "Quest'anno hai ascoltato",
-            color = Color.White.copy(alpha = 0.90f),
-            style = MaterialTheme.typography.titleLarge,
+            text = greeting,
+            color = Color.White,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(14.dp))
-        Text(
-            counter.value.roundToLong().toString(),
-            color = Color.White,
-            fontSize = 96.sp,
-            lineHeight = 98.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = (-3).sp,
-        )
-        Text(
-            "MINUTI",
-            color = WrappedGreen,
-            fontSize = 34.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 4.sp,
-        )
-        Spacer(Modifier.height(28.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.16f)) {
+        Spacer(Modifier.height(22.dp))
+
+        Box(contentAlignment = Alignment.Center) {
+            ThermalGlobe3DCanvas(
+                rotationProvider = phaseProvider,
+                modifier = Modifier.size(236.dp),
+            )
+            Box(
+                modifier = Modifier.wrappedLiquidGlass(
+                    shape = RoundedCornerShape(18.dp),
+                    backdrop = backdrop,
+                    tintAlpha = 0.56f,
+                    borderAlpha = 0.55f,
+                ),
+            ) {
                 Text(
-                    "$hours ore totali",
+                    text = formatItalianNumber(openAnim.value.roundToLong().coerceAtLeast(1L)),
                     color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                )
-            }
-            Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.16f)) {
-                Text(
-                    "${state.totalPlays} ascolti",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.5.sp,
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 9.dp),
                 )
             }
         }
+
+        Spacer(Modifier.height(22.dp))
+        Text(
+            text = if (state.wrappedOpensCount == 1L) {
+                "persona ha aperto il suo Wrapped su Spitify.\nOra tocca a te."
+            } else {
+                "persone hanno aperto il loro Wrapped su Spitify.\nOra tocca a te."
+            },
+            color = Color.White.copy(alpha = 0.90f),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
-// Slide 2 — Il tuo Brano #1 con contatore ascolti
+// ── SLIDE 1: Partiamo dall'inizio -> Primo brano reale 2026 ──────────────────
 @Composable
-private fun TopSongSlide(state: WrappedState, isPlaying: Boolean) {
-    val top = state.tracks.firstOrNull()
-    val playsAnim = remember(top?.plays) { Animatable(0f) }
-    LaunchedEffect(top?.plays) {
-        playsAnim.animateTo((top?.plays ?: 0L).toFloat(), tween(1100, easing = FastOutSlowInEasing))
-    }
-
+private fun FirstSongOfYearSlide(
+    state: WrappedState,
+    phaseProvider: () -> Float,
+    onPlayFirst: () -> Unit,
+) {
+    val first = state.firstTrack
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Surface(shape = RoundedCornerShape(50), color = WrappedYellow) {
-            Text(
-                "IL TUO BRANO #1",
-                color = Color(0xFF1A1200),
-                style = MaterialTheme.typography.labelLarge,
-                letterSpacing = 1.8.sp,
-                fontWeight = FontWeight.Black,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = Color.Black.copy(alpha = 0.30f),
-            border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.35f)),
-            modifier = Modifier.size(220.dp),
+        Text(
+            text = "Partiamo dall'inizio",
+            color = Color.White.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = "1 gennaio 00:00",
+            color = WrappedLime,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Black,
+        )
+        Spacer(Modifier.height(22.dp))
+
+        Box(
+            modifier = Modifier
+                .width(240.dp)
+                .height(176.dp)
+                .clickable { onPlayFirst() },
+            contentAlignment = Alignment.Center,
         ) {
-            if (!top?.artworkUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = top?.artworkUrl,
-                    contentDescription = top?.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(72.dp))
-                }
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = Color(0xFF1A222E),
+                border = iridescentBorder(0.6f),
+                modifier = Modifier
+                    .size(138.dp)
+                    .offset(x = (-32).dp, y = (-6).dp)
+                    .graphicsLayer {
+                        val p = phaseProvider()
+                        rotationZ = -7f + sin(p) * 2.5f
+                        translationY = sin(p) * 5f
+                    },
+            ) {
+                ArtworkOrMonogram(first?.artworkUrl, first?.artist ?: "Spitify")
+            }
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = Color(0xFF121620),
+                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.78f)),
+                modifier = Modifier
+                    .size(148.dp)
+                    .offset(x = 30.dp, y = 8.dp)
+                    .graphicsLayer {
+                        val p = phaseProvider()
+                        rotationZ = 4.5f - sin(p) * 2.2f
+                        translationY = -sin(p) * 6f
+                    },
+            ) {
+                ArtworkOrMonogram(first?.artworkUrl, first?.title ?: "Spitify")
             }
         }
-        Spacer(Modifier.height(24.dp))
+
+        Spacer(Modifier.height(22.dp))
         Text(
-            top?.title ?: "Nessun brano ancora",
+            text = state.firstTrackDateLabel,
+            color = WrappedOrange,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Il tuo primo brano del 2026",
+            color = Color.White.copy(alpha = 0.78f),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = if (first != null) "${first.title} di ${first.artist}" else "Nessun ascolto ancora registrato",
             color = Color.White,
-            fontSize = 30.sp,
-            lineHeight = 35.sp,
+            fontSize = 24.sp,
+            lineHeight = 29.sp,
             fontWeight = FontWeight.Black,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.height(6.dp))
+    }
+}
+
+// ── SLIDE 2: Minuti Ascoltati & Top 5 Generi cliccabili ──────────────────────
+@Composable
+private fun MinutesAndGenresSlide(
+    state: WrappedState,
+    backdrop: Backdrop,
+    onPlayGenre: (WrappedGenreRow) -> Unit,
+) {
+    val minAnim = remember(state.minutes) { Animatable(0f) }
+    LaunchedEffect(state.minutes) {
+        minAnim.animateTo(state.minutes.toFloat(), tween(1200, easing = FastOutSlowInEasing))
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 56.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
-            top?.artist ?: "Ascolta qualcosa per creare il tuo Wrapped",
-            color = Color.White.copy(alpha = 0.85f),
+            text = "Hai ascoltato un sacco di musica quest'anno",
+            color = WrappedLime,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
-        if (top != null) {
-            Spacer(Modifier.height(20.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (isPlaying) {
-                    Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = WrappedGreen, modifier = Modifier.size(20.dp))
-                }
-                Text(
-                    "${playsAnim.value.roundToLong()} ascolti",
-                    color = WrappedYellow,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Black,
-                )
-            }
-        }
-    }
-}
-
-// Slide 3 — Top 5 Brani (Liquid Glass Card)
-@Composable
-private fun TopTracksGlassSlide(state: WrappedState) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-    ) {
+        Spacer(Modifier.height(10.dp))
         Text(
-            "LA TUA COLONNA SONORA",
-            color = WrappedCyan,
-            style = MaterialTheme.typography.labelLarge,
-            letterSpacing = 2.sp,
-            fontWeight = FontWeight.Black,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Top 5 Brani",
+            text = formatItalianNumber(minAnim.value.roundToLong()),
             color = Color.White,
-            fontSize = 40.sp,
+            fontSize = 66.sp,
+            lineHeight = 68.sp,
             fontWeight = FontWeight.Black,
+            letterSpacing = (-2).sp,
         )
-        Spacer(Modifier.height(18.dp))
-        WrappedLiquidGlassCard {
-            if (state.tracks.isEmpty()) {
-                Text(
-                    "Nessun dato locale disponibile al momento. Ascolta qualche brano per riempire la tua Top 5.",
-                    color = Color.White.copy(alpha = 0.88f),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    state.tracks.forEachIndexed { idx, track ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                "${idx + 1}",
-                                color = if (idx == 0) WrappedYellow else Color.White.copy(alpha = 0.85f),
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Black,
-                                modifier = Modifier.width(24.dp),
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color.White.copy(alpha = 0.14f),
-                                modifier = Modifier.size(44.dp),
-                            ) {
-                                if (!track.artworkUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = track.artworkUrl,
-                                        contentDescription = track.title,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                } else {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                                    }
-                                }
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    track.title,
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    "${track.artist} • ${track.plays} ascolti",
-                                    color = Color.White.copy(alpha = 0.78f),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// Slide 4 — Artista #1 e Top 5 Artisti
-@Composable
-private fun TopArtistsSlide(state: WrappedState) {
-    val topArtist = state.artistRows.firstOrNull()
-    val others = state.artistRows.drop(1)
-
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-    ) {
         Text(
-            "I TUOI PREFERITI",
-            color = WrappedYellow,
-            style = MaterialTheme.typography.labelLarge,
-            letterSpacing = 2.sp,
-            fontWeight = FontWeight.Black,
+            text = "minuti ascoltati  •  ${state.distinctGenresCount} generi esplorati",
+            color = Color.White.copy(alpha = 0.84f),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(20.dp))
+
         Text(
-            "Top 5 Artisti",
+            text = "I tuoi generi più ascoltati",
             color = Color.White,
-            fontSize = 40.sp,
-            fontWeight = FontWeight.Black,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
         )
-        Spacer(Modifier.height(16.dp))
-
-        if (topArtist != null) {
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = Color.Black.copy(alpha = 0.34f),
-                border = BorderStroke(1.2.dp, WrappedYellow.copy(alpha = 0.55f)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.topGenres.forEach { genreRow ->
+                val isFirst = genreRow.rank == 1
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrappedLiquidGlass(
+                            shape = RoundedCornerShape(16.dp),
+                            backdrop = backdrop,
+                            tintAlpha = if (isFirst) 0.56f else 0.36f,
+                            borderAlpha = if (isFirst) 0.58f else 0.22f,
+                        )
+                        .clickable { onPlayGenre(genreRow) },
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = WrappedOrange,
-                        modifier = Modifier.size(68.dp),
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val art = topArtist.artworkUrl ?: state.topArtistArtworkUrl
-                        if (!art.isNullOrBlank()) {
-                            AsyncImage(
-                                model = art,
-                                contentDescription = topArtist.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        } else {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    topArtist.name.take(1).uppercase(),
-                                    color = Color.White,
-                                    fontSize = 30.sp,
-                                    fontWeight = FontWeight.Black,
-                                )
-                            }
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
                         Text(
-                            "#1 ARTISTA DELL'ANNO",
-                            color = WrappedYellow,
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "${genreRow.rank}",
+                            color = if (isFirst) Color.White else WrappedOrange,
                             fontWeight = FontWeight.Black,
-                            letterSpacing = 1.2.sp,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.width(26.dp),
                         )
-                        Text(
-                            topArtist.name,
-                            color = Color.White,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            "${topArtist.plays} ascolti registrati",
-                            color = Color.White.copy(alpha = 0.80f),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                others.forEachIndexed { idx, artist ->
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color.White.copy(alpha = 0.14f),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
+                        Column(Modifier.weight(1f)) {
                             Text(
-                                "${idx + 2}",
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Black,
-                            )
-                            Text(
-                                artist.name,
-                                color = Color.White,
+                                text = genreRow.name,
+                                color = if (isFirst) Color.White else WrappedOrange,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Black,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
+                            )
+                            if (isFirst) {
+                                Text(
+                                    text = "Tocca per ascoltare",
+                                    color = Color.White.copy(alpha = 0.72f),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                        Icon(
+                            Icons.Rounded.PlayArrow,
+                            contentDescription = "Riproduci genere",
+                            tint = if (isFirst) WrappedLime else WrappedOrange,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ── SLIDE 3: Status Musicale 3D (Heart, Cherries, Dice, Padlock, Cubes) ──────
+@Composable
+private fun MusicalStatus3DSlide(
+    state: WrappedState,
+    phaseProvider: () -> Float,
+    backdrop: Backdrop,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Tra te e la tua musica c'è intesa",
+            color = Color.White.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Il tuo status musicale",
+            color = WrappedCyan,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.2.sp,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = state.status.headline,
+            color = Color.White,
+            fontSize = 40.sp,
+            lineHeight = 42.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = (-1).sp,
+            textAlign = TextAlign.Center,
+        )
+
+        Spacer(Modifier.height(14.dp))
+        Box(
+            modifier = Modifier.fillMaxWidth().height(250.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            IridescentDice3DCanvas(
+                phaseProvider = phaseProvider,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 10.dp, top = 4.dp)
+                    .size(64.dp)
+                    .graphicsLayer { translationY = sin(phaseProvider()) * 9f },
+            )
+            ChromeHeart3DCanvas(
+                phaseProvider = phaseProvider,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 10.dp, top = 2.dp)
+                    .size(68.dp)
+                    .graphicsLayer { translationY = -sin(phaseProvider()) * 10f },
+            )
+            IridescentPadlock3DCanvas(
+                phaseProvider = phaseProvider,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 18.dp, bottom = 10.dp)
+                    .size(56.dp)
+                    .graphicsLayer { translationY = -sin(phaseProvider() + 0.8f) * 8f },
+            )
+            FloatingIridescentCubeCanvas(
+                phaseProvider = phaseProvider,
+                colorSeed = 1,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 18.dp, bottom = 12.dp)
+                    .size(48.dp)
+                    .graphicsLayer { translationY = sin(phaseProvider() + 1.2f) * 9f },
+            )
+            MetallicCherries3DCanvas(
+                phaseProvider = phaseProvider,
+                modifier = Modifier
+                    .size(204.dp)
+                    .graphicsLayer {
+                        val p = phaseProvider()
+                        translationY = sin(p) * 6f
+                        scaleX = 1f + sin(p * 1.4f) * 0.025f
+                        scaleY = 1f + sin(p * 1.4f) * 0.025f
+                    },
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrappedLiquidGlass(RoundedCornerShape(20.dp), backdrop, tintAlpha = 0.44f, borderAlpha = 0.36f),
+        ) {
+            Text(
+                text = state.status.summary,
+                color = Color.White.copy(alpha = 0.90f),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+            )
+        }
+    }
+}
+
+// ── SLIDE 4: Mosaico Brani + #1 + Top 5 + Playlist 2026 ──────────────────────
+@Composable
+private fun SongsMosaicAndTop5Slide(
+    state: WrappedState,
+    backdrop: Backdrop,
+    onPlayTrack: (WrappedTrackRow) -> Unit,
+    onPlayPlaylist: () -> Unit,
+) {
+    var subView by remember { mutableIntStateOf(1) } // Show complete Top 5 immediately; user can toggle Mosaic & #1
+    val top1 = state.tracks.firstOrNull()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 18.dp, end = 56.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = "${state.distinctTracksCount} brani ti hanno tenuto compagnia",
+            color = WrappedLime,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(10.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("Mosaico & #1", "Top 5 & Playlist").forEachIndexed { idx, label ->
+                val selected = subView == idx
+                Surface(
+                    onClick = { subView = idx },
+                    shape = RoundedCornerShape(50),
+                    color = if (selected) Color.White else Color.White.copy(alpha = 0.14f),
+                ) {
+                    Text(
+                        text = label,
+                        color = if (selected) Color.Black else Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+
+        if (subView == 0) {
+            val tiles = state.mosaicArtworks
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (row in 0 until 2) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (col in 0 until 4) {
+                            val idx = row * 4 + col
+                            val url = tiles.getOrNull(idx % maxOf(1, tiles.size))
+                            val fallbackLabel = state.tracks.getOrNull(idx % maxOf(1, state.tracks.size))?.artist ?: "S"
+                            val highlighted = idx == 2 || idx == 5
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color.White.copy(alpha = 0.08f),
+                                border = if (highlighted) BorderStroke(1.6.dp, WrappedCyan) else null,
+                                modifier = Modifier
+                                    .size(70.dp)
+                                    .alpha(if (highlighted) 1f else 0.56f),
+                            ) {
+                                ArtworkOrMonogram(url, fallbackLabel)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            if (top1 != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .wrappedLiquidGlass(RoundedCornerShape(22.dp), backdrop, tintAlpha = 0.48f, borderAlpha = 0.52f)
+                        .clickable { onPlayTrack(top1) },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Surface(shape = RoundedCornerShape(14.dp), modifier = Modifier.size(68.dp)) {
+                            ArtworkOrMonogram(top1.artworkUrl, top1.artist)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "IL TUO BRANO PIÙ ASCOLTATO (#1)",
+                                color = WrappedLime,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Black,
                             )
                             Text(
-                                "${artist.plays}",
-                                color = WrappedYellow,
-                                style = MaterialTheme.typography.labelLarge,
+                                top1.title,
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "${top1.artist} • ${top1.plays} ascolti (${top1.peakMonthLabel})",
+                                color = Color.White.copy(alpha = 0.78f),
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
             }
         } else {
-            WrappedLiquidGlassCard {
-                Text(
-                    "Ascolta qualche artista per vedere la tua classifica dell'anno.",
-                    color = Color.White.copy(alpha = 0.88f),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                state.tracks.take(5).forEachIndexed { idx, track ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrappedLiquidGlass(
+                                shape = RoundedCornerShape(14.dp),
+                                backdrop = backdrop,
+                                tintAlpha = if (idx == 0) 0.54f else 0.36f,
+                                borderAlpha = if (idx == 0) 0.54f else 0.22f,
+                            )
+                            .clickable { onPlayTrack(track) },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                "${idx + 1}",
+                                color = if (idx == 0) WrappedLime else Color.White.copy(alpha = 0.85f),
+                                fontWeight = FontWeight.Black,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.width(20.dp),
+                            )
+                            Surface(shape = RoundedCornerShape(8.dp), modifier = Modifier.size(42.dp)) {
+                                ArtworkOrMonogram(track.artworkUrl, track.artist)
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    track.title,
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    track.artist,
+                                    color = Color.White.copy(alpha = 0.74f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                "${track.plays}",
+                                color = WrappedCyan,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(WrappedPink.copy(alpha = 0.58f), WrappedCyan.copy(alpha = 0.44f)),
+                            ),
+                        )
+                        .border(iridescentBorder(0.72f), RoundedCornerShape(20.dp))
+                        .clickable { onPlayPlaylist() },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        SpitifyEmblem(size = 28.dp, thermalGradient = true)
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "I tuoi brani più ascoltati 2026",
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Black,
+                            )
+                            Text(
+                                "Tocca per riprodurre la tua Top 5",
+                                color = Color.White.copy(alpha = 0.84f),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White)
+                    }
+                }
             }
         }
     }
 }
 
-// Slide 5 — Mood for you / Personalità d'Ascolto (Liquid Glass Card)
+// ── SLIDE 5: Mazzo Album Interattivo 3D ──────────────────────────────────────
 @Composable
-private fun MoodForYouGlassSlide(state: WrappedState) {
+private fun AlbumDeck3DSlide(
+    state: WrappedState,
+    backdrop: Backdrop,
+    onPlayAlbumSample: (WrappedAlbumStory) -> Unit,
+) {
+    val cards = state.albumStories
+    val pagerState = rememberPagerState(initialPage = cards.lastIndex.coerceAtLeast(0)) {
+        maxOf(1, cards.size)
+    }
+
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "PERSONALITÀ D'ASCOLTO",
-            color = Color.White.copy(alpha = 0.82f),
-            style = MaterialTheme.typography.labelLarge,
-            letterSpacing = 2.2.sp,
-            fontWeight = FontWeight.Black,
+            text = "Alcuni album ti hanno davvero conquistato",
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(18.dp))
-        WrappedLiquidGlassCard {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+        Text(
+            text = "← Scorri per esplorare →",
+            color = Color.White.copy(alpha = 0.72f),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+        )
+
+        if (cards.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .wrappedLiquidGlass(RoundedCornerShape(24.dp), backdrop),
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.20f),
-                    modifier = Modifier.size(72.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = WrappedYellow,
-                            modifier = Modifier.size(36.dp),
-                        )
-                    }
-                }
                 Text(
-                    "MOOD FOR YOU",
-                    color = WrappedCyan,
-                    style = MaterialTheme.typography.labelLarge,
-                    letterSpacing = 2.sp,
-                    fontWeight = FontWeight.Black,
-                )
-                Text(
-                    state.mood.title,
+                    "Ascolta album completi su Spitify per sbloccare il mazzo 3D degli album.",
                     color = Color.White,
-                    fontSize = 36.sp,
-                    lineHeight = 40.sp,
-                    fontWeight = FontWeight.Black,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(24.dp),
                 )
-                Text(
-                    state.mood.subtitle,
-                    color = Color.White.copy(alpha = 0.88f),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            }
+        } else {
+            HorizontalPager(
+                state = pagerState,
+                contentPadding = PaddingValues(horizontal = 26.dp),
+                pageSpacing = 14.dp,
+                modifier = Modifier.fillMaxWidth().height(352.dp),
+            ) { pageIdx ->
+                val story = cards[pageIdx]
+                val offset = ((pagerState.currentPage - pageIdx) + pagerState.currentPageOffsetFraction).absoluteValue
+                val scale = (1f - offset * 0.14f).coerceIn(0.84f, 1f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            rotationY = (pagerState.currentPage - pageIdx + pagerState.currentPageOffsetFraction) * -14f
+                            cameraDistance = 14 * density
+                        }
+                        .wrappedLiquidGlass(RoundedCornerShape(26.dp), backdrop, tintAlpha = 0.56f, borderAlpha = 0.62f)
+                        .clickable { onPlayAlbumSample(story) },
                 ) {
-                    Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.16f)) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Surface(shape = RoundedCornerShape(18.dp), modifier = Modifier.size(168.dp)) {
+                            ArtworkOrMonogram(story.artworkUrl, story.artist.ifBlank { story.album })
+                        }
+                        Spacer(Modifier.height(14.dp))
                         Text(
-                            state.mood.peakSlotLabel,
+                            text = story.badge,
+                            color = WrappedCyan,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Black,
+                        )
+                        Text(
+                            text = story.album,
                             color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Black,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = story.artist,
+                            color = Color.White.copy(alpha = 0.78f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = story.subtitle,
+                            color = Color.White.copy(alpha = 0.74f),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
                         )
                     }
-                }
-                Surface(shape = RoundedCornerShape(50), color = WrappedPink.copy(alpha = 0.85f)) {
-                    Text(
-                        "Genere top: ${state.topGenre}",
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Black,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                    )
                 }
             }
         }
     }
 }
 
-// Slide 6 — Official Spotify Wrapped-style Poster Summary
+// ── SLIDE 6: Habitat Musicale Interattivo Liquid Glass ───────────────────────
 @Composable
-private fun FinalPosterSlide(
+private fun MusicalHabitatInteractiveSlide(
     state: WrappedState,
-    onShare: () -> Unit,
-    onOpenJam: () -> Unit,
+    phaseProvider: () -> Float,
+    beatProvider: () -> Float,
+    backdrop: Backdrop,
+    onPlayTrack: (WrappedTrackRow) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+    var panOffsetPx by remember { mutableFloatStateOf(0f) }
+    val vibeColor = Color(state.habitat.vibeColorArgb.toInt())
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { _, dragAmount ->
+                    panOffsetPx = (panOffsetPx + dragAmount).coerceIn(-340f, 340f)
+                }
+            },
     ) {
-        // Poster card
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = Color(0xFF0E1118),
-            border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.28f)),
-            modifier = Modifier.fillMaxWidth(),
+        StageSpotlightCanvas(
+            phaseProvider = { phaseProvider() + (panOffsetPx * 0.004f) },
+            beatProvider = beatProvider,
+            modifier = Modifier.graphicsLayer { translationX = panOffsetPx * 0.35f },
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 20.dp, end = 56.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "Il tuo habitat musicale",
+                    color = vibeColor,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    state.habitat.headline,
+                    color = Color.White,
+                    fontSize = 24.sp,
+                    lineHeight = 29.sp,
+                    fontWeight = FontWeight.Black,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color(0xFF151926),
-                                Color(0xFF101218),
-                            ),
-                        ),
-                    )
-                    .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.graphicsLayer { translationX = panOffsetPx * 0.50f },
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "SPITIFY WRAPPED",
-                        color = WrappedGreen,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.6.sp,
-                    )
-                    Surface(shape = RoundedCornerShape(50), color = WrappedPink) {
-                        Text(
-                            "2026",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Black,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                Text(
+                    "← Guardati intorno →",
+                    color = Color.White.copy(alpha = 0.72f),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                state.habitat.floatingTracks.forEachIndexed { idx, track ->
+                    val stagger = if (idx % 2 == 0) -16f else 16f
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(stagger.roundToInt(), 0) }
+                            .wrappedLiquidGlass(RoundedCornerShape(18.dp), backdrop, tintAlpha = 0.48f, borderAlpha = 0.46f)
+                            .clickable { onPlayTrack(track) },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Surface(shape = RoundedCornerShape(10.dp), modifier = Modifier.size(40.dp)) {
+                                ArtworkOrMonogram(track.artworkUrl, track.artist)
+                            }
+                            Column {
+                                Text(
+                                    track.title,
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    track.artist,
+                                    color = Color.White.copy(alpha = 0.74f),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                )
+                            }
+                            Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = vibeColor, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+
+            Text(
+                state.habitat.reason,
+                color = Color.White.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+// ── SLIDE 7: Busta Olografica Foil + 5 Carte 3D (n. 5 -> n. 1 -> Riepilogo) ──
+@Composable
+private fun ArtistCardPack3DSlide(
+    state: WrappedState,
+    phaseProvider: () -> Float,
+    backdrop: Backdrop,
+    onCardSwipeNextSlide: () -> Unit,
+) {
+    var foilOpened by remember { mutableStateOf(false) }
+    var tearProgress by remember { mutableFloatStateOf(0f) }
+    val burstProgress = remember { Animatable(0f) }
+    LaunchedEffect(foilOpened) {
+        if (foilOpened) {
+            burstProgress.snapTo(0f)
+            burstProgress.animateTo(1f, tween(950, easing = FastOutSlowInEasing))
+        }
+    }
+
+    val descendingCards = remember(state.artistCards) { state.artistCards.reversed() }
+    var cardCursor by remember { mutableIntStateOf(0) } // 0..lastIndex = n.5..n.1, lastIndex+1 = Top 5 summary card
+    var flipped by remember { mutableStateOf(false) }
+    val flipRotation by animateFloatAsState(
+        targetValue = if (flipped) 180f else 0f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+        label = "card3dFlip",
+    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (foilOpened && burstProgress.value < 1f) {
+            FoilTearBurstCanvas(progressProvider = { burstProgress.value })
+        }
+
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            if (!foilOpened) {
+                Text(
+                    "Hai ascoltato ${state.distinctArtistsCount} artisti",
+                    color = WrappedCyan,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Black,
+                )
+                Spacer(Modifier.height(14.dp))
+
+                // Holographic Silver/Iridescent Foil Pack with Spitify emblem & vertical strip
+                Box(
+                    modifier = Modifier
+                        .width(256.dp)
+                        .height(344.dp)
+                        .graphicsLayer {
+                            val p = phaseProvider()
+                            translationY = -tearProgress * 34f + sin(p) * 5f
+                            rotationZ = -tearProgress * 2.5f
+                            rotationY = sin(p * 0.9f) * 6f
+                            cameraDistance = 14 * density
+                        }
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFFE8EEF6),
+                                    Color(0xFFB4F4FF),
+                                    Color(0xFFF6C6F7),
+                                    Color(0xFFD2FFD8),
+                                    Color(0xFFDFE6EE),
+                                ),
+                            ),
                         )
+                        .border(iridescentBorder(0.95f), RoundedCornerShape(14.dp))
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures { _, drag ->
+                                if (drag < -8f || drag > 8f) {
+                                    tearProgress = (tearProgress + 0.25f).coerceAtMost(1f)
+                                    if (tearProgress >= 0.65f) foilOpened = true
+                                }
+                            }
+                        }
+                        .clickable { foilOpened = true },
+                ) {
+                    // Crimped top & bottom foil seal bars
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(14.dp)
+                            .align(Alignment.TopCenter)
+                            .background(Color.White.copy(alpha = 0.45f)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(14.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(Color.Black.copy(alpha = 0.14f)),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(start = 18.dp, top = 22.dp, bottom = 22.dp, end = 8.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "I tuoi\nartisti più\nascoltati",
+                                color = Color(0xFF0A0C10),
+                                fontSize = 31.sp,
+                                lineHeight = 33.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
+                                Text(
+                                    text = "PACCHETTO DI CARTE",
+                                    color = Color(0xFF141820),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                                Text(
+                                    text = "N.1–5",
+                                    color = Color(0xFF141820),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Black,
+                                )
+                            }
+                        }
+
+                        // Official Spitify vertical holographic foil spine
+                        Column(
+                            modifier = Modifier
+                                .width(28.dp)
+                                .fillMaxHeight()
+                                .padding(start = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            SpitifyEmblem(size = 20.dp, tint = Color(0xFF0A0C10))
+                            Text(
+                                text = "S\nP\nI\nT\nI\nF\nY",
+                                color = Color(0xFF0A0C10),
+                                fontSize = 9.sp,
+                                lineHeight = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = "2026",
+                                color = Color(0xFF0A0C10),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                        }
                     }
                 }
 
+                Spacer(Modifier.height(14.dp))
                 Text(
-                    state.mood.title,
+                    text = "Scorri o tocca per scartare\n*cric cric*",
+                    color = Color.White.copy(alpha = 0.80f),
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                )
+            } else if (descendingCards.isEmpty()) {
+                Text("Nessun artista ancora", color = Color.White)
+            } else if (cardCursor >= descendingCards.size) {
+                // Reference #45: Combined Top 5 Artists Summary Card!
+                Box(
+                    modifier = Modifier
+                        .width(286.dp)
+                        .wrappedLiquidGlass(RoundedCornerShape(24.dp), backdrop, tintAlpha = 0.56f, borderAlpha = 0.65f),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            "I tuoi artisti più ascoltati",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Black,
+                            textAlign = TextAlign.Center,
+                        )
+                        // Overlapping circular real artist avatars
+                        Box(modifier = Modifier.fillMaxWidth().height(112.dp), contentAlignment = Alignment.Center) {
+                            state.artistCards.take(5).forEachIndexed { idx, card ->
+                                val offsetX = ((idx - 2) * 38).dp
+                                val sz = if (idx == 0) 82.dp else 56.dp
+                                val accent = cardAccentColor(card.rank)
+                                Surface(
+                                    shape = CircleShape,
+                                    border = BorderStroke(2.dp, accent),
+                                    modifier = Modifier.size(sz).offset(x = offsetX, y = if (idx == 0) (-10).dp else 16.dp),
+                                ) {
+                                    ArtworkOrMonogram(card.artworkUrl, card.name, isCircle = true)
+                                }
+                            }
+                        }
+                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            state.artistCards.take(5).forEach { card ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text("${card.rank}", color = cardAccentColor(card.rank), fontWeight = FontWeight.Black)
+                                    Text(
+                                        card.name,
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text("Top ${card.topFanPct}%", color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp)
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            SpitifyEmblem(size = 16.dp, thermalGradient = true)
+                            Text("SPITIFY WRAPPED 2026", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        onClick = { cardCursor = (descendingCards.size - 1).coerceAtLeast(0) },
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.14f),
+                    ) {
+                        Text("Rivedi carte", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                    }
+                    Surface(
+                        onClick = onCardSwipeNextSlide,
+                        shape = CircleShape,
+                        color = Color.White,
+                    ) {
+                        Text("Scopri il #1", color = Color.Black, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                    }
+                }
+            } else {
+                val activeCard = descendingCards[cardCursor.coerceIn(0, descendingCards.lastIndex)]
+                val cardAccent = cardAccentColor(activeCard.rank)
+                val nextCard = descendingCards.getOrNull(cardCursor + 1)
+
+                Text(
+                    text = "n. ${activeCard.rank}",
                     color = Color.White,
-                    fontSize = 26.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Black,
                 )
+                Spacer(Modifier.height(10.dp))
 
+                // Stacked deck peek behind active 3D trading card (matches ref #40)
+                Box(contentAlignment = Alignment.Center) {
+                    if (nextCard != null) {
+                        Box(
+                            modifier = Modifier
+                                .width(268.dp)
+                                .height(352.dp)
+                                .offset(x = 18.dp, y = 8.dp)
+                                .graphicsLayer {
+                                    rotationZ = 4.5f
+                                    scaleX = 0.94f
+                                    scaleY = 0.94f
+                                    alpha = 0.65f
+                                }
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color(0xFF141824))
+                                .border(BorderStroke(1.2.dp, cardAccentColor(nextCard.rank).copy(alpha = 0.6f)), RoundedCornerShape(22.dp)),
+                        )
+                    }
+
+                    Surface(
+                        onClick = { flipped = !flipped },
+                        shape = RoundedCornerShape(22.dp),
+                        color = Color(0xFF0D0F16),
+                        border = BorderStroke(1.8.dp, cardAccent.copy(alpha = 0.88f)),
+                        modifier = Modifier
+                            .width(268.dp)
+                            .height(352.dp)
+                            .graphicsLayer {
+                                rotationY = flipRotation + sin(phaseProvider()) * 4.5f
+                                cameraDistance = 14 * density
+                            }
+                            .pointerInput(cardCursor, descendingCards.size) {
+                                var sum = 0f
+                                detectHorizontalDragGestures(
+                                    onDragEnd = {
+                                        if (sum < -40f) {
+                                            flipped = false
+                                            if (cardCursor < descendingCards.size) cardCursor++ else onCardSwipeNextSlide()
+                                        } else if (sum > 40f && cardCursor > 0) {
+                                            flipped = false
+                                            cardCursor--
+                                        }
+                                        sum = 0f
+                                    },
+                                    onHorizontalDrag = { _, dragAmount -> sum += dragAmount },
+                                )
+                            },
+                    ) {
+                        if (flipRotation <= 90f) {
+                            Row(Modifier.fillMaxSize()) {
+                                Column(
+                                    modifier = Modifier.weight(1f).padding(16.dp),
+                                    verticalArrangement = Arrangement.SpaceBetween,
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        border = BorderStroke(2.2.dp, cardAccent),
+                                        modifier = Modifier.size(166.dp),
+                                    ) { ArtworkOrMonogram(activeCard.artworkUrl, activeCard.name, isCircle = true) }
+
+                                    Text(
+                                        text = activeCard.name,
+                                        color = Color.White,
+                                        fontSize = 22.sp,
+                                        lineHeight = 25.sp,
+                                        fontWeight = FontWeight.Black,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Column {
+                                            Text("TOP FAN", color = Color.White.copy(alpha = 0.65f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                            Text("${activeCard.topFanPct}%", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+                                        }
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text("ASCOLTI", color = Color.White.copy(alpha = 0.65f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                            Text("${activeCard.plays}", color = cardAccent, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+                                        }
+                                    }
+                                }
+
+                                // Side vertical Spitify collectible spine
+                                Box(
+                                    modifier = Modifier
+                                        .width(34.dp)
+                                        .fillMaxHeight()
+                                        .background(Brush.verticalGradient(listOf(cardAccent, WrappedViolet)))
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxHeight(),
+                                        verticalArrangement = Arrangement.SpaceBetween,
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        SpitifyEmblem(size = 18.dp, tint = Color.Black)
+                                        Text("${activeCard.rank}°", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                                        Text("2026", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { rotationY = 180f }
+                                    .padding(20.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                SpitifyEmblem(size = 36.dp, thermalGradient = true)
+                                Spacer(Modifier.height(12.dp))
+                                Text("SPITIFY WRAPPED 2026", color = cardAccent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black)
+                                Spacer(Modifier.height(10.dp))
+                                Text(activeCard.name, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "${activeCard.plays} riproduzioni • ~${activeCard.estimatedMinutes} min\nTop ${activeCard.topFanPct}% dei tuoi ascolti",
+                                    color = Color.White.copy(alpha = 0.80f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        onClick = { flipped = false; cardCursor = (cardCursor - 1).coerceAtLeast(0) },
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.14f),
+                        enabled = cardCursor > 0,
+                    ) {
+                        Text("Precedente", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                    }
+                    Text("Tocca per girare", color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.labelSmall)
+                    Surface(
+                        onClick = {
+                            flipped = false
+                            cardCursor++
+                        },
+                        shape = CircleShape,
+                        color = Color.White,
+                    ) {
+                        Text(
+                            if (cardCursor < descendingCards.lastIndex) "Prossima" else "Top 5",
+                            color = Color.Black,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun cardAccentColor(rank: Int): Color = when (rank) {
+    1 -> WrappedYellow
+    2 -> WrappedPink
+    3 -> WrappedCyan
+    4 -> WrappedViolet
+    else -> WrappedLime
+}
+
+// ── SLIDE 8: Artista #1 + Stage Lights Pulsanti + Oggetti 3D ─────────────────
+@Composable
+private fun ArtistOneAndStageSlide(
+    state: WrappedState,
+    phaseProvider: () -> Float,
+    beatProvider: () -> Float,
+    backdrop: Backdrop,
+) {
+    val top1 = state.artistCards.firstOrNull()
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = "L'artista che hai ascoltato di più",
+            color = WrappedLime,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = if (top1 != null) {
+                "Avete trascorso ${formatItalianNumber(top1.estimatedMinutes)} minuti insieme • Top ${top1.topFanPct}%"
+            } else {
+                "Ascolta i tuoi artisti preferiti su Spitify"
+            },
+            color = Color.White.copy(alpha = 0.85f),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(18.dp))
+
+        Box(modifier = Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+            FloatingIridescentCubeCanvas(
+                phaseProvider = phaseProvider,
+                colorSeed = 0,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .size(44.dp)
+                    .graphicsLayer { translationY = sin(phaseProvider()) * 11f },
+            )
+            FloatingIridescentCubeCanvas(
+                phaseProvider = { phaseProvider() + 1.4f },
+                colorSeed = 1,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(48.dp)
+                    .graphicsLayer { translationY = -sin(phaseProvider()) * 11f },
+            )
+            ChromeHeart3DCanvas(
+                phaseProvider = phaseProvider,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(58.dp)
+                    .graphicsLayer { translationY = -sin(phaseProvider()) * 8f },
+            )
+
+            Surface(
+                shape = CircleShape,
+                border = iridescentBorder(0.92f),
+                color = Color.Black,
+                modifier = Modifier
+                    .size(196.dp)
+                    .graphicsLayer {
+                        val breathe = 1f + beatProvider() * 0.045f
+                        scaleX = breathe
+                        scaleY = breathe
+                    },
+            ) {
+                ArtworkOrMonogram(
+                    url = state.topArtistArtworkUrl,
+                    fallbackLabel = top1?.name ?: "Spitify",
+                    isCircle = true,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = top1?.name ?: "Il tuo Artista #1",
+            color = Color.White,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(12.dp))
+
+        Box(
+            modifier = Modifier.wrappedLiquidGlass(RoundedCornerShape(18.dp), backdrop, tintAlpha = 0.44f, borderAlpha = 0.40f),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SpitifyEmblem(size = 20.dp, thermalGradient = true)
+                Text(
+                    text = if (top1 != null) {
+                        "Grazie da Spitify: ${top1.plays} ascolti di ${top1.name} quest'anno"
+                    } else {
+                        "Pronto a creare nuovi ricordi su Spitify"
+                    },
+                    color = Color.White.copy(alpha = 0.92f),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+// ── SLIDE 9: Affinità Musicale sul Mappamondo Termico 3D ─────────────────────
+@Composable
+private fun MusicalAffinityGlobeSlide(
+    state: WrappedState,
+    phaseProvider: () -> Float,
+    backdrop: Backdrop,
+    onPlaySuggested: (WrappedTrackRow) -> Unit,
+) {
+    val aff = state.affinity
+    Box(Modifier.fillMaxSize()) {
+        ThermalGlobe3DCanvas(
+            rotationProvider = { phaseProvider() * 0.75f },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .size(292.dp)
+                .offset(y = 66.dp),
+        )
+
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top,
+        ) {
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .wrappedLiquidGlass(CircleShape, backdrop, tintAlpha = 0.50f, borderAlpha = 0.58f),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = WrappedCyan, modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("Affinità Musicale", color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.labelLarge)
+            Text(aff.areaLabel, color = WrappedLime, fontSize = 30.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Età Musicale", color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.labelSmall)
+                    Text("${aff.musicalAge} anni", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Fascia preferita", color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.labelSmall)
+                    Text(aff.peakSlotLabel, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier.wrappedLiquidGlass(RoundedCornerShape(18.dp), backdrop, tintAlpha = 0.50f, borderAlpha = 0.30f),
+            ) {
+                Text(
+                    text = aff.bondDescription,
+                    color = Color.White.copy(alpha = 0.90f),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(14.dp),
+                )
+            }
+
+            val suggested = aff.suggestedTrack
+            if (suggested != null) {
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .wrappedLiquidGlass(RoundedCornerShape(16.dp), backdrop, tintAlpha = 0.56f, borderAlpha = 0.58f)
+                        .clickable { onPlaySuggested(suggested) },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Surface(shape = RoundedCornerShape(8.dp), modifier = Modifier.size(36.dp)) {
+                            ArtworkOrMonogram(suggested.artworkUrl, suggested.artist)
+                        }
+                        Column {
+                            Text("Riascolta ora • ${suggested.title}", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(suggested.artist, color = WrappedCyan, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ── SLIDE 10: Macchina del Tempo & Simbolo Ufficiale Spitify 2026 ────────────
+@Composable
+private fun TimeMachineSpitify2026Slide(
+    state: WrappedState,
+    phaseProvider: () -> Float,
+    backdrop: Backdrop,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Abbiamo costruito una macchina del tempo",
+            color = WrappedLime,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(10.dp))
+        Box(modifier = Modifier.wrappedLiquidGlass(CircleShape, backdrop, tintAlpha = 0.44f, borderAlpha = 0.36f)) {
+            Text(
+                text = "Era musicale: ${state.listeningEraYear}",
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+            )
+        }
+        Spacer(Modifier.height(28.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.graphicsLayer {
+                val pulse = 1f + sin(phaseProvider()) * 0.045f
+                scaleX = pulse
+                scaleY = pulse
+            },
+        ) {
+            SpitifyEmblem(size = 86.dp, thermalGradient = true)
+            Text(
+                text = "2026",
+                color = Color.White,
+                fontSize = 68.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = (-2).sp,
+            )
+        }
+    }
+}
+
+// ── SLIDE 11: Card Poster Finale Liquid Glass "Il tuo anno in musica" ────────
+@Composable
+private fun FinalLiquidGlassPosterSlide(
+    state: WrappedState,
+    backdrop: Backdrop,
+) {
+    val top1Name = state.artistCards.firstOrNull()?.name ?: "Spitify"
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 18.dp, end = 56.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = "Il tuo anno in musica",
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(12.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrappedLiquidGlass(
+                    shape = RoundedCornerShape(28.dp),
+                    backdrop = backdrop,
+                    tintAlpha = 0.52f,
+                    borderAlpha = 0.62f,
+                ),
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                // Hero real Artist #1 portrait (with Track #1 fallback inside WrappedDataEngine!)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(186.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)), RoundedCornerShape(18.dp)),
+                ) {
+                    ArtworkOrMonogram(
+                        url = state.topArtistArtworkUrl,
+                        fallbackLabel = top1Name,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color.Transparent, Color(0xCC090B12)),
+                                ),
+                            ),
+                    )
+                    Text(
+                        text = top1Name,
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(14.dp),
+                    )
+                }
+
+                // Side-by-side Complete Top 5 Artists & Top 5 Tracks
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("TOP ARTISTI", color = WrappedYellow, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
-                        if (state.artists.isEmpty()) {
-                            Text("—", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
-                        } else {
-                            state.artists.take(5).forEachIndexed { idx, (name, _) ->
-                                Text(
-                                    "${idx + 1}. $name",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                        Text("Artisti più ascoltati", color = Color.White.copy(alpha = 0.66f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        state.artists.take(5).forEachIndexed { idx, (name, _) ->
+                            Text(
+                                "${idx + 1} $name",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("TOP BRANI", color = WrappedCyan, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
-                        if (state.tracks.isEmpty()) {
-                            Text("—", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.bodySmall)
-                        } else {
-                            state.tracks.take(5).forEachIndexed { idx, track ->
-                                Text(
-                                    "${idx + 1}. ${track.title}",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Transparent,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.horizontalGradient(listOf(WrappedGreen, WrappedPink)),
-                            RoundedCornerShape(16.dp),
-                        ),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column {
-                            Text("MINUTI ASCOLTATI", color = Color.Black.copy(alpha = 0.72f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
-                            Text("${state.minutes} min", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("GENERE TOP", color = Color.Black.copy(alpha = 0.72f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
+                        Text("Brani più ascoltati", color = Color.White.copy(alpha = 0.66f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        state.tracks.take(5).forEachIndexed { idx, track ->
                             Text(
-                                state.topGenre,
+                                "${idx + 1} ${track.title}",
                                 color = Color.White,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Black,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Minuti ascoltati", color = Color.White.copy(alpha = 0.66f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            formatItalianNumber(state.minutes),
+                            color = Color.White,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Black,
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Genere più ascoltato", color = Color.White.copy(alpha = 0.66f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            state.topGenre,
+                            color = WrappedLime,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                // Pure Spitify branding ONLY
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SpitifyEmblem(size = 20.dp, thermalGradient = true)
+                        Text(
+                            text = "Spitify",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Black,
+                        )
+                    }
+                    Text(
+                        text = "WRAPPED 2026",
+                        color = Color.White.copy(alpha = 0.74f),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.sp,
+                    )
+                }
             }
         }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Scorri per altro...",
+            color = Color.White.copy(alpha = 0.68f),
+            style = MaterialTheme.typography.labelSmall,
+        )
+    }
+}
 
-        Spacer(Modifier.height(18.dp))
-
-        Button(
-            onClick = onShare,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = WrappedGreen,
-                contentColor = Color(0xFF071A0E),
-            ),
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) {
-            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Condividi Immagine", fontWeight = FontWeight.Black)
-        }
-
+// ── SLIDE 12: Avvia Wrapped Party ────────────────────────────────────────────
+@Composable
+private fun WrappedPartyFinalSlide(onOpenJam: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Avvia Wrapped Party",
+            color = Color.White,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+        )
         Spacer(Modifier.height(10.dp))
-
-        OutlinedButton(
+        Text(
+            text = "Riunisci i tuoi amici e metti a confronto i vostri ascolti del 2026.",
+            color = Color.White.copy(alpha = 0.84f),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(
             onClick = onOpenJam,
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.6f)),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = WrappedLime,
+                contentColor = Color(0xFF0A0D04),
+            ),
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
         ) {
-            Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Crea Party d'Ascolto", fontWeight = FontWeight.Bold)
+            Text(
+                "Avvia un party",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Black,
+            )
         }
+    }
+}
+
+/**
+ * Loads real artist/track artwork with Coil crossfade; falls back to a bespoke vibrant
+ * gradient monogram (never an empty box or lone ♪ glyph) when offline or unavailable.
+ */
+@Composable
+private fun ArtworkOrMonogram(
+    url: String?,
+    fallbackLabel: String,
+    isCircle: Boolean = false,
+) {
+    val context = LocalContext.current
+    val shapeModifier = if (isCircle) Modifier.clip(CircleShape) else Modifier
+    if (!url.isNullOrBlank()) {
+        val request = remember(url) {
+            ImageRequest.Builder(context)
+                .data(url)
+                .crossfade(260)
+                .build()
+        }
+        SubcomposeAsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().then(shapeModifier),
+            loading = { MonogramFallbackBox(fallbackLabel, isCircle) },
+            error = { MonogramFallbackBox(fallbackLabel, isCircle) },
+        )
+    } else {
+        MonogramFallbackBox(fallbackLabel, isCircle)
+    }
+}
+
+@Composable
+private fun MonogramFallbackBox(label: String, isCircle: Boolean) {
+    val colors = remember(label) { monogramGradientFor(label) }
+    val initials = remember(label) { artistInitials(label) }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (isCircle) Modifier.clip(CircleShape) else Modifier)
+            .background(Brush.linearGradient(colors)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = initials,
+            color = Color.White,
+            fontWeight = FontWeight.Black,
+            fontSize = 26.sp,
+            letterSpacing = 1.sp,
+        )
     }
 }

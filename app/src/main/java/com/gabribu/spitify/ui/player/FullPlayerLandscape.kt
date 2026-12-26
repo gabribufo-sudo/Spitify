@@ -373,6 +373,8 @@ internal fun FullPlayerLandscape(
     onOpenEqualizer: () -> Unit = {},
     onOpenAutoEq: () -> Unit = {},
     onOpenJam: () -> Unit = {},
+    onOpenInstrumentScore: (com.gabribu.spitify.playback.InstrumentKind) -> Unit = {},
+    onAudioPermissionGranted: () -> Unit = {},
     sharedAnalyzer: com.gabribu.spitify.playback.ProStudioSessionAnalyzer? = null,
 ) {
     val playerForeground = LocalPlayerForeground.current
@@ -566,6 +568,10 @@ internal fun FullPlayerLandscape(
                 state = state,
                 onOpenJam = onOpenJam,
                 sharedAnalyzer = sharedAnalyzer,
+                onOpenFullEqualizer = onOpenEqualizer,
+                onOpenAutoEq = onOpenAutoEq,
+                onOpenInstrumentScore = onOpenInstrumentScore,
+                onAudioPermissionGranted = onAudioPermissionGranted,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 28.dp),

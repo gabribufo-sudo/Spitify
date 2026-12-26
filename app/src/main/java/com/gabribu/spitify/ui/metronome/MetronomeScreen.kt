@@ -10,6 +10,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -90,8 +91,6 @@ import com.gabribu.spitify.ui.theme.LiquidGlassPreset
 import com.gabribu.spitify.ui.theme.LocalLiquidGlass
 import com.gabribu.spitify.ui.theme.liquidGlassChrome
 import com.gabribu.spitify.ui.theme.liquidGlassContainerColor
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -103,8 +102,6 @@ fun MetronomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
     val engine = remember { PrecisionMetronomeEngine() }
     val tapDetector = remember { TapTempoDetector() }
 
@@ -121,13 +118,12 @@ fun MetronomeScreen(
     var litBeat by remember { mutableIntStateOf(-1) }
     val pendulumAngleState = remember { mutableFloatStateOf(0f) }
     var beatPulseId by remember { mutableIntStateOf(0) }
-    var beatGlow by remember { mutableFloatStateOf(0.04f) }
-    val animatedBeatGlow = animateFloatAsState(beatGlow, tween(120), label = "beatGlassGlow")
+    val beatGlowAnim = remember { Animatable(0.04f) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     // Toggles
     var vibrationEnabled by remember { mutableStateOf(true) }
     var flashEnabled by remember { mutableStateOf(false) }
-    var flashAlpha by remember { mutableFloatStateOf(0f) }
+    val flashAnim = remember { Animatable(0f) }
 
     // Tap metrics
     var tapMetrics by remember { mutableStateOf(tapDetector.getPrecisionMetrics()) }
@@ -154,7 +150,7 @@ fun MetronomeScreen(
                 subdivision = subdivision,
                 clickSound = clickSound,
                 beatModes = beatModes,
-                positionMs = { SystemClock.elapsedRealtime() },
+                syncToPlayer = false,
                 onBeatCallback = { beatIdx, isAccent ->
                     mainHandler.post {
                         litBeat = beatIdx
@@ -165,21 +161,13 @@ fun MetronomeScreen(
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                     val effect = VibrationEffect.createOneShot(
                                         if (isAccent) 35L else 18L,
-                                        if (isAccent) 255 else 120
+                                        if (isAccent) 255 else 120,
                                     )
                                     vibrator.vibrate(effect)
                                 } else {
                                     @Suppress("DEPRECATION")
                                     vibrator.vibrate(if (isAccent) 35L else 18L)
                                 }
-                            }
-                        }
-
-                        if (flashEnabled) {
-                            scope.launch {
-                                flashAlpha = 0.8f
-                                delay(40L)
-                                flashAlpha = 0f
                             }
                         }
                     }
@@ -200,8 +188,8 @@ fun MetronomeScreen(
             val startTimeNs = SystemClock.elapsedRealtimeNanos()
             val beatPeriodNs = (60_000_000_000.0 / bpm.coerceIn(30, 300)).toDouble()
             while (metronomeRunning) {
-                withFrameNanos {
-                    val elapsedNs = SystemClock.elapsedRealtimeNanos() - startTimeNs
+                withFrameNanos { frameNs ->
+                    val elapsedNs = frameNs - startTimeNs
                     val phase = (elapsedNs % (2.0 * beatPeriodNs)) / beatPeriodNs
                     pendulumAngleState.floatValue = (sin(phase * PI) * 25.0).toFloat()
                 }
@@ -218,23 +206,33 @@ fun MetronomeScreen(
 
     LaunchedEffect(beatPulseId, metronomeRunning) {
         if (metronomeRunning && beatPulseId > 0) {
-            beatGlow = 0.28f
-            delay(120L)
+            beatGlowAnim.snapTo(0.30f)
+            beatGlowAnim.animateTo(0.04f, animationSpec = tween(140))
+        } else {
+            beatGlowAnim.snapTo(0.04f)
         }
-        beatGlow = 0.04f
+    }
+
+    LaunchedEffect(beatPulseId, flashEnabled, metronomeRunning) {
+        if (flashEnabled && metronomeRunning && beatPulseId > 0) {
+            flashAnim.snapTo(0.8f)
+            flashAnim.animateTo(0f, animationSpec = tween(90))
+        } else {
+            flashAnim.snapTo(0f)
+        }
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.background),
     ) {
         // Flash Screen Overlay
-        if (flashEnabled && flashAlpha > 0f) {
+        if (flashEnabled && flashAnim.value > 0f) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = flashAlpha * 0.25f))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = flashAnim.value * 0.25f)),
             )
         }
 
@@ -297,7 +295,7 @@ fun MetronomeScreen(
                     .metronomeGlassSurface(
                         shape = RoundedCornerShape(28.dp),
                         enabled = liquidGlass,
-                        glow = { animatedBeatGlow.value },
+                        glow = { beatGlowAnim.value },
                         base = MaterialTheme.colorScheme.surfaceContainerHigh,
                         accent = MaterialTheme.colorScheme.primary,
                     ),
@@ -492,7 +490,7 @@ fun MetronomeScreen(
                     .metronomeGlassSurface(
                         shape = RoundedCornerShape(28.dp),
                         enabled = liquidGlass,
-                        glow = { animatedBeatGlow.value },
+                        glow = { beatGlowAnim.value },
                         base = MaterialTheme.colorScheme.surfaceContainerHigh,
                         accent = MaterialTheme.colorScheme.primary,
                     ),

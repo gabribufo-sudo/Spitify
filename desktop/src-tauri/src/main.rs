@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::sync::{Arc, Mutex};
@@ -34,6 +34,13 @@ struct Track {
 struct Stream {
     url: String,
     mime_type: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LyricsPayload {
+    synced_lyrics: Option<String>,
+    plain_lyrics: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -138,6 +145,8 @@ struct DesktopRemoteInner {
     clients: Vec<Arc<Mutex<TcpStream>>>,
     server_ready: bool,
     server_error: Option<String>,
+    proxy_port: u16,
+    proxy_streams: HashMap<String, (String, String)>,
 }
 
 #[derive(Clone)]
@@ -147,7 +156,6 @@ struct DesktopRemoteHub {
 
 impl DesktopRemoteHub {
     fn new() -> Self {
-        let lan_ip = detect_lan_ipv4();
         let device_name = std::env::var("COMPUTERNAME")
             .or_else(|_| std::env::var("HOSTNAME"))
             .ok()
@@ -156,15 +164,39 @@ impl DesktopRemoteHub {
         Self {
             inner: Arc::new(Mutex::new(DesktopRemoteInner {
                 device_name,
-                lan_ip,
-                last_ip_refresh: Instant::now(),
+                lan_ip: "127.0.0.1".to_string(),
+                // Force background detection on first refresh without delaying startup UI.
+                last_ip_refresh: Instant::now() - Duration::from_secs(60),
                 token: generate_token(),
                 snapshot: DesktopPlaybackSnapshot::default(),
                 clients: Vec::new(),
                 server_ready: false,
                 server_error: None,
+                proxy_port: 0,
+                proxy_streams: HashMap::new(),
             })),
         }
+    }
+
+    fn set_proxy_port(&self, port: u16) {
+        self.inner.lock().unwrap().proxy_port = port;
+    }
+
+    fn register_proxy_stream(&self, url: String, mime_type: String) -> Option<String> {
+        let mut g = self.inner.lock().unwrap();
+        if g.proxy_port == 0 {
+            return None;
+        }
+        let id = format!("{}_{}", generate_token(), g.proxy_streams.len() + 1);
+        if g.proxy_streams.len() > 64 {
+            g.proxy_streams.clear();
+        }
+        g.proxy_streams.insert(id.clone(), (url, mime_type));
+        Some(format!("http://127.0.0.1:{}/stream/{id}", g.proxy_port))
+    }
+
+    fn resolve_proxy_stream(&self, id: &str) -> Option<(String, String)> {
+        self.inner.lock().unwrap().proxy_streams.get(id).cloned()
     }
 
     fn info(&self, force_refresh: bool) -> DesktopRemoteInfo {
@@ -448,26 +480,150 @@ fn spawn_desktop_remote_servers(hub: DesktopRemoteHub, app: AppHandle) {
         }
     });
 
+    let ws_hub = hub.clone();
     std::thread::spawn(move || {
         let listener = match TcpListener::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, DESKTOP_WS_PORT))) {
             Ok(l) => {
-                hub.set_server_status(true, None);
+                ws_hub.set_server_status(true, None);
                 l
             }
             Err(err) => {
-                hub.set_server_status(false, Some(format!("Porta {DESKTOP_WS_PORT} non disponibile: {err}")));
+                ws_hub.set_server_status(false, Some(format!("Porta {DESKTOP_WS_PORT} non disponibile: {err}")));
                 return;
             }
         };
         for incoming in listener.incoming().flatten() {
-            let client_hub = hub.clone();
+            let client_hub = ws_hub.clone();
             let client_app = app.clone();
             std::thread::spawn(move || handle_ws_client(incoming, client_hub, client_app));
         }
     });
+
+    // Warm LAN IP asynchronously so main thread startup stays < 1ms.
+    let warm_hub = hub.clone();
+    std::thread::spawn(move || {
+        let _ = warm_hub.info(true);
+    });
+
+    // Same-origin local audio proxy with Access-Control-Allow-Origin: * and bounded ranges,
+    // allowing Chromium WebView2 Web Audio API (15-band EQ + Stem Mixer + AnalyserNode) on streams.
+    let proxy_hub = hub.clone();
+    std::thread::spawn(move || {
+        let Ok(listener) = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, 0))) else {
+            return;
+        };
+        if let Ok(addr) = listener.local_addr() {
+            proxy_hub.set_proxy_port(addr.port());
+        }
+        for incoming in listener.incoming().flatten() {
+            let p_hub = proxy_hub.clone();
+            tauri::async_runtime::spawn(async move {
+                handle_audio_proxy_connection(incoming, p_hub).await;
+            });
+        }
+    });
+}
+
+async fn handle_audio_proxy_connection(mut stream: TcpStream, hub: DesktopRemoteHub) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+    let mut buf = [0u8; 4096];
+    let n = match stream.read(&mut buf) {
+        Ok(n) if n > 0 => n,
+        _ => return,
+    };
+    let req = String::from_utf8_lossy(&buf[..n]);
+    let mut lines = req.lines();
+    let request_line = lines.next().unwrap_or_default();
+    let mut parts = request_line.split_whitespace();
+    let method = parts.next().unwrap_or_default();
+    let path = parts.next().unwrap_or_default();
+
+    if method == "OPTIONS" {
+        let _ = stream.write_all(
+            b"HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, HEAD, OPTIONS\r\nAccess-Control-Allow-Headers: Range\r\n\r\n",
+        );
+        return;
+    }
+
+    let id = path.strip_prefix("/stream/").unwrap_or_default().split('?').next().unwrap_or_default();
+    let Some((upstream_url, fallback_mime)) = hub.resolve_proxy_stream(id) else {
+        let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 0\r\n\r\n");
+        return;
+    };
+
+    // Parse optional Range header and clamp span to <= 512 KB per YouTube streaming requirements.
+    let req_range = lines.find_map(|line| {
+        let lower = line.to_ascii_lowercase();
+        lower.strip_prefix("range:").map(|_| line.split_once(':').map(|(_, v)| v.trim().to_string())).flatten()
+    });
+    let clamped_range = match req_range {
+        Some(r) if r.starts_with("bytes=") => {
+            let spec = &r[6..];
+            let mut split = spec.splitn(2, '-');
+            let start: u64 = split.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+            let parsed_end: Option<u64> = split.next().filter(|s| !s.is_empty()).and_then(|s| s.parse().ok());
+            let capped_end = match parsed_end {
+                Some(e) => e.min(start.saturating_add(524_287)),
+                None => start.saturating_add(524_287),
+            };
+            format!("bytes={start}-{capped_end}")
+        }
+        _ => "bytes=0-524287".to_string(),
+    };
+
+    let Ok(client) = reqwest::Client::builder()
+        .user_agent(USER_AGENT)
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(Duration::from_secs(15))
+        .build()
+    else {
+        let _ = stream.write_all(b"HTTP/1.1 502 Bad Gateway\r\nAccess-Control-Allow-Origin: *\r\n\r\n");
+        return;
+    };
+
+    let upstream = client
+        .get(&upstream_url)
+        .header("Range", &clamped_range)
+        .send()
+        .await;
+
+    let Ok(resp) = upstream else {
+        let _ = stream.write_all(b"HTTP/1.1 502 Bad Gateway\r\nAccess-Control-Allow-Origin: *\r\n\r\n");
+        return;
+    };
+
+    let status = resp.status();
+    let content_type = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or(&fallback_mime)
+        .to_string();
+    let content_range = resp
+        .headers()
+        .get("content-range")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    let body = resp.bytes().await.unwrap_or_default();
+
+    let status_line = if status.as_u16() == 206 { "206 Partial Content" } else { "200 OK" };
+    let mut header = format!(
+        "HTTP/1.1 {status_line}\r\nAccess-Control-Allow-Origin: *\r\nAccept-Ranges: bytes\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n",
+        body.len()
+    );
+    if let Some(cr) = content_range {
+        header.push_str(&format!("Content-Range: {cr}\r\n"));
+    }
+    header.push_str("Connection: close\r\n\r\n");
+    let _ = stream.write_all(header.as_bytes());
+    if method != "HEAD" {
+        let _ = stream.write_all(&body);
+    }
 }
 
 fn handle_ws_client(mut stream: TcpStream, hub: DesktopRemoteHub, app: AppHandle) {
+    let _ = stream.set_write_timeout(Some(Duration::from_millis(600)));
     let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
     let _ = stream.set_write_timeout(Some(Duration::from_millis(500)));
     let mut buf = [0u8; 4096];
@@ -656,7 +812,10 @@ async fn search_music(query: String) -> Result<Vec<Track>, String> {
 }
 
 #[tauri::command]
-async fn resolve_stream(video_id: String) -> Result<Stream, String> {
+async fn resolve_stream(
+    hub: State<'_, DesktopRemoteHub>,
+    video_id: String,
+) -> Result<Stream, String> {
     let video_id = video_id.trim();
     if video_id.is_empty() {
         return Err("Missing track id".to_string());
@@ -717,12 +876,54 @@ async fn resolve_stream(video_id: String) -> Result<Stream, String> {
     let format = candidates
         .first()
         .ok_or_else(|| "No direct audio URL was returned for this track".to_string())?;
+    let raw_url = format["url"].as_str().unwrap_or_default().to_string();
+    let mime_type = format["mimeType"]
+        .as_str()
+        .unwrap_or("audio/mp4")
+        .to_string();
+    let proxied = hub
+        .inner()
+        .register_proxy_stream(raw_url.clone(), mime_type.clone())
+        .unwrap_or(raw_url);
     Ok(Stream {
-        url: format["url"].as_str().unwrap_or_default().to_string(),
-        mime_type: format["mimeType"]
-            .as_str()
-            .unwrap_or("audio/mp4")
-            .to_string(),
+        url: proxied,
+        mime_type,
+    })
+}
+
+#[tauri::command]
+async fn fetch_lyrics(title: String, artist: String) -> Result<LyricsPayload, String> {
+    let clean_title = title.trim();
+    if clean_title.is_empty() {
+        return Ok(LyricsPayload {
+            synced_lyrics: None,
+            plain_lyrics: None,
+        });
+    }
+    let client = reqwest::Client::builder()
+        .user_agent("SpitifyDesktop/5.9.4")
+        .connect_timeout(Duration::from_secs(3))
+        .timeout(Duration::from_secs(5))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let response = client
+        .get("https://lrclib.net/api/get")
+        .query(&[("track_name", clean_title), ("artist_name", artist.trim())])
+        .send()
+        .await
+        .map_err(|e| format!("Testi non disponibili: {e}"))?;
+
+    if !response.status().is_success() {
+        return Ok(LyricsPayload {
+            synced_lyrics: None,
+            plain_lyrics: None,
+        });
+    }
+    let body: Value = response.json().await.map_err(|e| e.to_string())?;
+    Ok(LyricsPayload {
+        synced_lyrics: body.get("syncedLyrics").and_then(Value::as_str).map(str::to_string),
+        plain_lyrics: body.get("plainLyrics").and_then(Value::as_str).map(str::to_string),
     })
 }
 
@@ -1114,6 +1315,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             search_music,
             resolve_stream,
+            fetch_lyrics,
             get_desktop_remote_info,
             regenerate_desktop_remote_token,
             sync_desktop_playback_state,
