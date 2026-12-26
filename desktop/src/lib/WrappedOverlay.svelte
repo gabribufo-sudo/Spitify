@@ -428,6 +428,17 @@
   onpointercancel={() => (isHolding = false)}
 >
   <!-- Continuous 120fps thermal wave + film grain + particles + spotlights/warp canvas -->
+  {#if currentIndex === 2 || currentIndex === 4 || currentIndex === 9 || currentIndex === 11}
+    {@const pump = 1 + (isPlaying && !isMuted ? 0.11 * (0.5 + 0.5 * Math.sin(phase * 3.8)) : 0.02)}
+    <div style="position: fixed; left: 18px; top: 50%; transform: translateY(-50%) scale({pump}); z-index: 2; pointer-events: none; width: 64px; height: 158px; border-radius: 18px; background: rgba(16,18,26,0.82); border: 1px solid rgba(255,255,255,0.28); display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; box-shadow: 0 0 28px rgba(0,229,255,0.22);">
+      <div style="width: 30px; height: 30px; border-radius: 50%; background: #0a0c12; border: 2px solid rgba(0,229,255,0.75);"></div>
+      <div style="width: 44px; height: 44px; border-radius: 50%; background: #080a0f; border: 3px solid rgba(255,46,147,0.85);"></div>
+    </div>
+    <div style="position: fixed; right: 18px; top: 50%; transform: translateY(-50%) scale({pump}); z-index: 2; pointer-events: none; width: 64px; height: 158px; border-radius: 18px; background: rgba(16,18,26,0.82); border: 1px solid rgba(255,255,255,0.28); display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; box-shadow: 0 0 28px rgba(0,229,255,0.22);">
+      <div style="width: 30px; height: 30px; border-radius: 50%; background: #0a0c12; border: 2px solid rgba(0,229,255,0.75);"></div>
+      <div style="width: 44px; height: 44px; border-radius: 50%; background: #080a0f; border: 3px solid rgba(255,46,147,0.85);"></div>
+    </div>
+  {/if}
   <canvas bind:this={bgCanvas} class="wrapped-bg-canvas"></canvas>
 
   <!-- TOP HUD: Close | Spitify live pill | Mute -->

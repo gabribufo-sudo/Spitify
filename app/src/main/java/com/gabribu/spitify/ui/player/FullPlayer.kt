@@ -764,16 +764,8 @@ internal fun FullPlayer(
                 Toast.LENGTH_SHORT,
             ).show()
         } else {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.RECORD_AUDIO,
-            ) == PackageManager.PERMISSION_GRANTED
-            if (granted) {
-                smartPhase = SmartSyncButtonPhase.ANALYZING
-            } else {
-                pendingSmartSyncPermission = true
-                smartAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-            }
+            // LivePcmAnalysisTap works without RECORD_AUDIO; launch analysis directly.
+            smartPhase = SmartSyncButtonPhase.ANALYZING
         }
     }
 
@@ -801,41 +793,71 @@ internal fun FullPlayer(
         }
     }
 
+    // Observe real decoded ExoPlayer PCM tempo/meter/phase (zero 120 BPM lock, works without RECORD_AUDIO).
+    val livePcmSnap by com.gabribu.spitify.playback.LivePcmAnalysisTap.snapshot.collectAsStateWithLifecycle()
+    LaunchedEffect(livePcmSnap.bpm, livePcmSnap.beatsPerBar, livePcmSnap.firstBeatOffsetMs, livePcmSnap.tempoConfidence, smartTrackKey) {
+        if (livePcmSnap.bpm in 60..200 && livePcmSnap.tempoConfidence >= 0.25f) {
+            smartBpm = livePcmSnap.bpm
+            smartExactBpm = livePcmSnap.exactBpm
+            if (livePcmSnap.meterLocked && livePcmSnap.beatsPerBar in listOf(3, 4, 6)) {
+                smartMeter = livePcmSnap.beatsPerBar
+            }
+            smartFirstBeatOffsetMs = livePcmSnap.firstBeatOffsetMs
+        }
+    }
+
     LaunchedEffect(smartPhase, smartTrackKey, smartAudioSessionId) {
         if (smartPhase == SmartSyncButtonPhase.ANALYZING) {
-            smartTempoAnalyzer.clear()
-            smartSessionAnalyzer.start(smartAudioSessionId.coerceAtLeast(0))
-            smartSessionAnalyzer.onFftFrame = { fft ->
-                smartTempoAnalyzer.addSpectrum(fft, smartPositionClock.positionMs())
-            }
-            var locked: TempoResult? = null
-            // Capture ~1.3s of real timestamped FFT frames for accurate tempo & phase locking.
-            delay(1300L)
-            repeat(10) {
-                val candidate = smartTempoAnalyzer.analyze()
-                if (candidate != null) {
-                    locked = candidate
-                    return@repeat
+            // Prefer real ExoPlayer PCM lock immediately when available; otherwise collect up to 3.5s.
+            var lockedBpm = livePcmSnap.bpm
+            var lockedExact = livePcmSnap.exactBpm
+            var lockedMeter = livePcmSnap.beatsPerBar
+            var lockedOffset = livePcmSnap.firstBeatOffsetMs
+            if (lockedBpm !in 60..200) {
+                smartTempoAnalyzer.clear()
+                if (audioPermissionGranted) {
+                    smartSessionAnalyzer.start(smartAudioSessionId.coerceAtLeast(0))
+                    smartSessionAnalyzer.onFftFrame = { fft ->
+                        smartTempoAnalyzer.addSpectrum(fft, smartPositionClock.positionMs())
+                    }
                 }
-                delay(220L)
+                repeat(16) {
+                    val pcmNow = com.gabribu.spitify.playback.LivePcmAnalysisTap.snapshot.value
+                    if (pcmNow.bpm in 60..200 && pcmNow.tempoConfidence >= 0.25f) {
+                        lockedBpm = pcmNow.bpm
+                        lockedExact = pcmNow.exactBpm
+                        lockedMeter = pcmNow.beatsPerBar
+                        lockedOffset = pcmNow.firstBeatOffsetMs
+                        return@repeat
+                    }
+                    val candidate = smartTempoAnalyzer.analyze()
+                    if (candidate != null && candidate.confidence >= 0.35f) {
+                        lockedBpm = candidate.bpm
+                        lockedExact = candidate.exactBpm
+                        lockedMeter = candidate.beatsPerBar
+                        lockedOffset = candidate.firstBeatOffsetMs
+                        return@repeat
+                    }
+                    delay(250L)
+                }
+                smartSessionAnalyzer.onFftFrame = null
             }
-            smartSessionAnalyzer.onFftFrame = null
-            if (locked != null) {
-                smartBpm = locked!!.bpm
-                smartExactBpm = locked!!.exactBpm
-                smartMeter = locked!!.beatsPerBar
-                smartFirstBeatOffsetMs = locked!!.firstBeatOffsetMs
+            if (lockedBpm in 60..200) {
+                smartBpm = lockedBpm
+                smartExactBpm = lockedExact
+                smartMeter = lockedMeter
+                smartFirstBeatOffsetMs = lockedOffset
                 smartPhase = SmartSyncButtonPhase.LOCKED_CHECK
             } else {
                 Toast.makeText(
                     context,
-                    "Analisi BPM non disponibile su questa uscita audio",
+                    "Analisi BPM in attesa di segnale ritmico chiaro",
                     Toast.LENGTH_SHORT,
                 ).show()
                 smartPhase = SmartSyncButtonPhase.IDLE
             }
         } else if (smartPhase == SmartSyncButtonPhase.LOCKED_CHECK) {
-            delay(650L)
+            delay(450L)
             if (smartPhase == SmartSyncButtonPhase.LOCKED_CHECK) {
                 smartPhase = SmartSyncButtonPhase.ACTIVE
             }
@@ -1266,6 +1288,21 @@ internal fun FullPlayer(
                     animationSpec = tween(320),
                     label = "playerLyricsScrim",
                 )
+                // Subtle top scrim so header text stays legible over bright white album covers
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(128.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Black.copy(alpha = 0.42f),
+                                0.65f to Color.Black.copy(alpha = 0.14f),
+                                1.0f to Color.Transparent,
+                            )
+                        )
+                )
+
                 Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = playerLyricsScrim.value) })
 
             }
@@ -1708,8 +1745,10 @@ internal fun FullPlayer(
                                 BoxWithConstraints(Modifier.fillMaxSize()) {
                                     val pageHeight = maxHeight
                                     val nowPlayingScroll = rememberScrollState()
-                                    LaunchedEffect(playerLyricsActive) {
-                                        if (playerLyricsActive) nowPlayingScroll.scrollTo(0)
+                                    LaunchedEffect(playerLyricsActive, activeInstrumentScore) {
+                                        if (playerLyricsActive || activeInstrumentScore != null) {
+                                            nowPlayingScroll.animateScrollTo(0)
+                                        }
                                     }
                                     Column(
                                         Modifier
@@ -1725,12 +1764,11 @@ internal fun FullPlayer(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     val hasArtwork = !track.artworkUrl.isNullOrBlank() || !resolvedAmbientUrl.isNullOrBlank() || activeCanvas != null
-                                    // Player Lyrics takes the sleeve's place and a video moves up. A
-                                    // sleeve canvas stays composed, dimmed, so it keeps playing under
-                                    // the lyrics instead of being disposed and restarted.
+                                    // Player Lyrics OR Inline Classical Sheet takes the sleeve's place.
                                     val sleeveAlpha by animateFloatAsState(
                                         targetValue = when {
                                             isFullBleedVideo || (showFullBleed && hasArtwork) -> 0f
+                                            activeInstrumentScore != null -> 0f
                                             playerLyricsActive && !isVideoActive -> if (showSleeveCanvas) 0.3f else 0f
                                             else -> 1f
                                         },
@@ -2021,6 +2059,28 @@ internal fun FullPlayer(
                                             }
                                         }
 
+                                        // Inline Classical White Sheet Music replacing the cover artwork slot
+                                        // (keeping title, seekbar, and transport controls visible right underneath).
+                                        InlineClassicalSheetSlot(
+                                            visible = activeInstrumentScore != null && !playerLyricsActive,
+                                            instrument = activeInstrumentScore,
+                                            player = player,
+                                            state = state,
+                                            bpm = smartBpm,
+                                            exactBpm = smartExactBpm,
+                                            beatsPerBar = smartMeter,
+                                            firstBeatOffsetMs = smartFirstBeatOffsetMs,
+                                            colorMode = proStudioSettings.lyricsScoreColorMode,
+                                            stavesMode = proStudioSettings.scoreStavesMode,
+                                            scrollDirection = proStudioSettings.scoreScrollDirection,
+                                            offsetMs = lyricsOffsetMs,
+                                            onSetOffsetMs = onSetLyricsOffsetMs,
+                                            onClose = { activeInstrumentScore = null },
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(vertical = 8.dp),
+                                        )
+
                                         androidx.compose.animation.AnimatedVisibility(
                                             visible = seekOverlayDirection == SeekDirection.REWIND,
                                             enter = fadeIn(tween(100)) + scaleIn(ExpressiveMotion.spatialSpring(), initialScale = 0.88f),
@@ -2299,7 +2359,10 @@ internal fun FullPlayer(
                                         sharedAnalyzer = smartSessionAnalyzer,
                                         onOpenFullEqualizer = { showEqualizer = true },
                                         onOpenAutoEq = { showAutoEq = true },
-                                        onOpenInstrumentScore = { activeInstrumentScore = it },
+                                        onOpenInstrumentScore = {
+                                            if (playerLyricsActive) onPlayerLyricsChange(false)
+                                            activeInstrumentScore = it
+                                        },
                                         onAudioPermissionGranted = { audioPermissionGranted = true },
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -2351,28 +2414,7 @@ internal fun FullPlayer(
                     }
                 }
             }
-            val openInstrument = activeInstrumentScore
-            if (openInstrument != null) {
-                PredictiveBackScreen(
-                    enabled = true,
-                    backgroundColor = Color.Transparent,
-                    onBack = { activeInstrumentScore = null },
-                ) {
-                    InstrumentScoreOverlay(
-                        instrument = openInstrument,
-                        player = player,
-                        state = state,
-                        analyzer = smartSessionAnalyzer,
-                        detectedBpm = smartBpm,
-                        colorMode = proStudioSettings.lyricsScoreColorMode,
-                        stavesMode = proStudioSettings.scoreStavesMode,
-                        scrollDirection = proStudioSettings.scoreScrollDirection,
-                        offsetMs = lyricsOffsetMs,
-                        onSetOffsetMs = onSetLyricsOffsetMs,
-                        onClose = { activeInstrumentScore = null },
-                    )
-                }
-            }
+            // Score now renders inline in the cover artwork area above title/seek/transport.
         }
     }
     if (showTrackMenu) {

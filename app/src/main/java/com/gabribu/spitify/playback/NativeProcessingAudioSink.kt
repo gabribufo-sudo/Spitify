@@ -743,6 +743,13 @@ class NativeProcessingAudioSink(
                     )
                 }
             }
+            runCatching {
+                LivePcmAnalysisTap.observeBuffer(
+                    buffer = buffer,
+                    format = configuredFormat,
+                    presentationTimeUs = presentationTimeUs,
+                )
+            }
         }
         // A copy in flight stays the routed buffer until consumed, even if the
         // route or the EQ changes meanwhile: the delegate requires the same

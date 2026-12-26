@@ -764,12 +764,9 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
         for (lag in minLag..maxLag) {
             val raw = rawScores[lag]
             if (raw <= 0.0) continue
-            val candidateBpm = 60_000.0 / (lag * gridStepMs)
-            // Gentle log-normal prior around 118 BPM avoids spurious 60/180 BPM octave flips.
-            val octaveDelta = log2(candidateBpm / 118.0)
-            val octavePrior = exp(-0.18 * octaveDelta * octaveDelta)
-            val harmonicBoost = if (lag * 2 <= maxLag) 0.22 * rawScores[lag * 2] else 0.0
-            val weighted = (raw + harmonicBoost) * octavePrior
+            // Unbiased multi-lag autocorrelation with mild 2x harmonic reinforcement (NO 120 BPM bias).
+            val harmonicBoost = if (lag * 2 <= maxLag) 0.25 * rawScores[lag * 2] else 0.0
+            val weighted = raw + harmonicBoost
             if (weighted > bestWeightedScore) {
                 secondScore = bestWeightedScore.coerceAtLeast(0.0)
                 bestWeightedScore = weighted
@@ -831,24 +828,39 @@ internal class PrecisionTempoAnalyzer(private val samplePeriodMs: Long = 20L) {
 
     private fun inferMeter(beatLag: Int, envelope: FloatArray, firstBeatFrame: Int): Int {
         val beatSamples = (firstBeatFrame until envelope.size step beatLag).map { envelope[it] }
-        if (beatSamples.size < 8) return 4 // Default to 4/4
-        var bestMeter = 4
-        var bestScore = 0.0
-        for (meter in 2..12) {
-            if (beatSamples.size < meter * 2) continue
-            var score = 0.0
-            var count = 0
-            for (barStart in 0 until beatSamples.size - meter step meter) {
-                val bar = beatSamples.subList(barStart, barStart + meter)
-                score += bar.first() - bar.drop(1).average()
-                count++
+        if (beatSamples.size < 6) return 4
+        fun contrastFor(meter: Int): Double {
+            if (beatSamples.size < meter * 2) return -1.0
+            var best = -1.0
+            for (phase in 0 until meter) {
+                var down = 0.0
+                var downN = 0
+                var other = 0.0
+                var otherN = 0
+                for (i in beatSamples.indices) {
+                    if ((i - phase).mod(meter) == 0) {
+                        down += beatSamples[i]
+                        downN++
+                    } else {
+                        other += beatSamples[i]
+                        otherN++
+                    }
+                }
+                if (downN > 0 && otherN > 0) {
+                    val c = (down / downN) - (other / otherN)
+                    if (c > best) best = c
+                }
             }
-            if (count > 0 && score / count > bestScore) {
-                bestScore = score / count
-                bestMeter = meter
-            }
+            return best
         }
-        return bestMeter
+        val c3 = contrastFor(3)
+        val c4 = contrastFor(4)
+        val c6 = contrastFor(6)
+        return when {
+            c6 > c4 * 1.15 && c6 > c3 * 1.12 && c6 > 0.02 -> 6
+            c3 > c4 * 1.06 && c3 > 0.015 -> 3
+            else -> 4
+        }
     }
 
     private fun estimateKey(): Pair<String, Float>? {

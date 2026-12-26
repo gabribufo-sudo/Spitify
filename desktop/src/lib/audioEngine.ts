@@ -88,6 +88,9 @@ export class DesktopAudioEngine {
   private smoothedInst = new Float32Array(INSTRUMENTS.length);
   private latchedInst = Array<boolean>(INSTRUMENTS.length).fill(false);
   private eqEnabled = true;
+  private fluxHistory: Array<{ t: number; v: number; bass: number }> = [];
+  private estimatedBpm = 0;
+  private estimatedMeter = 4;
 
   ensureConnected(audioEl: HTMLMediaElement | null): boolean {
     if (!audioEl) return false;
@@ -217,9 +220,12 @@ export class DesktopAudioEngine {
     this.smoothedInst.fill(0);
     this.latchedInst.fill(false);
     this.prevBins.fill(0);
+    this.fluxHistory = [];
+    this.estimatedBpm = 0;
+    this.estimatedMeter = 4;
   }
 
-  sampleAnalysis(): { instruments: DetectedInstrument[]; chord: ChordSnapshot; estimatedBpm: number } {
+  sampleAnalysis(): { instruments: DetectedInstrument[]; chord: ChordSnapshot; estimatedBpm: number; estimatedMeter: number } {
     const defaultChord: ChordSnapshot = {
       name: "Do",
       rootIndex: 0,
@@ -229,7 +235,7 @@ export class DesktopAudioEngine {
       pianoKeys: [0, 4, 7],
     };
     if (!this.analyser || !this.freqBuf || !this.ctx) {
-      return { instruments: [], chord: defaultChord, estimatedBpm: 120 };
+      return { instruments: [], chord: defaultChord, estimatedBpm: this.estimatedBpm || 96, estimatedMeter: this.estimatedMeter };
     }
     this.analyser.getByteFrequencyData(this.freqBuf);
 
@@ -285,6 +291,47 @@ export class DesktopAudioEngine {
         else if (this.smoothedInst[i] < 0.24) this.latchedInst[i] = false;
       }
       this.prevBins.set(rta);
+      const nowMs = performance.now();
+      this.fluxHistory.push({ t: nowMs, v: lowFlux * 1.4 + highFlux * 0.7, bass: sub * 0.6 + bassMid * 0.4 });
+      if (this.fluxHistory.length > 260) this.fluxHistory.shift();
+      if (this.fluxHistory.length >= 40) {
+        const t0 = this.fluxHistory[0].t;
+        const span = nowMs - t0;
+        if (span >= 2200) {
+          const stepMs = 20;
+          const gSize = Math.floor(span / stepMs);
+          const grid = new Float32Array(gSize);
+          let p = 0;
+          for (let i = 0; i < gSize; i++) {
+            const tt = t0 + i * stepMs;
+            while (p + 1 < this.fluxHistory.length && this.fluxHistory[p + 1].t < tt) p++;
+            grid[i] = this.fluxHistory[p].v;
+          }
+          const minLag = Math.floor(60000 / (200 * stepMs));
+          const maxLag = Math.min(Math.floor(gSize * 0.46), Math.floor(60000 / (60 * stepMs)));
+          let bestLag = minLag;
+          let bestScore = -1;
+          for (let lag = minLag; lag <= maxLag; lag++) {
+            let acc = 0;
+            const c = gSize - lag;
+            for (let i = 0; i < c; i++) acc += grid[i] * grid[i + lag];
+            const score = acc / Math.max(1, c);
+            if (score > bestScore) { bestScore = score; bestLag = lag; }
+          }
+          const bpm = Math.round(60000 / (bestLag * stepMs));
+          if (bpm >= 60 && bpm <= 200) this.estimatedBpm = bpm;
+          // Periodic 3/4 vs 4/4 accent contrast
+          const contrast = (m: number) => {
+            let down = 0, dn = 0, oth = 0, on = 0;
+            for (let k = 0; k * bestLag < gSize; k++) {
+              const val = grid[k * bestLag];
+              if (k % m === 0) { down += val; dn++; } else { oth += val; on++; }
+            }
+            return dn && on ? down / dn - oth / on : -1;
+          };
+          this.estimatedMeter = contrast(3) > contrast(4) * 1.08 ? 3 : 4;
+        }
+      }
     }
 
     const instruments: DetectedInstrument[] = [];
@@ -341,7 +388,7 @@ export class DesktopAudioEngine {
       pianoKeys: [bestRoot, (bestRoot + (bestQual === "m" ? 3 : 4)) % 12, (bestRoot + 7) % 12],
     };
 
-    return { instruments, chord, estimatedBpm: 120 };
+    return { instruments, chord, estimatedBpm: this.estimatedBpm || 96, estimatedMeter: this.estimatedMeter };
   }
 }
 

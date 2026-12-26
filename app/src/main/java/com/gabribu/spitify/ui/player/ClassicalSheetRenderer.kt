@@ -359,16 +359,18 @@ private fun DrawScope.drawHorizontalScoreStrip(
     }
 
     // Draw measures: barlines, chord symbols, oval tilted noteheads, stems, beams, rests, ties
+    val innerPad = 12.dp.toPx()
     measures.forEachIndexed { mIdx, measure ->
         val mx = clefHeaderPx + mIdx * measureWidthPx
-        val stepX = measureWidthPx / 4f
+        val usableW = (measureWidthPx - innerPad * 2f).coerceAtLeast(40f)
+        val stepX = usableW / 4f
         val barBottom = if (isGrand) bassStaffY + 4 * lineGap else topStaffY + 4 * lineGap
 
         // Measure number
         drawContext.canvas.nativeCanvas.drawText("${measure.number}", mx + 4.dp.toPx(), topStaffY - 12.dp.toPx(), chordPaint.apply { textSize = 9.dp.toPx() })
 
         measure.events.forEachIndexed { eIdx, ev ->
-            val nx = mx + stepX * (eIdx + 0.5f)
+            val nx = mx + innerPad + stepX * (eIdx + 0.30f)
             val ny = topStaffY + (4 - ev.staffStep * 0.5f) * lineGap
 
             ev.chordLabel?.let { lbl ->
@@ -413,7 +415,7 @@ private fun DrawScope.drawHorizontalScoreStrip(
                 drawLine(noteColor, Offset(stemX, ny), Offset(stemX, stemEndY), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
 
                 if (ev.isEighthPair) {
-                    val nx2 = nx + stepX * 0.44f
+                    val nx2 = nx + stepX * 0.42f
                     val ny2 = (ny - lineGap * 0.5f).coerceIn(topStaffY - lineGap * 0.5f, topStaffY + lineGap * 4.5f)
                     drawNotehead(nx2, ny2, ev.isHiHatOrFx)
                     val stemX2 = if (stemUp) nx2 + 4.8.dp.toPx() else nx2 - 4.8.dp.toPx()

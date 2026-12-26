@@ -321,14 +321,27 @@ internal fun ProStudioInlineSection(
     val latchedInstruments = remember(trackKey) { mutableStateMapOf<InstrumentKind, Float>() }
     var previousBands by remember(trackKey) { mutableStateOf<FloatArray?>(null) }
 
-    LaunchedEffect(trackKey, telemetry.rtaBands, telemetry.waveform, state.isPlaying) {
-        if (!hasAudioPermission || telemetry.rtaBands.size < 31) return@LaunchedEffect
+    val pcmSnap by com.gabribu.spitify.playback.LivePcmAnalysisTap.snapshot.collectAsStateWithLifecycle()
+
+    LaunchedEffect(trackKey, state.current?.title, state.current?.artist, state.current?.durationMs) {
+        val cur = state.current ?: return@LaunchedEffect
+        engine.warmTrackMetadata(cur.title, cur.artist, cur.durationMs ?: 0L)
+    }
+
+    // Prefer real decoded ExoPlayer PCM spectrum (works even without RECORD_AUDIO or on Oboe/USB);
+    // fall back to Visualizer telemetry if PCM tap is idle.
+    val liveBands = if (pcmSnap.active && pcmSnap.rms > 0.01f) pcmSnap.rtaBands else telemetry.rtaBands
+    val liveWave = if (pcmSnap.active && pcmSnap.rms > 0.01f) pcmSnap.waveform else telemetry.waveform
+    val canAnalyze = pcmSnap.active || hasAudioPermission
+
+    LaunchedEffect(trackKey, liveBands, liveWave, state.isPlaying, pcmSnap.timestampMs) {
+        if (!canAnalyze || liveBands.size < 31) return@LaunchedEffect
         val detected = engine.detectActiveInstruments(
-            rtaBands = telemetry.rtaBands,
-            waveform = telemetry.waveform,
+            rtaBands = liveBands,
+            waveform = liveWave,
             previousBands = previousBands,
         )
-        previousBands = telemetry.rtaBands.copyOf()
+        previousBands = liveBands.copyOf()
         if (detected.isNotEmpty()) {
             detected.forEach { item ->
                 val prev = latchedInstruments[item.kind] ?: 0f
@@ -414,10 +427,11 @@ internal fun ProStudioInlineSection(
                             )
                             Text(
                                 text = when {
-                                    !hasAudioPermission -> "Consenti l'analisi audio per isolare ogni strumento"
-                                    visibleInstruments.isNotEmpty() -> "${visibleInstruments.size} strumenti rilevati nel brano"
-                                    state.isPlaying -> "Analisi strumenti in tempo reale..."
-                                    else -> "Avvia il brano per rilevare voce e strumenti"
+                                    !canAnalyze -> "Consenti l'analisi audio per isolare ogni strumento"
+                                    visibleInstruments.size == 1 -> "1 sorgente rilevata nel brano"
+                                    visibleInstruments.isNotEmpty() -> "${visibleInstruments.size} sorgenti rilevate nel brano"
+                                    state.isPlaying -> "Analisi tracce sonore in tempo reale..."
+                                    else -> "Avvia il brano per rilevare le tracce presenti"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.70f),
@@ -440,7 +454,7 @@ internal fun ProStudioInlineSection(
                         }
                     }
 
-                    if (!hasAudioPermission) {
+                    if (!canAnalyze) {
                         Surface(
                             onClick = hapticClick { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
                             shape = RoundedCornerShape(16.dp),

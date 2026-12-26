@@ -100,6 +100,7 @@
   let lyricsLines = $state<LyricLine[]>([]);
   let lyricsLoading = $state(false);
   let activeScoreInstrument = $state<InstrumentId | null>(null);
+  let showDesktopFullScore = $state(false);
 
   // Strumenti & Voce + 15-band Equalizer
   let detectedInstruments = $state<DetectedInstrument[]>([]);
@@ -324,6 +325,15 @@
           detectedInstruments = res.instruments;
         }
         liveChord = res.chord;
+        if (smartSyncActive && res.estimatedBpm >= 60 && res.estimatedBpm <= 200) {
+          const roundedBpm = Math.round(res.estimatedBpm);
+          const nextMeter = res.estimatedMeter === 3 || res.estimatedMeter === 6 ? res.estimatedMeter : 4;
+          if (roundedBpm !== metroBpm || nextMeter !== metroBeats) {
+            metroBpm = roundedBpm;
+            metroBeats = nextMeter;
+            metronomeEngine.updateParams(metroBpm, metroBeats, metroDiv, metroSound);
+          }
+        }
         const now = performance.now();
         if (lastStatAccumMs > 0) {
           const dtSec = Math.min(2, (now - lastStatAccumMs) / 1000);
@@ -1057,7 +1067,7 @@
             <span class="eyebrow">Metro</span>
             <div style="display: flex; gap: 6px;">
               {#each [2, 3, 4, 5, 6] as b}
-                <button class="btn-glass" style="height: 32px; background: {metroBeats === b ? 'rgba(110,247,178,0.22)' : ''};" onclick={() => { metroBeats = b; onBpmChange(metroBpm); }}>
+                <button class="btn-glass" style="height: 32px; background: {metroBeats === b ? 'rgba(224,109,122,0.28)' : ''};" onclick={() => { metroBeats = b; onBpmChange(metroBpm); }}>
                   {b}/4
                 </button>
               {/each}
@@ -1067,7 +1077,7 @@
             <span class="eyebrow">Suddivisioni</span>
             <div style="display: flex; gap: 6px;">
               {#each [[1, "¼"], [2, "⅛"], [3, "⅜"], [4, "⅟₁₆"]] as [d, lbl]}
-                <button class="btn-glass" style="height: 32px; background: {metroDiv === d ? 'rgba(110,247,178,0.22)' : ''};" onclick={() => { metroDiv = Number(d); onBpmChange(metroBpm); }}>
+                <button class="btn-glass" style="height: 32px; background: {metroDiv === d ? 'rgba(224,109,122,0.28)' : ''};" onclick={() => { metroDiv = Number(d); onBpmChange(metroBpm); }}>
                   {lbl}
                 </button>
               {/each}
@@ -1077,7 +1087,7 @@
             <span class="eyebrow">Suono</span>
             <div style="display: flex; gap: 6px;">
               {#each [["wood", "Legno"], ["beep", "Beep"], ["rimshot", "Rimshot"], ["cowbell", "Cowbell"]] as [id, label]}
-                <button class="btn-glass" style="height: 32px; background: {metroSound === id ? 'rgba(110,247,178,0.22)' : ''};" onclick={() => { metroSound = id as ClickKind; onBpmChange(metroBpm); }}>
+                <button class="btn-glass" style="height: 32px; background: {metroSound === id ? 'rgba(224,109,122,0.28)' : ''};" onclick={() => { metroSound = id as ClickKind; onBpmChange(metroBpm); }}>
                   {label}
                 </button>
               {/each}
@@ -1162,11 +1172,53 @@
           </div>
         </div>
 
-        <!-- Upper Player Card (Cover / Lyrics + Transport) -->
-        <div class="glass-panel" style="padding: 24px; display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 26px; align-items: center;">
-          <div class="art-box" style="border-radius: 24px;">
-            {#if current.artworkUrl}<img src={current.artworkUrl} alt="" />{:else}♪{/if}
-          </div>
+        <!-- Upper Player Card (Cover / Inline Upward-Fade White Classical Sheet + Transport) -->
+        <div class="glass-panel" style="padding: 24px; display: grid; grid-template-columns: {activeScoreInstrument ? '1fr' : 'minmax(220px, 320px) 1fr'}; gap: 22px; align-items: center;">
+          {#if !activeScoreInstrument}
+            <div class="art-box" style="border-radius: 24px;">
+              {#if current.artworkUrl}<img src={current.artworkUrl} alt="" />{:else}♪{/if}
+            </div>
+          {:else}
+            {@const meta = INSTRUMENTS.find((x) => x.id === activeScoreInstrument) ?? INSTRUMENTS[0]}
+            {@const isRhy = activeScoreInstrument === "drums" || activeScoreInstrument === "percussion" || activeScoreInstrument === "dj_deck"}
+            {@const isBas = activeScoreInstrument === "bass"}
+            {@const dbl = !isRhy && activeScoreInstrument === "piano"}
+            <div style="border-radius: 22px; background: linear-gradient(180deg, #ffffff 0%, #ffffff 78%, rgba(255,255,255,0.84) 100%); color: #111111; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;">
+              <div class="row-between">
+                <div>
+                  <strong style="font-size: 14px;">{meta.name}</strong>
+                  <span style="margin-left: 8px; font-size: 11px; opacity: 0.68;">{metroBpm} BPM • {metroBeats}/4</span>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <button class="btn-glass-circle" style="width: 34px; height: 34px; color: {metroRunning ? '#fff' : '#111'}; background: {metroRunning ? '#c24157' : 'rgba(0,0,0,0.08)'};" onclick={() => toggleMetronome(true)} title="Metronomo">♩</button>
+                  <button style="border: 0; border-radius: 99px; background: #111; color: #fff; padding: 6px 12px; font-size: 11px; font-weight: 800; cursor: pointer;" onclick={() => (showDesktopFullScore = true)}>Foglio Intero & Condividi</button>
+                  <button class="btn-glass-circle" style="width: 30px; height: 30px; color: #111; background: rgba(0,0,0,0.08);" onclick={() => { activeScoreInstrument = null; showDesktopFullScore = false; }} title="Chiudi">✕</button>
+                </div>
+              </div>
+              <svg viewBox="0 0 760 {dbl ? 148 : 88}" style="width: 100%; height: {dbl ? '148px' : '88px'}; display: block;">
+                {#each [0, 1, 2, 3, 4] as l}
+                  <line x1="12" y1={18 + l * 10} x2="748" y2={18 + l * 10} stroke="#111" stroke-opacity="0.82" stroke-width="1.1" />
+                {/each}
+                {#if dbl}
+                  {#each [0, 1, 2, 3, 4] as l}
+                    <line x1="12" y1={86 + l * 10} x2="748" y2={86 + l * 10} stroke="#111" stroke-opacity="0.82" stroke-width="1.1" />
+                  {/each}
+                {/if}
+                <text x="18" y="54" font-family="Georgia, serif" font-size="44" fill="#111">{isRhy ? "‖" : isBas ? "𝄢" : "𝄞"}</text>
+                {#each [0, 1, 2, 3] as mIdx}
+                  {@const mx = 74 + mIdx * 168}
+                  {#each [0, 1, 2, 3] as b}
+                    {@const nx = mx + 42 * (b + 0.5)}
+                    {@const ny = 58 - (((liveChord.rootIndex * 7) / 12 + b * 2) % 8) * 5}
+                    <ellipse cx={nx} cy={ny} rx="6" ry="4.2" transform="rotate(-18 {nx} {ny})" fill="#111" />
+                    <line x1={nx + 5} y1={ny} x2={nx + 5} y2={ny - 26} stroke="#111" stroke-width="1.5" />
+                  {/each}
+                  <line x1={mx + 168} y1="18" x2={mx + 168} y2={dbl ? 126 : 58} stroke="#111" stroke-width="1.2" />
+                {/each}
+                <line x1={74 + ((playhead * Math.max(60, metroBpm)) / 60 % 16) * 42} y1="8" x2={74 + ((playhead * Math.max(60, metroBpm)) / 60 % 16) * 42} y2={dbl ? 136 : 68} stroke="#c24157" stroke-width="2.4" />
+              </svg>
+            </div>
+          {/if}
 
           <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
             {#if lyricsOpen}
@@ -1358,7 +1410,7 @@
   {/if}
 
   <!-- SYNCHRONIZED INSTRUMENT SCORE OVERLAY (♪) -->
-  {#if activeScoreInstrument && current}
+  {#if showDesktopFullScore && activeScoreInstrument && current}
     <ScoreOverlay
       instrumentId={activeScoreInstrument}
       trackTitle={current.title}
@@ -1380,7 +1432,7 @@
       onPrev={playPrev}
       onNext={playNext}
       onSeek={(s) => { if (audio) audio.currentTime = s; }}
-      onClose={() => (activeScoreInstrument = null)}
+      onClose={() => (showDesktopFullScore = false)}
     />
   {/if}
 

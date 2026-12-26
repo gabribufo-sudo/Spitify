@@ -598,6 +598,74 @@ internal fun ChromeHeart3DCanvas(
     }
 }
 
+/**
+ * Dual side-mounted acoustic speakers whose woofer cones, dust caps, and bass shockwave
+ * rings pulse physically to the music beat on selected high-energy Wrapped slides.
+ */
+@Composable
+internal fun DualPulsingSpeakersCanvas(
+    beatProvider: () -> Float,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val beat = beatProvider().coerceIn(0f, 1f)
+        val w = size.width
+        val h = size.height
+        val cabW = (w * 0.145f).coerceIn(38.dp.toPx(), 78.dp.toPx())
+        val cabH = (h * 0.25f).coerceIn(112.dp.toPx(), 200.dp.toPx())
+        val cy = h * 0.50f
+        val topY = cy - cabH * 0.5f
+        val pump = 1f + beat * 0.11f
+
+        fun drawSpeaker(cx: Float, leftSide: Boolean) {
+            val left = cx - cabW * 0.5f
+            val jitter = if (leftSide) -beat * 3.dp.toPx() else beat * 3.dp.toPx()
+            val x = left + jitter
+            // Bass shockwave ring radiating toward center on downbeats
+            if (beat > 0.22f) {
+                drawCircle(
+                    color = tint.copy(alpha = (beat - 0.2f) * 0.30f),
+                    radius = cabW * (0.62f + beat * 0.55f),
+                    center = Offset(x + cabW * 0.5f, topY + cabH * 0.64f),
+                    style = Stroke(width = 2.dp.toPx()),
+                )
+            }
+            // Sleek dark metallic speaker enclosure
+            drawRoundRect(
+                color = Color(0xCC11131A),
+                topLeft = Offset(x, topY),
+                size = Size(cabW, cabH),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx()),
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.22f + beat * 0.24f),
+                topLeft = Offset(x, topY),
+                size = Size(cabW, cabH),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx()),
+                style = Stroke(width = 1.2.dp.toPx()),
+            )
+            // Upper tweeter cone
+            val twCenter = Offset(x + cabW * 0.5f, topY + cabH * 0.26f)
+            val twR = cabW * 0.22f * (1f + beat * 0.05f)
+            drawCircle(Color(0xFF0A0C12), radius = twR * 1.18f, center = twCenter)
+            drawCircle(tint.copy(alpha = 0.55f + beat * 0.4f), radius = twR, center = twCenter, style = Stroke(1.8.dp.toPx()))
+            drawCircle(Color(0xFF283044), radius = twR * 0.48f, center = twCenter)
+
+            // Main lower woofer cone physically pumping with the music
+            val wfCenter = Offset(x + cabW * 0.5f, topY + cabH * 0.66f)
+            val wfR = cabW * 0.34f * pump
+            drawCircle(Color(0xFF080A0F), radius = cabW * 0.40f, center = wfCenter)
+            drawCircle(tint.copy(alpha = 0.65f + beat * 0.35f), radius = wfR, center = wfCenter, style = Stroke(2.6.dp.toPx()))
+            drawCircle(Color(0xFF1F2636), radius = wfR * 0.72f, center = wfCenter)
+            drawCircle(Color.White.copy(alpha = 0.16f + beat * 0.25f), radius = wfR * 0.34f, center = wfCenter)
+        }
+
+        drawSpeaker(cx = cabW * 0.32f, leftSide = true)
+        drawSpeaker(cx = w - cabW * 0.32f, leftSide = false)
+    }
+}
+
 /** 3D Metallic Iridescent Cherries with curved chrome stems and sweeping specular glint. */
 @Composable
 internal fun MetallicCherries3DCanvas(
