@@ -907,14 +907,15 @@ internal fun LyricsOptionsMenuDialog(
                 if (onOpenLyricsOffset != null) {
                     LyricsOptionsRow(
                         Icons.Rounded.Timer,
-                        "Sync offset",
+                        androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.offset_label),
                         onClick = {
                             onDismiss()
                             onOpenLyricsOffset()
                         },
                     ) {
+                        val secLabel = if (lyricsOffsetMs == 0L) "0.0s" else "${if (lyricsOffsetMs > 0) "+" else ""}${lyricsOffsetMs / 1000f}s"
                         Text(
-                            "$lyricsOffsetMs ms",
+                            secLabel,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

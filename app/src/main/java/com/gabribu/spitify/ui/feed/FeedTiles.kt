@@ -355,7 +355,7 @@ internal fun InfiniteRadioHero(
                                 modifier = Modifier.size(12.dp),
                             )
                             Text(
-                                "MADE FOR YOU",
+                                stringResource(R.string.home_made_for_you),
                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -364,7 +364,7 @@ internal fun InfiniteRadioHero(
                     }
                 }
                 Text(
-                    text = "Infinite Radio",
+                    text = stringResource(R.string.home_section_infinite_radio_title),
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, letterSpacing = (-0.4).sp),
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -373,7 +373,7 @@ internal fun InfiniteRadioHero(
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    text = "An endless station shaped by your listening",
+                    text = stringResource(R.string.home_infinite_radio_sub),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -472,99 +472,160 @@ internal fun TasteStrip(
 internal fun PinnedChipsBar(
     chips: List<HomeChip>,
     selectedChip: HomeChip?,
+    isWrappedSelected: Boolean = false,
+    isAudiobooksSelected: Boolean = false,
     onChipClick: (HomeChip?) -> Unit,
+    onAudiobooksClick: () -> Unit = {},
+    onWrappedClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    if (chips.isEmpty()) return
     val haptics = LocalHapticFeedback.current
+    val isAllSelected = !isWrappedSelected && !isAudiobooksSelected && selectedChip == null
+    val isMusicSelected = !isWrappedSelected && !isAudiobooksSelected && selectedChip?.title.equals("Music", ignoreCase = true)
+    val isPodcastsSelected = !isWrappedSelected && !isAudiobooksSelected && selectedChip?.title.equals("Podcasts", ignoreCase = true)
+    val musicChip = remember(chips) {
+        chips.firstOrNull { it.title.equals("Music", ignoreCase = true) } ?: HomeChip(title = "Music")
+    }
+    val podcastsChip = remember(chips) {
+        chips.firstOrNull { it.title.equals("Podcasts", ignoreCase = true) }
+            ?: HomeChip(title = "Podcasts", params = "ggMPOg1mZWVkX3BvZGNhc3Rz")
+    }
+
+    val wrappedFluoBrush = remember {
+        androidx.compose.ui.graphics.Brush.linearGradient(
+            listOf(
+                androidx.compose.ui.graphics.Color(0xFF00E5FF),
+                androidx.compose.ui.graphics.Color(0xFF7C3AED),
+                androidx.compose.ui.graphics.Color(0xFFFF2E93),
+                androidx.compose.ui.graphics.Color(0xFFFFD23F),
+            ),
+        )
+    }
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 1. (All) button chip at index 0
             item(key = "chip_all") {
-                val isAllSelected = selectedChip == null
-                val bgColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isAllSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    label = "allTabBg",
+                val bg by androidx.compose.animation.animateColorAsState(
+                    if (isAllSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                    label = "allBg",
                 )
-                val textColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isAllSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "allTabText",
+                val fg by androidx.compose.animation.animateColorAsState(
+                    if (isAllSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "allFg",
                 )
-
                 Surface(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onChipClick(null)
-                    },
+                    onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChipClick(null) },
                     shape = RoundedCornerShape(16.dp),
-                    color = bgColor,
-                    modifier = Modifier.height(38.dp),
+                    color = bg,
+                    modifier = Modifier.height(36.dp),
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(horizontal = 16.dp),
-                    ) {
-                        Text(
-                            text = "All",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = textColor,
-                            maxLines = 1,
-                        )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)) {
+                        Text(stringResource(R.string.home_chip_all), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
                     }
                 }
             }
-
-            // 2. The mood / activity chips
-            items(chips, key = { it.title }, contentType = { "filter_chip" }) { chip ->
-                val isSelected = selectedChip == chip || selectedChip?.title.equals(chip.title, ignoreCase = true)
-                val bgColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    label = "tabBg",
+            item(key = "chip_music") {
+                val bg by androidx.compose.animation.animateColorAsState(
+                    if (isMusicSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                    label = "musicBg",
                 )
-                val textColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "tabText",
+                val fg by androidx.compose.animation.animateColorAsState(
+                    if (isMusicSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "musicFg",
                 )
-
                 Surface(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onChipClick(chip)
-                    },
+                    onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChipClick(musicChip) },
                     shape = RoundedCornerShape(16.dp),
-                    color = bgColor,
-                    modifier = Modifier.height(38.dp),
+                    color = bg,
+                    modifier = Modifier.height(36.dp),
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(horizontal = 14.dp),
-                    ) {
-                        Text(
-                            text = chip.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = textColor,
-                            maxLines = 1,
-                        )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)) {
+                        Text(stringResource(R.string.home_chip_music), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isMusicSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
                     }
+                }
+            }
+            item(key = "chip_podcasts") {
+                val bg by androidx.compose.animation.animateColorAsState(
+                    if (isPodcastsSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                    label = "podBg",
+                )
+                val fg by androidx.compose.animation.animateColorAsState(
+                    if (isPodcastsSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "podFg",
+                )
+                Surface(
+                    onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChipClick(podcastsChip) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = bg,
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)) {
+                        Text(stringResource(R.string.home_chip_podcasts), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isPodcastsSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
+                    }
+                }
+            }
+            item(key = "chip_audiobooks") {
+                val bg by androidx.compose.animation.animateColorAsState(
+                    if (isAudiobooksSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                    label = "audioBg",
+                )
+                val fg by androidx.compose.animation.animateColorAsState(
+                    if (isAudiobooksSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "audioFg",
+                )
+                Surface(
+                    onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAudiobooksClick() },
+                    shape = RoundedCornerShape(16.dp),
+                    color = bg,
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)) {
+                        Text(stringResource(R.string.home_chip_audiobooks), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isAudiobooksSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
+                    }
+                }
+            }
+            // Wrapped: dark translucent interior + ONLY 1.5dp fluo gradient border when inactive;
+            // completely filled with fluo gradient when active.
+            item(key = "chip_wrapped") {
+                Box(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .then(
+                            if (isWrappedSelected) {
+                                Modifier.background(brush = wrappedFluoBrush)
+                            } else {
+                                Modifier
+                                    .background(androidx.compose.ui.graphics.Color(0xFF0E1018).copy(alpha = 0.62f))
+                                    .border(width = 1.5.dp, brush = wrappedFluoBrush, shape = RoundedCornerShape(16.dp))
+                            },
+                        )
+                        .clickable {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onWrappedClick()
+                        }
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_chip_wrapped),
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
+                        fontWeight = FontWeight.Black,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -726,8 +787,14 @@ internal fun QuickTileCard(
                     .padding(top = 8.dp, start = 2.dp, end = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                val localizedTitle = when {
+                    tile.title.equals("Liked Songs", ignoreCase = true) -> stringResource(R.string.home_liked_songs)
+                    tile.title.equals("Discover", ignoreCase = true) -> stringResource(R.string.home_discover)
+                    tile.title.equals("Discover Mix", ignoreCase = true) -> stringResource(R.string.home_discover_mix)
+                    else -> tile.title
+                }
                 Text(
-                    text = tile.title,
+                    text = localizedTitle,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
                         lineHeight = 16.sp,
@@ -737,10 +804,18 @@ internal fun QuickTileCard(
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                val finalSubtitle = if (isNewReleasesTile) "Fresh drops" else tile.subtitle ?: if (tile.actionVideoId != null) "Track" else "Playlist"
-                if (finalSubtitle.isNotEmpty()) {
+                val localizedSub = when {
+                    isNewReleasesTile -> stringResource(R.string.home_new_discoveries)
+                    tile.subtitle.equals("Your collection", ignoreCase = true) -> stringResource(R.string.home_your_collection)
+                    tile.subtitle.equals("Made for you", ignoreCase = true) -> stringResource(R.string.home_made_for_you)
+                    tile.subtitle.equals("New discoveries", ignoreCase = true) -> stringResource(R.string.home_new_discoveries)
+                    tile.subtitle != null -> tile.subtitle
+                    tile.actionVideoId != null -> stringResource(R.string.home_chip_music)
+                    else -> "Playlist"
+                }
+                if (localizedSub.isNotEmpty()) {
                     Text(
-                        text = finalSubtitle,
+                        text = localizedSub,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 11.sp,
                             lineHeight = 14.sp,

@@ -22,8 +22,11 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
-internal val WrappedGreen = Color(0xFF1ED760)
-internal val WrappedLime = Color(0xFFB4FF27)
+internal fun currentWrappedYear(): Int = Calendar.getInstance().get(Calendar.YEAR)
+
+internal val WrappedRose = Color(0xFFE06D7A)
+internal val WrappedSpitifyAccent = Color(0xFF9E4747)
+internal val WrappedLime = Color(0xFFFFD166)
 internal val WrappedPink = Color(0xFFFF2E93)
 internal val WrappedYellow = Color(0xFFFFD23F)
 internal val WrappedViolet = Color(0xFF7C3AED)
@@ -104,6 +107,7 @@ internal data class WrappedGenreRow(
 
 internal data class WrappedState(
     val loading: Boolean = true,
+    val wrappedYear: Int = currentWrappedYear(),
     val wrappedOpensCount: Long = 1L,
     val userDisplayName: String = "",
     val firstTrack: WrappedTrackRow? = null,
@@ -198,7 +202,7 @@ internal fun computeMusicalMood(
             title = "Onda Dinamica",
             subtitle = "Sempre in equilibrio tra scoperte e brani del cuore",
             peakSlotLabel = peakSlot,
-            paletteArgb = listOf(0xFF091E15L, 0xFF15803DL, 0xFF22C55EL),
+            paletteArgb = listOf(0xFF191229L, 0xFF7C3AEDL, 0xFFE06D7AL),
         )
     }
 }
@@ -217,9 +221,9 @@ internal fun monogramGradientFor(label: String): List<Color> {
     val palettes = listOf(
         listOf(Color(0xFF00E5FF), Color(0xFF7C3AED)),
         listOf(Color(0xFFFF2E93), Color(0xFFFF4D2D)),
-        listOf(Color(0xFF1ED760), Color(0xFF00E5FF)),
+        listOf(Color(0xFF9E4747), Color(0xFF00E5FF)),
         listOf(Color(0xFFFFD23F), Color(0xFFFF2E93)),
-        listOf(Color(0xFFB4FF27), Color(0xFF1ED760)),
+        listOf(Color(0xFFFFD166), Color(0xFFFF4D2D)),
         listOf(Color(0xFF7C3AED), Color(0xFFFF2E93)),
     )
     return palettes[abs(label.lowercase(Locale.ROOT).hashCode()) % palettes.size]
@@ -694,7 +698,7 @@ internal fun buildWrappedState(
         genreLower.contains("rap") || genreLower.contains("hip") || genreLower.contains("trap") -> WrappedHabitatProfile(
             headline = "Luci notturne e sub-bassi che pulsano in città",
             reason = "Perché i tuoi ascolti alternano beat serrati e strofe ad alta energia.",
-            vibeColorArgb = 0xFF1ED760L,
+            vibeColorArgb = 0xFF7C3AEDL,
             floatingTracks = tracksTop5.take(4),
         )
         genreLower.contains("pop") || genreLower.contains("dance") || genreLower.contains("electro") -> WrappedHabitatProfile(
@@ -762,6 +766,7 @@ internal fun buildWrappedState(
 
     return WrappedState(
         loading = false,
+        wrappedYear = currentYear,
         wrappedOpensCount = wrappedOpensCount.coerceAtLeast(1L),
         userDisplayName = userDisplayName?.trim().orEmpty(),
         firstTrack = firstTrack,
@@ -803,31 +808,52 @@ internal fun buildWrappedState(
 internal object WrappedOpenCounter {
     private const val PREFS_NAME = "spitify_wrapped_counter"
     private const val KEY_INSTANCE_ID = "instance_id"
-    private const val KEY_REGISTERED_USERS = "registered_users_2026"
-    private const val KEY_LOCAL_OPENS = "local_unique_opens_2026"
-    private const val KEY_REMOTE_OPENS = "remote_synced_opens_2026"
 
-    fun recordUniqueOpen(context: Context, accountKey: String?): Long {
+    private fun registeredKey(year: Int) = "registered_users_$year"
+    private fun localOpensKey(year: Int) = "local_unique_opens_$year"
+    private fun remoteOpensKey(year: Int) = "remote_synced_opens_$year"
+    private fun watchedKey(year: Int) = "wrapped_watched_$year"
+
+    fun isWatched(context: Context, year: Int = currentWrappedYear()): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(watchedKey(year), false)
+
+    fun markWatched(context: Context, year: Int = currentWrappedYear()) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(watchedKey(year), true)
+            .apply()
+    }
+
+    fun recordUniqueOpen(context: Context, accountKey: String?, year: Int = currentWrappedYear()): Long {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val instanceId = prefs.getString(KEY_INSTANCE_ID, null)
             ?: java.util.UUID.randomUUID().toString().also {
                 prefs.edit().putString(KEY_INSTANCE_ID, it).apply()
             }
         val normalizedAccount = accountKey?.trim()?.takeIf { it.isNotEmpty() } ?: instanceId
-        val registered = prefs.getStringSet(KEY_REGISTERED_USERS, emptySet()).orEmpty().toMutableSet()
-        var localCount = prefs.getLong(KEY_LOCAL_OPENS, 0L)
+        val regKey = registeredKey(year)
+        val locKey = localOpensKey(year)
+        val remKey = remoteOpensKey(year)
+        val registered = prefs.getStringSet(regKey, emptySet()).orEmpty().toMutableSet()
+        var localCount = prefs.getLong(locKey, 0L)
         if (registered.add(normalizedAccount) || localCount == 0L) {
             localCount = maxOf(localCount + 1L, registered.size.toLong())
             prefs.edit()
-                .putStringSet(KEY_REGISTERED_USERS, registered)
-                .putLong(KEY_LOCAL_OPENS, localCount)
+                .putStringSet(regKey, registered)
+                .putLong(locKey, localCount)
                 .apply()
         }
-        val remoteCount = prefs.getLong(KEY_REMOTE_OPENS, 0L)
+        val remoteCount = prefs.getLong(remKey, 0L)
         return maxOf(localCount, remoteCount)
     }
 
-    fun syncWithSpitifyServer(context: Context, client: OkHttpClient, accountKey: String?): Long? {
+    fun syncWithSpitifyServer(
+        context: Context,
+        client: OkHttpClient,
+        accountKey: String?,
+        year: Int = currentWrappedYear(),
+    ): Long? {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val instanceId = prefs.getString(KEY_INSTANCE_ID, "") ?: ""
         val seed = (accountKey?.takeIf { it.isNotBlank() } ?: instanceId).ifBlank { "spitify" }
@@ -838,7 +864,7 @@ internal object WrappedOpenCounter {
 
         val url = "${JamRepository.DEFAULT_JAM_SERVER_HTTP}/api/wrapped/open"
         val body = JSONObject()
-            .put("year", 2026)
+            .put("year", year)
             .put("userHash", hash)
             .toString()
             .toRequestBody("application/json".toMediaType())
@@ -861,9 +887,9 @@ internal object WrappedOpenCounter {
                     val raw = resp.body?.string().orEmpty()
                     val remote = JSONObject(raw).optLong("count", 0L)
                     if (remote > 0L) {
-                        val currentLocal = prefs.getLong(KEY_LOCAL_OPENS, 1L)
+                        val currentLocal = prefs.getLong(localOpensKey(year), 1L)
                         val synced = maxOf(remote, currentLocal)
-                        prefs.edit().putLong(KEY_REMOTE_OPENS, synced).apply()
+                        prefs.edit().putLong(remoteOpensKey(year), synced).apply()
                         synced
                     } else null
                 }

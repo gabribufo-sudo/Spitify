@@ -70,13 +70,12 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gabribu.spitify.playback.DetectedInstrumentState
-import com.gabribu.spitify.playback.HybridInstrumentClassifier
 import com.gabribu.spitify.playback.InstrumentKind
 import com.gabribu.spitify.playback.MusicPlayer
 import com.gabribu.spitify.playback.MusicPlayerState
 import com.gabribu.spitify.playback.NativeAudioEngine
 import com.gabribu.spitify.playback.ProStudioSessionAnalyzer
-import com.gabribu.spitify.playback.computeNativeStemLevels
+import com.gabribu.spitify.playback.SpitifyMusicIntelligenceEngine
 import com.gabribu.spitify.ui.common.ExpressiveMotion
 import com.gabribu.spitify.ui.common.MetronomeIcons
 import com.gabribu.spitify.ui.settings.InlineEqualizerCard
@@ -232,7 +231,7 @@ internal object InstrumentMixerSession {
             nativeEngine.setStemMixerEnabled(false)
             return
         }
-        val stems = computeNativeStemLevels(normalized)
+        val stems = SpitifyMusicIntelligenceEngine().routeStemLevels(normalized)
         nativeEngine.setStemMixerEnabled(true)
         for (idx in 0 until 4) {
             nativeEngine.setStemMute(idx, stems[idx] < 0.02f)
@@ -309,13 +308,13 @@ internal fun ProStudioInlineSection(
     val trackKey = remember(state.current?.videoId, state.current?.title, state.current?.artist) {
         state.current?.videoId ?: "${state.current?.artist}|${state.current?.title}"
     }
-    val classifier = remember(trackKey) { HybridInstrumentClassifier(context) }
+    val engine = remember(trackKey) { SpitifyMusicIntelligenceEngine(context) }
     val latchedInstruments = remember(trackKey) { mutableStateMapOf<InstrumentKind, Float>() }
     var previousBands by remember(trackKey) { mutableStateOf<FloatArray?>(null) }
 
     LaunchedEffect(trackKey, telemetry.rtaBands, telemetry.waveform, state.isPlaying) {
         if (!hasAudioPermission || telemetry.rtaBands.size < 31) return@LaunchedEffect
-        val detected = classifier.detect(
+        val detected = engine.detectActiveInstruments(
             rtaBands = telemetry.rtaBands,
             waveform = telemetry.waveform,
             previousBands = previousBands,
@@ -329,11 +328,17 @@ internal fun ProStudioInlineSection(
         }
     }
 
+    // Always lead the volume list with Voce (without the quote button), followed by detected instruments.
     val visibleInstruments: List<DetectedInstrumentState> = remember(latchedInstruments.toMap()) {
+        val list = mutableListOf(
+            DetectedInstrumentState(InstrumentKind.VOCALS, latchedInstruments[InstrumentKind.VOCALS] ?: 1.0f),
+        )
         InstrumentKind.entries
-            .mapNotNull { kind ->
-                latchedInstruments[kind]?.let { conf -> DetectedInstrumentState(kind, conf) }
+            .filter { it != InstrumentKind.VOCALS }
+            .forEach { kind ->
+                latchedInstruments[kind]?.let { conf -> list.add(DetectedInstrumentState(kind, conf)) }
             }
+        list
     }
 
     val sectionScheme = remember(currentScheme) {
@@ -359,14 +364,15 @@ internal fun ProStudioInlineSection(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // ── 1. Strumenti & Voce ─────────────────────────────────────────
+            // ── Riquadro 1 Liquid Glass: Regolatore Volume (0 - 100) ──────────
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF14171E).copy(alpha = 0.80f),
+                color = liquidGlassContainerColor(Color(0xFF14171E).copy(alpha = 0.62f), enabled = glassEnabled),
                 contentColor = Color.White,
-                border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.16f)),
+                border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.22f)),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .liquidGlassChrome(RoundedCornerShape(24.dp), glassEnabled, LiquidGlassPreset.Card)
                     .animateContentSize(ExpressiveMotion.spatialDefault()),
             ) {
                 Column(
@@ -392,7 +398,7 @@ internal fun ProStudioInlineSection(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                text = "Strumenti & Voce",
+                                text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.player_volume_regulator),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -510,11 +516,17 @@ internal fun ProStudioInlineSection(
                 }
             }
 
-            // ── 2. Equalizzatore ────────────────────────────────────────────
-            InlineEqualizerCard(
-                onOpenFullEqualizer = onOpenFullEqualizer,
-                onOpenAutoEq = onOpenAutoEq,
-            )
+            // ── Riquadro 2 Liquid Glass: Equalizzatore ────────────────────────
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlassChrome(RoundedCornerShape(24.dp), glassEnabled, LiquidGlassPreset.Card),
+            ) {
+                InlineEqualizerCard(
+                    onOpenFullEqualizer = onOpenFullEqualizer,
+                    onOpenAutoEq = onOpenAutoEq,
+                )
+            }
         }
     }
 }
@@ -529,9 +541,10 @@ private fun InstrumentMixerRow(
     onLevelChange: (Float) -> Unit,
     onOpenScore: () -> Unit,
 ) {
+    val isVocals = instrument.kind == InstrumentKind.VOCALS
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -554,51 +567,60 @@ private fun InstrumentMixerRow(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = if (percentage == 0) "Escluso (0%)" else "$percentage%",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Medium,
-                color = if (percentage == 0) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.78f),
+                text = if (percentage == 0) "0" else "$percentage",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (percentage == 0) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.86f),
             )
         }
-        Row(
+        Slider(
+            value = level,
+            onValueChange = onLevelChange,
+            valueRange = 0f..1f,
+            enabled = mixEnabled,
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = Color.White.copy(alpha = 0.20f),
+            ),
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Slider(
-                value = level,
-                onValueChange = onLevelChange,
-                valueRange = 0f..1f,
-                enabled = mixEnabled,
-                colors = SliderDefaults.colors(
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.18f),
-                ),
-                modifier = Modifier.weight(1f),
-            )
+        )
+        // Voce has NO quote button; every detected instrument shows the Liquid Glass ” button underneath its slider.
+        if (!isVocals) {
             LiquidGlassSurface(
                 onClick = hapticClick(action = onOpenScore),
-                shape = CircleShape,
+                shape = RoundedCornerShape(14.dp),
                 color = liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
                 contentColor = Color.White,
                 glassModifier = Modifier.liquidGlassChrome(
-                    CircleShape,
+                    RoundedCornerShape(14.dp),
                     glassEnabled,
                     LiquidGlassPreset.FloatingControls,
                 ),
                 modifier = Modifier
-                    .size(48.dp)
+                    .height(40.dp)
                     .semantics {
-                        contentDescription = "Note e spartito ${instrument.kind.displayName}"
+                        contentDescription = "Spartito ${instrument.kind.displayName}"
                     },
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp),
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = "”",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                    )
+                    Text(
+                        text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.player_score_btn),
+                        color = Color.White.copy(alpha = 0.90f),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         }
     }

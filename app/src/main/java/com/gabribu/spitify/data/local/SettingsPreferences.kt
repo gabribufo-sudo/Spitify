@@ -195,6 +195,41 @@ enum class DsdOutputMode(val id: String, val title: String, val subtitle: String
     }
 }
 
+/** Unified text/notation ink mode shared by Lyrics and Instrument Scores. */
+enum class LyricsScoreColorMode(val id: String, val title: String) {
+    WHITE("white", "Bianco"),
+    BLACK("black", "Nero"),
+    ADAPTIVE("adaptive", "Adattivo");
+
+    companion object {
+        fun fromId(id: String?): LyricsScoreColorMode =
+            entries.find { it.id == id } ?: ADAPTIVE
+    }
+}
+
+/** Number of musical staves rendered in Instrument Score mode. */
+enum class ScoreStavesMode(val id: String, val title: String) {
+    AUTO("auto", "Automatico (doppio per Pianoforte)"),
+    SINGLE("single", "1 pentagramma"),
+    DOUBLE("double", "2 pentagrammi");
+
+    companion object {
+        fun fromId(id: String?): ScoreStavesMode =
+            entries.find { it.id == id } ?: AUTO
+    }
+}
+
+/** Scrolling orientation for musical notation scores. */
+enum class ScoreScrollDirection(val id: String, val title: String) {
+    VERTICAL("vertical", "Verticale"),
+    HORIZONTAL("horizontal", "Orizzontale");
+
+    companion object {
+        fun fromId(id: String?): ScoreScrollDirection =
+            entries.find { it.id == id } ?: VERTICAL
+    }
+}
+
 /** Cellular-only streaming choice: adapt to the link and buffer, never above the Wi-Fi choice. */
 const val CELLULAR_QUALITY_AUTO = 0
 const val DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME = -2
@@ -284,6 +319,9 @@ data class MiscSettings(
     val lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
     val lyricsScrollMode: com.gabribu.spitify.ui.player.LyricsScrollMode =
         com.gabribu.spitify.ui.player.LyricsScrollMode.SYNCED_AUTO_SCROLL,
+    val lyricsScoreColorMode: LyricsScoreColorMode = LyricsScoreColorMode.ADAPTIVE,
+    val scoreStavesMode: ScoreStavesMode = ScoreStavesMode.AUTO,
+    val scoreScrollDirection: ScoreScrollDirection = ScoreScrollDirection.VERTICAL,
     val seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     /** Animated wavy seekbar in the player (kept for backward compatibility). */
     val wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
@@ -574,6 +612,9 @@ class SettingsPreferences @Inject constructor(
         val CROSSFADE_SECONDS = intPreferencesKey("lw_crossfade_seconds")
         val LYRICS_STYLE = stringPreferencesKey("lw_lyrics_style")
         val LYRICS_SCROLL_MODE = stringPreferencesKey("lw_lyrics_scroll_mode")
+        val LYRICS_SCORE_COLOR_MODE = stringPreferencesKey("lw_lyrics_score_color_mode")
+        val SCORE_STAVES_MODE = stringPreferencesKey("lw_score_staves_mode")
+        val SCORE_SCROLL_DIRECTION = stringPreferencesKey("lw_score_scroll_direction")
         val SEEKBAR_STYLE = stringPreferencesKey("lw_seekbar_style")
         val WAVY_SEEKBAR_ENABLED = booleanPreferencesKey("lw_wavy_seekbar_enabled")
         val ROTATING_BACKGROUND_ENABLED = booleanPreferencesKey("lw_rotating_background_enabled")
@@ -725,6 +766,9 @@ class SettingsPreferences @Inject constructor(
                 lyricsScrollMode = com.gabribu.spitify.ui.player.LyricsScrollMode.fromId(
                     p.readSafely(Keys.LYRICS_SCROLL_MODE),
                 ),
+                lyricsScoreColorMode = LyricsScoreColorMode.fromId(p.readSafely(Keys.LYRICS_SCORE_COLOR_MODE)),
+                scoreStavesMode = ScoreStavesMode.fromId(p.readSafely(Keys.SCORE_STAVES_MODE)),
+                scoreScrollDirection = ScoreScrollDirection.fromId(p.readSafely(Keys.SCORE_SCROLL_DIRECTION)),
                 seekbarStyle = SeekbarStyle.fromId(p.readSafely(Keys.SEEKBAR_STYLE), p.readSafely(Keys.WAVY_SEEKBAR_ENABLED)),
                 wavySeekbarEnabled = SeekbarStyle.fromId(p.readSafely(Keys.SEEKBAR_STYLE), p.readSafely(Keys.WAVY_SEEKBAR_ENABLED)) == SeekbarStyle.WAVY,
                 rotatingBackgroundEnabled = NowPlayingBackgroundStyle.fromId(
@@ -1247,6 +1291,18 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setLyricsScrollMode(mode: com.gabribu.spitify.ui.player.LyricsScrollMode) {
         dataStore.edit { it[Keys.LYRICS_SCROLL_MODE] = mode.id }
+    }
+
+    suspend fun setLyricsScoreColorMode(mode: LyricsScoreColorMode) {
+        dataStore.edit { it[Keys.LYRICS_SCORE_COLOR_MODE] = mode.id }
+    }
+
+    suspend fun setScoreStavesMode(mode: ScoreStavesMode) {
+        dataStore.edit { it[Keys.SCORE_STAVES_MODE] = mode.id }
+    }
+
+    suspend fun setScoreScrollDirection(direction: ScoreScrollDirection) {
+        dataStore.edit { it[Keys.SCORE_SCROLL_DIRECTION] = direction.id }
     }
 
     suspend fun setSeekbarStyle(style: SeekbarStyle) {

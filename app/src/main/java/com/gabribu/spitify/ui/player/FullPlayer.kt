@@ -1564,6 +1564,7 @@ internal fun FullPlayer(
                                         state = state,
                                         player = player,
                                         playerForeground = playerForeground,
+                                        detectedBpm = smartBpm,
                                         onCloseLyrics = {
                                             lyricsFullscreen = false
                                             onTabChange(FullPlayerTab.NOW_PLAYING)
@@ -2363,6 +2364,11 @@ internal fun FullPlayer(
                         state = state,
                         analyzer = smartSessionAnalyzer,
                         detectedBpm = smartBpm,
+                        colorMode = proStudioSettings.lyricsScoreColorMode,
+                        stavesMode = proStudioSettings.scoreStavesMode,
+                        scrollDirection = proStudioSettings.scoreScrollDirection,
+                        offsetMs = lyricsOffsetMs,
+                        onSetOffsetMs = onSetLyricsOffsetMs,
                         onClose = { activeInstrumentScore = null },
                     )
                 }
@@ -2451,9 +2457,24 @@ private fun LyricsTopMiniControlsBar(
     state: MusicPlayerState,
     player: MusicPlayer,
     playerForeground: Color,
+    detectedBpm: Int = 120,
     onCloseLyrics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val metronomeEngine = remember { com.gabribu.spitify.playback.MetronomeEngine() }
+    var metronomeOn by remember { mutableStateOf(false) }
+    val safeBpm = detectedBpm.coerceIn(60, 200)
+    LaunchedEffect(metronomeOn, safeBpm, state.isPlaying, track.videoId) {
+        if (metronomeOn && state.isPlaying) {
+            metronomeEngine.startSynced(player = player, bpm = safeBpm.toDouble())
+        } else {
+            metronomeEngine.stop()
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { metronomeEngine.stop() }
+    }
+
     LiquidGlassSurface(
         onClick = onCloseLyrics,
         shape = RoundedCornerShape(20.dp),
@@ -2498,6 +2519,26 @@ private fun LyricsTopMiniControlsBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            // Compact Liquid Glass PCM Metronome toggle inside fullscreen lyrics
+            LiquidGlassSurface(
+                onClick = hapticClick { metronomeOn = !metronomeOn },
+                shape = CircleShape,
+                color = liquidGlassContainerColor(
+                    if (metronomeOn) MaterialTheme.colorScheme.primary.copy(alpha = 0.42f) else playerForeground.copy(alpha = 0.12f),
+                ),
+                contentColor = playerForeground,
+                glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls),
+                modifier = Modifier.size(34.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = com.gabribu.spitify.ui.common.MetronomeIcons.Metronome,
+                        contentDescription = "Metronomo $safeBpm BPM",
+                        tint = playerForeground,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
             IconButton(
                 onClick = hapticClick { player.previous() },

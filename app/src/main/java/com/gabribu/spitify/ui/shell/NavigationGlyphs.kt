@@ -82,11 +82,11 @@ internal fun NavigationGlyphs(
                 contentAlignment = Alignment.Center,
             ) {
                 Row(
-                    modifier = Modifier.wrapContentWidth(unbounded = false),
+                    modifier = Modifier.wrapContentWidth(unbounded = false).padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val iconSize = if (showCaption) 24.dp else 25.dp
+                    val iconSize = if (showCaption) 22.dp else 24.dp
                     Icon(
                         item.icon,
                         contentDescription = null,
@@ -102,7 +102,7 @@ internal fun NavigationGlyphs(
                             text = item.label,
                             modifier = Modifier
                                 .wrapContentWidth()
-                                .padding(start = 6.dp)
+                                .padding(start = 8.dp)
                                 .then(textSemantics),
                             color = tint,
                             style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),

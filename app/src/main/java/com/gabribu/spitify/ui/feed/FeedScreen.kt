@@ -207,11 +207,15 @@ fun FeedScreen(
     onOpenPodcasts: () -> Unit = {},
     onOpenPodcastShow: (String) -> Unit = {},
     onOpenYouTubeLogin: () -> Unit = {},
+    onOpenWrapped: () -> Unit = {},
+    onOpenJam: () -> Unit = {},
     feedTapEvents: SharedFlow<Unit>? = null,
     viewModel: FeedViewModel = hiltViewModel(),
     artistAlbumNavigator: ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeFeed>().navigator,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var isWrappedHubActive by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var isAudiobooksActive by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val musicRecommendations = remember(state.chipShelves) {
         state.chipShelves.asSequence()
             .flatMap { it.items.asSequence() }
@@ -219,8 +223,12 @@ fun FeedScreen(
             .map { it.track }
             .toList()
     }
-    BackHandler(enabled = state.selectedChip != null) {
-        viewModel.selectChip(null)
+    BackHandler(enabled = state.selectedChip != null || isWrappedHubActive || isAudiobooksActive) {
+        when {
+            isWrappedHubActive -> isWrappedHubActive = false
+            isAudiobooksActive -> isAudiobooksActive = false
+            else -> viewModel.selectChip(null)
+        }
     }
     val discoveryTracks by viewModel.discoveryTracks.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -759,7 +767,72 @@ fun FeedScreen(
 
                 val hasAnyFeedSections = showSynthetic || allContainerKeys.isNotEmpty()
 
-                LazyColumn(
+                if (isWrappedHubActive) {
+                    val hubTracks = remember(combinedQuickPicks, musicRecommendations) {
+                        (combinedQuickPicks + musicRecommendations)
+                            .distinctBy { "${it.videoId}_${it.title}" }
+                    }
+                    HomeWrappedHub(
+                        topBarHeightDp = listTopInset,
+                        musicTracks = hubTracks,
+                        onOpenWrapped = onOpenWrapped,
+                        onOpenJam = onOpenJam,
+                        onPlayTrack = { track, queue ->
+                            viewModel.playTracksQueue(queue, queue.indexOf(track).coerceAtLeast(0), "Wrapped")
+                        },
+                        onPlayTopList = {
+                            if (hubTracks.isNotEmpty()) {
+                                viewModel.playTracksQueue(hubTracks, 0, "Wrapped")
+                            } else {
+                                onOpenWrapped()
+                            }
+                        },
+                    )
+                } else if (isAudiobooksActive) {
+                    val audiobookTracks = remember(combinedQuickPicks, musicRecommendations) {
+                        (combinedQuickPicks + musicRecommendations).filter {
+                            it.title.contains("book", ignoreCase = true) ||
+                                it.title.contains("libro", ignoreCase = true) ||
+                                it.title.contains("story", ignoreCase = true) ||
+                                it.album.orEmpty().contains("audiobook", ignoreCase = true)
+                        }
+                    }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
+                        contentPadding = PaddingValues(top = 12.dp + listTopInset, bottom = FloatingNavDefaults.contentBottomPadding()),
+                    ) {
+                        if (audiobookTracks.isEmpty()) {
+                            item(key = "audiobooks_empty") {
+                                Text(
+                                    text = stringResource(R.string.home_audiobooks_empty),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 64.dp),
+                                )
+                            }
+                        } else {
+                            itemsIndexed(audiobookTracks, key = { _, t -> "ab_${t.videoId}" }) { idx, track ->
+                                ExpressiveGroupTrackRow(
+                                    title = track.title,
+                                    subtitle = track.artist,
+                                    position = groupPositionFor(idx, audiobookTracks.size),
+                                    onClick = { viewModel.playTracksQueue(audiobookTracks, idx, "Audiobooks") },
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 1.5.dp),
+                                    leading = {
+                                        ArtworkImage(
+                                            name = track.title,
+                                            artist = track.artist,
+                                            embeddedUrl = track.artworkUrl,
+                                            fallbackIcon = Icons.Rounded.MusicNote,
+                                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                } else LazyColumn(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
@@ -1709,20 +1782,31 @@ fun FeedScreen(
                     }
                 },
             )
-            if (state.homeChips.isNotEmpty()) {
-                // Page-coloured strip so the feed scrolling under the glass
-                // never shows through around the chips (looks as before).
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .then(if (useFeedGlass) Modifier.background(chipStripColor) else Modifier),
-                ) {
-                    PinnedChipsBar(
-                        chips = state.homeChips,
-                        selectedChip = state.selectedChip,
-                        onChipClick = viewModel::onHomeChipSelected,
-                    )
-                }
+            // Always show the 5 localized Home filter chips: Tutti | Musica | Podcast | Audiolibri | Wrapped
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (useFeedGlass) Modifier.background(chipStripColor) else Modifier),
+            ) {
+                PinnedChipsBar(
+                    chips = state.homeChips,
+                    selectedChip = state.selectedChip,
+                    isWrappedSelected = isWrappedHubActive,
+                    isAudiobooksSelected = isAudiobooksActive,
+                    onChipClick = { chip ->
+                        isWrappedHubActive = false
+                        isAudiobooksActive = false
+                        viewModel.onHomeChipSelected(chip)
+                    },
+                    onAudiobooksClick = {
+                        isWrappedHubActive = false
+                        isAudiobooksActive = true
+                    },
+                    onWrappedClick = {
+                        isAudiobooksActive = false
+                        isWrappedHubActive = true
+                    },
+                )
             }
             }
     }

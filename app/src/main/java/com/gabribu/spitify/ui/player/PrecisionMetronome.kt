@@ -1543,12 +1543,6 @@ internal fun PrecisionMetronomeSheet(
                 positionMs = playheadClock::positionMs,
                 onBeatCallback = { beatIdx, _ -> mainHandler.post { litBeat = beatIdx } }
             )
-            while (metronomeRunning) {
-                val interval = (60_000.0 / bpm).toLong().coerceAtLeast(1L)
-                val beatPosition = playheadClock.positionMs() - firstBeat
-                litBeat = if (beatsPerBar > 0 && beatPosition >= 0L) ((beatPosition / interval) % beatsPerBar).toInt() else -1
-                kotlinx.coroutines.delay(40L)
-            }
         } else {
             engine.stop()
             litBeat = -1

@@ -16,10 +16,12 @@
     type InstrumentId,
   } from "./lib/audioEngine";
   import WrappedOverlay, {
+    type WrappedAlbumStat,
     type WrappedArtistStat,
     type WrappedTrackStat,
   } from "./lib/WrappedOverlay.svelte";
   import ScoreOverlay from "./lib/ScoreOverlay.svelte";
+  import { t } from "./lib/i18n";
 
   type Track = {
     videoId: string;
@@ -86,6 +88,12 @@
   let playerOpen = $state(false);
   let showProfileSheet = $state(false);
   let showWrapped = $state(false);
+  const currentYear = new Date().getFullYear();
+  let homeChip = $state<"tutti" | "musica" | "podcast" | "audiolibri" | "wrapped">("tutti");
+  let scoreColorMode = $state<"white" | "black" | "adaptive">("adaptive");
+  let scoreStavesMode = $state<"auto" | "single" | "double">("auto");
+  let scoreScrollDirection = $state<"vertical" | "horizontal">("vertical");
+  let syncOffsetSec = $state(0);
   let showSettings = $state(false);
   let settingsTab = $state<SettingsTab>("Audio");
   let lyricsOpen = $state(false);
@@ -147,6 +155,11 @@
   let totalMinutes = $state(0);
   let trackStats = $state<Record<string, WrappedTrackStat>>({});
   let artistStats = $state<Record<string, WrappedArtistStat>>({});
+  let albumStats = $state<Record<string, WrappedAlbumStat>>({});
+  let firstTrackStat = $state<WrappedTrackStat | null>(null);
+  let listeningHours = $state<number[]>([]);
+  let wrappedOpensCount = $state(1);
+  let wrappedMuted = $state(false);
 
   let analysisTimer: number | null = null;
   let pollTimer: number | null = null;
@@ -156,11 +169,18 @@
   function loadPersistedStats() {
     try {
       const raw = localStorage.getItem(STATS_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (typeof parsed.totalMinutes === "number") totalMinutes = parsed.totalMinutes;
-      if (parsed.trackStats) trackStats = parsed.trackStats;
-      if (parsed.artistStats) artistStats = parsed.artistStats;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.totalMinutes === "number") totalMinutes = parsed.totalMinutes;
+        if (parsed.trackStats) trackStats = parsed.trackStats;
+        if (parsed.artistStats) artistStats = parsed.artistStats;
+        if (parsed.albumStats) albumStats = parsed.albumStats;
+        if (parsed.firstTrackStat) firstTrackStat = parsed.firstTrackStat;
+        if (Array.isArray(parsed.listeningHours)) listeningHours = parsed.listeningHours;
+        if (typeof parsed.wrappedOpensCount === "number" && parsed.wrappedOpensCount >= 1) {
+          wrappedOpensCount = parsed.wrappedOpensCount;
+        }
+      }
     } catch {
       // ignore corrupted stats
     }
@@ -170,34 +190,90 @@
     try {
       localStorage.setItem(
         STATS_KEY,
-        JSON.stringify({ totalMinutes, trackStats, artistStats }),
+        JSON.stringify({
+          totalMinutes,
+          trackStats,
+          artistStats,
+          albumStats,
+          firstTrackStat,
+          listeningHours: listeningHours.slice(-240),
+          wrappedOpensCount,
+        }),
       );
     } catch {
       // ignore quota errors
     }
   }
 
+  function openWrappedOverlay() {
+    const openedFlagKey = `spitify.desktop.wrappedOpened.${currentYear}`;
+    if (!localStorage.getItem(openedFlagKey)) {
+      localStorage.setItem(openedFlagKey, "1");
+      wrappedOpensCount = Math.max(1, wrappedOpensCount + (wrappedOpensCount > 1 ? 1 : 0));
+      savePersistedStats();
+    }
+    showWrapped = true;
+  }
+
   function recordListeningSlice(track: Track, secondsDelta: number, isNewPlay: boolean) {
     const mins = secondsDelta / 60;
+    const now = Date.now();
+    const peakMonthLabel = new Date(now).toLocaleDateString("it-IT", { month: "long" });
     totalMinutes += mins;
     const key = track.videoId || `${track.artist}|${track.title}`;
-    const curT = trackStats[key] ?? {
+    const curT: WrappedTrackStat = trackStats[key] ?? {
       videoId: key,
       title: track.title,
       artist: track.artist,
+      album: track.album || "",
       artworkUrl: track.artworkUrl ?? null,
       plays: 0,
       minutes: 0,
+      peakMonthLabel,
+      firstPlayedMs: now,
     };
     curT.plays += isNewPlay ? 1 : 0;
     curT.minutes += mins;
+    if (!curT.artworkUrl && track.artworkUrl) curT.artworkUrl = track.artworkUrl;
+    if (!curT.album && track.album) curT.album = track.album;
+    if (!curT.peakMonthLabel) curT.peakMonthLabel = peakMonthLabel;
     trackStats = { ...trackStats, [key]: curT };
 
+    if (!firstTrackStat) {
+      firstTrackStat = { ...curT, firstPlayedMs: curT.firstPlayedMs ?? now };
+    }
+
     const artistName = track.artist.trim() || "Artista";
-    const curA = artistStats[artistName] ?? { name: artistName, plays: 0, minutes: 0 };
+    const curA: WrappedArtistStat = artistStats[artistName] ?? {
+      name: artistName,
+      plays: 0,
+      minutes: 0,
+      artworkUrl: track.artworkUrl ?? null,
+    };
     curA.plays += isNewPlay ? 1 : 0;
     curA.minutes += mins;
+    if (!curA.artworkUrl && track.artworkUrl) curA.artworkUrl = track.artworkUrl;
     artistStats = { ...artistStats, [artistName]: curA };
+
+    const albName = track.album?.trim();
+    if (albName && albName !== "Libreria Desktop") {
+      const aKey = `${artistName.toLowerCase()}|${albName.toLowerCase()}`;
+      const curAlb: WrappedAlbumStat = albumStats[aKey] ?? {
+        album: albName,
+        artist: artistName,
+        artworkUrl: track.artworkUrl ?? null,
+        plays: 0,
+        minutes: 0,
+      };
+      curAlb.plays += isNewPlay ? 1 : 0;
+      curAlb.minutes += mins;
+      if (!curAlb.artworkUrl && track.artworkUrl) curAlb.artworkUrl = track.artworkUrl;
+      albumStats = { ...albumStats, [aKey]: curAlb };
+    }
+
+    if (isNewPlay) {
+      listeningHours = [...listeningHours.slice(-239), new Date(now).getHours()];
+    }
     savePersistedStats();
   }
 
@@ -206,6 +282,9 @@
   );
   const topArtistsList = $derived(
     Object.values(artistStats).sort((a, b) => b.minutes - a.minutes || b.plays - a.plays),
+  );
+  const topAlbumsList = $derived(
+    Object.values(albumStats).sort((a, b) => b.minutes - a.minutes || b.plays - a.plays),
   );
 
   function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
@@ -505,7 +584,7 @@
   const activeLyricIdx = $derived.by(() => {
     let idx = -1;
     for (let i = 0; i < lyricsLines.length; i++) {
-      if (playhead + 0.15 >= lyricsLines[i].timeSec) idx = i;
+      if (playhead + syncOffsetSec + 0.15 >= lyricsLines[i].timeSec) idx = i;
       else break;
     }
     return idx;
@@ -754,6 +833,62 @@
     {/if}
 
     {#if tab === "Home"}
+      <div class="glass-panel" style="display: flex; gap: 6px; padding: 6px; margin-bottom: 16px; border-radius: 22px; overflow-x: auto; max-width: 640px;">
+        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'tutti' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "tutti")}>{t("chip_all")}</button>
+        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'musica' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "musica")}>{t("chip_music")}</button>
+        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'podcast' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "podcast")}>{t("chip_podcasts")}</button>
+        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'audiolibri' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "audiolibri")}>{t("chip_audiobooks")}</button>
+        <button
+          style="flex: 0 0 auto; height: 36px; padding: 0 18px; border-radius: 16px; font-weight: 900; color: #fff; cursor: pointer; border: {homeChip === 'wrapped' ? '0' : '1.5px solid transparent'}; background: {homeChip === 'wrapped' ? 'linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F)' : 'linear-gradient(#0E1018, #0E1018) padding-box, linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F) border-box'};"
+          onclick={() => (homeChip = "wrapped")}
+        >{t("chip_wrapped")}</button>
+      </div>
+      {#if homeChip === "wrapped"}
+        <section style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(0,229,255,0.4);" onclick={openWrappedOverlay}>
+              <strong>{t("wrapped_your_wrapped", { year: currentYear })}</strong>
+            </button>
+            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(124,58,237,0.4);" onclick={() => { showSettings = true; settingsTab = "Controllo Remoto"; }}>
+              <strong>Wrapped Party</strong>
+            </button>
+            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(255,46,147,0.4);" onclick={() => { if (homePicks.length) void playFromQueue(homePicks, 0); else openWrappedOverlay(); }}>
+              <strong>{t("wrapped_top_songs", { year: currentYear })}</strong>
+            </button>
+            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(255,210,63,0.4);" onclick={openWrappedOverlay}>
+              <strong>{t("wrapped_in_music", { year: currentYear })}</strong>
+            </button>
+          </div>
+
+          <div
+            class="glass-panel"
+            style="padding: 28px; border-radius: 28px; background: linear-gradient(130deg, rgba(20,24,38,0.9), rgba(124,58,237,0.72), rgba(255,46,147,0.68), rgba(255,77,45,0.62)); border-color: rgba(255,255,255,0.38);"
+          >
+            <p class="eyebrow" style="color: rgba(255,255,255,0.9);">SPITIFY WRAPPED {currentYear}</p>
+            <h1 style="margin: 6px 0 8px;">Il tuo Wrapped {currentYear}</h1>
+            <p style="margin: 0 0 18px; color: rgba(255,255,255,0.88);">Rivivi il tuo anno su Spitify.</p>
+            <button
+              style="height: 40px; padding: 0 24px; border: 0; border-radius: 999px; background: #fff; color: #000; font-weight: 900; cursor: pointer;"
+              onclick={openWrappedOverlay}
+            >{t("wrapped_cta")}</button>
+          </div>
+
+          {#if homePicks.length}
+            <h2 style="margin: 6px 0 0;">{t("wrapped_for_you")}</h2>
+            <div class="cards-grid">
+              {#each homePicks.slice(0, 8) as track, i}
+                <button class="track-card glass-panel" onclick={() => void playFromQueue(homePicks, i)}>
+                  <div class="art-box">
+                    {#if track.artworkUrl}<img src={track.artworkUrl} alt="" />{:else}♪{/if}
+                  </div>
+                  <div class="track-title">{track.title}</div>
+                  <div class="track-sub">{track.artist}</div>
+                </button>
+              {/each}
+            </div>
+          {/if}
+        </section>
+      {:else}
       <section class="hero-glass glass-panel">
         <div>
           <p class="eyebrow">SPITIFY DESKTOP • LIQUID GLASS</p>
@@ -816,10 +951,11 @@
         </div>
       {/if}
 
+      {/if}
     {:else if tab === "Statistiche"}
       <div class="row-between" style="margin-bottom: 16px;">
         <div><p class="eyebrow">ANALISI ASCOLTI PC</p><h1 style="margin:0;">Le tue Statistiche</h1></div>
-        <button class="btn-primary" onclick={() => (showWrapped = true)}>Apri Spitify Wrapped 2026</button>
+        <button class="btn-primary" onclick={openWrappedOverlay}>Apri Spitify Wrapped {currentYear}</button>
       </div>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px;">
         <div class="glass-panel" style="padding: 20px;">
@@ -1098,55 +1234,65 @@
           </div>
         </div>
 
-        <!-- SECTION 1 UNDER SONG: STRUMENTI & VOCE (Detected Instruments + Sliders + ♪ Glass Button) -->
+        <!-- CARD 1 LIQUID GLASS: REGOLATORE VOLUME (0 - 100) -->
         <section class="glass-panel" style="padding: 22px;">
           <div class="row-between" style="margin-bottom: 14px;">
             <div>
-              <p class="eyebrow">MIXER REAL-TIME & PARTITURE</p>
-              <h2 style="margin: 0;">Strumenti & Voce</h2>
+              <h2 style="margin: 0;">{t("volume_mixer")}</h2>
             </div>
             {#if Object.values(instrumentLevels).some((v) => v < 0.99)}
-              <button class="btn-glass" onclick={resetInstrumentGains}>Ripristina 100%</button>
+              <button class="btn-glass" onclick={resetInstrumentGains}>Ripristina 100</button>
             {/if}
           </div>
 
-          {#if detectedInstruments.length}
-            <div style="display: flex; flex-direction: column; gap: 14px;">
-              {#each detectedInstruments as det}
-                {@const info = INSTRUMENTS.find((x) => x.id === det.id)!}
-                {@const level = instrumentLevels[det.id] ?? 1}
-                <div style="display: flex; align-items: center; gap: 14px;">
-                  <div style="width: 170px; flex-shrink: 0;">
-                    <strong>{info.name}</strong>
-                    <div class="track-sub">{Math.round(level * 100)}% {level < 0.02 ? "• Escluso" : ""}</div>
-                  </div>
-                  <input
-                    class="slider-clean"
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.02"
-                    value={level}
-                    oninput={(e) => setInstrumentGain(det.id, Number((e.currentTarget as HTMLInputElement).value))}
-                  />
-                  <button
-                    class="btn-glass-circle"
-                    onclick={() => (activeScoreInstrument = det.id)}
-                    title="Apri note e spartito {info.name}"
-                    aria-label="Note {info.name}"
-                  >
-                    ♪
-                  </button>
-                </div>
-              {/each}
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- Always starts with Voce (NO ” button) -->
+            <div>
+              <div class="row-between" style="margin-bottom: 4px;">
+                <strong>Voce</strong>
+                <span class="track-sub">{Math.round((instrumentLevels["vocals"] ?? 1) * 100)}</span>
+              </div>
+              <input
+                class="slider-clean"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={Math.round((instrumentLevels["vocals"] ?? 1) * 100)}
+                oninput={(e) => setInstrumentGain("vocals", Number((e.currentTarget as HTMLInputElement).value) / 100)}
+              />
             </div>
-          {:else}
-            <p style="color: var(--muted); margin: 0;">
-              {playing ? "Rilevamento strumenti dal segnale audio in corso…" : "Premi Play per rilevare gli strumenti presenti in questo brano."}
-            </p>
-          {/if}
-        </section>
 
+            {#each detectedInstruments.filter((d) => d.id !== "vocals") as det}
+              {@const info = INSTRUMENTS.find((x) => x.id === det.id)!}
+              {@const level = instrumentLevels[det.id] ?? 1}
+              <div>
+                <div class="row-between" style="margin-bottom: 4px;">
+                  <strong>{info.name}</strong>
+                  <span class="track-sub">{Math.round(level * 100)}</span>
+                </div>
+                <input
+                  class="slider-clean"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={Math.round(level * 100)}
+                  oninput={(e) => setInstrumentGain(det.id, Number((e.currentTarget as HTMLInputElement).value) / 100)}
+                />
+                <button
+                  class="btn-glass"
+                  style="margin-top: 8px; height: 34px; padding: 0 14px; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; font-weight: 900;"
+                  onclick={() => (activeScoreInstrument = det.id)}
+                  title="Apri spartito {info.name}"
+                >
+                  <span style="font-size: 18px; line-height: 1;">”</span>
+                  <span style="font-size: 12px;">{t("score")}</span>
+                </button>
+              </div>
+            {/each}
+          </div>
+        </section>
         <!-- SECTION 2 UNDER SONG: EQUALIZZATORE -->
         <section class="glass-panel" style="padding: 22px;">
           <div class="row-between" style="margin-bottom: 12px;">
@@ -1163,7 +1309,7 @@
             {#each Object.keys(EQ_PRESETS) as pName}
               <button
                 class="btn-glass"
-                style="height: 32px; background: {eqPreset === pName ? 'rgba(110,247,178,0.24)' : ''}; border-color: {eqPreset === pName ? 'var(--accent)' : ''};"
+                style="height: 32px; background: {eqPreset === pName ? 'rgba(224,109,122,0.26)' : ''}; border-color: {eqPreset === pName ? 'var(--accent)' : ''};"
                 onclick={() => applyEqPreset(pName)}
               >
                 {pName}
@@ -1204,6 +1350,13 @@
       {duration}
       chord={liveChord}
       bpm={metroBpm}
+      colorMode={scoreColorMode}
+      stavesMode={scoreStavesMode}
+      scrollDirection={scoreScrollDirection}
+      offsetSec={syncOffsetSec}
+      metronomeOn={metroRunning}
+      onToggleMetronome={() => toggleMetronome(true)}
+      onOffsetChange={(d) => (syncOffsetSec = Math.max(-3, Math.min(3, syncOffsetSec + d)))}
       onTogglePlay={togglePlay}
       onPrev={playPrev}
       onNext={playNext}
@@ -1238,7 +1391,7 @@
         <button
           class="wrapped-card-gradient"
           style="margin-bottom: 10px;"
-          onclick={() => { showProfileSheet = false; showWrapped = true; }}
+          onclick={() => { showProfileSheet = false; openWrappedOverlay(); }}
         >
           <div>
             <strong style="font-size: 16px; display: block;">Il tuo Spitify Wrapped</strong>
@@ -1274,13 +1427,59 @@
       {totalMinutes}
       topTracks={topTracksList}
       topArtists={topArtistsList}
-      moodTitle={topTracksList.length ? "Energia Live & Groove" : "Focus Acustico"}
-      moodDesc="Stile d'ascolto dinamico tra sessioni strumentali e brani preferiti."
-      onClose={() => (showWrapped = false)}
+      topAlbums={topAlbumsList}
+      firstTrack={firstTrackStat}
+      {listeningHours}
+      {wrappedOpensCount}
+      currentTrack={current ? { title: current.title, artist: current.artist } : null}
+      isPlaying={playing}
+      isMuted={wrappedMuted}
+      onClose={() => {
+        if (wrappedMuted && audio) {
+          wrappedMuted = false;
+          audio.muted = false;
+        }
+        showWrapped = false;
+      }}
       onCreateParty={() => { showWrapped = false; showSettings = true; settingsTab = "Controllo Remoto"; }}
-      onPlayTopTrack={(stat) => {
+      onToggleMute={() => {
+        wrappedMuted = !wrappedMuted;
+        if (audio) audio.muted = wrappedMuted;
+      }}
+      onTogglePlayPause={togglePlay}
+      onPlayTrack={(stat) => {
         const match = [...homePicks, ...library, ...searchResults].find((t) => t.videoId === stat.videoId);
-        if (match && !playing) void playFromQueue([match], 0);
+        if (match) {
+          void playFromQueue([match], 0);
+        } else if (stat.videoId && !stat.videoId.startsWith("local-")) {
+          void playFromQueue(
+            [{
+              videoId: stat.videoId,
+              title: stat.title,
+              artist: stat.artist,
+              album: stat.album ?? "",
+              artworkUrl: stat.artworkUrl ?? null,
+            }],
+            0,
+          );
+        }
+      }}
+      onPlayTopPlaylist={(stats) => {
+        const tracks = stats
+          .map((st) =>
+            [...homePicks, ...library, ...searchResults].find((t) => t.videoId === st.videoId) ??
+            (st.videoId && !st.videoId.startsWith("local-")
+              ? {
+                  videoId: st.videoId,
+                  title: st.title,
+                  artist: st.artist,
+                  album: st.album ?? "",
+                  artworkUrl: st.artworkUrl ?? null,
+                }
+              : null),
+          )
+          .filter((t): t is Track => Boolean(t));
+        if (tracks.length > 0) void playFromQueue(tracks, 0);
       }}
     />
   {/if}

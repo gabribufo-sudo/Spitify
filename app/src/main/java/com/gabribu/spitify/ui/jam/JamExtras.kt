@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -89,55 +88,6 @@ fun JamNoticeBanner(
             )
             TextButton(onClick = onDismiss) {
                 Text("OK", color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-/** The always-active rooms (India, International) with one-tap join buttons. */
-@Composable
-fun JamStationsList(
-    accent: Color,
-    onAccent: Color,
-    enabled: Boolean,
-    onJoin: (String) -> Unit,
-    counts: Map<String, Int> = emptyMap(),
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = "ALWAYS-ON ROOMS",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.5.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        JamStations.forEach { station ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                    .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(station.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text(
-                        text = counts[station.code]?.let { "$it listening · ${station.code}" }
-                            ?: "${station.blurb} · ${station.code}",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Button(
-                    onClick = { onJoin(station.code) },
-                    enabled = enabled,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent),
-                ) {
-                    Text("Join", fontWeight = FontWeight.Bold)
-                }
             }
         }
     }

@@ -107,7 +107,6 @@ fun SpitifyJamSheet(
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val cooldownUntil by viewModel.cooldownUntilMs.collectAsStateWithLifecycle()
-    val roomCounts by viewModel.roomCounts.collectAsStateWithLifecycle()
     val locked = cooldownUntil > 0L
     LaunchedEffect(uiState.isConnected) {
         while (!uiState.isConnected) {
@@ -120,11 +119,11 @@ fun SpitifyJamSheet(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
 
-    val isDark = com.gabribu.spitify.ui.theme.LocalIsDarkTheme.current
-    val LimeAccent = if (isDark) Color(0xFFC9FB00) else Color(0xFF2E6B12)
-    val DarkTeal = if (isDark) Color(0xFF012226) else Color.White
+    val LimeAccent = MaterialTheme.colorScheme.primary
+    val DarkTeal = MaterialTheme.colorScheme.onPrimary
+    val glassEnabled = com.gabribu.spitify.ui.theme.LocalLiquidGlass.current
 
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
+    var selectedTabIndex by remember { mutableIntStateOf(1) }
     var chatInputText by remember { mutableStateOf("") }
     var showAdvancedServer by remember { mutableStateOf(false) }
     var customServerUrlInput by remember(uiState.serverUrl) { mutableStateOf(uiState.serverUrl) }
@@ -140,8 +139,8 @@ fun SpitifyJamSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (glassEnabled) 0.96f else 1f),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
             modifier = Modifier
@@ -189,7 +188,11 @@ fun SpitifyJamSheet(
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
                             ) {
                                 Text(
-                                    text = if (uiState.isConnected) "LIVE" else if (uiState.isConnecting) "CONNECTING" else "LISTEN TOGETHER",
+                                    text = when {
+                                        uiState.isConnected -> androidx.compose.ui.res.stringResource(R.string.jam_live)
+                                        uiState.isConnecting -> androidx.compose.ui.res.stringResource(R.string.jam_connecting)
+                                        else -> androidx.compose.ui.res.stringResource(R.string.jam_listen_together)
+                                    },
                                     color = LimeAccent,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
@@ -226,12 +229,12 @@ fun SpitifyJamSheet(
                     Tab(
                         selected = selectedTabIndex == 0,
                         onClick = { selectedTabIndex = 0 },
-                        text = { Text("Join Room", fontWeight = FontWeight.Bold) },
+                        text = { Text(androidx.compose.ui.res.stringResource(R.string.jam_tab_join), fontWeight = FontWeight.Bold) },
                     )
                     Tab(
                         selected = selectedTabIndex == 1,
                         onClick = { selectedTabIndex = 1 },
-                        text = { Text("Create Room", fontWeight = FontWeight.Bold) },
+                        text = { Text(androidx.compose.ui.res.stringResource(R.string.jam_tab_create), fontWeight = FontWeight.Bold) },
                     )
                 }
 
@@ -241,8 +244,7 @@ fun SpitifyJamSheet(
                 OutlinedTextField(
                     value = uiState.pendingDisplayName,
                     onValueChange = { viewModel.setPendingDisplayName(it) },
-                    label = { Text("Your Display Name") },
-                    placeholder = { Text("Listener") },
+                    label = { Text(androidx.compose.ui.res.stringResource(R.string.jam_display_name)) },
                     leadingIcon = {
                         Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = LimeAccent)
                     },
@@ -257,52 +259,37 @@ fun SpitifyJamSheet(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 if (selectedTabIndex == 0) {
-                    JamStationsList(
-                        accent = LimeAccent,
-                        onAccent = DarkTeal,
-                        enabled = !uiState.isConnecting,
-                        onJoin = { viewModel.joinJamSession(it) },
-                        counts = roomCounts,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Join Room Tab
+                    // Pure Join via Room Code / Direct Link (NO ALWAYS-ON ROOMS)
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f)),
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text(
-                                text = "Enter 6-Character Room Code",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-
                             OutlinedTextField(
                                 value = uiState.pendingInputCode,
-                                onValueChange = { viewModel.setPendingCode(it.take(6)) },
-                                label = { Text("Room Code") },
-                                placeholder = { Text("e.g. L86NSD") },
+                                onValueChange = { viewModel.setPendingCode(com.gabribu.spitify.data.jam.parseJamCode(it).take(8)) },
+                                label = { Text(androidx.compose.ui.res.stringResource(R.string.jam_room_code_or_link)) },
+                                placeholder = { Text(androidx.compose.ui.res.stringResource(R.string.jam_room_code_hint)) },
                                 trailingIcon = {
                                     TextButton(
                                         onClick = {
                                             val clip = clipboard.getText()?.text?.trim().orEmpty()
                                             if (clip.isNotBlank()) {
-                                                viewModel.setPendingCode(com.gabribu.spitify.data.jam.parseJamCode(clip).take(6))
+                                                viewModel.setPendingCode(com.gabribu.spitify.data.jam.parseJamCode(clip).take(8))
                                             }
                                         },
                                     ) {
-                                        Text("PASTE", color = LimeAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text(androidx.compose.ui.res.stringResource(R.string.jam_paste), color = LimeAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 },
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = FontFamily.Monospace,
-                                    letterSpacing = 4.sp,
+                                    letterSpacing = 3.sp,
                                     fontWeight = FontWeight.Bold,
                                 ),
                                 modifier = Modifier.fillMaxWidth(),
@@ -318,14 +305,18 @@ fun SpitifyJamSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LimeAccent,
                                     contentColor = DarkTeal,
                                 ),
                             ) {
                                 Text(
-                                    text = if (uiState.isConnecting) "Connecting to Room..." else "Join Jam Room",
+                                    text = if (uiState.isConnecting) {
+                                        androidx.compose.ui.res.stringResource(R.string.jam_connecting)
+                                    } else {
+                                        androidx.compose.ui.res.stringResource(R.string.jam_join_btn)
+                                    },
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                 )
@@ -336,15 +327,15 @@ fun SpitifyJamSheet(
                     // Create Room Tab
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f)),
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = "Room Permissions & Control",
+                                text = androidx.compose.ui.res.stringResource(R.string.jam_permissions_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -370,9 +361,9 @@ fun SpitifyJamSheet(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Column {
-                                    Text("Collaborative (Default)", fontWeight = FontWeight.Bold)
+                                    Text(androidx.compose.ui.res.stringResource(R.string.jam_collab), fontWeight = FontWeight.Bold)
                                     Text(
-                                        "Anyone in room can play, pause, seek, and change songs",
+                                        androidx.compose.ui.res.stringResource(R.string.jam_collab_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -400,9 +391,9 @@ fun SpitifyJamSheet(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Column {
-                                    Text("Host Only / Broadcast", fontWeight = FontWeight.Bold)
+                                    Text(androidx.compose.ui.res.stringResource(R.string.jam_host_only), fontWeight = FontWeight.Bold)
                                     Text(
-                                        "Only you control playback; guests listen along in real-time sync",
+                                        androidx.compose.ui.res.stringResource(R.string.jam_host_only_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -424,7 +415,11 @@ fun SpitifyJamSheet(
                                 Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = if (uiState.isConnecting) "Creating Room..." else "Start Jam Session",
+                                    text = if (uiState.isConnecting) {
+                                        androidx.compose.ui.res.stringResource(R.string.jam_creating)
+                                    } else {
+                                        androidx.compose.ui.res.stringResource(R.string.jam_create_btn)
+                                    },
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                 )
@@ -447,7 +442,7 @@ fun SpitifyJamSheet(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Custom Server Settings", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(androidx.compose.ui.res.stringResource(R.string.jam_server_settings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Icon(
                         if (showAdvancedServer) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
@@ -503,21 +498,22 @@ fun SpitifyJamSheet(
                     }
                 }
             } else {
-                // In Active Room State
+                // Active Party: focused strictly on direct link sharing
+                val directLink = "spitify://jam?code=${uiState.roomCode}"
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f)),
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = if (uiState.roomName.isEmpty()) "ROOM CODE" else "${uiState.roomName.uppercase()} · ROOM CODE",
+                            text = "COLLEGAMENTO DIRETTO PARTY D'ASCOLTO",
                             style = MaterialTheme.typography.labelSmall,
-                            letterSpacing = 2.sp,
+                            letterSpacing = 1.4.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontFamily = FontFamily.Monospace,
                         )
@@ -525,45 +521,50 @@ fun SpitifyJamSheet(
                         Text(
                             text = uiState.roomCode,
                             fontSize = 34.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Black,
                             fontFamily = FontFamily.Monospace,
                             letterSpacing = 5.sp,
                             color = LimeAccent,
                         )
 
-                        com.gabribu.spitify.ui.common.QrCodeImage(
-                            content = "spitify://jam?code=${uiState.roomCode}",
-                            contentDescription = "QR Party ${uiState.roomCode}",
-                            size = 140.dp,
+                        Text(
+                            text = directLink,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
 
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.padding(top = 2.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    clipboard.setText(AnnotatedString(uiState.roomCode))
-                                    Toast.makeText(context, "Code copied: ${uiState.roomCode}", Toast.LENGTH_SHORT).show()
+                                    clipboard.setText(AnnotatedString(directLink))
+                                    Toast.makeText(context, "Link copiato", Toast.LENGTH_SHORT).show()
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.weight(1f),
                             ) {
                                 Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Copy Code")
+                                Text("Copia link")
                             }
 
                             Button(
                                 onClick = { viewModel.shareInvite(uiState.roomCode) },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LimeAccent,
                                     contentColor = DarkTeal,
                                 ),
+                                modifier = Modifier.weight(1f),
                             ) {
                                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Share Invite", fontWeight = FontWeight.Bold)
+                                Text("Condividi link", fontWeight = FontWeight.Bold)
                             }
                         }
 

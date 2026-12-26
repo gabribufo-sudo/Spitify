@@ -190,9 +190,9 @@ fun HomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             ExpressiveHeader(
-                title = "Statistics",
+                title = stringResource(R.string.stats_title),
                 actions = {
-                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
+                    HeaderActionIcon(Icons.Rounded.Search, stringResource(R.string.search_cd), onOpenSearch)
                     IconButton(onClick = onOpenSettings) {
                         ProfileAvatar(avatarUrl = avatarUrl, modifier = Modifier.size(38.dp))
                     }
@@ -203,12 +203,12 @@ fun HomeScreen(
         if (uiState.isLoading) {
             Column(Modifier.fillMaxSize().padding(scaffoldPadding).safeHorizontalContentPadding()) {
                 HeaderRow(
-                    displayUsername = uiState.username.ifBlank { "On this device" },
+                    displayUsername = uiState.username.ifBlank { stringResource(R.string.stats_on_this_device) },
                     isViewingFriend = false, onClick = onOpenFriends, viewModel = viewModel,
                     friendsEnabled = uiState.statsSource == HomeStatsSource.LAST_FM,
                 )
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    com.gabribu.spitify.ui.common.ExpressiveLoadingIndicator(message = "Loading your listening history")
+                    com.gabribu.spitify.ui.common.ExpressiveLoadingIndicator(message = stringResource(R.string.stats_loading_history))
                 }
             }
             return@Scaffold
@@ -233,7 +233,7 @@ fun HomeScreen(
                 displayUsername = when {
                     uiState.isViewingFriend -> uiState.viewingUsername
                     uiState.username.isNotBlank() -> uiState.username
-                    uiState.isLocalStatsMode -> "On this device"
+                    uiState.isLocalStatsMode -> stringResource(R.string.stats_on_this_device)
                     else -> uiState.username
                 },
                 isViewingFriend = uiState.isViewingFriend,
@@ -258,7 +258,11 @@ fun HomeScreen(
                 if (showLocalBanner) localBanner()
             } else {
                 // Honest label: local Room aggregates are plays, not global scrobbles.
-                val headlineLabel = if (uiState.isLocalStatsMode && !uiState.isViewingFriend) "Plays" else "Scrobbles"
+                val headlineLabel = if (uiState.isLocalStatsMode && !uiState.isViewingFriend) {
+                    stringResource(R.string.stats_plays)
+                } else {
+                    stringResource(R.string.stats_scrobbles)
+                }
                 // Banner and card condense into one row as the list scrolls up,
                 // and open again when the list is scrolled back to its top.
                 CollapsingStatsHeader(

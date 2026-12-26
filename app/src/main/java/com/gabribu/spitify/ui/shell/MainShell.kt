@@ -96,6 +96,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -362,7 +363,7 @@ fun MainShell(
             },
             title = {
                 Text(
-                    text = "Get better recommendations",
+                    text = stringResource(R.string.yt_login_prompt_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
@@ -370,7 +371,7 @@ fun MainShell(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        text = "Log in to YouTube Music, or create a free account, to get personalized songs and queues.",
+                        text = stringResource(R.string.yt_login_prompt_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -387,7 +388,7 @@ fun MainShell(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Don't show again",
+                            text = stringResource(R.string.yt_login_prompt_dont_show),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -402,7 +403,7 @@ fun MainShell(
                     },
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text("Take me to YT Music login")
+                    Text(stringResource(R.string.yt_login_prompt_confirm))
                 }
             },
             dismissButton = {
@@ -412,7 +413,7 @@ fun MainShell(
                         promptDismissedThisSession = true
                     },
                 ) {
-                    Text("OK, thanks")
+                    Text(stringResource(R.string.yt_login_prompt_dismiss))
                 }
             },
         )
@@ -481,6 +482,8 @@ fun MainShell(
                             onOpenPodcasts = onOpenPodcasts,
                             onOpenPodcastShow = onOpenPodcastShow,
                             onOpenYouTubeLogin = onOpenYouTubeLogin,
+                            onOpenWrapped = onOpenWrapped,
+                            onOpenJam = { showJamSheet = true },
                             feedTapEvents = feedTapEvents,
                         )
                         MainTab.STATS -> HomeScreen(

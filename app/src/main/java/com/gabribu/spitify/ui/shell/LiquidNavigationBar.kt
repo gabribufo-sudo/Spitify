@@ -194,7 +194,7 @@ private fun LiquidNavigationBarContent(
                 .railShadow(),
         ) {
             val innerWidthPx = with(density) { (maxWidth - 8.dp).toPx() }.coerceAtLeast(1f)
-            val slotExtraPx = with(density) { (24 + 6 + 16).dp.toPx() }
+            val slotExtraPx = with(density) { (24 + 8 + 20).dp.toPx() }
             val minInactivePx = with(density) { 44.dp.toPx() }
             val showCaptionText = labelWidthsPx.getOrElse(captionIndex) { 0f } +
                 slotExtraPx + (count - 1) * minInactivePx <= innerWidthPx
@@ -411,12 +411,13 @@ private fun LiquidNavigationBarContent(
                             val amount = lift.coerceIn(0f, 1f)
                             shape = LensShape
                             frost = 0.dp
-                            refraction = 0.08f + 0.37f * amount
-                            curve = 0.04f + 0.16f * amount
-                            edge = 0.012f + 0.023f * amount
+                            // Keep resting lens crystal-clear (zero refraction double-ghosting over icons/labels).
+                            refraction = 0.38f * amount
+                            curve = 0.18f * amount
+                            edge = 0.025f * amount
                             dispersion = 0.14f * amount
-                            saturation = 1.10f
-                            tint = Color.White.copy(alpha = if (isDark) 0.012f else 0.018f)
+                            saturation = 1.12f
+                            tint = Color.White.copy(alpha = if (isDark) 0.04f else 0.06f)
                         },
                 )
             }
@@ -461,7 +462,7 @@ internal fun LiquidNavigationPill(
 }
 
 private fun railTint(isDark: Boolean): Color =
-    if (isDark) Color(0xFF111319).copy(alpha = 0.32f) else Color.White.copy(alpha = 0.30f)
+    if (isDark) Color(0xFF101116).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.76f)
 
 private fun Modifier.railShadow(): Modifier = shadow(
     8.dp, CircleShape, clip = false,
@@ -478,14 +479,13 @@ private fun Modifier.captureHeadroom(padding: Dp): Modifier = layout { measurabl
     layout(width, height) { placeable.place(-inset, -inset) }
 }
 
-// 12dp matches the mini player's base glass blur so the docked row reads as one frost.
-private fun Modifier.navigationRail(state: LiquidState, color: Color, blurRadius: Dp = 12.dp): Modifier = liquid(state) {
+private fun Modifier.navigationRail(state: LiquidState, color: Color, blurRadius: Dp = 24.dp): Modifier = liquid(state) {
     shape = CircleShape
     frost = blurRadius
-    refraction = 0.07f
-    curve = 0.12f
+    refraction = 0.06f
+    curve = 0.10f
     edge = 0.012f
-    saturation = 1.1f
+    saturation = 1.15f
     dispersion = 0.01f
     tint = color
 }

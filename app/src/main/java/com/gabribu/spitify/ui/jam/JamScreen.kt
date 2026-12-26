@@ -128,7 +128,6 @@ fun JamScreen(
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val cooldownUntil by viewModel.cooldownUntilMs.collectAsStateWithLifecycle()
-    val roomCounts by viewModel.roomCounts.collectAsStateWithLifecycle()
     val locked = cooldownUntil > 0L
     // Refresh the "N listening" counts while on the join screen.
     LaunchedEffect(uiState.isConnected) {
@@ -141,13 +140,13 @@ fun JamScreen(
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
 
-    // High contrast adaptive theme colors: deep rich green in light mode, neon lime in dark mode
+    // Pure Spitify theme accents (zero Spotify green / lime)
     val isDark = LocalIsDarkTheme.current
-    val jamAccent = if (isDark) Color(0xFFC9FB00) else Color(0xFF2E6B12)
-    val onJamAccent = if (isDark) Color(0xFF012226) else Color.White
-    val jamAccentContainer = if (isDark) Color(0xFFC9FB00).copy(alpha = 0.16f) else Color(0xFF2E6B12).copy(alpha = 0.12f)
-    val onJamAccentContainer = if (isDark) Color(0xFFC9FB00) else Color(0xFF2E6B12)
-    val liveGreen = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
+    val jamAccent = MaterialTheme.colorScheme.primary
+    val onJamAccent = MaterialTheme.colorScheme.onPrimary
+    val jamAccentContainer = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+    val onJamAccentContainer = MaterialTheme.colorScheme.onPrimaryContainer
+    val liveGreen = MaterialTheme.colorScheme.primary
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var setupModeIndex by remember { mutableIntStateOf(0) } // 0 = Join, 1 = Create
@@ -181,7 +180,11 @@ fun JamScreen(
                     modifier = headerModifier,
                     backdrop = headerBackdrop,
                     title = "Spitify Jam",
-                    subtitle = if (uiState.isConnected) (uiState.roomName.ifEmpty { "Room ${uiState.roomCode}" }) else "Listen together in real time",
+                    subtitle = if (uiState.isConnected) {
+                        uiState.roomName.ifEmpty { "${androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_room_code_label)} ${uiState.roomCode}" }
+                    } else {
+                        androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_subtitle)
+                    },
                     onBack = onBack,
                     actions = {
                         if (uiState.isConnected) {
@@ -211,7 +214,7 @@ fun JamScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "LIVE",
+                                    text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_live),
                                     color = liveGreen,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -220,7 +223,7 @@ fun JamScreen(
                         } else {
                             HeaderActionIcon(
                                 icon = Icons.Rounded.Dns,
-                                contentDescription = "Server settings",
+                                contentDescription = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_server_settings),
                                 onClick = { showAdvancedServer = !showAdvancedServer },
                             )
                         }
@@ -243,7 +246,7 @@ fun JamScreen(
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        // Segmented Action Bar: Join Room vs Create Room
+                        // Segmented Action Bar: Unisciti / Crea Stanza
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -264,7 +267,7 @@ fun JamScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = "Join Room",
+                                    text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_tab_join),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = if (setupModeIndex == 0) onJamAccent else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -280,7 +283,7 @@ fun JamScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = "Create Room",
+                                    text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_tab_create),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = if (setupModeIndex == 1) onJamAccent else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -292,7 +295,7 @@ fun JamScreen(
                         OutlinedTextField(
                             value = uiState.pendingDisplayName,
                             onValueChange = viewModel::setPendingDisplayName,
-                            label = { Text("Your Display Name") },
+                            label = { Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_display_name)) },
                             leadingIcon = {
                                 Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = jamAccent)
                             },
@@ -306,18 +309,8 @@ fun JamScreen(
                             ),
                         )
 
-                        // Mode Specific Form
+                        // Mode Specific Form (Pure direct link/code only — NO ALWAYS-ON ROOMS)
                         if (setupModeIndex == 0) {
-                            // ALWAYS-ON ROOMS (INDIA / WORLD)
-                            JamStationsList(
-                                accent = jamAccent,
-                                onAccent = onJamAccent,
-                                enabled = !uiState.isConnecting,
-                                onJoin = { viewModel.joinJamSession(it) },
-                                counts = roomCounts,
-                            )
-
-                            // JOIN ROOM FORM
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -325,9 +318,9 @@ fun JamScreen(
                             ) {
                                 OutlinedTextField(
                                     value = uiState.pendingInputCode,
-                                    onValueChange = { viewModel.setPendingCode(it.take(8)) },
-                                    label = { Text("Room Code") },
-                                    placeholder = { Text("e.g. WAVE01") },
+                                    onValueChange = { viewModel.setPendingCode(it.take(64)) },
+                                    label = { Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_room_code_or_link)) },
+                                    placeholder = { Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_room_code_hint)) },
                                     singleLine = true,
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.weight(1f),
@@ -355,7 +348,7 @@ fun JamScreen(
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier.height(54.dp),
                                 ) {
-                                    Text("Paste")
+                                    Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_paste))
                                 }
                             }
 
@@ -374,9 +367,9 @@ fun JamScreen(
                                 if (uiState.isConnecting) {
                                     ExpressiveInlineLoadingIndicator(size = 20.dp, color = onJamAccent)
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    Text("Connecting...", fontWeight = FontWeight.Bold)
+                                    Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_connecting), fontWeight = FontWeight.Bold)
                                 } else {
-                                    Text("Join Jam Room", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_join_btn), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 }
                             }
                         } else {
@@ -399,7 +392,7 @@ fun JamScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        text = "Collaborative",
+                                        text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_collab),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = if (isCollab) onJamAccent else MaterialTheme.colorScheme.onSurface,
@@ -415,7 +408,7 @@ fun JamScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        text = "Host Only",
+                                        text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_host_only),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = if (!isCollab) onJamAccent else MaterialTheme.colorScheme.onSurface,
@@ -438,11 +431,11 @@ fun JamScreen(
                                 if (uiState.isConnecting) {
                                     ExpressiveInlineLoadingIndicator(size = 20.dp, color = onJamAccent)
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    Text("Creating...", fontWeight = FontWeight.Bold)
+                                    Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_creating), fontWeight = FontWeight.Bold)
                                 } else {
                                     Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Create Jam Room", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_create_btn), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 }
                             }
                         }
@@ -966,7 +959,11 @@ fun JamScreen(
                                 Spacer(modifier = Modifier.height(12.dp))
 
                                 Text(
-                                    text = if (uiState.roomName.isEmpty()) "ROOM CODE" else "${uiState.roomName.uppercase()} · ROOM CODE",
+                                    text = if (uiState.roomName.isEmpty()) {
+                                        androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_room_code_label)
+                                    } else {
+                                        "${uiState.roomName.uppercase()} · ${androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_room_code_label)}"
+                                    },
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

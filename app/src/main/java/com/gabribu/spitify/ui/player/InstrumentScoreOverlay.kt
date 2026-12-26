@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,10 +29,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,13 +43,19 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -64,14 +75,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gabribu.spitify.R
+import com.gabribu.spitify.data.local.LyricsScoreColorMode
+import com.gabribu.spitify.data.local.ScoreScrollDirection
+import com.gabribu.spitify.data.local.ScoreStavesMode
 import com.gabribu.spitify.playback.ChordMatcher
 import com.gabribu.spitify.playback.DetectedChord
 import com.gabribu.spitify.playback.InstrumentKind
+import com.gabribu.spitify.playback.MetronomeEngine
 import com.gabribu.spitify.playback.MusicPlayer
 import com.gabribu.spitify.playback.MusicPlayerState
 import com.gabribu.spitify.playback.PlaybackProgressState
 import com.gabribu.spitify.playback.ProStudioAudioTelemetry
 import com.gabribu.spitify.playback.ProStudioSessionAnalyzer
+import com.gabribu.spitify.ui.common.MetronomeIcons
+import com.gabribu.spitify.ui.theme.LocalIsDarkTheme
 import com.gabribu.spitify.ui.theme.LiquidGlassPreset
 import com.gabribu.spitify.ui.theme.LiquidGlassSurface
 import com.gabribu.spitify.ui.theme.LocalLiquidGlass
@@ -104,14 +121,58 @@ internal fun InstrumentScoreOverlay(
     analyzer: ProStudioSessionAnalyzer,
     detectedBpm: Int,
     onClose: () -> Unit,
+    colorMode: LyricsScoreColorMode = LyricsScoreColorMode.ADAPTIVE,
+    stavesMode: ScoreStavesMode = ScoreStavesMode.AUTO,
+    scrollDirection: ScoreScrollDirection = ScoreScrollDirection.VERTICAL,
+    offsetMs: Long = 0L,
+    onSetOffsetMs: ((Long) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val track = state.current ?: return
     val telemetry by analyzer.telemetry.collectAsStateWithLifecycle()
     val progress by player.progressState.collectAsStateWithLifecycle()
     val playerForeground = LocalPlayerForeground.current
+    val isDark = LocalIsDarkTheme.current
     val haptics = LocalHapticFeedback.current
     val glassEnabled = LocalLiquidGlass.current
+
+    val metronomeEngine = remember { MetronomeEngine() }
+    var metronomeOn by remember { mutableStateOf(false) }
+    var showOverflowMenu by remember { mutableStateOf(false) }
+
+    val safeBpm = detectedBpm.coerceIn(60, 200)
+
+    LaunchedEffect(metronomeOn, safeBpm, state.isPlaying, track.videoId) {
+        if (metronomeOn && state.isPlaying) {
+            metronomeEngine.startSynced(player = player, bpm = safeBpm.toDouble())
+        } else {
+            metronomeEngine.stop()
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { metronomeEngine.stop() }
+    }
+
+    val effectiveInk = when (colorMode) {
+        LyricsScoreColorMode.WHITE -> Color.White
+        LyricsScoreColorMode.BLACK -> Color(0xFF121216)
+        LyricsScoreColorMode.ADAPTIVE -> if (isDark) Color.White else playerForeground
+    }
+    val surfaceTint = when (colorMode) {
+        LyricsScoreColorMode.BLACK -> Color.White.copy(alpha = if (glassEnabled) 0.56f else 0.72f)
+        LyricsScoreColorMode.WHITE -> Color.White.copy(alpha = if (glassEnabled) 0.14f else 0.22f)
+        LyricsScoreColorMode.ADAPTIVE -> if (isDark) {
+            Color.White.copy(alpha = if (glassEnabled) 0.14f else 0.20f)
+        } else {
+            Color.White.copy(alpha = if (glassEnabled) 0.44f else 0.62f)
+        }
+    }
+
+    val showDoubleStaff = when (stavesMode) {
+        ScoreStavesMode.DOUBLE -> true
+        ScoreStavesMode.SINGLE -> false
+        ScoreStavesMode.AUTO -> instrument == InstrumentKind.PIANO
+    }
 
     val timeline = remember(track.videoId, track.title, track.artist) {
         mutableStateListOf<TimedChordSnapshot>()
@@ -122,12 +183,14 @@ internal fun InstrumentScoreOverlay(
             ?: DetectedChord("C", 0, "", 0.5f, setOf(0, 4, 7), ChordMatcher.guitarVoicingFor("C", 0, ""))
     }
 
-    LaunchedEffect(activeChord.name, progress.positionMs / 1200L) {
+    val syncedPositionMs = (progress.positionMs + offsetMs).coerceAtLeast(0L)
+
+    LaunchedEffect(activeChord.name, syncedPositionMs / 1200L) {
         val last = timeline.lastOrNull()
         if (last == null || last.chordName != activeChord.name) {
             timeline.add(
                 TimedChordSnapshot(
-                    positionMs = progress.positionMs,
+                    positionMs = syncedPositionMs,
                     chordName = activeChord.name,
                     rootIndex = activeChord.rootIndex,
                     quality = activeChord.quality,
@@ -138,34 +201,77 @@ internal fun InstrumentScoreOverlay(
         }
     }
 
-    val safeBpm = detectedBpm.coerceIn(60, 200)
     val beatPeriodMs = 60_000f / safeBpm
-    val beatFloat = (progress.positionMs.coerceAtLeast(0L) / beatPeriodMs)
+    val beatFloat = (syncedPositionMs / beatPeriodMs)
     val beatIndex = beatFloat.toInt() % 4
     val beatPhase = beatFloat - beatFloat.toInt()
 
-    Column(
+    // Opaque blurred artwork backdrop prevents FullPlayer controls bleeding through the score
+    // while keeping the cover artwork bright and clearly visible behind Liquid Glass.
+    val backdropScrim = when (colorMode) {
+        LyricsScoreColorMode.BLACK -> Color.White.copy(alpha = 0.28f)
+        LyricsScoreColorMode.WHITE -> Color(0xFF0A0A12).copy(alpha = 0.34f)
+        LyricsScoreColorMode.ADAPTIVE -> if (isDark) {
+            Color(0xFF0A0A12).copy(alpha = 0.32f)
+        } else {
+            Color.White.copy(alpha = 0.22f)
+        }
+    }
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.28f))
+            .background(MaterialTheme.colorScheme.background)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = {},
-            )
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            ),
     ) {
-        // Top mini bar matching LyricsTopMiniControlsBar (artwork + instrument + Prev/Play-Pause/Next + Close)
+        if (!track.artworkUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = track.artworkUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(26.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(backdropScrim),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+        // Top mini bar matching Vocal Lyrics position + compact Liquid Glass Metronome + ⋮ offset menu
         InstrumentScoreTopBar(
             instrument = instrument,
             trackTitle = track.title,
             trackArtist = track.artist,
             track = track,
             isPlaying = state.isPlaying,
-            playerForeground = playerForeground,
+            playerForeground = effectiveInk,
+            metronomeOn = metronomeOn,
+            bpm = safeBpm,
+            onToggleMetronome = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                metronomeOn = !metronomeOn
+            },
+            offsetMs = offsetMs,
+            showOverflowMenu = showOverflowMenu,
+            onShowOverflowChange = { showOverflowMenu = it },
+            onAdjustOffsetMs = { delta ->
+                val clamped = (offsetMs + delta).coerceIn(-3_000L, 3_000L)
+                onSetOffsetMs?.invoke(clamped)
+            },
+            onResetOffset = { onSetOffsetMs?.invoke(0L) },
             onPrev = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 player.previous()
@@ -200,22 +306,22 @@ internal fun InstrumentScoreOverlay(
                 modifier = Modifier.weight(1.4f),
             )
             ScoreGlassChip(
-                label = "Tempo",
+                label = if (offsetMs != 0L) "Sync (${if (offsetMs > 0) "+" else ""}${offsetMs / 1000f}s)" else "Tempo",
                 value = "$safeBpm BPM • ${beatIndex + 1}/4",
                 highlighted = beatPhase < 0.25f && state.isPlaying,
                 modifier = Modifier.weight(1.1f),
             )
         }
 
-        // Synchronized per-instrument visual notation surface
+        // Translucent Liquid Glass musical notation canvas over bright artwork backdrop
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = Color(0xFF0C1018).copy(alpha = if (glassEnabled) 0.56f else 0.78f),
-            contentColor = Color.White,
+            color = surfaceTint,
+            contentColor = effectiveInk,
             border = BorderStroke(
                 1.dp,
                 Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.08f)),
+                    listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.14f)),
                 ),
             ),
             modifier = Modifier
@@ -223,13 +329,34 @@ internal fun InstrumentScoreOverlay(
                 .fillMaxWidth()
                 .liquidGlassChrome(RoundedCornerShape(28.dp), glassEnabled, LiquidGlassPreset.Card),
         ) {
-            Column(
-                modifier = Modifier
+            val contentModifier = if (scrollDirection == ScoreScrollDirection.HORIZONTAL) {
+                Modifier
+                    .fillMaxSize()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(18.dp)
+            } else {
+                Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(18.dp),
+                    .padding(18.dp)
+            }
+            Column(
+                modifier = contentModifier,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                // Live musical staff (grand staff / doppio pentagramma for Piano or DOUBLE mode)
+                MusicalStaffCanvas(
+                    chord = activeChord,
+                    timeline = timeline,
+                    beatFloat = beatFloat,
+                    doubleStaff = showDoubleStaff,
+                    ink = effectiveInk,
+                    accent = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .let { m -> if (scrollDirection == ScoreScrollDirection.HORIZONTAL) m.width(680.dp) else m.fillMaxWidth() }
+                        .height(if (showDoubleStaff) 196.dp else 112.dp),
+                )
+
                 when (instrument) {
                     InstrumentKind.VOCALS -> VocalsScoreView(activeChord, telemetry, beatIndex, state.isPlaying)
                     InstrumentKind.GUITAR -> GuitarTabScoreView(activeChord, telemetry, timeline, beatIndex, beatPhase)
@@ -240,7 +367,7 @@ internal fun InstrumentScoreOverlay(
                 }
 
                 // Synchronized chord & measure progression strip
-                ChordTimelineStrip(timeline = timeline, currentPositionMs = progress.positionMs, beatIndex = beatIndex)
+                ChordTimelineStrip(timeline = timeline, currentPositionMs = syncedPositionMs, beatIndex = beatIndex)
             }
         }
 
@@ -249,6 +376,92 @@ internal fun InstrumentScoreOverlay(
             progress = progress,
             onSeek = player::seekTo,
         )
+        }
+    }
+}
+
+@Composable
+private fun MusicalStaffCanvas(
+    chord: DetectedChord,
+    timeline: List<TimedChordSnapshot>,
+    beatFloat: Float,
+    doubleStaff: Boolean,
+    ink: Color,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    val notes = remember(timeline.toList(), chord.name) {
+        if (timeline.isNotEmpty()) timeline.takeLast(8).map { it.rootIndex } else listOf(chord.rootIndex)
+    }
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val lineColor = ink.copy(alpha = 0.45f)
+        val staffGap = 10.dp.toPx()
+
+        fun drawFiveLines(topY: Float) {
+            for (i in 0 until 5) {
+                val y = topY + i * staffGap
+                drawLine(
+                    color = lineColor,
+                    start = Offset(12.dp.toPx(), y),
+                    end = Offset(w - 12.dp.toPx(), y),
+                    strokeWidth = 1.2.dp.toPx(),
+                )
+            }
+        }
+
+        val trebleTop = if (doubleStaff) h * 0.12f else h * 0.24f
+        drawFiveLines(trebleTop)
+        if (doubleStaff) {
+            val bassTop = h * 0.56f
+            drawFiveLines(bassTop)
+            // Grand staff brace vertical bar
+            drawLine(
+                color = ink.copy(alpha = 0.72f),
+                start = Offset(12.dp.toPx(), trebleTop),
+                end = Offset(12.dp.toPx(), bassTop + 4 * staffGap),
+                strokeWidth = 2.6.dp.toPx(),
+            )
+        }
+
+        val playheadX = w * 0.30f + ((beatFloat % 4f) / 4f) * (w * 0.55f)
+        drawLine(
+            color = accent.copy(alpha = 0.85f),
+            start = Offset(playheadX, 6.dp.toPx()),
+            end = Offset(playheadX, h - 6.dp.toPx()),
+            strokeWidth = 2.dp.toPx(),
+        )
+
+        val count = notes.size.coerceAtLeast(1)
+        notes.forEachIndexed { idx, root ->
+            val x = 36.dp.toPx() + (idx.toFloat() / count.coerceAtLeast(1)) * (w - 64.dp.toPx())
+            val degree = root % 7
+            val yTreble = trebleTop + (4 - (degree % 5)) * staffGap * 0.65f + staffGap * 0.4f
+            val isActive = idx == notes.lastIndex
+            drawCircle(
+                color = if (isActive) accent else ink,
+                radius = if (isActive) 6.5.dp.toPx() else 5.2.dp.toPx(),
+                center = Offset(x, yTreble),
+            )
+            // Stem
+            drawLine(
+                color = if (isActive) accent else ink,
+                start = Offset(x + 5.dp.toPx(), yTreble),
+                end = Offset(x + 5.dp.toPx(), yTreble - 22.dp.toPx()),
+                strokeWidth = 1.6.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+            if (doubleStaff) {
+                val bassTop = h * 0.56f
+                val yBass = bassTop + (4 - ((degree + 2) % 5)) * staffGap * 0.65f + staffGap * 0.4f
+                drawCircle(
+                    color = if (isActive) accent else ink.copy(alpha = 0.86f),
+                    radius = if (isActive) 6.2.dp.toPx() else 5.dp.toPx(),
+                    center = Offset(x, yBass),
+                )
+            }
+        }
     }
 }
 
@@ -260,6 +473,14 @@ private fun InstrumentScoreTopBar(
     track: com.gabribu.spitify.playback.PlayableTrack,
     isPlaying: Boolean,
     playerForeground: Color,
+    metronomeOn: Boolean,
+    bpm: Int,
+    onToggleMetronome: () -> Unit,
+    offsetMs: Long,
+    showOverflowMenu: Boolean,
+    onShowOverflowChange: (Boolean) -> Unit,
+    onAdjustOffsetMs: (Long) -> Unit,
+    onResetOffset: () -> Unit,
     onPrev: () -> Unit,
     onTogglePlay: () -> Unit,
     onNext: () -> Unit,
@@ -268,9 +489,9 @@ private fun InstrumentScoreTopBar(
     val glassEnabled = LocalLiquidGlass.current
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = liquidGlassContainerColor(Color(0xFF10131C).copy(alpha = 0.56f)),
+        color = liquidGlassContainerColor(Color(0xFF10131C).copy(alpha = 0.36f)),
         contentColor = Color.White,
-        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.22f)),
+        border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.28f)),
         modifier = Modifier
             .fillMaxWidth()
             .liquidGlassChrome(RoundedCornerShape(22.dp), glassEnabled, LiquidGlassPreset.FloatingControls),
@@ -280,11 +501,11 @@ private fun InstrumentScoreTopBar(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             PlayerArtwork(
                 track = track,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(38.dp),
                 corner = 10.dp,
                 decodeSizePx = 128,
             )
@@ -300,23 +521,76 @@ private fun InstrumentScoreTopBar(
                 Text(
                     text = "$trackTitle — $trackArtist",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.86f),
+                    color = Color.White.copy(alpha = 0.90f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onPrev, modifier = Modifier.size(34.dp)) {
+            // Compact Liquid Glass PCM Metronome toggle
+            LiquidGlassSurface(
+                onClick = onToggleMetronome,
+                shape = CircleShape,
+                color = liquidGlassContainerColor(
+                    if (metronomeOn) MaterialTheme.colorScheme.primary.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.14f),
+                ),
+                contentColor = Color.White,
+                glassModifier = Modifier.liquidGlassChrome(CircleShape, glassEnabled, LiquidGlassPreset.FloatingControls),
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = MetronomeIcons.Metronome,
+                        contentDescription = "Metronomo $bpm BPM",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            IconButton(onClick = onPrev, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Rounded.SkipPrevious, contentDescription = stringResource(R.string.desc_previous), tint = playerForeground)
             }
-            IconButton(onClick = onTogglePlay, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onTogglePlay, modifier = Modifier.size(34.dp)) {
                 Icon(
                     if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = if (isPlaying) "Pausa" else "Riproduci",
                     tint = playerForeground,
                 )
             }
-            IconButton(onClick = onNext, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onNext, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.desc_next), tint = playerForeground)
+            }
+            Box {
+                IconButton(onClick = { onShowOverflowChange(true) }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "Anticipa o Ritarda", tint = Color.White)
+                }
+                DropdownMenu(
+                    expanded = showOverflowMenu,
+                    onDismissRequest = { onShowOverflowChange(false) },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Anticipa (-0.5s)  •  att. ${offsetMs / 1000f}s") },
+                        onClick = { onAdjustOffsetMs(-500L) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Ritarda (+0.5s)") },
+                        onClick = { onAdjustOffsetMs(500L) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Anticipa max (-3.0s)") },
+                        onClick = { onAdjustOffsetMs(-3_000L) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Ritarda max (+3.0s)") },
+                        onClick = { onAdjustOffsetMs(3_000L) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Azzera offset (0.0s)") },
+                        onClick = {
+                            onResetOffset()
+                            onShowOverflowChange(false)
+                        },
+                    )
+                }
             }
             LiquidGlassSurface(
                 onClick = onClose,
@@ -324,7 +598,7 @@ private fun InstrumentScoreTopBar(
                 color = liquidGlassContainerColor(Color.White.copy(alpha = 0.16f)),
                 contentColor = Color.White,
                 glassModifier = Modifier.liquidGlassChrome(CircleShape, glassEnabled, LiquidGlassPreset.FloatingControls),
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(34.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Close, contentDescription = "Chiudi partitura", modifier = Modifier.size(18.dp))

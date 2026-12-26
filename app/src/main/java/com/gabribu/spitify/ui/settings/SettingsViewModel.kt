@@ -943,6 +943,18 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update lyrics scroll mode") {
             settingsPreferences.setLyricsScrollMode(mode)
         }
+    fun setLyricsScoreColorMode(mode: com.gabribu.spitify.data.local.LyricsScoreColorMode) =
+        launchSettingsAction("update lyrics & score color mode") {
+            settingsPreferences.setLyricsScoreColorMode(mode)
+        }
+    fun setScoreStavesMode(mode: com.gabribu.spitify.data.local.ScoreStavesMode) =
+        launchSettingsAction("update score staves mode") {
+            settingsPreferences.setScoreStavesMode(mode)
+        }
+    fun setScoreScrollDirection(direction: com.gabribu.spitify.data.local.ScoreScrollDirection) =
+        launchSettingsAction("update score scroll direction") {
+            settingsPreferences.setScoreScrollDirection(direction)
+        }
     fun setLyricsCentered(centered: Boolean) =
         launchSettingsAction("update lyrics alignment") {
             settingsPreferences.setLyricsCentered(centered)

@@ -158,9 +158,9 @@ internal fun LocalStatsBanner(
         ) {
             Text(
                 if (isOfflineFallback) {
-                    "Last.fm unreachable \u2014 showing local plays \u00b7 Tap to retry"
+                    stringResource(R.string.stats_offline_retry)
                 } else {
-                    "Connect Last.fm in Settings to sync global scrobbles"
+                    stringResource(R.string.stats_connect_lastfm)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -179,7 +179,7 @@ internal fun PodiumSection(
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (artists.isNotEmpty()) {
-            PodiumSectionTitle("Top Artists")
+            PodiumSectionTitle(stringResource(R.string.stats_top_artists))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(horizontal = 2.dp),
@@ -190,7 +190,7 @@ internal fun PodiumSection(
             }
         }
         if (albums.isNotEmpty()) {
-            PodiumSectionTitle("Top Albums")
+            PodiumSectionTitle(stringResource(R.string.stats_top_albums))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(horizontal = 2.dp),
@@ -201,7 +201,7 @@ internal fun PodiumSection(
             }
         }
         if (tags.isNotEmpty()) {
-            PodiumSectionTitle("Genres")
+            PodiumSectionTitle(stringResource(R.string.stats_genres))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(horizontal = 2.dp),
@@ -384,9 +384,9 @@ internal fun StatsCard(
                 Spacer(Modifier.height(12.dp))
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatPill("Tracks", trackCount, Modifier.weight(1f))
-                    StatPill("Artists", artistCount, Modifier.weight(1f))
-                    StatPill("Albums", albumCount, Modifier.weight(1f))
+                    StatPill(stringResource(R.string.stats_tracks), trackCount, Modifier.weight(1f))
+                    StatPill(stringResource(R.string.stats_artists), artistCount, Modifier.weight(1f))
+                    StatPill(stringResource(R.string.stats_albums), albumCount, Modifier.weight(1f))
                 }
             }
         }
@@ -482,9 +482,9 @@ internal fun StatsCompactRow(
                     )
                 }
             }
-            CompactStat("Tracks", trackCount, Modifier.weight(1f))
-            CompactStat("Artists", artistCount, Modifier.weight(1f))
-            CompactStat("Albums", albumCount, Modifier.weight(1f))
+            CompactStat(stringResource(R.string.stats_tracks), trackCount, Modifier.weight(1f))
+            CompactStat(stringResource(R.string.stats_artists), artistCount, Modifier.weight(1f))
+            CompactStat(stringResource(R.string.stats_albums), albumCount, Modifier.weight(1f))
             Surface(
                 shape = ExpressivePillShape,
                 color = MaterialTheme.colorScheme.primary,

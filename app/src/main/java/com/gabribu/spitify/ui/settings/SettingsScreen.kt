@@ -1960,8 +1960,8 @@ fun SettingsScreen(
                     SettingsTab.LYRICS -> {
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel("Lyrics & Sync")
-                    SettingsGroup(rowCount = 7) { index, position ->
+                    SectionLabel("Testi & Spartiti")
+                    SettingsGroup(rowCount = 10) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Lyrics,
@@ -2035,6 +2035,59 @@ fun SettingsScreen(
                                 onClick = { showLyricsOffsetDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_offset"),
+                            )
+                            6 -> SettingsActionCard(
+                                icon = Icons.Rounded.Palette,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_score_color),
+                                subtitle = stringResource(
+                                    when (misc.lyricsScoreColorMode) {
+                                        com.gabribu.spitify.data.local.LyricsScoreColorMode.WHITE -> R.string.color_white
+                                        com.gabribu.spitify.data.local.LyricsScoreColorMode.BLACK -> R.string.color_black
+                                        com.gabribu.spitify.data.local.LyricsScoreColorMode.ADAPTIVE -> R.string.color_adaptive
+                                    },
+                                ),
+                                onClick = {
+                                    val all = com.gabribu.spitify.data.local.LyricsScoreColorMode.entries
+                                    viewModel.setLyricsScoreColorMode(all[(all.indexOf(misc.lyricsScoreColorMode) + 1) % all.size])
+                                },
+                                position = position,
+                            )
+                            7 -> SettingsActionCard(
+                                icon = Icons.Rounded.GraphicEq,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = stringResource(R.string.settings_score_staves),
+                                subtitle = stringResource(
+                                    when (misc.scoreStavesMode) {
+                                        com.gabribu.spitify.data.local.ScoreStavesMode.AUTO -> R.string.staves_auto
+                                        com.gabribu.spitify.data.local.ScoreStavesMode.SINGLE -> R.string.staves_single
+                                        com.gabribu.spitify.data.local.ScoreStavesMode.DOUBLE -> R.string.staves_double
+                                    },
+                                ),
+                                onClick = {
+                                    val all = com.gabribu.spitify.data.local.ScoreStavesMode.entries
+                                    viewModel.setScoreStavesMode(all[(all.indexOf(misc.scoreStavesMode) + 1) % all.size])
+                                },
+                                position = position,
+                            )
+                            8 -> SettingsActionCard(
+                                icon = Icons.Rounded.FormatListBulleted,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.settings_score_direction),
+                                subtitle = stringResource(
+                                    when (misc.scoreScrollDirection) {
+                                        com.gabribu.spitify.data.local.ScoreScrollDirection.VERTICAL -> R.string.dir_vertical
+                                        com.gabribu.spitify.data.local.ScoreScrollDirection.HORIZONTAL -> R.string.dir_horizontal
+                                    },
+                                ),
+                                onClick = {
+                                    val all = com.gabribu.spitify.data.local.ScoreScrollDirection.entries
+                                    viewModel.setScoreScrollDirection(all[(all.indexOf(misc.scoreScrollDirection) + 1) % all.size])
+                                },
+                                position = position,
                             )
                             else -> SettingsActionCard(
                                 icon = Icons.Rounded.Translate,

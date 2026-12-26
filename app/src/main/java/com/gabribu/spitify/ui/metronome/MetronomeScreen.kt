@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -239,9 +240,10 @@ fun MetronomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(bottom = FloatingNavDefaults.contentBottomPadding() + 24.dp)
+                .padding(bottom = maxOf(160.dp, FloatingNavDefaults.contentBottomPadding() + 24.dp))
                 .adaptiveContentWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -600,9 +602,9 @@ fun MetronomeScreen(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Time Signature Picker (Misura)
+                    // Unified Misure header (Time Signature + Suddivisioni on two rows)
                     Text(
-                        text = "Misura (Time Signature)",
+                        text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.metro_measures),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -639,22 +641,15 @@ fun MetronomeScreen(
                         }
                     }
 
-                    // Suddivisioni
-                    Text(
-                        text = "Suddivisioni Ritmiche",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf(
-                            Subdivision.QUARTER to "Quarti (¼)",
-                            Subdivision.EIGHTH to "Ottavi (⅛)",
-                            Subdivision.TRIPLET to "Terzine (⅜)",
-                            Subdivision.SIXTEENTH to "16mi (⅟₁₆)"
+                            Subdivision.QUARTER to "¼",
+                            Subdivision.EIGHTH to "⅛",
+                            Subdivision.TRIPLET to "⅜",
+                            Subdivision.SIXTEENTH to "⅟₁₆"
                         ).forEach { (sub, label) ->
                             val selected = subdivision == sub
 
@@ -701,7 +696,7 @@ fun MetronomeScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text(
-                        text = "Allenamento & Timbro",
+                        text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.metro_training_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -896,7 +891,9 @@ fun MetronomeScreen(
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = if (metronomeRunning) "FERMA METRONOMO" else "AVVIA METRONOMO",
+                        text = androidx.compose.ui.res.stringResource(
+                            if (metronomeRunning) com.gabribu.spitify.R.string.metro_stop else com.gabribu.spitify.R.string.metro_start,
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (metronomeRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
