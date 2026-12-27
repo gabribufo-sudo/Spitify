@@ -193,6 +193,9 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Dynamic App Icon Launcher Aliases -->
@@ -326,7 +329,13 @@
             </intent-filter>
         </receiver>
 
-                <!-- 1. Spitify Wrapped (2x2) -->
+                <!-- RemoteViewsService for Preferiti a Scorrimento ListView -->
+        <service
+            android:name=".widget.FavoritesRemoteViewsService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
+        <!-- 1. Spitify Wrapped (2x2) -->
         <receiver
             android:name=".widget.WrappedPartyWidgetReceiver"
             android:exported="false"

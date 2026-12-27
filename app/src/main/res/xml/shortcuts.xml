@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="favorites"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_logo"
+        android:shortcutShortLabel="@string/widget_quick_favorites">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="${applicationId}"
+            android:targetClass="com.gabribu.spitify.MainShellActivity">
+            <extra android:name="nav_target" android:value="favorites" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="shazam"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_logo"
+        android:shortcutShortLabel="@string/widget_shazam_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="${applicationId}"
+            android:targetClass="com.gabribu.spitify.ui.recognition.WidgetRecognitionActivity">
+            <extra android:name="autoStart" android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>
