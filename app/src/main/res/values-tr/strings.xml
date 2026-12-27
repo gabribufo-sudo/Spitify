@@ -1194,6 +1194,7 @@
     <string name="home_audiobooks_empty">Search or open audiobooks from your library</string>
     <string name="home_chip_all">Tümü</string>
     <string name="home_chip_audiobooks">Sesli Kitaplar</string>
+    <string name="home_chip_friends">Arkadaşlar</string>
     <string name="home_chip_music">Müzik</string>
     <string name="home_chip_podcasts">Podcast</string>
     <string name="home_chip_wrapped">Wrapped</string>

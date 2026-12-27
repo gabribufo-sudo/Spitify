@@ -1450,6 +1450,7 @@
     <string name="home_audiobooks_empty">Explora audiolibros en tu biblioteca</string>
     <string name="home_chip_all">Todos</string>
     <string name="home_chip_audiobooks">Audiolibros</string>
+    <string name="home_chip_friends">Amigos</string>
     <string name="home_chip_music">Música</string>
     <string name="home_chip_podcasts">Podcasts</string>
     <string name="home_chip_wrapped">Wrapped</string>

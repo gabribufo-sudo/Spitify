@@ -208,6 +208,7 @@ fun FeedScreen(
     onOpenPodcastShow: (String) -> Unit = {},
     onOpenYouTubeLogin: () -> Unit = {},
     onOpenWrapped: () -> Unit = {},
+    onOpenWrappedParty: (selectedFriendIds: List<String>) -> Unit = {},
     onOpenJam: () -> Unit = {},
     feedTapEvents: SharedFlow<Unit>? = null,
     viewModel: FeedViewModel = hiltViewModel(),
@@ -215,7 +216,7 @@ fun FeedScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var isWrappedHubActive by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    var isAudiobooksActive by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var isFriendsActive by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val musicRecommendations = remember(state.chipShelves) {
         state.chipShelves.asSequence()
             .flatMap { it.items.asSequence() }
@@ -223,10 +224,10 @@ fun FeedScreen(
             .map { it.track }
             .toList()
     }
-    BackHandler(enabled = state.selectedChip != null || isWrappedHubActive || isAudiobooksActive) {
+    BackHandler(enabled = state.selectedChip != null || isWrappedHubActive || isFriendsActive) {
         when {
             isWrappedHubActive -> isWrappedHubActive = false
-            isAudiobooksActive -> isAudiobooksActive = false
+            isFriendsActive -> isFriendsActive = false
             else -> viewModel.selectChip(null)
         }
     }
@@ -788,50 +789,13 @@ fun FeedScreen(
                             }
                         },
                     )
-                } else if (isAudiobooksActive) {
-                    val audiobookTracks = remember(combinedQuickPicks, musicRecommendations) {
-                        (combinedQuickPicks + musicRecommendations).filter {
-                            it.title.contains("book", ignoreCase = true) ||
-                                it.title.contains("libro", ignoreCase = true) ||
-                                it.title.contains("story", ignoreCase = true) ||
-                                it.album.orEmpty().contains("audiobook", ignoreCase = true)
-                        }
-                    }
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
-                        contentPadding = PaddingValues(top = 12.dp + listTopInset, bottom = FloatingNavDefaults.contentBottomPadding()),
-                    ) {
-                        if (audiobookTracks.isEmpty()) {
-                            item(key = "audiobooks_empty") {
-                                Text(
-                                    text = stringResource(R.string.home_audiobooks_empty),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 64.dp),
-                                )
-                            }
-                        } else {
-                            itemsIndexed(audiobookTracks, key = { _, t -> "ab_${t.videoId}" }) { idx, track ->
-                                ExpressiveGroupTrackRow(
-                                    title = track.title,
-                                    subtitle = track.artist,
-                                    position = groupPositionFor(idx, audiobookTracks.size),
-                                    onClick = { viewModel.playTracksQueue(audiobookTracks, idx, "Audiobooks") },
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 1.5.dp),
-                                    leading = {
-                                        ArtworkImage(
-                                            name = track.title,
-                                            artist = track.artist,
-                                            embeddedUrl = track.artworkUrl,
-                                            fallbackIcon = Icons.Rounded.MusicNote,
-                                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                    }
+                } else if (isFriendsActive) {
+                    com.gabribu.spitify.ui.friends.AmicizieTabContent(
+                        listTopInset = listTopInset,
+                        onStartJam = { onOpenJam() },
+                        onStartWrappedParty = onOpenWrappedParty,
+                        onOpenFriendProfile = onOpenFriendProfile,
+                    )
                 } else LazyColumn(
                     state = listState,
                     modifier = Modifier
@@ -1782,7 +1746,7 @@ fun FeedScreen(
                     }
                 },
             )
-            // Always show the 5 localized Home filter chips: Tutti | Musica | Podcast | Audiolibri | Wrapped
+            // Always show the 5 localized Home filter chips: Tutti | Musica | Podcast | Amici | Wrapped
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -1792,18 +1756,18 @@ fun FeedScreen(
                     chips = state.homeChips,
                     selectedChip = state.selectedChip,
                     isWrappedSelected = isWrappedHubActive,
-                    isAudiobooksSelected = isAudiobooksActive,
+                    isFriendsSelected = isFriendsActive,
                     onChipClick = { chip ->
                         isWrappedHubActive = false
-                        isAudiobooksActive = false
+                        isFriendsActive = false
                         viewModel.onHomeChipSelected(chip)
                     },
-                    onAudiobooksClick = {
+                    onFriendsClick = {
                         isWrappedHubActive = false
-                        isAudiobooksActive = true
+                        isFriendsActive = true
                     },
                     onWrappedClick = {
-                        isAudiobooksActive = false
+                        isFriendsActive = false
                         isWrappedHubActive = true
                     },
                 )

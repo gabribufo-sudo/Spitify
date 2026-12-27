@@ -1030,6 +1030,11 @@ fun JamScreen(
                                         Text("Share Invite")
                                     }
                                 }
+
+                                com.gabribu.spitify.ui.friends.JamInviteFriendsSection(
+                                    roomCode = uiState.roomCode,
+                                    inviteLink = "spitify://jam?code=${uiState.roomCode}",
+                                )
                             }
                         }
 

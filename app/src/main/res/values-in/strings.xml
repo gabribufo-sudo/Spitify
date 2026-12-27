@@ -1083,6 +1083,7 @@
     <string name="home_audiobooks_empty">Search or open audiobooks from your library</string>
     <string name="home_chip_all">Semua</string>
     <string name="home_chip_audiobooks">Buku Audio</string>
+    <string name="home_chip_friends">Teman</string>
     <string name="home_chip_music">Musik</string>
     <string name="home_chip_podcasts">Podcast</string>
     <string name="home_chip_wrapped">Wrapped</string>

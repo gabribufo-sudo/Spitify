@@ -263,6 +263,9 @@ private fun KeptShell(
                 onOpenWrapped = {
                     navController.navigate(Screen.SpitifyWrapped.route) { launchSingleTop = true }
                 },
+                onOpenWrappedParty = { ids ->
+                    navController.navigate(Screen.WrappedParty.createRoute(ids)) { launchSingleTop = true }
+                },
                 onOpenSearch = { navController.navigate(Screen.Search.createRoute()) },
                 onOpenDiscover = { navController.navigate(Screen.Discover.route) },
                 onOpenGenres = { navController.navigate(Screen.Genres.route) },
@@ -529,7 +532,27 @@ private fun RootNavHost(navController: NavHostController) {
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 com.gabribu.spitify.ui.stats.SpitifyWrappedScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
+                    onOpenJam = { navController.navigate(Screen.WrappedParty.createRoute()) },
+                )
+            }
+        }
+
+        composable(
+            route = Screen.WrappedParty.route,
+            arguments = listOf(
+                androidx.navigation.navArgument("ids") {
+                    type = androidx.navigation.NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { backStackEntry ->
+            val rawIds = backStackEntry.arguments?.getString("ids").orEmpty()
+            val selectedIds = rawIds.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.gabribu.spitify.ui.stats.WrappedPartyScreen(
+                    selectedFriendIds = selectedIds,
+                    onBack = { navController.safePopBackStack(backStackEntry) },
                 )
             }
         }

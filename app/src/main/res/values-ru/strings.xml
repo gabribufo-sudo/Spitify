@@ -1083,6 +1083,7 @@
     <string name="home_audiobooks_empty">Search or open audiobooks from your library</string>
     <string name="home_chip_all">Все</string>
     <string name="home_chip_audiobooks">Аудиокниги</string>
+    <string name="home_chip_friends">Друзья</string>
     <string name="home_chip_music">Музыка</string>
     <string name="home_chip_podcasts">Подкасты</string>
     <string name="home_chip_wrapped">Wrapped</string>

@@ -568,6 +568,11 @@ fun SpitifyJamSheet(
                             }
                         }
 
+                        com.gabribu.spitify.ui.friends.JamInviteFriendsSection(
+                            roomCode = uiState.roomCode,
+                            inviteLink = directLink,
+                        )
+
                         // Room Mode toggle (Host can live-toggle between Collaborative and Host-Only)
                         if (uiState.isHost) {
                             Row(

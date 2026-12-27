@@ -1083,6 +1083,7 @@
     <string name="home_audiobooks_empty">Search or open audiobooks from your library</string>
     <string name="home_chip_all">전체</string>
     <string name="home_chip_audiobooks">오디오북</string>
+    <string name="home_chip_friends">친구</string>
     <string name="home_chip_music">음악</string>
     <string name="home_chip_podcasts">팟캐스트</string>
     <string name="home_chip_wrapped">Wrapped</string>

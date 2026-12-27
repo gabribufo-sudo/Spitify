@@ -473,16 +473,16 @@ internal fun PinnedChipsBar(
     chips: List<HomeChip>,
     selectedChip: HomeChip?,
     isWrappedSelected: Boolean = false,
-    isAudiobooksSelected: Boolean = false,
+    isFriendsSelected: Boolean = false,
     onChipClick: (HomeChip?) -> Unit,
-    onAudiobooksClick: () -> Unit = {},
+    onFriendsClick: () -> Unit = {},
     onWrappedClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
-    val isAllSelected = !isWrappedSelected && !isAudiobooksSelected && selectedChip == null
-    val isMusicSelected = !isWrappedSelected && !isAudiobooksSelected && selectedChip?.title.equals("Music", ignoreCase = true)
-    val isPodcastsSelected = !isWrappedSelected && !isAudiobooksSelected && selectedChip?.title.equals("Podcasts", ignoreCase = true)
+    val isAllSelected = !isWrappedSelected && !isFriendsSelected && selectedChip == null
+    val isMusicSelected = !isWrappedSelected && !isFriendsSelected && selectedChip?.title.equals("Music", ignoreCase = true)
+    val isPodcastsSelected = !isWrappedSelected && !isFriendsSelected && selectedChip?.title.equals("Podcasts", ignoreCase = true)
     val musicChip = remember(chips) {
         chips.firstOrNull { it.title.equals("Music", ignoreCase = true) } ?: HomeChip(title = "Music")
     }
@@ -576,23 +576,23 @@ internal fun PinnedChipsBar(
                     }
                 }
             }
-            item(key = "chip_audiobooks") {
+            item(key = "chip_friends") {
                 val bg by androidx.compose.animation.animateColorAsState(
-                    if (isAudiobooksSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    label = "audioBg",
+                    if (isFriendsSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                    label = "friendsBg",
                 )
                 val fg by androidx.compose.animation.animateColorAsState(
-                    if (isAudiobooksSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "audioFg",
+                    if (isFriendsSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "friendsFg",
                 )
                 Surface(
-                    onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAudiobooksClick() },
+                    onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onFriendsClick() },
                     shape = RoundedCornerShape(16.dp),
                     color = bg,
                     modifier = Modifier.height(36.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)) {
-                        Text(stringResource(R.string.home_chip_audiobooks), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isAudiobooksSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
+                        Text(stringResource(R.string.home_chip_friends), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isFriendsSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
                     }
                 }
             }

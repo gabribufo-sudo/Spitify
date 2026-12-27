@@ -1087,6 +1087,7 @@
     <string name="home_audiobooks_empty">Search or open audiobooks from your library</string>
     <string name="home_chip_all">सभी</string>
     <string name="home_chip_audiobooks">ऑडियोबुक</string>
+    <string name="home_chip_friends">दोस्त</string>
     <string name="home_chip_music">संगीत</string>
     <string name="home_chip_podcasts">पॉडकास्ट</string>
     <string name="home_chip_wrapped">Wrapped</string>

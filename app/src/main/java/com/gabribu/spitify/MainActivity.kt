@@ -61,6 +61,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     @Inject
     lateinit var musicPlayer: dagger.Lazy<com.gabribu.spitify.playback.MusicPlayer>
 
+    @Inject
+    lateinit var friendsRepository: dagger.Lazy<com.gabribu.spitify.data.friends.FriendsRepository>
+
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         if (isGranted) {
             lifecycleScope.launch(Dispatchers.IO) {
@@ -206,7 +209,8 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         currentRoute == Screen.YouTubeLogin.route
 
                     val hideFullscreenChrome = isJamScreen ||
-                        currentRoute?.startsWith(Screen.SpitifyWrapped.route) == true
+                        currentRoute?.startsWith(Screen.SpitifyWrapped.route) == true ||
+                        currentRoute?.startsWith("wrapped_party") == true
 
                     val artworkVm: ArtworkViewModel = hiltViewModel()
                     val artworkCellular by artworkVm.isCellular.collectAsStateWithLifecycle()
@@ -365,6 +369,25 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             return
         }
         val uri = intent.data
+        val isFriendDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && uri?.host == "friend") ||
+            ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) &&
+                uri?.getQueryParameter("spitify_friend") == "1")
+        if (isFriendDeepLink) {
+            val friendUri = uri
+            lifecycleScope.launch(Dispatchers.IO) {
+                val added = runCatching { friendsRepository.get().addFromUri(friendUri) }.getOrNull()
+                if (added != null) {
+                    launch(Dispatchers.Main) {
+                        android.widget.Toast.makeText(
+                            this@MainShellActivity,
+                            getString(R.string.friends_added_toast, added.displayName),
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            }
+            return
+        }
         val isJamDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && (uri?.host == "jam" || uri?.host == "sync")) ||
             ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) && (uri?.host == "jam.clashgram.org" || uri?.host == "jam.clashprojects.qd.je"))
         if (isJamDeepLink) {

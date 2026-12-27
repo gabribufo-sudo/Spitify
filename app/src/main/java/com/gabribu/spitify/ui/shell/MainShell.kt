@@ -243,6 +243,7 @@ private fun <T> navSpring() = spring<T>(dampingRatio = 0.82f, stiffness = 420f)
 fun MainShell(
     onOpenSettings: () -> Unit,
     onOpenWrapped: () -> Unit = {},
+    onOpenWrappedParty: (selectedFriendIds: List<String>) -> Unit = {},
     onOpenSearch: () -> Unit,
     onOpenDiscover: () -> Unit,
     onOpenGenres: () -> Unit,
@@ -483,6 +484,7 @@ fun MainShell(
                             onOpenPodcastShow = onOpenPodcastShow,
                             onOpenYouTubeLogin = onOpenYouTubeLogin,
                             onOpenWrapped = onOpenWrapped,
+                            onOpenWrappedParty = onOpenWrappedParty,
                             onOpenJam = { showJamSheet = true },
                             feedTapEvents = feedTapEvents,
                         )

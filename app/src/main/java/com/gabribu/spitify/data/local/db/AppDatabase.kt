@@ -15,8 +15,9 @@ import com.gabribu.spitify.data.podcast.PodcastProgressEntity
         ListeningHistoryEntity::class,
         RelatedGraphEdgeEntity::class,
         PodcastProgressEntity::class,
+        com.gabribu.spitify.data.friends.SpitifyFriendEntity::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,5 +29,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun listeningHistoryDao(): ListeningHistoryDao
     abstract fun relatedGraphDao(): RelatedGraphDao
     abstract fun podcastProgressDao(): PodcastProgressDao
+    abstract fun spitifyFriendDao(): com.gabribu.spitify.data.friends.SpitifyFriendDao
 }
 

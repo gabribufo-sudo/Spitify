@@ -338,6 +338,7 @@ object DatabaseModule {
                 migration13To14,
                 migration14To15,
                 com.gabribu.spitify.data.local.db.LISTENING_HISTORY_MIGRATION,
+                com.gabribu.spitify.data.friends.SPITIFY_FRIENDS_MIGRATION,
             )
             .build()
 
@@ -378,6 +379,11 @@ object DatabaseModule {
     @Singleton
     fun providePodcastProgressDao(database: AppDatabase): PodcastProgressDao =
         database.podcastProgressDao()
+
+    @Provides
+    @Singleton
+    fun provideSpitifyFriendDao(database: AppDatabase): com.gabribu.spitify.data.friends.SpitifyFriendDao =
+        database.spitifyFriendDao()
 
     @Provides
     @Singleton

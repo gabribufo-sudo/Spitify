@@ -416,8 +416,8 @@ private fun LiquidNavigationBarContent(
                             edge = 0.012f + 0.023f * amount
                             // Chromatic separation belongs to manipulation, not rest.
                             dispersion = 0.14f * amount
-                            saturation = 1.12f
-                            tint = Color.White.copy(alpha = if (isDark) 0.04f else 0.06f)
+                            saturation = 1.10f
+                            tint = Color.White.copy(alpha = if (isDark) 0.012f else 0.018f)
                         },
                 )
             }

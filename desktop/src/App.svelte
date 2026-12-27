@@ -16,6 +16,7 @@
     type WrappedArtistStat,
     type WrappedTrackStat,
   } from "./lib/WrappedOverlay.svelte";
+  import WrappedPartyOverlay, { type PartyParticipant } from "./lib/WrappedPartyOverlay.svelte";
   import { t } from "./lib/i18n";
 
   type Track = {
@@ -83,8 +84,104 @@
   let playerOpen = $state(false);
   let showProfileSheet = $state(false);
   let showWrapped = $state(false);
+  let showWrappedParty = $state(false);
   const currentYear = new Date().getFullYear();
-  let homeChip = $state<"tutti" | "musica" | "podcast" | "audiolibri" | "wrapped">("tutti");
+  const isWrappedPartySeason = [12, 1, 2].includes(new Date().getMonth() + 1);
+  let homeChip = $state<"tutti" | "musica" | "podcast" | "amici" | "wrapped">("tutti");
+
+  type DesktopFriend = {
+    id: string;
+    username: string;
+    displayName: string;
+    email?: string;
+    totalMinutes: number;
+    topTracks: string[];
+    topArtists: string[];
+    avatarUrl?: string | null;
+  };
+  const FRIENDS_KEY = "spitify.desktop.friends.v1";
+  function loadFriends(): DesktopFriend[] {
+    try {
+      const raw = localStorage.getItem(FRIENDS_KEY);
+      return raw ? (JSON.parse(raw) as DesktopFriend[]) : [];
+    } catch { return []; }
+  }
+  let friends = $state<DesktopFriend[]>(loadFriends());
+  let friendsSelectMode = $state(false);
+  let selectedFriendIds = $state<string[]>([]);
+  let showAddFriendModal = $state(false);
+  let friendQuery = $state("");
+  let jamInviteQuery = $state("");
+
+  function saveFriends(next: DesktopFriend[]) {
+    friends = next;
+    try { localStorage.setItem(FRIENDS_KEY, JSON.stringify(next)); } catch {}
+  }
+  function toggleSelectFriend(id: string) {
+    selectedFriendIds = selectedFriendIds.includes(id)
+      ? selectedFriendIds.filter((x) => x !== id)
+      : [...selectedFriendIds, id];
+  }
+  function buildMyFriendLink(): string {
+    const u = "desktop_user";
+    const m = Math.round(totalMinutes);
+    const ta = encodeURIComponent(topArtistsList.slice(0, 8).map((a) => a.name).join("||"));
+    const tt = encodeURIComponent(topTracksList.slice(0, 8).map((tr) => `${tr.title} • ${tr.artist}`).join("||"));
+    return `spitify://friend?u=${u}&n=Spitify&m=${m}&ta=${ta}&tt=${tt}`;
+  }
+  function addFriendFromInput() {
+    const raw = friendQuery.trim();
+    if (!raw) return;
+    if (raw.includes("spitify://friend")) {
+      try {
+        const url = new URL(raw.match(/spitify:\/\/friend\S+/)?.[0] ?? raw);
+        const u = url.searchParams.get("u") || "friend";
+        const n = url.searchParams.get("n") || u;
+        const m = Number(url.searchParams.get("m") || "0") || 0;
+        const ta = (url.searchParams.get("ta") || "").split("||").filter(Boolean);
+        const tt = (url.searchParams.get("tt") || "").split("||").filter(Boolean);
+        const id = u.toLowerCase();
+        saveFriends([{ id, username: u, displayName: n, totalMinutes: m, topArtists: ta, topTracks: tt }, ...friends.filter((f) => f.id !== id)]);
+        friendQuery = "";
+        statusBanner = `${n} aggiunto alle Amicizie`;
+        return;
+      } catch {}
+    }
+    const isEmail = raw.includes("@") && raw.includes(".") && !raw.startsWith("@");
+    const clean = raw.replace(/^@/, "");
+    const id = clean.toLowerCase();
+    const displayName = isEmail ? clean.split("@")[0] : clean;
+    saveFriends([{ id, username: displayName, displayName, email: isEmail ? clean : "", totalMinutes: 0, topArtists: [], topTracks: [] }, ...friends.filter((f) => f.id !== id)]);
+    friendQuery = "";
+    statusBanner = `${displayName} aggiunto alle Amicizie`;
+  }
+  async function copyMyFriendLink() {
+    const link = buildMyFriendLink();
+    try { await navigator.clipboard.writeText(link); statusBanner = t("friends_link_copied"); } catch { statusBanner = link; }
+  }
+  function partyParticipantsList(): PartyParticipant[] {
+    const chosen = selectedFriendIds.length ? friends.filter((f) => selectedFriendIds.includes(f.id)) : friends;
+    return [
+      {
+        id: "self",
+        displayName: "Tu",
+        username: "tu",
+        totalMinutes: Math.round(totalMinutes),
+        topArtists: topArtistsList.slice(0, 10).map((a) => a.name),
+        topTracks: topTracksList.slice(0, 10).map((tr) => `${tr.title} • ${tr.artist}`),
+        isSelf: true,
+      },
+      ...chosen.map((f) => ({
+        id: f.id,
+        displayName: f.displayName,
+        username: f.username,
+        avatarUrl: f.avatarUrl,
+        totalMinutes: f.totalMinutes,
+        topArtists: f.topArtists,
+        topTracks: f.topTracks,
+      })),
+    ];
+  }
   let scoreColorMode = $state<"white" | "black" | "adaptive">("adaptive");
   let scoreStavesMode = $state<"auto" | "single" | "double">("auto");
   let scoreScrollDirection = $state<"vertical" | "horizontal">("vertical");
@@ -805,19 +902,71 @@
         <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'tutti' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "tutti")}>{t("chip_all")}</button>
         <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'musica' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "musica")}>{t("chip_music")}</button>
         <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'podcast' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "podcast")}>{t("chip_podcasts")}</button>
-        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'audiolibri' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "audiolibri")}>{t("chip_audiobooks")}</button>
+        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'amici' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "amici")}>{t("chip_friends")}</button>
         <button
           style="flex: 0 0 auto; height: 36px; padding: 0 18px; border-radius: 16px; font-weight: 900; color: #fff; cursor: pointer; border: {homeChip === 'wrapped' ? '0' : '1.5px solid transparent'}; background: {homeChip === 'wrapped' ? 'linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F)' : 'linear-gradient(#0E1018, #0E1018) padding-box, linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F) border-box'};"
           onclick={() => (homeChip = "wrapped")}
         >{t("chip_wrapped")}</button>
       </div>
-      {#if homeChip === "wrapped"}
+      {#if homeChip === "amici"}
+        <section style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px;">
+          <div class="row-between">
+            <h1 style="margin: 0;">{t("friends_title")}</h1>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button class="btn-primary" style="width: 38px; height: 38px; padding: 0; border-radius: 999px;" onclick={() => (showAddFriendModal = true)} title={t("friends_add")}>＋</button>
+              {#if friends.length}
+                <button class="btn-glass" onclick={() => { friendsSelectMode = !friendsSelectMode; if (!friendsSelectMode) selectedFriendIds = []; }}>
+                  {friendsSelectMode ? t("friends_done") : t("friends_select")}
+                </button>
+              {/if}
+            </div>
+          </div>
+
+          {#if !friends.length}
+            <div class="glass-panel" style="padding: 28px; text-align: center;">
+              <p style="color: var(--muted); margin: 0 0 14px;">{t("friends_empty")}</p>
+              <button class="btn-primary" onclick={() => (showAddFriendModal = true)}>＋ {t("friends_add")}</button>
+            </div>
+          {:else}
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              {#each friends as fr (fr.id)}
+                {@const isSel = selectedFriendIds.includes(fr.id)}
+                <button
+                  class="glass-panel row-between"
+                  style="padding: 14px 16px; text-align: left; cursor: pointer; width: 100%; border-color: {isSel ? 'rgba(224,109,122,0.7)' : 'rgba(255,255,255,0.14)'};"
+                  onclick={() => { if (friendsSelectMode) toggleSelectFriend(fr.id); }}
+                >
+                  <div>
+                    <strong style="display: block;">{fr.displayName}</strong>
+                    <span class="track-sub">@{fr.username}{fr.totalMinutes > 0 ? ` • ${Math.round(fr.totalMinutes).toLocaleString("it-IT")} min` : ""}</span>
+                  </div>
+                  {#if friendsSelectMode}
+                    <span style="width: 24px; height: 24px; border-radius: 999px; border: 2px solid {isSel ? '#E06D7A' : 'rgba(255,255,255,0.4)'}; background: {isSel ? '#E06D7A' : 'transparent'}; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 13px;">{isSel ? "✓" : ""}</span>
+                  {:else}
+                    <span style="opacity: 0.6; font-size: 12px;" role="button" tabindex="0" onclick={(e) => { e.stopPropagation(); saveFriends(friends.filter((x) => x.id !== fr.id)); }} onkeydown={() => {}}>✕</span>
+                  {/if}
+                </button>
+              {/each}
+            </div>
+          {/if}
+
+          <div style="display: flex; gap: 10px; margin-top: 8px;">
+            <button class="btn-glass" style="flex: 1; height: 46px; font-weight: 800;" onclick={() => { showSettings = true; settingsTab = "Controllo Remoto"; }}>{t("friends_start_jam")}</button>
+            {#if isWrappedPartySeason}
+              <button
+                style="flex: 1; height: 46px; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px; background: linear-gradient(120deg, #3B1D8E, #7C3AED, #FF2E93); color: #fff; font-weight: 900; cursor: pointer;"
+                onclick={() => (showWrappedParty = true)}
+              >{t("friends_start_party")}</button>
+            {/if}
+          </div>
+        </section>
+      {:else if homeChip === "wrapped"}
         <section style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
             <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(0,229,255,0.4);" onclick={openWrappedOverlay}>
               <strong>{t("wrapped_your_wrapped", { year: currentYear })}</strong>
             </button>
-            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(124,58,237,0.4);" onclick={() => { showSettings = true; settingsTab = "Controllo Remoto"; }}>
+            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(124,58,237,0.4);" onclick={() => (showWrappedParty = true)}>
               <strong>Wrapped Party</strong>
             </button>
             <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(255,46,147,0.4);" onclick={() => { if (homePicks.length) void playFromQueue(homePicks, 0); else openWrappedOverlay(); }}>
@@ -1330,7 +1479,7 @@
         }
         showWrapped = false;
       }}
-      onCreateParty={() => { showWrapped = false; showSettings = true; settingsTab = "Controllo Remoto"; }}
+      onCreateParty={() => { showWrapped = false; showWrappedParty = true; }}
       onToggleMute={() => {
         wrappedMuted = !wrappedMuted;
         if (audio) audio.muted = wrappedMuted;
@@ -1458,6 +1607,22 @@
                 <button class="btn-glass" onclick={() => void regenerateToken()}>Rigenera Token</button>
                 <button class="btn-glass" onclick={() => void refreshAllNonBlocking()}>Aggiorna</button>
               </div>
+              <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.12);">
+                <p class="eyebrow" style="margin-bottom: 8px;">{t("jam_invite_friends")}</p>
+                {#if friends.length}
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+                    {#each friends as fr (fr.id)}
+                      <button class="btn-glass" style="height: 30px; font-size: 12px;" onclick={() => { statusBanner = `Invito Jam inviato a ${fr.displayName}`; }}>
+                        {fr.displayName}
+                      </button>
+                    {/each}
+                  </div>
+                {/if}
+                <div style="display: flex; gap: 8px;">
+                  <input class="glass-pill" style="flex: 1; padding: 6px 12px; border-radius: 12px; background: rgba(255,255,255,0.06);" bind:value={jamInviteQuery} placeholder={t("friends_search_hint")} />
+                  <button class="btn-primary" onclick={() => { if (jamInviteQuery.trim()) { statusBanner = `Invito Jam pronto per ${jamInviteQuery.trim()}`; jamInviteQuery = ""; } }}>{t("jam_invite")}</button>
+                </div>
+              </div>
               {#if remoteHint}<p style="color: var(--accent); font-size: 13px; margin: 10px 0 0;">{remoteHint}</p>{/if}
             </div>
 
@@ -1517,5 +1682,30 @@
         {/if}
       </div>
     </div>
+  {/if}
+
+  {#if showAddFriendModal}
+    <div style="position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,0.62); display: flex; align-items: center; justify-content: center; padding: 20px;">
+      <div class="glass-panel" style="width: min(460px, 100%); padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+        <div class="row-between">
+          <h2 style="margin: 0;">{t("friends_add")}</h2>
+          <button class="btn-glass" onclick={() => (showAddFriendModal = false)}>✕</button>
+        </div>
+        <p class="track-sub" style="margin: 0;">{t("friends_nearby")}</p>
+        <input class="glass-pill" style="padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,0.06);" bind:value={friendQuery} placeholder={t("friends_search_hint")} />
+        <button class="btn-primary" onclick={addFriendFromInput}>{t("friends_add")}</button>
+        <button style="height: 44px; border: 0; border-radius: 999px; background: #fff; color: #000; font-weight: 900; cursor: pointer;" onclick={() => void copyMyFriendLink()}>
+          {t("friends_share_link")}
+        </button>
+      </div>
+    </div>
+  {/if}
+
+  {#if showWrappedParty}
+    <WrappedPartyOverlay
+      year={currentYear}
+      participants={partyParticipantsList()}
+      onClose={() => (showWrappedParty = false)}
+    />
   {/if}
 </div>

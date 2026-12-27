@@ -22,6 +22,10 @@ sealed class Screen(val route: String) {
     data object Genres : Screen("genres")
     data object ListeningStats : Screen("listening_stats")
     data object SpitifyWrapped : Screen("spitify_wrapped")
+    data object WrappedParty : Screen("wrapped_party?ids={ids}") {
+        fun createRoute(friendIds: List<String> = emptyList()) =
+            if (friendIds.isEmpty()) "wrapped_party" else "wrapped_party?ids=${encodeArg(friendIds.joinToString(","))}"
+    }
     data object Search : Screen("search?q={q}") {
         fun createRoute(query: String = "") = if (query.isBlank()) "search" else "search?q=${encodeArg(query)}"
     }

@@ -1083,6 +1083,7 @@
     <string name="home_audiobooks_empty">Hörbücher in deiner Mediathek öffnen</string>
     <string name="home_chip_all">Alle</string>
     <string name="home_chip_audiobooks">Hörbücher</string>
+    <string name="home_chip_friends">Freunde</string>
     <string name="home_chip_music">Musik</string>
     <string name="home_chip_podcasts">Podcasts</string>
     <string name="home_chip_wrapped">Wrapped</string>

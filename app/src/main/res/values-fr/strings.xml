@@ -1158,6 +1158,7 @@
     <string name="home_audiobooks_empty">Parcourez vos livres audio</string>
     <string name="home_chip_all">Tous</string>
     <string name="home_chip_audiobooks">Livres audio</string>
+    <string name="home_chip_friends">Amis</string>
     <string name="home_chip_music">Musique</string>
     <string name="home_chip_podcasts">Podcasts</string>
     <string name="home_chip_wrapped">Wrapped</string>

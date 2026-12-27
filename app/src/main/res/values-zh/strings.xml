@@ -1513,6 +1513,7 @@
     <string name="home_audiobooks_empty">Search or open audiobooks from your library</string>
     <string name="home_chip_all">全部</string>
     <string name="home_chip_audiobooks">有声书</string>
+    <string name="home_chip_friends">好友</string>
     <string name="home_chip_music">音乐</string>
     <string name="home_chip_podcasts">播客</string>
     <string name="home_chip_wrapped">Wrapped</string>
