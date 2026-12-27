@@ -24,7 +24,7 @@ import kotlin.math.sin
  * - Exact zero silence between clicks.
  *
  * Feeding chunks directly out of that pre-computed cycle into `AudioTrack.WRITE_BLOCKING`
- * on a `THREAD_PRIORITY_URGENT_AUDIO` thread guarantees zero drift at ANY BPM (30-300) and
+ * on a `THREAD_PRIORITY_URGENT_AUDIO` thread guarantees zero drift at ANY BPM (40-240) and
  * ANY meter (2/4..12/8), without hitting Android `MODE_STATIC` shared-memory size caps.
  */
 internal class MetronomeEngine {
@@ -48,7 +48,7 @@ internal class MetronomeEngine {
     )
 
     fun samplesPerBeat(bpm: Double): Int =
-        (SAMPLE_RATE_HZ * 60.0 / bpm.coerceIn(30.0, 300.0)).roundToInt().coerceAtLeast(8_820)
+        (SAMPLE_RATE_HZ * 60.0 / bpm.coerceIn(40.0, 240.0)).roundToInt().coerceAtLeast(8_820)
 
     /** Free-running cyclic hardware PCM loop (used by MetronomeScreen). */
     fun startLoop(
@@ -62,7 +62,7 @@ internal class MetronomeEngine {
     ) {
         stop()
         val cfg = LoopConfig(
-            bpm = bpm.coerceIn(30.0, 300.0),
+            bpm = bpm.coerceIn(40.0, 240.0),
             beatsPerBar = beatsPerBar.coerceIn(1, 16),
             subdivision = subdivision,
             clickSound = clickSound,
@@ -71,48 +71,14 @@ internal class MetronomeEngine {
             onError = onError,
         )
         activeConfig = cfg
-        launchCyclicStream(cfg, startSampleOffset = 0)
-    }
-
-    /** Hardware cyclic PCM loop phase-aligned to the player's current beat offset. */
-    fun startSynced(
-        player: MusicPlayer,
-        bpm: Double,
-        beatsPerBar: Int = 4,
-        subdivision: Subdivision = Subdivision.QUARTER,
-        clickSound: ClickSound = ClickSound.WOOD,
-        beatModes: List<BeatMode> = emptyList(),
-        firstBeatOffsetMs: Long = 0L,
-        onBeat: ((beatIndex: Int, isAccent: Boolean) -> Unit)? = null,
-        onError: ((Throwable) -> Unit)? = null,
-    ) {
-        stop()
-        val safeBpm = bpm.coerceIn(30.0, 300.0)
-        val safeBeats = beatsPerBar.coerceIn(1, 16)
-        val cfg = LoopConfig(
-            bpm = safeBpm,
-            beatsPerBar = safeBeats,
-            subdivision = subdivision,
-            clickSound = clickSound,
-            beatModes = beatModes,
-            onBeat = onBeat,
-            onError = onError,
-        )
-        activeConfig = cfg
-
-        val beatMs = 60_000.0 / safeBpm
-        val cycleMs = beatMs * safeBeats
-        val rawPos = player.currentPositionMs().toDouble() - firstBeatOffsetMs.toDouble()
-        val phaseMs = ((rawPos % cycleMs) + cycleMs) % cycleMs
-        val initialSample = ((phaseMs / 1_000.0) * SAMPLE_RATE_HZ).roundToInt()
-        launchCyclicStream(cfg, startSampleOffset = initialSample)
+        launchCyclicStream(cfg)
     }
 
     /** Instantly re-anchors the hardware PCM cycle back to sample `0` (Beat `1`) on tap. */
     fun alignNow() {
         val cfg = activeConfig ?: return
         if (!running.get()) {
-            launchCyclicStream(cfg, startSampleOffset = 0)
+            launchCyclicStream(cfg)
             return
         }
         resetTargetSample.set(0)
@@ -141,7 +107,7 @@ internal class MetronomeEngine {
         lastBeatIdx.set(-1L)
     }
 
-    private fun launchCyclicStream(cfg: LoopConfig, startSampleOffset: Int) {
+    private fun launchCyclicStream(cfg: LoopConfig) {
         val spb = samplesPerBeat(cfg.bpm)
         val totalSamples = spb * cfg.beatsPerBar
         val cyclePcm = synthesizeCyclePcm16(
@@ -197,13 +163,12 @@ internal class MetronomeEngine {
         resetCursorFlag.set(false)
         lastBeatIdx.set(-1L)
 
-        val initialCursor = ((startSampleOffset % totalSamples) + totalSamples) % totalSamples
         val chunkSamples = minOf(512, maxOf(128, minBufBytes / 4))
         val chunk = ShortArray(chunkSamples)
 
         audioThread = Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-            var cursor = initialCursor
+            var cursor = 0
             try {
                 track.play()
                 while (running.get() && !Thread.currentThread().isInterrupted) {

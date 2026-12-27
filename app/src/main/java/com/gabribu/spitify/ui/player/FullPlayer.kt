@@ -14,22 +14,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.combinedClickable
-import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -705,213 +698,6 @@ internal fun FullPlayer(
         }
     }
 
-    // Smart Sync Metronome state (no modal sheet; inline morphing top button)
-    val smartTrackKey = track.videoId ?: "${track.artist}|${track.title}"
-    var smartPhase by remember(smartTrackKey) { mutableStateOf(SmartSyncButtonPhase.IDLE) }
-    var smartBpm by remember(smartTrackKey) { mutableIntStateOf(120) }
-    var smartExactBpm by remember(smartTrackKey) { mutableDoubleStateOf(120.0) }
-    var smartMeter by remember(smartTrackKey) { mutableIntStateOf(4) }
-    var smartFirstBeatOffsetMs by remember(smartTrackKey) { mutableLongStateOf(0L) }
-    var smartBeatPulse by remember(smartTrackKey) { mutableStateOf(false) }
-    var pendingSmartSyncPermission by remember { mutableStateOf(false) }
-    val currentIsPlaying by rememberUpdatedState(state.isPlaying)
-    val currentPlaybackSpeed by rememberUpdatedState(state.speed)
-    val smartMainHandler = remember { Handler(Looper.getMainLooper()) }
-    val smartSessionAnalyzer = remember { com.gabribu.spitify.playback.ProStudioSessionAnalyzer() }
-    val smartTempoAnalyzer = remember(smartTrackKey) { PrecisionTempoAnalyzer(20L) }
-    val smartMetronome = remember { PrecisionMetronomeEngine() }
-    val smartPositionClock = remember { Media3PositionClock() }
-    val smartAudioSessionId = player.currentAudioSessionId()
-
-    var audioPermissionGranted by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.RECORD_AUDIO,
-            ) == PackageManager.PERMISSION_GRANTED,
-        )
-    }
-
-    val smartAudioPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        audioPermissionGranted = granted
-        if (granted && pendingSmartSyncPermission) {
-            pendingSmartSyncPermission = false
-            smartPhase = SmartSyncButtonPhase.ANALYZING
-        } else if (!granted && pendingSmartSyncPermission) {
-            pendingSmartSyncPermission = false
-            Toast.makeText(
-                context,
-                "Consenti l'accesso audio per sincronizzare il metronomo col brano",
-                Toast.LENGTH_SHORT,
-            ).show()
-        }
-    }
-
-    val toggleSmartSync: () -> Unit = {
-        if (smartPhase != SmartSyncButtonPhase.IDLE) {
-            smartSessionAnalyzer.onFftFrame = null
-            smartSessionAnalyzer.stop()
-            smartMetronome.stop()
-            smartPhase = SmartSyncButtonPhase.IDLE
-            smartBeatPulse = false
-        } else if (!state.isPlaying) {
-            Toast.makeText(
-                context,
-                "Avvia la riproduzione per sincronizzare il metronomo",
-                Toast.LENGTH_SHORT,
-            ).show()
-        } else {
-            // LivePcmAnalysisTap works without RECORD_AUDIO; launch analysis directly.
-            smartPhase = SmartSyncButtonPhase.ANALYZING
-        }
-    }
-
-    // Keep position clock continuously synchronized even while paused so seeks re-anchor instantly.
-    LaunchedEffect(player, smartPhase) {
-        if (smartPhase == SmartSyncButtonPhase.ANALYZING || smartPhase == SmartSyncButtonPhase.ACTIVE) {
-            while (true) {
-                smartPositionClock.update(
-                    position = player.currentPositionMs(),
-                    playing = currentIsPlaying,
-                    speed = currentPlaybackSpeed,
-                )
-                delay(8L)
-            }
-        }
-    }
-
-    // Keep live FFT/RTA analyzer running for both Smart Sync BPM lock and Strumenti & Voce.
-    LaunchedEffect(isOpen, state.isPlaying, smartAudioSessionId, audioPermissionGranted) {
-        if (isOpen && state.isPlaying && audioPermissionGranted) {
-            smartSessionAnalyzer.start(smartAudioSessionId.coerceAtLeast(0))
-        } else {
-            smartSessionAnalyzer.onFftFrame = null
-            smartSessionAnalyzer.stop()
-        }
-    }
-
-    // Observe real decoded ExoPlayer PCM tempo/meter/phase (zero 120 BPM lock, works without RECORD_AUDIO).
-    val livePcmSnap by com.gabribu.spitify.playback.LivePcmAnalysisTap.snapshot.collectAsStateWithLifecycle()
-    LaunchedEffect(livePcmSnap.bpm, livePcmSnap.beatsPerBar, livePcmSnap.firstBeatOffsetMs, livePcmSnap.tempoConfidence, smartTrackKey) {
-        if (livePcmSnap.bpm in 60..200 && livePcmSnap.tempoConfidence >= 0.25f) {
-            smartBpm = livePcmSnap.bpm
-            smartExactBpm = livePcmSnap.exactBpm
-            if (livePcmSnap.meterLocked && livePcmSnap.beatsPerBar in listOf(3, 4, 6)) {
-                smartMeter = livePcmSnap.beatsPerBar
-            }
-            smartFirstBeatOffsetMs = livePcmSnap.firstBeatOffsetMs
-        }
-    }
-
-    LaunchedEffect(smartPhase, smartTrackKey, smartAudioSessionId) {
-        if (smartPhase == SmartSyncButtonPhase.ANALYZING) {
-            // Prefer real ExoPlayer PCM lock immediately when available; otherwise collect up to 3.5s.
-            var lockedBpm = livePcmSnap.bpm
-            var lockedExact = livePcmSnap.exactBpm
-            var lockedMeter = livePcmSnap.beatsPerBar
-            var lockedOffset = livePcmSnap.firstBeatOffsetMs
-            if (lockedBpm !in 60..200) {
-                smartTempoAnalyzer.clear()
-                if (audioPermissionGranted) {
-                    smartSessionAnalyzer.start(smartAudioSessionId.coerceAtLeast(0))
-                    smartSessionAnalyzer.onFftFrame = { fft ->
-                        smartTempoAnalyzer.addSpectrum(fft, smartPositionClock.positionMs())
-                    }
-                }
-                repeat(16) {
-                    val pcmNow = com.gabribu.spitify.playback.LivePcmAnalysisTap.snapshot.value
-                    if (pcmNow.bpm in 60..200 && pcmNow.tempoConfidence >= 0.25f) {
-                        lockedBpm = pcmNow.bpm
-                        lockedExact = pcmNow.exactBpm
-                        lockedMeter = pcmNow.beatsPerBar
-                        lockedOffset = pcmNow.firstBeatOffsetMs
-                        return@repeat
-                    }
-                    val candidate = smartTempoAnalyzer.analyze()
-                    if (candidate != null && candidate.confidence >= 0.35f) {
-                        lockedBpm = candidate.bpm
-                        lockedExact = candidate.exactBpm
-                        lockedMeter = candidate.beatsPerBar
-                        lockedOffset = candidate.firstBeatOffsetMs
-                        return@repeat
-                    }
-                    delay(250L)
-                }
-                smartSessionAnalyzer.onFftFrame = null
-            }
-            if (lockedBpm in 60..200) {
-                smartBpm = lockedBpm
-                smartExactBpm = lockedExact
-                smartMeter = lockedMeter
-                smartFirstBeatOffsetMs = lockedOffset
-                smartPhase = SmartSyncButtonPhase.LOCKED_CHECK
-            } else {
-                Toast.makeText(
-                    context,
-                    "Analisi BPM in attesa di segnale ritmico chiaro",
-                    Toast.LENGTH_SHORT,
-                ).show()
-                smartPhase = SmartSyncButtonPhase.IDLE
-            }
-        } else if (smartPhase == SmartSyncButtonPhase.LOCKED_CHECK) {
-            delay(450L)
-            if (smartPhase == SmartSyncButtonPhase.LOCKED_CHECK) {
-                smartPhase = SmartSyncButtonPhase.ACTIVE
-            }
-        }
-    }
-
-    var smartBeatPulseId by remember(smartTrackKey) { mutableIntStateOf(0) }
-    val smartPulseAnim = remember(smartTrackKey) { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(smartBeatPulseId, smartPhase) {
-        if (smartPhase == SmartSyncButtonPhase.ACTIVE && smartBeatPulseId > 0) {
-            smartBeatPulse = true
-            smartPulseAnim.snapTo(1f)
-            smartPulseAnim.animateTo(0f, tween(110))
-        }
-        smartBeatPulse = false
-    }
-
-    // Do NOT key on state.isPlaying so pause/resume never orphans or restarts the AudioTrack worker.
-    LaunchedEffect(smartPhase, smartExactBpm, smartMeter, smartFirstBeatOffsetMs) {
-        if (smartPhase == SmartSyncButtonPhase.ACTIVE) {
-            smartMetronome.start(
-                bpm = smartBpm,
-                exactBpm = smartExactBpm,
-                beatsPerBar = smartMeter,
-                subdivision = Subdivision.QUARTER,
-                clickSound = ClickSound.WOOD,
-                beatModes = List(smartMeter) { idx -> if (idx == 0) BeatMode.ACCENT else BeatMode.NORMAL },
-                firstBeatOffsetMs = smartFirstBeatOffsetMs,
-                playing = { currentIsPlaying },
-                playbackSpeed = { currentPlaybackSpeed },
-                positionMs = smartPositionClock::positionMs,
-                syncToPlayer = true,
-                onBeatCallback = { _, _ ->
-                    smartMainHandler.post { smartBeatPulseId++ }
-                },
-                onError = {
-                    smartMainHandler.post {
-                        smartPhase = SmartSyncButtonPhase.IDLE
-                    }
-                },
-            )
-        } else {
-            smartMetronome.stop()
-        }
-    }
-
-    DisposableEffect(smartTrackKey) {
-        onDispose {
-            smartSessionAnalyzer.onFftFrame = null
-            smartSessionAnalyzer.stop()
-            smartMetronome.stop()
-            smartMainHandler.removeCallbacksAndMessages(null)
-        }
-    }
-
     // Unconditional remember keeps composition stable; usage gated by glass flag.
     // Single backdrop, sibling source below — never nest glass inside its own capture.
     val playerBackdrop = rememberLayerBackdrop()
@@ -1474,14 +1260,6 @@ internal fun FullPlayer(
                                         )
                                     }
                                 }
-                                if (currentTab == FullPlayerTab.NOW_PLAYING) {
-                                    SmartSyncMetronomeButton(
-                                        phase = smartPhase,
-                                        beatPulse = smartBeatPulse,
-                                        bpm = smartBpm,
-                                        onClick = hapticClick(action = toggleSmartSync),
-                                    )
-                                }
                                 LiquidGlassSurface(
                                     onClick = hapticClick { showTrackMenu = true },
                                     shape = CircleShape,
@@ -1600,7 +1378,6 @@ internal fun FullPlayer(
                                         state = state,
                                         player = player,
                                         playerForeground = playerForeground,
-                                        detectedBpm = smartBpm,
                                         onCloseLyrics = {
                                             lyricsFullscreen = false
                                             onTabChange(FullPlayerTab.NOW_PLAYING)
@@ -1696,8 +1473,6 @@ internal fun FullPlayer(
                                     onOpenEqualizer = { showEqualizer = true },
                                     onOpenAutoEq = { showAutoEq = true },
                                     onOpenJam = onOpenJam,
-                                    onAudioPermissionGranted = { audioPermissionGranted = true },
-                                    sharedAnalyzer = smartSessionAnalyzer,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             } else if (isTabletLandscape) {
@@ -1734,8 +1509,6 @@ internal fun FullPlayer(
                                     onOpenEqualizer = { showEqualizer = true },
                                     onOpenAutoEq = { showAutoEq = true },
                                     onOpenJam = onOpenJam,
-                                    onAudioPermissionGranted = { audioPermissionGranted = true },
-                                    sharedAnalyzer = smartSessionAnalyzer,
                                 )
                             } else {
                                 // ┝€┝€ Standard layout + scrollable Pro Studio below ┝€┝€
@@ -2035,9 +1808,6 @@ internal fun FullPlayer(
                                                     state = state,
                                                     player = player,
                                                     playerForeground = playerForeground,
-                                                    detectedBpm = smartBpm,
-                                                    beatsPerBar = smartMeter,
-                                                    firstBeatOffsetMs = smartFirstBeatOffsetMs,
                                                     onCloseLyrics = { onPlayerLyricsChange(false) },
                                                 )
                                                 PlayerInlineLyrics(
@@ -2467,31 +2237,9 @@ private fun LyricsTopMiniControlsBar(
     state: MusicPlayerState,
     player: MusicPlayer,
     playerForeground: Color,
-    detectedBpm: Int = 120,
-    beatsPerBar: Int = 4,
-    firstBeatOffsetMs: Long = 0L,
     onCloseLyrics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val metronomeEngine = remember { com.gabribu.spitify.playback.MetronomeEngine() }
-    var metronomeOn by remember { mutableStateOf(false) }
-    val safeBpm = detectedBpm.coerceIn(30, 300)
-    LaunchedEffect(metronomeOn, safeBpm, beatsPerBar, firstBeatOffsetMs, state.isPlaying, track.videoId) {
-        if (metronomeOn && state.isPlaying) {
-            metronomeEngine.startSynced(
-                player = player,
-                bpm = safeBpm.toDouble(),
-                beatsPerBar = beatsPerBar,
-                firstBeatOffsetMs = firstBeatOffsetMs,
-            )
-        } else {
-            metronomeEngine.stop()
-        }
-    }
-    DisposableEffect(Unit) {
-        onDispose { metronomeEngine.stop() }
-    }
-
     LiquidGlassSurface(
         onClick = onCloseLyrics,
         shape = RoundedCornerShape(20.dp),
@@ -2536,44 +2284,6 @@ private fun LyricsTopMiniControlsBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            // Compact Liquid Glass PCM Metronome toggle + instant "Allinea ora" inside fullscreen lyrics
-            if (metronomeOn) {
-                Surface(
-                    onClick = hapticClick { metronomeEngine.alignNow() },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
-                    modifier = Modifier.height(32.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
-                        Text(
-                            text = "Allinea",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-            LiquidGlassSurface(
-                onClick = hapticClick { metronomeOn = !metronomeOn },
-                shape = CircleShape,
-                color = liquidGlassContainerColor(
-                    if (metronomeOn) MaterialTheme.colorScheme.primary.copy(alpha = 0.42f) else playerForeground.copy(alpha = 0.12f),
-                ),
-                contentColor = playerForeground,
-                glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls),
-                modifier = Modifier.size(34.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = com.gabribu.spitify.ui.common.MetronomeIcons.Metronome,
-                        contentDescription = "Metronomo $safeBpm BPM",
-                        tint = playerForeground,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
             }
             IconButton(
                 onClick = hapticClick { player.previous() },

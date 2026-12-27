@@ -7,15 +7,17 @@
     <name>Gabribu</name>
   </developer>
   <name>Spitify</name>
-  <summary>YouTube Music desktop client and LAN remote companion</summary>
+  <summary>High-fidelity music streaming with synced lyrics, EQ, manual metronome, Wrapped &amp; Remote</summary>
   <description>
     <p>
-      Desktop music console for YouTube Music with synchronized playback controls and local network pairing with Spitify for Android.
+      Spitify is a sleek Liquid Glass desktop music client featuring high-fidelity streaming, real-time synced lyrics, offline listening, and bidirectional Phone &lt;-&gt; PC Remote Control.
     </p>
     <ul>
-      <li>Search and stream music from YouTube Music with a native desktop sidebar layout</li>
-      <li>Control playback, queue, seek bar, and volume remotely from Spitify on Android via QR code pairing and UDP/mDNS discovery</li>
-      <li>Lightweight Tauri interface built with Svelte and Rust</li>
+      <li>High-fidelity music streaming, local audio playback, and offline listening</li>
+      <li>Real-time synced lyrics and 15-band Equalizer</li>
+      <li>Precision manual Metronome (40–240 BPM, Tap Tempo, free time signatures)</li>
+      <li>Wrapped &amp; Wrapped Party with friends leaderboard, Friends, and Jam</li>
+      <li>Control playback, queue, and volume across Phone &lt;-&gt; PC over LAN with QR code pairing</li>
     </ul>
   </description>
   <launchable type="desktop-id">io.github.gabribufo_sudo.Spitify.desktop</launchable>

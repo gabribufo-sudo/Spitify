@@ -244,7 +244,7 @@
     <string name="settings_diagnostics">Xuất dữ liệu chẩn đoán</string>
     <string name="settings_diagnostics_sub">Chia sẻ nhật ký để khắc phục sự cố</string>
     <string name="settings_desktop_app">Tải ứng dụng Desktop</string>
-    <string name="about_made_by">Sviluppato da Gabribu</string>
+    <string name="about_made_by">Phát triển bởi Gabribu</string>
 
     <!-- Common dialog buttons -->
     <string name="common_cancel">Hủy</string>
@@ -1392,8 +1392,6 @@
     <string name="color_adaptive">Adaptive</string>
     <string name="color_black">Black</string>
     <string name="color_white">White</string>
-    <string name="dir_horizontal">Horizontal</string>
-    <string name="dir_vertical">Vertical</string>
     <string name="home_audiobooks_empty">Search or open audiobooks from your library</string>
     <string name="home_chip_all">Tất cả</string>
     <string name="home_chip_audiobooks">Sách nói</string>
@@ -1443,22 +1441,6 @@
     <string name="metro_vibration">Haptic pulse</string>
     <string name="offset_label">Earlier / Later (-3.0s / +3.0s)</string>
     <string name="player_reset">Reset</string>
-    <string name="player_score_btn">Score</string>
-    <string name="player_volume_regulator">Volume Mixer</string>
-    <string name="score_advance_half">Earlier (-0.5s)</string>
-    <string name="score_advance_max">Earlier max (-3.0s)</string>
-    <string name="score_chord">Chord</string>
-    <string name="score_delay_half">Later (+0.5s)</string>
-    <string name="score_delay_max">Later max (+3.0s)</string>
-    <string name="score_notes">Notes</string>
-    <string name="score_reset_offset">Reset offset (0.0s)</string>
-    <string name="score_tempo">Tempo</string>
-    <string name="settings_score_color">Lyrics &amp; score color</string>
-    <string name="settings_score_direction">Score direction</string>
-    <string name="settings_score_staves">Score staves</string>
-    <string name="staves_auto">Auto (double for Piano)</string>
-    <string name="staves_double">2 staves</string>
-    <string name="staves_single">1 staff</string>
     <string name="wrapped_close">Close Wrapped</string>
     <string name="wrapped_hub_card_year">%1$d Your Wrapped</string>
     <string name="wrapped_hub_cta">Let\'s go!</string>
@@ -1497,4 +1479,5 @@
     <string name="jam_collab_desc">Anyone in room can play, pause, seek, and change songs</string>
     <string name="jam_host_only_desc">Only you control playback; guests listen along in real-time sync</string>
     <string name="stats_yesterday">Yesterday</string>
+    <string name="about_description">Phát nhạc trực tuyến chất lượng cao, lời đồng bộ thời gian thực, Equalizer 15 băng tần, Metronome thủ công chính xác (40&#8211;240 BPM), Wrapped &amp; Wrapped Party cùng bảng xếp hạng bạn bè, Bạn bè, Jam, nghe offline và Điều khiển từ xa Điện thoại &lt;-&gt; PC.</string>
 </resources>

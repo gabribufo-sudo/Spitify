@@ -84,7 +84,6 @@ import com.gabribu.spitify.ui.common.MetronomeIcons
 import com.gabribu.spitify.ui.common.adaptiveContentWidth
 import com.gabribu.spitify.ui.player.BeatMode
 import com.gabribu.spitify.ui.player.ClickSound
-import com.gabribu.spitify.ui.player.PrecisionMetronomeEngine
 import com.gabribu.spitify.ui.player.Subdivision
 import com.gabribu.spitify.ui.player.TapTempoDetector
 import com.gabribu.spitify.ui.shell.FloatingNavDefaults
@@ -141,7 +140,12 @@ fun MetronomeScreen(
     }
 
     // Engine Lifecycle & Beat Callback
-    DisposableEffect(Unit) { onDispose { engine.stop() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            engine.stop()
+            mainHandler.removeCallbacksAndMessages(null)
+        }
+    }
 
     LaunchedEffect(metronomeRunning, bpm, beatsPerBar, subdivision, clickSound, beatModes) {
         if (metronomeRunning) {
@@ -186,7 +190,7 @@ fun MetronomeScreen(
 
             // Frame-synced pendulum update read only in Canvas draw phase (zero recompositions).
             val startTimeNs = SystemClock.elapsedRealtimeNanos()
-            val beatPeriodNs = (60_000_000_000.0 / bpm.coerceIn(30, 300)).toDouble()
+            val beatPeriodNs = (60_000_000_000.0 / bpm.coerceIn(40, 240)).toDouble()
             while (metronomeRunning) {
                 withFrameNanos { frameNs ->
                     val elapsedNs = frameNs - startTimeNs
@@ -548,7 +552,7 @@ fun MetronomeScreen(
                     ) {
                         listOf(-5, -1, 1, 5).forEach { step ->
                             Surface(
-                                onClick = { bpm = (bpm + step).coerceIn(30, 300) },
+                                onClick = { bpm = (bpm + step).coerceIn(40, 240) },
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
                                 modifier = Modifier.size(46.dp)
@@ -568,8 +572,8 @@ fun MetronomeScreen(
                     // Slider Regolazione Continua
                     Slider(
                         value = bpm.toFloat(),
-                        onValueChange = { bpm = it.toInt().coerceIn(30, 300) },
-                        valueRange = 30f..300f,
+                        onValueChange = { bpm = it.toInt().coerceIn(40, 240) },
+                        valueRange = 40f..240f,
                         colors = SliderDefaults.colors(
                             thumbColor = MaterialTheme.colorScheme.primary,
                             activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -704,7 +708,7 @@ fun MetronomeScreen(
                     Surface(
                         onClick = {
                             val detected = tapDetector.tap()
-                            bpm = detected.coerceIn(30, 300)
+                            bpm = detected.coerceIn(40, 240)
                             tapMetrics = tapDetector.getPrecisionMetrics()
                         },
                         shape = RoundedCornerShape(20.dp),

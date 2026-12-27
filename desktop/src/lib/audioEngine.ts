@@ -425,7 +425,7 @@ export class DesktopMetronomeEngine {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = new AudioCtx();
     void this.ctx.resume().catch(() => {});
-    this.bpm = Math.max(30, Math.min(300, bpm));
+    this.bpm = Math.max(40, Math.min(240, bpm));
     this.beatsPerBar = Math.max(1, beatsPerBar);
     this.divisions = Math.max(1, divisions);
     this.sound = sound;
@@ -441,7 +441,7 @@ export class DesktopMetronomeEngine {
   }
 
   updateParams(bpm: number, beatsPerBar: number, divisions: number, sound: ClickKind) {
-    const nextBpm = Math.max(30, Math.min(300, bpm));
+    const nextBpm = Math.max(40, Math.min(240, bpm));
     const nextBeats = Math.max(1, beatsPerBar);
     const nextDiv = Math.max(1, divisions);
     const changed = nextBpm !== this.bpm || nextBeats !== this.beatsPerBar || nextDiv !== this.divisions || sound !== this.sound;

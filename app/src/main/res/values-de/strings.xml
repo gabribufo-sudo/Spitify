@@ -1078,8 +1078,6 @@
     <string name="color_adaptive">Adaptiv</string>
     <string name="color_black">Schwarz</string>
     <string name="color_white">Weiß</string>
-    <string name="dir_horizontal">Horizontal</string>
-    <string name="dir_vertical">Vertikal</string>
     <string name="home_audiobooks_empty">Hörbücher in deiner Mediathek öffnen</string>
     <string name="home_chip_all">Alle</string>
     <string name="home_chip_audiobooks">Hörbücher</string>
@@ -1129,22 +1127,6 @@
     <string name="metro_vibration">Vibration</string>
     <string name="offset_label">Vor / Zurück (-3.0s / +3.0s)</string>
     <string name="player_reset">Zurücksetzen</string>
-    <string name="player_score_btn">Noten</string>
-    <string name="player_volume_regulator">Lautstärkeregler</string>
-    <string name="score_advance_half">Vor (-0.5s)</string>
-    <string name="score_advance_max">Vor (-3.0s)</string>
-    <string name="score_chord">Akkord</string>
-    <string name="score_delay_half">Zurück (+0.5s)</string>
-    <string name="score_delay_max">Zurück (+3.0s)</string>
-    <string name="score_notes">Noten</string>
-    <string name="score_reset_offset">Reset (0.0s)</string>
-    <string name="score_tempo">Tempo</string>
-    <string name="settings_score_color">Text- &amp; Notenfarbe</string>
-    <string name="settings_score_direction">Richtung</string>
-    <string name="settings_score_staves">Notensysteme</string>
-    <string name="staves_auto">Auto (doppelt für Klavier)</string>
-    <string name="staves_double">2 Systeme</string>
-    <string name="staves_single">1 System</string>
     <string name="wrapped_close">Wrapped schließen</string>
     <string name="wrapped_hub_card_year">%1$d Dein Wrapped</string>
     <string name="wrapped_hub_cta">Los geht\'s!</string>
@@ -1183,4 +1165,5 @@
     <string name="jam_collab_desc">Alle im Raum k\u00f6nnen abspielen, pausieren und Songs wechseln</string>
     <string name="jam_host_only_desc">Nur du steuerst die Wiedergabe; G\u00e4ste h\u00f6ren synchron mit</string>
     <string name="stats_yesterday">Gestern</string>
+    <string name="about_description">Hi-Fi-Musikstreaming, synchronisierte Songtexte in Echtzeit, 15-Band-Equalizer, pr&#228;zises manuelles Metronom (40&#8211;240 BPM), Wrapped &amp; Wrapped Party mit Freunde-Rangliste, Freunde, Jam, Offline-Wiedergabe und Smartphone &lt;-&gt; PC Fernsteuerung.</string>
 </resources>

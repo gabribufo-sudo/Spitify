@@ -4,7 +4,7 @@
 
 <h1>Spitify</h1>
 
-**Simple Android YouTube Music client with Material UI, Liquid Glass, Bit-Perfect playback, Automix, Lossless addons & advanced audiophile features.**
+**High-fidelity music streaming client with Liquid Glass UI, real-time synced lyrics, Equalizer, precision manual Metronome, Wrapped & Wrapped Party, Friends, Jam, offline listening & Phone <-> PC Remote Control.**
 
 <br/>
 
@@ -36,9 +36,9 @@
 
 ## Overview
 
-Spitify is a fast, native YouTube Music client for Android developed by Gabribu_14. Built with Material 3 Expressive and Liquid Glass UI, it gives you a clean, fluid design that adapts to your music.
+Spitify is a fast, native music client for Android, Windows, macOS, and Linux developed by Gabribu. Built with Material 3 Expressive and Liquid Glass UI, it gives you a clean, fluid design that adapts to your music.
 
-For audio lovers, Spitify packs Bit-Perfect USB DAC output, Lossless FLAC addon support, AutoEQ headphone presets with parametric EQ, smooth Automix transitions, Spotify Canvas & integration, and real-time synced lyrics, all in a lightweight app.
+Enjoy high-fidelity music streaming, real-time synced lyrics, a 15-band Equalizer with AutoEQ headphone presets, a precision manual Metronome (40–240 BPM, Tap Tempo, free time signatures), Wrapped & Wrapped Party with friends leaderboard, Friends, Jam listen-together sessions, offline listening, Bit-Perfect USB DAC output, and bidirectional Phone <-> PC Remote Control.
 
 ---
 
@@ -96,10 +96,12 @@ For audio lovers, Spitify packs Bit-Perfect USB DAC output, Lossless FLAC addon 
   <tr>
     <td width="50%" valign="top">
 
-#### Social
-- Listen together with friends in real-time
-- Built-in Last.fm scrobbler with background tracking
-- Safe Discord Rich Presence with live album art
+#### Social & Tools
+- Wrapped & Wrapped Party with friends leaderboard
+- Friends list, invite links & real-time Jam sessions
+- Bidirectional Phone <-> PC Remote Control over LAN (QR code pairing)
+- Precision manual Metronome (40–240 BPM, Tap Tempo & free time signatures)
+- Built-in Last.fm scrobbler & Discord Rich Presence
 - Export and share lyrics as aesthetic quote cards
 
 </td>

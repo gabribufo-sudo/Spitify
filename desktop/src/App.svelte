@@ -182,9 +182,6 @@
       })),
     ];
   }
-  let scoreColorMode = $state<"white" | "black" | "adaptive">("adaptive");
-  let scoreStavesMode = $state<"auto" | "single" | "double">("auto");
-  let scoreScrollDirection = $state<"vertical" | "horizontal">("vertical");
   let syncOffsetSec = $state(0);
   let showSettings = $state(false);
   let settingsTab = $state<SettingsTab>("Audio");
@@ -197,14 +194,13 @@
   let eqPreset = $state("Flat");
   let eqGains = $state<number[]>([...EQ_PRESETS.Flat]);
 
-  // Metronome state (PC tab + Smart Sync button)
+  // Autonomous manual metronome state (PC tab only; never synced to songs)
   let metroRunning = $state(false);
   let metroBpm = $state(120);
   let metroBeats = $state(4);
   let metroDiv = $state(1);
   let metroSound = $state<ClickKind>("wood");
   let metroLitBeat = $state(-1);
-  let smartSyncActive = $state(false);
   let tapTimes: number[] = [];
   let pendulumDeg = $state(0);
   let pendulumRaf: number | null = null;
@@ -390,16 +386,6 @@
 
     analysisTimer = window.setInterval(() => {
       if (playing && current) {
-        const res = audioEngine.sampleAnalysis();
-        if (smartSyncActive && res.estimatedBpm >= 60 && res.estimatedBpm <= 200) {
-          const roundedBpm = Math.round(res.estimatedBpm);
-          const nextMeter = res.estimatedMeter === 3 || res.estimatedMeter === 6 ? res.estimatedMeter : 4;
-          if (roundedBpm !== metroBpm || nextMeter !== metroBeats) {
-            metroBpm = roundedBpm;
-            metroBeats = nextMeter;
-            metronomeEngine.updateParams(metroBpm, metroBeats, metroDiv, metroSound);
-          }
-        }
         const now = performance.now();
         if (lastStatAccumMs > 0) {
           const dtSec = Math.min(2, (now - lastStatAccumMs) / 1000);
@@ -411,58 +397,60 @@
       }
     }, 180);
 
-    void listen<{ cmd?: string; positionMs?: number; volume?: number; index?: number }>(
-      "desktop-remote-command",
-      (ev) => {
-        const p = ev.payload ?? {};
-        switch (p.cmd) {
-          case "play":
-            if (current) {
-              audioEngine.resume();
-              void audio?.play().then(() => { playing = true; void pushSnapshot(); }).catch(() => {});
-            } else if (queue.length) {
-              void playFromQueue(queue, Math.max(0, queueIndex));
-            } else if (homePicks.length) {
-              void playFromQueue(homePicks, 0);
-            }
-            break;
-          case "pause":
-            audio?.pause();
-            playing = false;
-            void pushSnapshot();
-            break;
-          case "toggle":
-            togglePlay();
-            break;
-          case "next":
-            playNext();
-            break;
-          case "previous":
-            playPrev();
-            break;
-          case "seek":
-            if (typeof p.positionMs === "number" && audio) {
-              const sec = Math.max(0, p.positionMs / 1000);
-              audio.currentTime = sec;
-              playhead = sec;
+    if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+      void listen<{ cmd?: string; positionMs?: number; volume?: number; index?: number }>(
+        "desktop-remote-command",
+        (ev) => {
+          const p = ev.payload ?? {};
+          switch (p.cmd) {
+            case "play":
+              if (current) {
+                audioEngine.resume();
+                void audio?.play().then(() => { playing = true; void pushSnapshot(); }).catch(() => {});
+              } else if (queue.length) {
+                void playFromQueue(queue, Math.max(0, queueIndex));
+              } else if (homePicks.length) {
+                void playFromQueue(homePicks, 0);
+              }
+              break;
+            case "pause":
+              audio?.pause();
+              playing = false;
               void pushSnapshot();
-            }
-            break;
-          case "volume":
-            if (typeof p.volume === "number" && audio) {
-              volume = Math.max(0, Math.min(1, p.volume));
-              audio.volume = volume;
-              void pushSnapshot();
-            }
-            break;
-          case "playIndex":
-            if (typeof p.index === "number" && p.index >= 0 && p.index < queue.length) {
-              void playFromQueue(queue, p.index);
-            }
-            break;
-        }
-      },
-    ).then((fn) => (unlistenCmd = fn));
+              break;
+            case "toggle":
+              togglePlay();
+              break;
+            case "next":
+              playNext();
+              break;
+            case "previous":
+              playPrev();
+              break;
+            case "seek":
+              if (typeof p.positionMs === "number" && audio) {
+                const sec = Math.max(0, p.positionMs / 1000);
+                audio.currentTime = sec;
+                playhead = sec;
+                void pushSnapshot();
+              }
+              break;
+            case "volume":
+              if (typeof p.volume === "number" && audio) {
+                volume = Math.max(0, Math.min(1, p.volume));
+                audio.volume = volume;
+                void pushSnapshot();
+              }
+              break;
+            case "playIndex":
+              if (typeof p.index === "number" && p.index >= 0 && p.index < queue.length) {
+                void playFromQueue(queue, p.index);
+              }
+              break;
+          }
+        },
+      ).then((fn) => (unlistenCmd = fn)).catch(() => {});
+    }
   });
 
   onDestroy(() => {
@@ -688,22 +676,15 @@
     audioEngine.setEqualizer(eqEnabled, eqGains);
   }
 
-  function toggleMetronome(isSmart = false) {
-    const nextState = isSmart ? !smartSyncActive : !metroRunning;
-    if (isSmart) {
-      smartSyncActive = nextState;
-      metroRunning = false;
-    } else {
-      metroRunning = nextState;
-      smartSyncActive = false;
-    }
-    if (nextState) {
+  function toggleMetronome() {
+    metroRunning = !metroRunning;
+    if (metroRunning) {
       metroStartedMs = performance.now();
       metronomeEngine.start(metroBpm, metroBeats, metroDiv, metroSound, (beatIdx) => {
         metroLitBeat = beatIdx;
       });
       const stepPendulum = () => {
-        if (!metroRunning && !smartSyncActive) {
+        if (!metroRunning) {
           pendulumDeg = 0;
           return;
         }
@@ -722,8 +703,8 @@
   }
 
   function onBpmChange(nextBpm: number) {
-    metroBpm = Math.max(30, Math.min(300, nextBpm));
-    if (metroRunning || smartSyncActive) {
+    metroBpm = Math.max(40, Math.min(240, nextBpm));
+    if (metroRunning) {
       metronomeEngine.updateParams(metroBpm, metroBeats, metroDiv, metroSound);
     }
   }
@@ -848,7 +829,7 @@
 </script>
 
 <div class="app-canvas">
-  <!-- Hidden shared audio element wired to 15-band Web Audio EQ + Stem Crossover + Analyser -->
+  <!-- Hidden shared audio element wired to 15-band Web Audio EQ -->
   <audio
     bind:this={audio}
     ontimeupdate={() => (playhead = audio?.currentTime || 0)}
@@ -867,7 +848,7 @@
 
     <form class="search-bar glass-pill" onsubmit={runSearch}>
       <span>⌕</span>
-      <input bind:value={query} placeholder="Cerca brani, artisti o accordi su Spitify…" aria-label="Cerca musica" />
+      <input bind:value={query} placeholder="Cerca brani, artisti o album su Spitify…" aria-label="Cerca musica" />
       <button type="submit" class="btn-primary" disabled={searching || !query.trim()}>
         {searching ? "Cerco…" : "Cerca"}
       </button>
@@ -1003,9 +984,9 @@
       <section class="hero-glass glass-panel">
         <div>
           <p class="eyebrow">SPITIFY DESKTOP • LIQUID GLASS</p>
-          <h1>Musica pura, strumenti<br />e sincronia al millesimo.</h1>
+          <h1>Musica ad alta fedeltà,<br />sempre con te.</h1>
           <p>
-            Ascolta i tuoi brani con equalizzatore a 15 bande, isola Voce, Batteria o Chitarra con partitura Live e controlla tutto anche dal tuo telefono in Impostazioni.
+            {t("hero_desc")}
           </p>
           <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
             <label class="btn-primary" style="display: inline-flex; align-items: center;">
@@ -1120,7 +1101,7 @@
       {:else}
         <div class="glass-panel" style="padding: 36px; text-align: center;">
           <h3>Nessun file locale caricato</h3>
-          <p style="color: var(--muted);">Seleziona MP3, FLAC o WAV dal tuo computer: suoneranno istantaneamente attraverso il mixer strumenti & EQ.</p>
+          <p style="color: var(--muted);">Seleziona MP3, FLAC o WAV dal tuo computer per ascoltarli offline con l'Equalizzatore a 15 bande.</p>
         </div>
       {/if}
 
@@ -1128,7 +1109,7 @@
       <div class="glass-panel" style="padding: 28px; max-width: 760px; margin: 0 auto;">
         <div class="row-between" style="margin-bottom: 18px;">
           <div>
-            <p class="eyebrow">CLOCK HARDWARE WEB AUDIO (PRECISIONE ASSOLUTA)</p>
+            <p class="eyebrow">METRONOMO MANUALE AUTONOMO • WEB AUDIO</p>
             <h1 style="margin:0;">{metroBpm} BPM</h1>
           </div>
           <div style="display: flex; gap: 10px;">
@@ -1136,7 +1117,7 @@
             {#if metroRunning}
               <button class="btn-glass" onclick={() => metronomeEngine.alignNow()}>Allinea ora</button>
             {/if}
-            <button class="btn-primary" onclick={() => toggleMetronome(false)}>
+            <button class="btn-primary" onclick={toggleMetronome}>
               {metroRunning ? "■ Ferma" : "▶ Avvia Metronomo"}
             </button>
           </div>
@@ -1157,8 +1138,8 @@
         <input
           class="slider-clean"
           type="range"
-          min="30"
-          max="300"
+          min="40"
+          max="240"
           value={metroBpm}
           oninput={(e) => onBpmChange(Number((e.currentTarget as HTMLInputElement).value))}
         />
@@ -1167,9 +1148,9 @@
           <div>
             <span class="eyebrow">Metro</span>
             <div style="display: flex; gap: 6px;">
-              {#each [2, 3, 4, 5, 6] as b}
-                <button class="btn-glass" style="height: 32px; background: {metroBeats === b ? 'rgba(224,109,122,0.28)' : ''};" onclick={() => { metroBeats = b; onBpmChange(metroBpm); }}>
-                  {b}/4
+              {#each [[2, "2/4"], [3, "3/4"], [4, "4/4"], [5, "5/4"], [6, "6/8"]] as [b, label]}
+                <button class="btn-glass" style="height: 32px; background: {metroBeats === b ? 'rgba(224,109,122,0.28)' : ''};" onclick={() => { metroBeats = Number(b); onBpmChange(metroBpm); }}>
+                  {label}
                 </button>
               {/each}
             </div>
@@ -1234,7 +1215,7 @@
     </nav>
   </div>
 
-  <!-- FULL SCREEN PLAYER OVERLAY WITH LYRICS, STRUMENTI & VOCE (♪), EQUALIZZATORE -->
+  <!-- FULL SCREEN PLAYER OVERLAY WITH SYNCED LYRICS & EQUALIZER -->
   {#if playerOpen && current}
     <div class="overlay-full" style="padding: 22px 28px;" role="dialog" aria-label="Lettore Spitify">
       {#if ambientGlow && current.artworkUrl}
@@ -1255,13 +1236,6 @@
         <div class="row-between">
           <button class="btn-glass" onclick={() => (playerOpen = false)}>⌄ Riduci</button>
           <div style="display: flex; gap: 8px;">
-            <button
-              class="btn-glass"
-              style="border-color: {smartSyncActive ? 'var(--accent)' : ''}; color: {smartSyncActive ? 'var(--accent)' : ''};"
-              onclick={() => toggleMetronome(true)}
-            >
-              {smartSyncActive ? `✓ Smart Sync (${metroBpm} BPM)` : "◷ Smart Sync"}
-            </button>
             <button
               class="btn-glass-circle"
               style="width: 40px; height: 40px; font-weight: 800;"
@@ -1667,7 +1641,7 @@
             <p class="eyebrow">SPITIFY DESKTOP v5.9.4</p>
             <h2 style="margin: 4px 0 6px;">Sviluppato da Gabribu</h2>
             <p style="color: var(--muted); margin: 0 0 18px;">
-              App desktop multipiattaforma in stile Liquid Glass con audio Web Audio a 15 bande, analisi strumenti e sincronia LAN bidirezionale.
+              {t("about_desc")}
             </p>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
               <button class="btn-primary" onclick={() => void openExternal("https://spitify-website.vercel.app/")}>Sito Web</button>

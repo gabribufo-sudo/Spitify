@@ -262,15 +262,15 @@
         const top1 = tracks[0] ?? firstT;
         const top2 = tracks[1] ?? top1;
         const top3 = tracks[2] ?? top2;
-        const topAlb = wState.albums[0];
+        const topAlb = wState.albumStories[0];
         const albumLead = topAlb
           ? tracks.find((t) => t.album.toLowerCase() === topAlb.album.toLowerCase())
             ?? tracks.find((t) => t.artist.toLowerCase() === topAlb.artist.toLowerCase())
             ?? top2
           : top2;
-        const art1 = wState.artists[0];
+        const art1 = wState.artistCards[0];
         const art1Lead = art1 ? (tracks.find((t) => t.artist.toLowerCase() === art1.name.toLowerCase()) ?? top1) : top1;
-        const art2 = wState.artists[1];
+        const art2 = wState.artistCards[1];
         const art2Lead = art2 ? (tracks.find((t) => t.artist.toLowerCase() === art2.name.toLowerCase()) ?? top2) : top3;
         const slideTrack =
           currentIndex === 1 ? firstT ?? top1

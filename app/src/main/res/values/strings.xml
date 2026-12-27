@@ -182,8 +182,8 @@
     <string name="settings_ui_haptics_sub">Vibrate on taps, buttons, toggles and gestures</string>
     <string name="settings_lyrics_animation">Lyrics Animation</string>
     <string name="settings_lyrics_provider">Lyrics provider</string>
-    <string name="settings_lyrics_settings">Testi &amp; Spartiti</string>
-    <string name="settings_lyrics_settings_sub">Colore, pentagrammi, direzione, sorgente e sincronizzazione</string>
+    <string name="settings_lyrics_settings">Lyrics &amp; Timing</string>
+    <string name="settings_lyrics_settings_sub">Source, offset, size, style and translation</string>
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
     <string name="settings_lan_remote_enable">Abilita Collegamento Desktop</string>
@@ -305,7 +305,7 @@
     <string name="settings_diagnostics">Export diagnostics</string>
     <string name="settings_diagnostics_sub">Share logs for troubleshooting</string>
     <string name="settings_desktop_app">Download Desktop App</string>
-    <string name="about_made_by">Sviluppato da Gabribu</string>
+    <string name="about_made_by">Developed by Gabribu</string>
     <string name="settings_wrapped_title">Il tuo Spitify Wrapped</string>
     <string name="settings_wrapped_sub">Mood for you, statistiche reali e Party d\'Ascolto</string>
 
@@ -1709,8 +1709,6 @@
     <string name="color_adaptive">Adaptive</string>
     <string name="color_black">Black</string>
     <string name="color_white">White</string>
-    <string name="dir_horizontal">Horizontal</string>
-    <string name="dir_vertical">Vertical</string>
     <string name="home_audiobooks_empty">Search or open audiobooks from your library</string>
     <string name="home_chip_all">All</string>
     <string name="home_chip_audiobooks">Audiobooks</string>
@@ -1806,22 +1804,6 @@
     <string name="metro_vibration">Haptic pulse</string>
     <string name="offset_label">Earlier / Later (-3.0s / +3.0s)</string>
     <string name="player_reset">Reset</string>
-    <string name="player_score_btn">Score</string>
-    <string name="player_volume_regulator">Volume Mixer</string>
-    <string name="score_advance_half">Earlier (-0.5s)</string>
-    <string name="score_advance_max">Earlier max (-3.0s)</string>
-    <string name="score_chord">Chord</string>
-    <string name="score_delay_half">Later (+0.5s)</string>
-    <string name="score_delay_max">Later max (+3.0s)</string>
-    <string name="score_notes">Notes</string>
-    <string name="score_reset_offset">Reset offset (0.0s)</string>
-    <string name="score_tempo">Tempo</string>
-    <string name="settings_score_color">Lyrics &amp; score color</string>
-    <string name="settings_score_direction">Score direction</string>
-    <string name="settings_score_staves">Score staves</string>
-    <string name="staves_auto">Auto (double for Piano)</string>
-    <string name="staves_double">2 staves</string>
-    <string name="staves_single">1 staff</string>
     <string name="wrapped_close">Close Wrapped</string>
     <string name="wrapped_hub_card_year">%1$d Your Wrapped</string>
     <string name="wrapped_hub_cta">Let\'s go!</string>
@@ -1860,4 +1842,5 @@
     <string name="jam_collab_desc">Anyone in room can play, pause, seek, and change songs</string>
     <string name="jam_host_only_desc">Only you control playback; guests listen along in real-time sync</string>
     <string name="stats_yesterday">Yesterday</string>
+    <string name="about_description">High-fidelity music streaming, real-time synced lyrics, 15-band Equalizer, precision manual Metronome (40&#8211;240 BPM), Wrapped &amp; Wrapped Party with friends leaderboard, Friends, Jam, offline listening, and Phone &lt;-&gt; PC Remote Control.</string>
 </resources>

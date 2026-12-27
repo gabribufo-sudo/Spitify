@@ -1153,8 +1153,6 @@
     <string name="color_adaptive">Adaptatif</string>
     <string name="color_black">Noir</string>
     <string name="color_white">Blanc</string>
-    <string name="dir_horizontal">Horizontale</string>
-    <string name="dir_vertical">Verticale</string>
     <string name="home_audiobooks_empty">Parcourez vos livres audio</string>
     <string name="home_chip_all">Tous</string>
     <string name="home_chip_audiobooks">Livres audio</string>
@@ -1204,22 +1202,6 @@
     <string name="metro_vibration">Vibration</string>
     <string name="offset_label">Avancer / Retarder (-3.0s / +3.0s)</string>
     <string name="player_reset">Réinitialiser</string>
-    <string name="player_score_btn">Partition</string>
-    <string name="player_volume_regulator">Mixeur de volume</string>
-    <string name="score_advance_half">Avancer (-0.5s)</string>
-    <string name="score_advance_max">Avancer (-3.0s)</string>
-    <string name="score_chord">Accord</string>
-    <string name="score_delay_half">Retarder (+0.5s)</string>
-    <string name="score_delay_max">Retarder (+3.0s)</string>
-    <string name="score_notes">Notes</string>
-    <string name="score_reset_offset">Réinitialiser (0.0s)</string>
-    <string name="score_tempo">Tempo</string>
-    <string name="settings_score_color">Couleur paroles &amp; partitions</string>
-    <string name="settings_score_direction">Direction</string>
-    <string name="settings_score_staves">Portées</string>
-    <string name="staves_auto">Auto (double pour Piano)</string>
-    <string name="staves_double">2 portées</string>
-    <string name="staves_single">1 portée</string>
     <string name="wrapped_close">Fermer Wrapped</string>
     <string name="wrapped_hub_card_year">%1$d Votre Wrapped</string>
     <string name="wrapped_hub_cta">Allons-y !</string>
@@ -1258,4 +1240,5 @@
     <string name="jam_collab_desc">Tout le monde peut lire, mettre en pause et changer de titre</string>
     <string name="jam_host_only_desc">Vous seul contr\u00f4lez la lecture ; les invit\u00e9s \u00e9coutent en direct</string>
     <string name="stats_yesterday">Hier</string>
+    <string name="about_description">Streaming musical haute fid&#233;lit&#233;, paroles synchronis&#233;es en temps r&#233;el, &#201;galiseur 15 bandes, M&#233;tronome manuel de pr&#233;cision (40&#8211;240 BPM), Wrapped &amp; Wrapped Party avec classement d\'amis, Amis, Jam, &#233;coute hors ligne et Contr&#244;le &#224; distance T&#233;l&#233;phone &lt;-&gt; PC.</string>
 </resources>

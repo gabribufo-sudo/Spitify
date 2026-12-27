@@ -157,7 +157,7 @@
     <string name="settings_diagnostics">Exportar diagnóstico</string>
     <string name="settings_diagnostics_sub">Comparte registros para solucionar problemas</string>
     <string name="settings_desktop_app">Descargar la app de escritorio</string>
-    <string name="about_made_by">Sviluppato da Gabribu</string>
+    <string name="about_made_by">Desarrollado por Gabribu</string>
 
     <string name="common_cancel">Cancelar</string>
     <string name="common_done">Listo</string>
@@ -1445,8 +1445,6 @@
     <string name="color_adaptive">Adaptativo</string>
     <string name="color_black">Negro</string>
     <string name="color_white">Blanco</string>
-    <string name="dir_horizontal">Horizontal</string>
-    <string name="dir_vertical">Vertical</string>
     <string name="home_audiobooks_empty">Explora audiolibros en tu biblioteca</string>
     <string name="home_chip_all">Todos</string>
     <string name="home_chip_audiobooks">Audiolibros</string>
@@ -1496,22 +1494,6 @@
     <string name="metro_vibration">Vibración</string>
     <string name="offset_label">Adelantar / Retrasar (-3.0s / +3.0s)</string>
     <string name="player_reset">Restablecer</string>
-    <string name="player_score_btn">Partitura</string>
-    <string name="player_volume_regulator">Mezclador de volumen</string>
-    <string name="score_advance_half">Adelantar (-0.5s)</string>
-    <string name="score_advance_max">Adelantar (-3.0s)</string>
-    <string name="score_chord">Acorde</string>
-    <string name="score_delay_half">Retrasar (+0.5s)</string>
-    <string name="score_delay_max">Retrasar (+3.0s)</string>
-    <string name="score_notes">Notas</string>
-    <string name="score_reset_offset">Restablecer (0.0s)</string>
-    <string name="score_tempo">Tempo</string>
-    <string name="settings_score_color">Color de letras y partituras</string>
-    <string name="settings_score_direction">Dirección</string>
-    <string name="settings_score_staves">Pentagramas</string>
-    <string name="staves_auto">Auto (doble para Piano)</string>
-    <string name="staves_double">2 pentagramas</string>
-    <string name="staves_single">1 pentagrama</string>
     <string name="wrapped_close">Cerrar Wrapped</string>
     <string name="wrapped_hub_card_year">%1$d Tu Wrapped</string>
     <string name="wrapped_hub_cta">¡Vamos!</string>
@@ -1550,4 +1532,5 @@
     <string name="jam_collab_desc">Cualquiera en la sala puede reproducir, pausar y cambiar canciones</string>
     <string name="jam_host_only_desc">Solo t\u00fa controlas la reproducci\u00f3n; los invitados escuchan sincronizados</string>
     <string name="stats_yesterday">Ayer</string>
+    <string name="about_description">Streaming musical de alta fidelidad, letras sincronizadas en tiempo real, Ecualizador de 15 bandas, Metr&#243;nomo manual de precisi&#243;n (40&#8211;240 BPM), Wrapped y Wrapped Party con ranking de amigos, Amigos, Jam, escucha sin conexi&#243;n y Control Remoto Tel&#233;fono &lt;-&gt; PC.</string>
 </resources>

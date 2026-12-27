@@ -36,8 +36,8 @@
       "icons/icon.png",
       "icons/icon.icns"
     ],
-    "shortDescription": "Spitify desktop music player",
-    "longDescription": "Spitify desktop music player with LAN remote controls",
+    "shortDescription": "High-fidelity music player with synced lyrics, EQ, manual metronome, Wrapped & Remote",
+    "longDescription": "Spitify delivers high-fidelity music streaming, real-time synced lyrics, a 15-band Equalizer, a precision manual Metronome, Wrapped & Wrapped Party with friends leaderboard, Friends, Jam, offline listening, and bidirectional Phone <-> PC Remote Control.",
     "category": "Music",
     "windows": {
       "webviewInstallMode": {

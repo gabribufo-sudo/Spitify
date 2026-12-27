@@ -1078,8 +1078,6 @@
     <string name="color_adaptive">Adaptativo</string>
     <string name="color_black">Preto</string>
     <string name="color_white">Branco</string>
-    <string name="dir_horizontal">Horizontal</string>
-    <string name="dir_vertical">Vertical</string>
     <string name="home_audiobooks_empty">Explore audiolivros na biblioteca</string>
     <string name="home_chip_all">Todos</string>
     <string name="home_chip_audiobooks">Audiolivros</string>
@@ -1129,22 +1127,6 @@
     <string name="metro_vibration">Vibração</string>
     <string name="offset_label">Adiantar / Atrasar (-3.0s / +3.0s)</string>
     <string name="player_reset">Redefinir</string>
-    <string name="player_score_btn">Partitura</string>
-    <string name="player_volume_regulator">Mixer de volume</string>
-    <string name="score_advance_half">Adiantar (-0.5s)</string>
-    <string name="score_advance_max">Adiantar (-3.0s)</string>
-    <string name="score_chord">Acorde</string>
-    <string name="score_delay_half">Atrasar (+0.5s)</string>
-    <string name="score_delay_max">Atrasar (+3.0s)</string>
-    <string name="score_notes">Notas</string>
-    <string name="score_reset_offset">Zerar (0.0s)</string>
-    <string name="score_tempo">Tempo</string>
-    <string name="settings_score_color">Cor de letras e partituras</string>
-    <string name="settings_score_direction">Direção</string>
-    <string name="settings_score_staves">Pautas</string>
-    <string name="staves_auto">Auto (dupla para Piano)</string>
-    <string name="staves_double">2 pautas</string>
-    <string name="staves_single">1 pauta</string>
     <string name="wrapped_close">Fechar Wrapped</string>
     <string name="wrapped_hub_card_year">%1$d Seu Wrapped</string>
     <string name="wrapped_hub_cta">Vamos!</string>
@@ -1183,4 +1165,5 @@
     <string name="jam_collab_desc">Qualquer pessoa na sala pode tocar, pausar e trocar m\u00fasicas</string>
     <string name="jam_host_only_desc">S\u00f3 voc\u00ea controla a reprodu\u00e7\u00e3o; convidados ouvem sincronizados</string>
     <string name="stats_yesterday">Ontem</string>
+    <string name="about_description">Streaming de m&#250;sica em alta fidelidade, letras sincronizadas em tempo real, Equalizador de 15 bandas, Metr&#244;nomo manual de precis&#227;o (40&#8211;240 BPM), Wrapped &amp; Wrapped Party com ranking de amigos, Amigos, Jam, reprodu&#231;&#227;o offline e Controle Remoto Celular &lt;-&gt; PC.</string>
 </resources>

@@ -1,7 +1,7 @@
 [package]
 name = "spitify-desktop"
 version = "5.9.4"
-description = "Spitify desktop music player and LAN companion"
+description = "High-fidelity music streaming with synced lyrics, Equalizer, manual Metronome, Wrapped & Party, Friends, Jam, offline listening, and Phone-PC Remote Control"
 authors = ["Spitify Contributors"]
 license = "GPL-3.0-only"
 edition = "2021"

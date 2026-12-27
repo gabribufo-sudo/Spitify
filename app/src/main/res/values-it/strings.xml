@@ -1547,8 +1547,6 @@
     <string name="color_adaptive">Adattivo</string>
     <string name="color_black">Nero</string>
     <string name="color_white">Bianco</string>
-    <string name="dir_horizontal">Orizzontale</string>
-    <string name="dir_vertical">Verticale</string>
     <string name="home_audiobooks_empty">Esplora o cerca audiolibri dalla tua libreria</string>
     <string name="home_chip_all">Tutti</string>
     <string name="home_chip_audiobooks">Audiolibri</string>
@@ -1644,22 +1642,6 @@
     <string name="metro_vibration">Impulso tattile</string>
     <string name="offset_label">Anticipa / Ritarda (-3.0s / +3.0s)</string>
     <string name="player_reset">Ripristina</string>
-    <string name="player_score_btn">Spartito</string>
-    <string name="player_volume_regulator">Regolatore Volume</string>
-    <string name="score_advance_half">Anticipa (-0.5s)</string>
-    <string name="score_advance_max">Anticipa max (-3.0s)</string>
-    <string name="score_chord">Accordo</string>
-    <string name="score_delay_half">Ritarda (+0.5s)</string>
-    <string name="score_delay_max">Ritarda max (+3.0s)</string>
-    <string name="score_notes">Note</string>
-    <string name="score_reset_offset">Azzera offset (0.0s)</string>
-    <string name="score_tempo">Tempo</string>
-    <string name="settings_score_color">Colore testi e spartiti</string>
-    <string name="settings_score_direction">Direzione spartito</string>
-    <string name="settings_score_staves">Pentagrammi spartito</string>
-    <string name="staves_auto">Automatico (doppio per Pianoforte)</string>
-    <string name="staves_double">2 pentagrammi</string>
-    <string name="staves_single">1 pentagramma</string>
     <string name="wrapped_close">Chiudi Wrapped</string>
     <string name="wrapped_hub_card_year">%1$d Il tuo Wrapped</string>
     <string name="wrapped_hub_cta">Andiamo!</string>
@@ -1698,5 +1680,6 @@
     <string name="jam_collab_desc">Chiunque nella stanza pu\u00f2 riprodurre, mettere in pausa e cambiare brani</string>
     <string name="jam_host_only_desc">Solo tu controlli la riproduzione; gli ospiti ascoltano in sincrono</string>
     <string name="stats_yesterday">Ieri</string>
+    <string name="about_description">Streaming musicale ad alta fedelt&#224;, testi sincronizzati in tempo reale, Equalizzatore a 15 bande, Metronomo manuale di precisione (40&#8211;240 BPM), Wrapped &amp; Wrapped Party con classifica amici, Amicizie, Jam, ascolto offline e Controllo Remoto Telefono &lt;-&gt; PC.</string>
 </resources>
 

@@ -355,7 +355,7 @@ export function buildDesktopWrappedState(params: {
   let moodSubtitle = "Equilibrio tra melodia, dettaglio timbrico e sessioni dedicate.";
   if (totalPlays <= 0) {
     moodTitle = "Pronto a Iniziare";
-    moodSubtitle = "Riproduci qualche brano su Spitify per generare il tuo Mood ${new Date().getFullYear()}.";
+    moodSubtitle = `Riproduci qualche brano su Spitify per generare il tuo Mood ${currentYear}.`;
   } else if (peakSlotLabel === "Notte fonda") {
     moodTitle = "Energia Notturna";
     moodSubtitle = "Sessioni intense a tarda notte tra atmosfere profonde e bassi avvolgenti.";
