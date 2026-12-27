@@ -354,6 +354,7 @@ class PlayerViewModel @Inject constructor(
     private val routeNavigator: com.gabribu.spitify.ui.navigation.AppRouteNavigator,
     private val localMusicLibrary: com.gabribu.spitify.data.localmusic.LocalMusicLibrary,
     private val localOfflineRepository: com.gabribu.spitify.data.localmusic.LocalOfflineRepository,
+    val desktopRemoteClient: com.gabribu.spitify.playback.remote.DesktopRemoteClient,
 ) : ViewModel() {
     val navEvents = navigator.events
     val pendingMainTab = routeNavigator.pendingMainTab
@@ -386,6 +387,14 @@ class PlayerViewModel @Inject constructor(
 
     fun navigateToJam() {
         routeNavigator.navigateTo(com.gabribu.spitify.ui.navigation.Screen.Jam.createRoute())
+    }
+
+    fun navigateToDesktopRemote() {
+        routeNavigator.navigateTo(
+            com.gabribu.spitify.ui.navigation.Screen.Settings.createRoute(
+                com.gabribu.spitify.ui.settings.SettingsTab.DESKTOP_REMOTE.name,
+            ),
+        )
     }
     private val _customPlaylists = MutableStateFlow<List<SavedPlaylist>>(emptyList())
     val customPlaylists = _customPlaylists.asStateFlow()

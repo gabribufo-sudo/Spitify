@@ -374,6 +374,7 @@ internal fun FullPlayerLandscape(
     onOpenAutoEq: () -> Unit = {},
     onOpenJam: () -> Unit = {},
     onOpenInstrumentScore: (com.gabribu.spitify.playback.InstrumentKind) -> Unit = {},
+    connectedDeviceName: String? = null,
     onAudioPermissionGranted: () -> Unit = {},
     sharedAnalyzer: com.gabribu.spitify.playback.ProStudioSessionAnalyzer? = null,
 ) {
@@ -546,6 +547,7 @@ internal fun FullPlayerLandscape(
                 progressState = progressState,
                 onClick = onOpenSignalPath,
                 modifier = Modifier.offset(y = (-2).dp),
+                connectedDeviceName = connectedDeviceName,
             )
             Spacer(Modifier.height(14.dp))
 

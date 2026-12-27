@@ -1,7 +1,6 @@
 package com.gabribu.spitify.ui.friends
 
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -524,7 +523,7 @@ fun AddFriendBottomSheet(
                 fontWeight = FontWeight.Black,
             )
 
-            // Search by username, email or pasted invite link
+            // Search strictly by @username or pasted invite link (zero private emails)
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -534,6 +533,11 @@ fun AddFriendBottomSheet(
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = stringResource(R.string.friends_privacy_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             Button(
@@ -650,7 +654,7 @@ fun FriendAvatar(
 
 /**
  * Compact friend invite bar reused inside SpitifyJamSheet and JamScreen so users
- * can invite friends from Amicizie or by email/username directly into a Jam.
+ * can invite friends from Amicizie or by @username/link directly into a Jam (zero private emails).
  */
 @Composable
 fun JamInviteFriendsSection(
@@ -663,28 +667,14 @@ fun JamInviteFriendsSection(
     val context = LocalContext.current
     var directTarget by rememberSaveable { mutableStateOf("") }
 
-    fun sendInvite(targetName: String, targetEmail: String = "") {
+    fun sendInvite(targetName: String) {
+        val cleanName = targetName.removePrefix("@").trim()
         val text = "Unisciti alla mia Spitify Jam ($roomCode): $inviteLink"
-        if (targetEmail.contains("@")) {
-            val mail = Intent(Intent.ACTION_SENDTO).apply {
-                data = Uri.parse("mailto:${Uri.encode(targetEmail)}")
-                putExtra(Intent.EXTRA_SUBJECT, "Spitify Jam • $roomCode")
-                putExtra(Intent.EXTRA_TEXT, text)
-            }
-            runCatching { context.startActivity(mail) }.onFailure {
-                val share = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, text)
-                }
-                context.startActivity(Intent.createChooser(share, targetName))
-            }
-        } else {
-            val share = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, if (targetName.isNotBlank()) "Ciao $targetName! $text" else text)
-            }
-            context.startActivity(Intent.createChooser(share, targetName.ifBlank { "Spitify Jam" }))
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, if (cleanName.isNotBlank()) "Ciao @$cleanName! $text" else text)
         }
+        context.startActivity(Intent.createChooser(share, cleanName.ifBlank { "Spitify Jam" }))
     }
 
     Surface(
@@ -706,7 +696,7 @@ fun JamInviteFriendsSection(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(friends, key = { it.id }) { friend ->
                         Surface(
-                            onClick = { sendInvite(friend.displayName, friend.email) },
+                            onClick = { sendInvite(friend.username.ifBlank { friend.displayName }) },
                             shape = RoundedCornerShape(50),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {
@@ -737,11 +727,7 @@ fun JamInviteFriendsSection(
                     modifier = Modifier.weight(1f),
                 )
                 FilledTonalButton(
-                    onClick = {
-                        val target = directTarget.trim()
-                        if (target.contains("@")) sendInvite(target.substringBefore("@"), target)
-                        else sendInvite(target)
-                    },
+                    onClick = { sendInvite(directTarget) },
                     enabled = directTarget.isNotBlank(),
                     shape = RoundedCornerShape(12.dp),
                 ) {

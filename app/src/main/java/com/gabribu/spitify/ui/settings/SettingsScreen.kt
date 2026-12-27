@@ -118,6 +118,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterTiltShift
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -446,6 +447,7 @@ fun SettingsScreen(
     onOpenSpotifyLogin: () -> Unit = {},
     onOpenSpotifyTokenImport: () -> Unit = {},
     onOpenJam: () -> Unit = {},
+    initialTab: SettingsTab? = null,
     viewModel: SettingsViewModel = hiltViewModel(),
     jamViewModel: SpitifyJamViewModel = hiltViewModel(),
 ) {
@@ -584,7 +586,7 @@ fun SettingsScreen(
     CompositionLocalProvider(
         LocalSettingDetailViewer provides { activeSettingDetail = it },
     ) {
-        var activeTab by remember { mutableStateOf<SettingsTab?>(null) }
+        var activeTab by remember(initialTab) { mutableStateOf<SettingsTab?>(initialTab) }
         var activeScrobbler by remember { mutableStateOf<ScrobblerSettingsPage?>(null) }
         var isSearchBarVisible by rememberSaveable { mutableStateOf(false) }
         var highlightedSettingId by remember { mutableStateOf<String?>(null) }
@@ -758,7 +760,7 @@ fun SettingsScreen(
                     null, SettingsTab.ROOT -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel("Collaboration & Social")
+                                SectionLabel(stringResource(R.string.settings_group_collaboration))
                                 SettingsGroup(rowCount = 1) { _, position ->
                                     SettingsActionCard(
                                         icon = Icons.Rounded.Group,
@@ -766,7 +768,7 @@ fun SettingsScreen(
                                         iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         title = stringResource(R.string.settings_jam_title),
                                         subtitle = if (jamUiState.isConnected) {
-                                            "In Session: #${jamUiState.roomCode} \u2022 ${jamUiState.participants.size} listening together"
+                                            "Sessione attiva: #${jamUiState.roomCode} \u2022 ${jamUiState.participants.size} in ascolto"
                                         } else {
                                             stringResource(R.string.settings_jam_sub)
                                         },
@@ -779,20 +781,11 @@ fun SettingsScreen(
 
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel("Services & Add-ons")
-                                SettingsGroup(rowCount = 4) { index, position ->
+                                SectionLabel(stringResource(R.string.settings_group_services))
+                                // Provider Modules and Discord Rich Presence remain active under the hood without cluttering Settings.
+                                SettingsGroup(rowCount = 2) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
-                                            icon = Icons.Rounded.Extension,
-                                            iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                            title = stringResource(R.string.settings_modules_title),
-                                            subtitle = stringResource(R.string.settings_modules_sub),
-                                            onClick = onOpenModules,
-                                            position = position,
-                                            isHighlighted = (highlightedSettingId == "services.modules" || highlightedSettingId == "library.modules"),
-                                        )
-                                        1 -> SettingsActionCard(
                                             icon = SettingsTab.CONNECTORS.icon,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -801,28 +794,14 @@ fun SettingsScreen(
                                             onClick = { activeTab = SettingsTab.CONNECTORS },
                                             position = position,
                                         )
-                                        2 -> SettingsActionCard(
+                                        else -> SettingsActionCard(
                                             icon = SettingsTab.DESKTOP_REMOTE.icon,
-                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                             title = stringResource(R.string.settings_desktop_remote_title),
                                             subtitle = stringResource(R.string.settings_desktop_remote_sub),
                                             onClick = { activeTab = SettingsTab.DESKTOP_REMOTE },
                                             position = position,
-                                        )
-                                        3 -> SettingsActionCard(
-                                            icon = SettingsServiceGlyphs.Discord,
-                                            iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            title = stringResource(R.string.set_discord_title),
-                                            subtitle = if (discordPresenceEnabled) {
-                                                stringResource(R.string.set_discord_on)
-                                            } else {
-                                                stringResource(R.string.set_discord_off)
-                                            },
-                                            onClick = { activeTab = SettingsTab.DISCORD },
-                                            position = position,
-                                            isHighlighted = (highlightedSettingId == "discord.presence"),
                                         )
                                     }
                                 }
@@ -831,7 +810,7 @@ fun SettingsScreen(
 
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel("Playback & UI")
+                                SectionLabel(stringResource(R.string.settings_group_playback))
                                 SettingsGroup(rowCount = 3) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
@@ -857,9 +836,10 @@ fun SettingsScreen(
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                             title = stringResource(R.string.set_cat_lib),
-                                            subtitle = run {
-                                                val count = downloadCount
-                                                if (count > 0) "$count songs downloaded • Imports, Home layout" else "Home layout, Playlist imports, Downloads, Exclusions"
+                                            subtitle = if (downloadCount > 0) {
+                                                "$downloadCount brani scaricati \u2022 ${stringResource(R.string.set_cat_lib_sub)}"
+                                            } else {
+                                                stringResource(R.string.set_cat_lib_sub)
                                             },
                                             onClick = { activeTab = SettingsTab.LIBRARY },
                                             position = position,
@@ -871,7 +851,7 @@ fun SettingsScreen(
 
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel("System & About")
+                                SectionLabel(stringResource(R.string.settings_group_system))
                                 SettingsGroup(rowCount = 2) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
@@ -2889,10 +2869,19 @@ fun SettingsScreen(
 
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel(stringResource(R.string.settings_section_data))
-                                SettingsGroup(rowCount = 1) { index, position ->
+                                SectionLabel(stringResource(R.string.settings_privacy_section))
+                                SettingsGroup(rowCount = 2) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
+                                            icon = Icons.Rounded.Lock,
+                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = stringResource(R.string.settings_privacy_title),
+                                            subtitle = stringResource(R.string.settings_privacy_sub),
+                                            onClick = {},
+                                            position = position,
+                                        )
+                                        else -> SettingsActionCard(
                                             icon = Icons.Rounded.Delete,
                                             iconContainer = MaterialTheme.colorScheme.errorContainer,
                                             iconTint = MaterialTheme.colorScheme.onErrorContainer,

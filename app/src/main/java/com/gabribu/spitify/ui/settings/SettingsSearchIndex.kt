@@ -1372,40 +1372,7 @@ object SettingsSearchIndex {
                     type = EntryType.ACTION,
                 )
             )
-            add(
-                SettingsEntry(
-                    id = "discord.presence",
-                    title = "Discord Rich Presence",
-                    subtitle = "Show the playing track, quality and cover on your Discord profile",
-                    keywords = listOf(
-                        "discord", "rich presence", "discord rpc", "now playing discord",
-                        "discord status", "listening to", "presence", "show what im playing"
-                    ),
-                    icon = SettingsServiceGlyphs.Discord,
-                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.DISCORD,
-                    section = "Services & Add-ons",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "discord.paused",
-                    title = "Show When Paused",
-                    subtitle = "Keep a Paused card on your Discord profile for up to 10 minutes",
-                    keywords = listOf(
-                        "discord paused", "paused status", "pause", "keep discord card",
-                        "discord idle", "rich presence paused"
-                    ),
-                    icon = Icons.Rounded.Pause,
-                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.DISCORD,
-                    section = "Services & Add-ons",
-                    type = EntryType.TOGGLE,
-                )
-            )
+            // Discord Rich Presence runs automatically under the hood and is omitted from Settings UI.
 
             // ==========================================
             // TAB: NOTIFICATION SCROBBLER
@@ -1517,22 +1484,7 @@ object SettingsSearchIndex {
                     type = EntryType.ACTION,
                 )
             )
-            add(
-                SettingsEntry(
-                    id = "library.modules",
-                    title = "Extensions & Modules",
-                    subtitle = "Browse and configure modular plugins and extra features",
-                    keywords = listOf(
-                        "modules", "extensions", "plugins", "addons", "modularity", "extra features"
-                    ),
-                    icon = Icons.Rounded.Extension,
-                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.LIBRARY,
-                    section = "Imports & Addons",
-                    type = EntryType.ACTION,
-                )
-            )
+            // Provider Modules run automatically under the hood and are omitted from Settings UI.
 
             // ==========================================
             // TAB: DATA & STORAGE

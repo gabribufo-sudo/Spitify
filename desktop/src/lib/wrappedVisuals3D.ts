@@ -620,43 +620,64 @@ export function drawStageSpotlights(
   h: number,
   phase: number,
   beat: number,
+  clearCanvas = true,
 ): void {
-  const pulse = Math.max(0.4, Math.min(1.2, 0.78 + 0.32 * beat));
-  const sway1 = Math.sin(phase * 1.1) * w * 0.16;
-  const sway2 = Math.cos(phase * 0.85) * w * 0.18;
-  const sway3 = Math.sin(phase * 0.65 + 1.1) * w * 0.12;
+  if (clearCanvas) ctx.clearRect(0, 0, w, h);
+  const pulse = Math.max(0.45, Math.min(1.18, 0.78 + 0.30 * beat));
+  const sway1 = Math.sin(phase * 1.05) * w * 0.14;
+  const sway2 = Math.cos(phase * 0.82) * w * 0.16;
+  const sway3 = Math.sin(phase * 0.62 + 1.1) * w * 0.11;
 
-  const drawBeam = (topX: number, botX1: number, botX2: number, c1: string, c2: string | null) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, c1);
-    if (c2) g.addColorStop(0.55, c2);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(topX, -24);
-    ctx.lineTo(botX1, h);
-    ctx.lineTo(botX2, h);
-    ctx.closePath();
-    ctx.fill();
+  // Soft feathered volumetric cones (layered diffuse + core + radial fade) — zero hard box edges
+  const drawFeatheredBeam = (
+    topX: number,
+    botCenterX: number,
+    halfSpread: number,
+    c1: string,
+    c2: string,
+    alpha: number,
+  ) => {
+    const layers = [
+      { mult: 1.55, a: alpha * 0.24 },
+      { mult: 1.12, a: alpha * 0.42 },
+      { mult: 0.65, a: alpha * 0.62 },
+    ];
+    for (const layer of layers) {
+      const span = halfSpread * layer.mult;
+      const g = ctx.createLinearGradient(topX, -20, botCenterX, h * 0.90);
+      g.addColorStop(0, hexToRgba(c1, layer.a));
+      g.addColorStop(0.45, hexToRgba(c2, layer.a * 0.55));
+      g.addColorStop(0.82, hexToRgba(c2, layer.a * 0.12));
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(topX - span * 0.10, -28);
+      ctx.lineTo(topX + span * 0.10, -28);
+      ctx.lineTo(botCenterX + span, h * 0.94);
+      ctx.lineTo(botCenterX - span, h * 0.94);
+      ctx.closePath();
+      ctx.fill();
+    }
   };
 
-  drawBeam(w * 0.2, w * 0.02 + sway1, w * 0.52 + sway1, hexToRgba(WRAPPED_COLORS.cyan, 0.32 * pulse), hexToRgba(WRAPPED_COLORS.violet, 0.15));
-  drawBeam(w * 0.8, w * 0.46 + sway2, w * 0.98 + sway2, hexToRgba(WRAPPED_COLORS.pink, 0.3 * pulse), hexToRgba(WRAPPED_COLORS.yellow, 0.14));
-  drawBeam(w * 0.5, w * 0.28 + sway3, w * 0.72 + sway3, hexToRgba(WRAPPED_COLORS.lime, 0.18 * pulse), null);
+  drawFeatheredBeam(w * 0.22, w * 0.28 + sway1, w * 0.24, WRAPPED_COLORS.cyan, WRAPPED_COLORS.violet, 0.42 * pulse);
+  drawFeatheredBeam(w * 0.78, w * 0.72 + sway2, w * 0.24, WRAPPED_COLORS.pink, WRAPPED_COLORS.yellow, 0.40 * pulse);
+  drawFeatheredBeam(w * 0.50, w * 0.50 + sway3, w * 0.20, WRAPPED_COLORS.lime, WRAPPED_COLORS.cyan, 0.28 * pulse);
 
-  const flareR = 46;
+  const flareR = Math.min(w, h) * 0.16;
   const drawFlare = (fx: number, fy: number, col: string, alpha: number, rad: number) => {
     const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, rad);
     fg.addColorStop(0, hexToRgba(col, alpha));
+    fg.addColorStop(0.5, hexToRgba(col, alpha * 0.28));
     fg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = fg;
     ctx.beginPath();
     ctx.arc(fx, fy, rad, 0, Math.PI * 2);
     ctx.fill();
   };
-  drawFlare(w * 0.2, -8, WRAPPED_COLORS.cyan, 0.48 * pulse, flareR);
-  drawFlare(w * 0.8, -8, WRAPPED_COLORS.pink, 0.46 * pulse, flareR);
-  drawFlare(w * 0.5, -12, WRAPPED_COLORS.lime, 0.34 * pulse, flareR * 0.85);
+  drawFlare(w * 0.22, 0, WRAPPED_COLORS.cyan, 0.44 * pulse, flareR);
+  drawFlare(w * 0.78, 0, WRAPPED_COLORS.pink, 0.42 * pulse, flareR);
+  drawFlare(w * 0.50, -6, WRAPPED_COLORS.lime, 0.30 * pulse, flareR * 0.9);
 }
 
 export function drawThermalBackdropAndParticles(
@@ -788,7 +809,7 @@ export function drawThermalBackdropAndParticles(
   }
 
   if (slideIndex === 8) {
-    drawStageSpotlights(ctx, w, h, phase, beat);
+    drawStageSpotlights(ctx, w, h, phase, beat, false);
   } else if (slideIndex === 10) {
     const cx = w * 0.5;
     const cy = h * 0.48;
@@ -820,18 +841,22 @@ export function drawThermalBackdropAndParticles(
 }
 
 export function drawThermalGlobe3D(ctx: CanvasRenderingContext2D, w: number, h: number, rotationRad: number): void {
+  // Always clear canvas each frame so halo never accumulates into a dark clipped square/octagon
+  ctx.clearRect(0, 0, w, h);
   const cloud = getGlobeCloud();
-  const r = Math.min(w, h) * 0.45;
+  const r = Math.min(w, h) * 0.41;
   const cx = w * 0.5;
   const cy = h * 0.5;
 
-  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.36);
-  halo.addColorStop(0, hexToRgba(WRAPPED_COLORS.cyan, 0.32));
-  halo.addColorStop(0.55, hexToRgba(WRAPPED_COLORS.violet, 0.14));
+  // Keep halo strictly within 0.49 * min(w,h) so it fades cleanly to 0 before touching the square edge
+  const haloR = Math.min(w, h) * 0.49;
+  const halo = ctx.createRadialGradient(cx, cy, r * 0.86, cx, cy, haloR);
+  halo.addColorStop(0, hexToRgba(WRAPPED_COLORS.cyan, 0.28));
+  halo.addColorStop(0.55, hexToRgba(WRAPPED_COLORS.violet, 0.12));
   halo.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(cx, cy, r * 1.36, 0, Math.PI * 2);
+  ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.save();
@@ -897,6 +922,7 @@ export function drawThermalGlobe3D(ctx: CanvasRenderingContext2D, w: number, h: 
 }
 
 export function drawChromeHeart3D(ctx: CanvasRenderingContext2D, w: number, h: number, phase: number): void {
+  ctx.clearRect(0, 0, w, h);
   const cx = w * 0.5;
   const cy = h * 0.52;
   const spin = 0.78 + 0.22 * Math.abs(Math.cos(phase * 0.85));
@@ -931,6 +957,7 @@ export function drawChromeHeart3D(ctx: CanvasRenderingContext2D, w: number, h: n
 }
 
 export function drawMetallicCherries3D(ctx: CanvasRenderingContext2D, w: number, h: number, phase: number): void {
+  ctx.clearRect(0, 0, w, h);
   const r = Math.min(w, h) * 0.22;
   const sway = Math.sin(phase * 1.2) * r * 0.12;
   const lx = w * 0.34 + sway;
@@ -993,6 +1020,7 @@ export function drawMetallicCherries3D(ctx: CanvasRenderingContext2D, w: number,
 }
 
 export function drawIridescentDice3D(ctx: CanvasRenderingContext2D, w: number, h: number, phase: number): void {
+  ctx.clearRect(0, 0, w, h);
   const s = Math.min(w, h) * 0.62;
   const cx = w * 0.5;
   const cy = h * 0.5;
@@ -1045,6 +1073,7 @@ export function drawIridescentDice3D(ctx: CanvasRenderingContext2D, w: number, h
 }
 
 export function drawIridescentPadlock3D(ctx: CanvasRenderingContext2D, w: number, h: number, phase: number): void {
+  ctx.clearRect(0, 0, w, h);
   const s = Math.min(w, h);
   const cx = w * 0.5;
   const bodyW = s * 0.56;
@@ -1098,6 +1127,7 @@ export function drawFloatingCube3D(
   phase: number,
   colorSeed: number,
 ): void {
+  ctx.clearRect(0, 0, w, h);
   const s = Math.min(w, h) * 0.64;
   const cx = w * 0.5;
   const cy = h * 0.5;
@@ -1127,6 +1157,7 @@ export function drawFloatingCube3D(
 }
 
 export function drawFoilTearBurst(ctx: CanvasRenderingContext2D, w: number, h: number, progress: number): void {
+  ctx.clearRect(0, 0, w, h);
   const p = Math.max(0, Math.min(1, progress));
   if (p <= 0 || p >= 1) return;
   const cx = w * 0.5;

@@ -1475,15 +1475,18 @@
 
   .wrapped-globe-stack {
     position: relative;
-    width: 236px;
-    height: 236px;
+    width: 244px;
+    height: 244px;
+    border-radius: 50%;
+    overflow: hidden;
     display: grid;
     place-items: center;
   }
 
   .wrapped-globe-canvas {
-    width: 236px;
-    height: 236px;
+    width: 244px;
+    height: 244px;
+    border-radius: 50%;
     display: block;
   }
 
@@ -1852,11 +1855,13 @@
   }
 
   .wrapped-habitat-canvas {
-    position: absolute;
-    inset: -16px;
-    width: calc(100% + 32px);
-    height: calc(100% + 32px);
+    position: fixed;
+    inset: -48px;
+    width: calc(100vw + 96px);
+    height: calc(100vh + 96px);
+    filter: blur(26px);
     pointer-events: none;
+    z-index: 0;
   }
 
   .wrapped-habitat-head,
@@ -2186,6 +2191,8 @@
     bottom: -66px;
     width: 292px;
     height: 292px;
+    border-radius: 50%;
+    overflow: hidden;
     pointer-events: none;
   }
 

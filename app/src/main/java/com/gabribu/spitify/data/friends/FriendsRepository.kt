@@ -82,43 +82,50 @@ class FriendsRepository @Inject constructor(
     }
 
     /**
-     * Adds a friend from an invite URL, email, or username. If it looks like a Last.fm
-     * username (no '@'), tries enriching real top artists/tracks from HomeRepository.
+     * Adds a friend strictly from an invite URL or @username (zero private emails collected).
+     * Tries enriching real top artists/tracks from HomeRepository when a handle is supplied.
      */
     suspend fun addByQuery(rawQuery: String): Result<SpitifyFriendEntity> = withContext(Dispatchers.IO) {
         val trimmed = rawQuery.trim()
-        if (trimmed.isEmpty()) return@withContext Result.failure(IllegalArgumentException("Inserisci un nome utente, email o link."))
-
-        FriendInviteCodec.parseTextInput(trimmed)?.let { parsed ->
-            friendDao.upsert(parsed)
-            return@withContext Result.success(parsed)
+        if (trimmed.isEmpty()) {
+            return@withContext Result.failure(IllegalArgumentException("Inserisci un nome utente (@utente) o un link invito."))
         }
 
-        val isEmail = trimmed.contains("@") && trimmed.contains(".") && !trimmed.startsWith("@")
+        FriendInviteCodec.parseTextInput(trimmed)?.let { parsed ->
+            val sanitized = parsed.copy(email = "")
+            friendDao.upsert(sanitized)
+            return@withContext Result.success(sanitized)
+        }
+
+        val looksLikeEmail = trimmed.contains("@") && trimmed.contains(".") && !trimmed.startsWith("@")
+        if (looksLikeEmail) {
+            return@withContext Result.failure(
+                IllegalArgumentException("Per la tua privacy usa solo @username o link invito Spitify (niente email private)."),
+            )
+        }
+
         val cleanHandle = trimmed.removePrefix("@").trim()
-        val display = if (isEmail) cleanHandle.substringBefore("@").replaceFirstChar { it.uppercase() } else cleanHandle
+        val display = cleanHandle
         var minutes = 0L
         var topArtists: List<String> = emptyList()
         var topTracks: List<String> = emptyList()
 
-        if (!isEmail) {
-            runCatching {
-                val artists = homeRepository.fetchTopArtistsForPeriod("12month", limit = 10, username = cleanHandle).getOrNull().orEmpty()
-                val tracks = homeRepository.fetchTopTracksForPeriod("12month", limit = 10, username = cleanHandle).getOrNull().orEmpty()
-                if (artists.isNotEmpty() || tracks.isNotEmpty()) {
-                    topArtists = artists.map { it.name }.filter { it.isNotBlank() }
-                    topTracks = tracks.map { "${it.name} • ${it.artist}" }.filter { it.isNotBlank() }
-                    val plays = tracks.sumOf { it.playCount.toLong() }.coerceAtLeast(artists.sumOf { it.playCount })
-                    minutes = (plays * 3.5).toLong()
-                }
+        runCatching {
+            val artists = homeRepository.fetchTopArtistsForPeriod("12month", limit = 10, username = cleanHandle).getOrNull().orEmpty()
+            val tracks = homeRepository.fetchTopTracksForPeriod("12month", limit = 10, username = cleanHandle).getOrNull().orEmpty()
+            if (artists.isNotEmpty() || tracks.isNotEmpty()) {
+                topArtists = artists.map { it.name }.filter { it.isNotBlank() }
+                topTracks = tracks.map { "${it.name} • ${it.artist}" }.filter { it.isNotBlank() }
+                val plays = tracks.sumOf { it.playCount.toLong() }.coerceAtLeast(artists.sumOf { it.playCount })
+                minutes = (plays * 3.5).toLong()
             }
         }
 
         val entity = SpitifyFriendEntity(
-            id = normalizeFriendId(if (isEmail) cleanHandle else cleanHandle),
-            username = if (isEmail) cleanHandle.substringBefore("@") else cleanHandle,
+            id = normalizeFriendId(cleanHandle),
+            username = cleanHandle,
             displayName = display,
-            email = if (isEmail) cleanHandle else "",
+            email = "",
             source = "search",
             totalMinutes = minutes,
             topTracksJson = encodeStringList(topTracks),

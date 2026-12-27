@@ -886,6 +886,11 @@ internal fun ExpandedPlayer(
             onCollapse()
             viewModel.navigateToJam()
         },
+        desktopRemoteClient = viewModel.desktopRemoteClient,
+        onOpenDesktopRemote = {
+            onCollapse()
+            viewModel.navigateToDesktopRemote()
+        },
         isLiked = isLiked,
         // One saved state drives the heart and YouTube sync.
         onToggleLiked = { currentTrack?.let(viewModel::toggleLiked) },

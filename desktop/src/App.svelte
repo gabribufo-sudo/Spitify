@@ -61,14 +61,22 @@
 
   type LyricLine = { timeSec: number; text: string };
   type MainTab = "Home" | "Statistiche" | "Libreria" | "Metronomo";
-  type SettingsTab = "Audio" | "Aspetto" | "Controllo Remoto" | "Informazioni";
+  type SettingsTab =
+    | "Root"
+    | "Connectors"
+    | "Collegamento Dispositivi"
+    | "Aspetto"
+    | "Audio"
+    | "Libreria"
+    | "Dati e Privacy"
+    | "Informazioni";
   type HomeChip = "tutti" | "musica" | "podcast" | "amici" | "wrapped";
+  type AudioQualityTier = "Automatica" | "Bassa" | "Normale" | "Alta" | "Lossless";
 
   type DesktopFriend = {
     id: string;
     username: string;
     displayName: string;
-    email?: string;
     totalMinutes: number;
     topTracks: string[];
     topArtists: string[];
@@ -79,6 +87,7 @@
   const FRIENDS_KEY = "spitify.desktop.friends.v1";
   const LIKED_KEY = "spitify.desktop.liked.v1";
   const OFFLINE_META_KEY = "spitify.desktop.offline.meta.v1";
+  const PREFS_KEY = "spitify.desktop.prefs.v1";
   const OFFLINE_DB_NAME = "spitify_desktop_offline_v1";
 
   // Navigation & Home Feed State
@@ -130,11 +139,14 @@
   // Overlays & Modals
   let playerOpen = $state(false);
   let playerRightTab = $state<"lyrics" | "eq">("lyrics");
+  let showAudioDevicesSheet = $state(false);
   let showProfileSheet = $state(false);
   let showWrapped = $state(false);
   let showWrappedParty = $state(false);
   let showSettings = $state(false);
-  let settingsTab = $state<SettingsTab>("Audio");
+  let settingsTab = $state<SettingsTab>("Root");
+  let confirmClearAll = $state(false);
+  let statsPeriod = $state<"all" | "30d" | "7d">("all");
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth() + 1;
   const isWrappedPartySeason = currentMonth === 12 || currentMonth === 1 || currentMonth === 2;
@@ -180,9 +192,100 @@
   let stepHoldTimer: number | null = null;
   let flashTimer: number | null = null;
 
-  // Appearance
-  let ambientGlow = $state(true);
-  let liquidGlassIntensity = $state(100);
+  // Appearance & Audio/Connectors Preferences (persisted in localStorage, 1:1 Android Settings)
+  const savedPrefs = loadJson<Record<string, unknown>>(PREFS_KEY, {});
+  let ambientGlow = $state(savedPrefs.ambientGlow !== false);
+  let liquidGlassIntensity = $state(Number(savedPrefs.liquidGlassIntensity ?? 100));
+  let streamQuality = $state<AudioQualityTier>((savedPrefs.streamQuality as AudioQualityTier) || "Automatica");
+  let downloadQuality = $state<AudioQualityTier>((savedPrefs.downloadQuality as AudioQualityTier) || "Alta");
+  let crossfadeSec = $state(Number(savedPrefs.crossfadeSec ?? 3));
+  let normalizeAudio = $state(savedPrefs.normalizeAudio !== false);
+  let headphoneProfile = $state(String(savedPrefs.headphoneProfile ?? "Flat (Studio)"));
+  let playbackSpeed = $state(1.0);
+  let ytSyncEnabled = $state(savedPrefs.ytSyncEnabled !== false);
+  let spotifySyncEnabled = $state(Boolean(savedPrefs.spotifySyncEnabled));
+  let lastfmUsername = $state(String(savedPrefs.lastfmUsername ?? ""));
+
+  function saveDesktopPrefs() {
+    try {
+      localStorage.setItem(
+        PREFS_KEY,
+        JSON.stringify({
+          ambientGlow,
+          liquidGlassIntensity,
+          streamQuality,
+          downloadQuality,
+          crossfadeSec,
+          normalizeAudio,
+          headphoneProfile,
+          ytSyncEnabled,
+          spotifySyncEnabled,
+          lastfmUsername,
+        }),
+      );
+    } catch {}
+  }
+
+  function applyHeadphoneProfile(profile: string) {
+    headphoneProfile = profile;
+    const presetMap: Record<string, string> = {
+      "Flat (Studio)": "Flat",
+      "AirPods Pro": "Vocal Focus",
+      "Sony WH-1000XM5": "Studio",
+      "Sennheiser HD 600": "Rock",
+      "Bass Boost Cuffie": "Bass Boost",
+    };
+    const eqKey = presetMap[profile];
+    if (eqKey) applyEqPreset(eqKey);
+    saveDesktopPrefs();
+  }
+
+  function openSettingsAt(target: SettingsTab = "Root") {
+    showProfileSheet = false;
+    showAudioDevicesSheet = false;
+    playerOpen = false;
+    settingsTab = target;
+    showSettings = true;
+    if (target === "Collegamento Dispositivi") {
+      void refreshDesktopInfo(true);
+      void scanAndroidDevices();
+    }
+  }
+
+  function openAudioDevicesSheet() {
+    showAudioDevicesSheet = true;
+    void refreshDesktopInfo(false);
+    void scanAndroidDevices();
+  }
+
+  async function clearAllLocalData() {
+    friends = [];
+    selectedFriendIds = [];
+    likedTracks = [];
+    offlineTracks = [];
+    localTracks = [];
+    totalMinutes = 0;
+    trackStats = {};
+    artistStats = {};
+    albumStats = {};
+    firstTrackStat = null;
+    listeningHours = [];
+    wrappedOpensCount = 1;
+    try {
+      localStorage.removeItem(STATS_KEY);
+      localStorage.removeItem(FRIENDS_KEY);
+      localStorage.removeItem(LIKED_KEY);
+      localStorage.removeItem(OFFLINE_META_KEY);
+      localStorage.removeItem(PREFS_KEY);
+    } catch {}
+    try {
+      const db = await openOfflineDb();
+      const tx = db.transaction("blobs", "readwrite");
+      tx.objectStore("blobs").clear();
+    } catch {}
+    confirmClearAll = false;
+    showToast("Tutti i dati locali e le statistiche sono stati cancellati");
+  }
 
   // Remote Control State (Phone <-> PC)
   let desktopInfo = $state<DesktopRemoteInfo | null>(null);
@@ -402,14 +505,18 @@
         return;
       } catch {}
     }
-    const isEmail = raw.includes("@") && raw.includes(".") && !raw.startsWith("@");
-    const clean = raw.replace(/^@/, "");
+    const looksLikeEmail = raw.includes("@") && raw.includes(".") && !raw.startsWith("@");
+    if (looksLikeEmail) {
+      showToast("Privacy: usa solo @username o link invito Spitify (niente email private)");
+      return;
+    }
+    const clean = raw.replace(/^@/, "").trim();
+    if (!clean) return;
     const id = clean.toLowerCase();
-    const displayName = isEmail ? clean.split("@")[0] : clean;
-    saveFriends([{ id, username: displayName, displayName, email: isEmail ? clean : "", totalMinutes: 0, topArtists: [], topTracks: [] }, ...friends.filter((f) => f.id !== id)]);
+    saveFriends([{ id, username: clean, displayName: clean, totalMinutes: 0, topArtists: [], topTracks: [] }, ...friends.filter((f) => f.id !== id)]);
     friendQuery = "";
     showAddFriendModal = false;
-    showToast(`${displayName} aggiunto alle Amicizie`);
+    showToast(`@${clean} aggiunto alle Amicizie`);
   }
 
   async function copyMyFriendLink() {
@@ -1699,55 +1806,119 @@
         {/if}
 
       {:else if tab === "Statistiche"}
+        {@const totalPlaysCount = topTracksList.reduce((acc, tr) => acc + (tr.plays || 0), 0)}
+        {@const peakHour = listeningHours.length
+          ? (() => {
+              const buckets: Record<number, number> = {};
+              for (const h of listeningHours) buckets[h] = (buckets[h] || 0) + 1;
+              const best = Object.entries(buckets).sort((a, b) => b[1] - a[1])[0]?.[0];
+              return best !== undefined ? `${String(best).padStart(2, "0")}:00` : "—";
+            })()
+          : "—"}
         <section class="home-section-card">
           <div class="section-heading-row" style="flex-wrap: wrap;">
             <div>
-              <p class="eyebrow">ANALISI ASCOLTI</p>
-              <h2 class="section-heading">Le tue Statistiche</h2>
+              <p class="eyebrow">LE TUE STATISTICHE • SU QUESTO DISPOSITIVO</p>
+              <h2 class="section-heading">Statistiche di ascolto</h2>
             </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-              <button class="btn-glass" onclick={() => (showWrappedParty = true)}>Wrapped Party</button>
-              <button class="btn-primary" onclick={openWrappedOverlay}>Apri Spitify Wrapped {currentYear}</button>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
-            <div class="glass-panel" style="padding: 20px; border-radius: 20px;">
-              <p class="eyebrow">MINUTI ASCOLTATI</p>
-              <strong style="font-size: 34px; color: var(--primary);">{Math.round(totalMinutes)} min</strong>
-            </div>
-            <div class="glass-panel" style="padding: 20px; border-radius: 20px;">
-              <p class="eyebrow">BRANI TRACCIATI</p>
-              <strong style="font-size: 34px;">{topTracksList.length}</strong>
-            </div>
-            <div class="glass-panel" style="padding: 20px; border-radius: 20px;">
-              <p class="eyebrow">ARTISTA #1</p>
-              <strong style="font-size: 22px;">{topArtistsList[0]?.name ?? "Nessuno ancora"}</strong>
-            </div>
-          </div>
-
-          <h3 style="margin: 0 0 12px; font-size: 18px;">Top Brani</h3>
-          {#if topTracksList.length > 0}
-            <div class="track-shelf-grid">
-              {#each topTracksList.slice(0, 12) as tr, idx}
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              {#each [["all", "Tutto"], ["30d", "30 giorni"], ["7d", "7 giorni"]] as [pId, pLbl]}
                 <button
-                  class="track-row-item"
-                  onclick={() => void playFromQueue([{ videoId: tr.videoId, title: tr.title, artist: tr.artist, album: tr.album, artworkUrl: tr.artworkUrl }], 0)}
+                  class="btn-glass"
+                  class:active-pill={statsPeriod === pId}
+                  style="height: 34px; padding: 0 14px;"
+                  onclick={() => (statsPeriod = pId as typeof statsPeriod)}
                 >
-                  <strong style="width: 28px; color: var(--primary);">#{idx + 1}</strong>
-                  <div class="track-row-art">
-                    {#if tr.artworkUrl}<img src={tr.artworkUrl} alt={tr.title} />{:else}♪{/if}
-                  </div>
-                  <div style="min-width: 0; flex: 1;">
-                    <div class="track-title">{tr.title}</div>
-                    <div class="track-sub">{tr.artist} • {tr.plays} play • {tr.minutes.toFixed(1)} min</div>
-                  </div>
+                  {pLbl}
                 </button>
               {/each}
+              <button class="btn-glass" onclick={() => (showWrappedParty = true)}>Wrapped Party</button>
+              <button class="btn-primary" onclick={openWrappedOverlay}>Spitify Wrapped {currentYear}</button>
             </div>
-          {:else}
-            <p class="track-sub">Riproduci qualsiasi brano dalla Home o da Cerca per popolare le tue statistiche in tempo reale.</p>
-          {/if}
+          </div>
+
+          <!-- 4 KPI Cards matching Android ListeningStats & HomeScreen -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px;">
+            <div class="glass-panel" style="padding: 20px; border-radius: 22px;">
+              <p class="eyebrow">MINUTI ASCOLTATI</p>
+              <strong style="font-size: 36px; font-variant-numeric: tabular-nums; color: var(--primary);">{Math.round(totalMinutes).toLocaleString("it-IT")}</strong>
+              <div class="track-sub" style="margin-top: 2px;">minuti totali • Fascia top {peakHour}</div>
+            </div>
+            <div class="glass-panel" style="padding: 20px; border-radius: 22px;">
+              <p class="eyebrow">BRANI TRACCIATI</p>
+              <strong style="font-size: 36px; font-variant-numeric: tabular-nums;">{topTracksList.length}</strong>
+              <div class="track-sub" style="margin-top: 2px;">{totalPlaysCount} ascolti registrati</div>
+            </div>
+            <div class="glass-panel" style="padding: 20px; border-radius: 22px; display: flex; align-items: center; gap: 14px;">
+              <div style="width: 54px; height: 54px; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #9e4747, #5c2a28); display: grid; place-items: center; font-weight: 900; font-size: 20px; color: #fff; flex-shrink: 0;">
+                {#if topArtistsList[0]?.artworkUrl}
+                  <img src={topArtistsList[0].artworkUrl} alt={topArtistsList[0].name} style="width: 100%; height: 100%; object-fit: cover;" />
+                {:else}
+                  {(topArtistsList[0]?.name || "S").slice(0, 1).toUpperCase()}
+                {/if}
+              </div>
+              <div style="min-width: 0; flex: 1;">
+                <p class="eyebrow">ARTISTA #1</p>
+                <div class="track-title" style="font-size: 18px;">{topArtistsList[0]?.name ?? "Nessuno ancora"}</div>
+                <div class="track-sub">{topArtistsList[0] ? `${topArtistsList[0].plays} play • ${topArtistsList[0].minutes.toFixed(1)} min` : "Inizia ad ascoltare"}</div>
+              </div>
+            </div>
+            <div class="glass-panel" style="padding: 20px; border-radius: 22px;">
+              <p class="eyebrow">LIBRERIA &amp; SOCIAL</p>
+              <strong style="font-size: 36px; font-variant-numeric: tabular-nums;">{likedTracks.length}</strong>
+              <div class="track-sub" style="margin-top: 2px;">Mi piace • {offlineTracks.length} offline • {friends.length} amici</div>
+            </div>
+          </div>
+
+          <!-- 2-Column Widescreen Top Brani + Top Artisti -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px;">
+            <div>
+              <h3 style="margin: 0 0 12px; font-size: 18px; font-weight: 800;">Top Brani</h3>
+              {#if topTracksList.length > 0}
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  {#each topTracksList.slice(0, 10) as tr, idx}
+                    <button
+                      class="track-row-item"
+                      onclick={() => void playFromQueue([{ videoId: tr.videoId, title: tr.title, artist: tr.artist, album: tr.album, artworkUrl: tr.artworkUrl }], 0)}
+                    >
+                      <strong style="width: 28px; color: var(--primary); font-variant-numeric: tabular-nums;">#{idx + 1}</strong>
+                      <div class="track-row-art">
+                        {#if tr.artworkUrl}<img src={tr.artworkUrl} alt={tr.title} />{:else}♪{/if}
+                      </div>
+                      <div style="min-width: 0; flex: 1;">
+                        <div class="track-title">{tr.title}</div>
+                        <div class="track-sub">{tr.artist} • {tr.plays} play • {tr.minutes.toFixed(1)} min</div>
+                      </div>
+                    </button>
+                  {/each}
+                </div>
+              {:else}
+                <p class="track-sub">Riproduci qualsiasi brano dalla Home o da Cerca per popolare i tuoi Top Brani in tempo reale.</p>
+              {/if}
+            </div>
+
+            <div>
+              <h3 style="margin: 0 0 12px; font-size: 18px; font-weight: 800;">Top Artisti</h3>
+              {#if topArtistsList.length > 0}
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  {#each topArtistsList.slice(0, 10) as art, idx}
+                    <div class="track-row-item" style="cursor: default;">
+                      <strong style="width: 28px; color: var(--primary); font-variant-numeric: tabular-nums;">#{idx + 1}</strong>
+                      <div class="track-row-art" style="border-radius: 50%;">
+                        {#if art.artworkUrl}<img src={art.artworkUrl} alt={art.name} />{:else}<strong style="font-size: 18px;">{art.name.slice(0, 1).toUpperCase()}</strong>{/if}
+                      </div>
+                      <div style="min-width: 0; flex: 1;">
+                        <div class="track-title">{art.name}</div>
+                        <div class="track-sub">{art.plays} ascolti • {art.minutes.toFixed(1)} min</div>
+                      </div>
+                    </div>
+                  {/each}
+                </div>
+              {:else}
+                <p class="track-sub">I tuoi artisti più ascoltati appariranno automaticamente qui e nel tuo Spitify Wrapped.</p>
+              {/if}
+            </div>
+          </div>
         </section>
 
       {:else if tab === "Libreria"}
@@ -1807,18 +1978,17 @@
         </section>
 
       {:else if tab === "Metronomo"}
-        <!-- AUTONOMOUS MANUAL METRONOME — 2-COLUMN WIDESCREEN LAYOUT (UP TO 800+ BPM, ZERO SONG SYNC) -->
-        <div class="metronome-two-col">
-          <!-- LEFT COLUMN: Pendulum + Clickable Beat LEDs -->
-          <section class="home-section-card" style="margin-bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 20px; padding: 26px;">
+        <!-- TOP ROW: 2 Liquid Glass Cards Side-by-Side (Pendolo & Battiti left, BPM right) -->
+        <div class="metronome-top-row">
+          <!-- LEFT CARD: Pendulum + Clickable Beat LEDs -->
+          <section class="home-section-card" style="margin-bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 18px; padding: 26px;">
             <div style="text-align: center;">
               <p class="eyebrow">METRONOMO MANUALE AUTONOMO</p>
               <h2 class="section-heading">Pendolo &amp; Battiti</h2>
               <p class="track-sub" style="margin: 4px 0 0;">Studio indipendente • fino a 800+ BPM</p>
             </div>
 
-            <!-- Pyramid + Oscillating Pendulum SVG matching Android Canvas -->
-            <svg viewBox="0 0 260 220" style="width: min(100%, 280px); height: 220px; overflow: visible;" aria-hidden="true">
+            <svg viewBox="0 0 260 220" style="width: min(100%, 260px); height: 210px; overflow: visible;" aria-hidden="true">
               <polygon
                 points="68,200 192,200 152,22 108,22"
                 fill="rgba(54, 42, 43, 0.52)"
@@ -1858,114 +2028,69 @@
             </div>
           </section>
 
-          <!-- RIGHT COLUMN: BPM (clickable unlimited + hold steppers + 20-800 slider), Tap Tempo, Misure, Suono, Switches, Full-Width Start/Stop -->
-          <section class="home-section-card" style="margin-bottom: 0; display: flex; flex-direction: column; gap: 18px; padding: 26px;">
-            <!-- Clickable BPM Display -->
-            <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
-              <button
-                class="bpm-clickable-btn"
-                onclick={openBpmModal}
-                aria-label="BPM attuale {metroBpm}, clicca per inserire qualsiasi velocità"
-                title="Clicca per digitare qualsiasi BPM senza limiti"
-              >
-                <div style="display: flex; align-items: baseline; gap: 10px;">
-                  <span style="font-size: 62px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums;">{metroBpm}</span>
-                  <span style="font-size: 20px; font-weight: 800; color: var(--primary);">BPM</span>
-                  <span style="font-size: 16px; color: var(--primary); opacity: 0.8;" aria-hidden="true">✎</span>
-                </div>
-                <span class="made-for-you-pill">{tempoMarking(metroBpm)}</span>
-                <span class="track-sub" style="font-size: 11.5px; margin-top: 2px;">Clicca il numero per digitare qualsiasi BPM</span>
-              </button>
-
-              <!-- -5, -1, +1, +5 with progressive hold acceleration -->
-              <div style="display: flex; justify-content: center; gap: 14px; margin-top: 4px;">
-                {#each [-5, -1, 1, 5] as delta}
-                  <button
-                    class="metro-step-btn"
-                    onpointerdown={() => startStepHold(delta)}
-                    onpointerup={stopStepHold}
-                    onpointerleave={stopStepHold}
-                    onpointercancel={stopStepHold}
-                    onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); applyStepBpm(delta); } }}
-                    aria-label="Varia BPM di {delta > 0 ? `+${delta}` : delta}"
-                  >
-                    {delta > 0 ? `+${delta}` : delta}
-                  </button>
-                {/each}
-              </div>
-
-              <!-- 20-800 BPM Slider -->
-              <div style="width: 100%; margin-top: 4px;">
-                <input
-                  class="slider-clean"
-                  type="range"
-                  min="20"
-                  max="800"
-                  value={Math.max(20, Math.min(800, metroBpm))}
-                  oninput={(e) => onBpmChange(Number((e.currentTarget as HTMLInputElement).value), true)}
-                  aria-label="Cursore BPM 20-800"
-                />
-                <div class="row-between" style="font-size: 11.5px; color: var(--muted); margin-top: 2px;">
-                  <span>20 BPM</span>
-                  <span>800 BPM</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAP TEMPO up to 800 BPM -->
+          <!-- RIGHT CARD: BPM (Clickable unlimited + Hold-accelerating steppers + 20-800 Slider) -->
+          <section class="home-section-card" style="margin-bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 26px;">
             <button
-              class="btn-glass"
-              style="width: 100%; height: 50px; border-radius: 18px; justify-content: center; flex-direction: column; gap: 2px; background: rgba(92, 42, 40, 0.45); border-color: rgba(232, 184, 178, 0.28);"
-              onclick={tapTempo}
+              class="bpm-clickable-btn"
+              onclick={openBpmModal}
+              aria-label="BPM attuale {metroBpm}, clicca per inserire qualsiasi velocità"
+              title="Clicca per digitare qualsiasi BPM senza limiti"
             >
-              <span style="font-weight: 800; font-size: 14px; letter-spacing: 0.04em;">TAP TEMPO</span>
-              <span style="font-size: 11px; color: var(--muted);">{tapInfo || "Clicca ripetutamente a tempo (fino a 800 BPM)"}</span>
+              <div style="display: flex; align-items: baseline; gap: 10px;">
+                <span style="font-size: 68px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums;">{metroBpm}</span>
+                <span style="font-size: 20px; font-weight: 800; color: var(--primary);">BPM</span>
+                <span style="font-size: 16px; color: var(--primary); opacity: 0.8;" aria-hidden="true">✎</span>
+              </div>
+              <span class="made-for-you-pill">{tempoMarking(metroBpm)}</span>
+              <span class="track-sub" style="font-size: 11.5px; margin-top: 2px;">Clicca il numero per digitare qualsiasi BPM</span>
             </button>
 
-            <!-- Misure, Suddivisioni & Suono Click -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
-              <div>
-                <p class="eyebrow">Misura</p>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                  {#each [[2, "2/4"], [3, "3/4"], [4, "4/4"], [5, "5/4"], [6, "6/8"], [7, "7/8"], [12, "12/8"]] as [b, label]}
-                    <button
-                      class="btn-glass"
-                      class:active-pill={metroBeats === Number(b)}
-                      style="height: 34px; padding: 0 12px;"
-                      onclick={() => selectMetroBeats(Number(b))}
-                    >
-                      {label}
-                    </button>
-                  {/each}
-                </div>
-              </div>
-
-              <div>
-                <p class="eyebrow">Suddivisioni</p>
-                <div style="display: flex; gap: 6px;">
-                  {#each [[1, "¼"], [2, "⅛"], [3, "⅜"], [4, "⅟₁₆"]] as [d, lbl]}
-                    <button
-                      class="btn-glass"
-                      class:active-pill={metroDiv === Number(d)}
-                      style="height: 34px; padding: 0 12px;"
-                      onclick={() => { metroDiv = Number(d); syncRunningMetronome(); }}
-                    >
-                      {lbl}
-                    </button>
-                  {/each}
-                </div>
-              </div>
+            <div style="display: flex; justify-content: center; gap: 16px;">
+              {#each [-5, -1, 1, 5] as delta}
+                <button
+                  class="metro-step-btn"
+                  onpointerdown={() => startStepHold(delta)}
+                  onpointerup={stopStepHold}
+                  onpointerleave={stopStepHold}
+                  onpointercancel={stopStepHold}
+                  onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); applyStepBpm(delta); } }}
+                  aria-label="Varia BPM di {delta > 0 ? `+${delta}` : delta}"
+                >
+                  {delta > 0 ? `+${delta}` : delta}
+                </button>
+              {/each}
             </div>
 
+            <div style="width: 100%; margin-top: 4px;">
+              <input
+                class="slider-clean"
+                type="range"
+                min="20"
+                max="800"
+                value={Math.max(20, Math.min(800, metroBpm))}
+                oninput={(e) => onBpmChange(Number((e.currentTarget as HTMLInputElement).value), true)}
+                aria-label="Cursore BPM 20-800"
+              />
+              <div class="row-between" style="font-size: 11.5px; color: var(--muted); margin-top: 4px;">
+                <span>20 BPM</span>
+                <span>800 BPM</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- BELOW: Misure, Allenamento & Timbro, Suono Click, Switch bianco e AVVIA/FERMA METRONOMO -->
+        <section class="home-section-card" style="display: flex; flex-direction: column; gap: 18px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px;">
             <div>
-              <p class="eyebrow">Suono Click</p>
-              <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
-                {#each [["wood", "Legno"], ["beep", "Beep"], ["rimshot", "Rimshot"], ["cowbell", "Cowbell"]] as [id, label]}
+              <p class="eyebrow">MISURE</p>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                {#each [[2, "2/4"], [3, "3/4"], [4, "4/4"], [5, "5/4"], [6, "6/8"], [7, "7/8"], [12, "12/8"]] as [b, label]}
                   <button
                     class="btn-glass"
-                    class:active-pill={metroSound === id}
-                    style="height: 38px; justify-content: center;"
-                    onclick={() => { metroSound = id as ClickKind; syncRunningMetronome(); }}
+                    class:active-pill={metroBeats === Number(b)}
+                    style="height: 38px; padding: 0 15px;"
+                    onclick={() => selectMetroBeats(Number(b))}
                   >
                     {label}
                   </button>
@@ -1973,31 +2098,74 @@
               </div>
             </div>
 
-            <!-- White-Thumb Themed Switch for Beat Flash -->
-            <div class="row-between" style="padding: 10px 14px; border-radius: 16px; background: var(--surface);">
-              <span style="font-size: 14px; font-weight: 600;">⚡ Flash schermo sul battito</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={metroFlashEnabled}
-                aria-label="Flash schermo sul battito"
-                class="spitify-switch"
-                onclick={() => (metroFlashEnabled = !metroFlashEnabled)}
-              >
-                <span class="spitify-switch-thumb"></span>
-              </button>
+            <div>
+              <p class="eyebrow">SUDDIVISIONI</p>
+              <div style="display: flex; gap: 8px; margin-top: 8px;">
+                {#each [[1, "¼"], [2, "⅛"], [3, "⅜"], [4, "⅟₁₆"]] as [d, lbl]}
+                  <button
+                    class="btn-glass"
+                    class:active-pill={metroDiv === Number(d)}
+                    style="height: 38px; flex: 1; justify-content: center;"
+                    onclick={() => { metroDiv = Number(d); syncRunningMetronome(); }}
+                  >
+                    {lbl}
+                  </button>
+                {/each}
+              </div>
             </div>
+          </div>
+        </section>
 
-            <!-- Full-Width Start/Stop Metronome Button (NO Allinea ora) -->
+        <section class="home-section-card" style="display: flex; flex-direction: column; gap: 16px;">
+          <h3 class="section-heading" style="font-size: 18px;">Allenamento &amp; Timbro</h3>
+
+          <button
+            class="btn-glass"
+            style="width: 100%; height: 54px; border-radius: 18px; justify-content: center; flex-direction: column; gap: 2px; background: rgba(92, 42, 40, 0.45); border-color: rgba(232, 184, 178, 0.28);"
+            onclick={tapTempo}
+          >
+            <span style="font-weight: 800; font-size: 14px; letter-spacing: 0.04em;">TAP TEMPO</span>
+            <span style="font-size: 11.5px; color: var(--muted);">{tapInfo || "Clicca ripetutamente a tempo (fino a 800 BPM)"}</span>
+          </button>
+
+          <div>
+            <p class="eyebrow">SUONO CLICK</p>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px;">
+              {#each [["wood", "Legno"], ["beep", "Beep"], ["rimshot", "Rimshot"], ["cowbell", "Cowbell"]] as [id, label]}
+                <button
+                  class="btn-glass"
+                  class:active-pill={metroSound === id}
+                  style="height: 40px; justify-content: center;"
+                  onclick={() => { metroSound = id as ClickKind; syncRunningMetronome(); }}
+                >
+                  {label}
+                </button>
+              {/each}
+            </div>
+          </div>
+
+          <div class="row-between" style="padding: 12px 16px; border-radius: 16px; background: var(--surface);">
+            <span style="font-size: 14px; font-weight: 600;">⚡ Flash schermo sul battito</span>
             <button
-              class="metro-start-btn"
-              class:running={metroRunning}
-              onclick={toggleMetronome}
+              type="button"
+              role="switch"
+              aria-checked={metroFlashEnabled}
+              aria-label="Flash schermo sul battito"
+              class="spitify-switch"
+              onclick={() => (metroFlashEnabled = !metroFlashEnabled)}
             >
-              <span>{metroRunning ? "❚❚ FERMA METRONOMO" : "▶ AVVIA METRONOMO"}</span>
+              <span class="spitify-switch-thumb"></span>
             </button>
-          </section>
-        </div>
+          </div>
+
+          <button
+            class="metro-start-btn"
+            class:running={metroRunning}
+            onclick={toggleMetronome}
+          >
+            <span>{metroRunning ? "❚❚ FERMA METRONOMO" : "▶ AVVIA METRONOMO"}</span>
+          </button>
+        </section>
       {/if}
     </div>
   </main>
@@ -2059,6 +2227,18 @@
 
   <!-- WIDESCREEN SPLIT FULLSCREEN PLAYER (Left: Cover + Controls, Right: Synced Lyrics + Equalizer) -->
   {#if playerOpen && current}
+    {@const remotePhoneActive = Boolean(remoteConnection)}
+    {@const remoteClientsConnected = (desktopInfo?.connectedClients ?? 0) > 0}
+    {@const activePillLabel = remotePhoneActive
+      ? (remoteConnection?.name || "Telefono Android")
+      : remoteClientsConnected
+        ? "Telefono Android"
+        : "Audio"}
+    {@const shownTitle = remotePhoneActive && remoteStatus?.title ? remoteStatus.title : current.title}
+    {@const shownArtist = remotePhoneActive && remoteStatus?.artist ? remoteStatus.artist : current.artist}
+    {@const shownPlaying = remotePhoneActive && remoteStatus ? remoteStatus.playing : playing}
+    {@const shownPosSec = remotePhoneActive && remoteStatus ? remoteStatus.position / 1000 : playhead}
+    {@const shownDurSec = remotePhoneActive && remoteStatus && remoteStatus.duration > 0 ? remoteStatus.duration / 1000 : duration}
     <div class="overlay-full" style="padding: 20px 28px;" role="dialog" aria-label="Lettore Spitify">
       {#if ambientGlow && current.artworkUrl}
         <div
@@ -2095,40 +2275,75 @@
       </div>
 
       <div class="player-widescreen-grid">
-        <!-- LEFT PANE: Artwork & Main Transport Controls -->
-        <section class="glass-panel" style="padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+        <!-- LEFT PANE: Artwork, Seekbar, Center Device Pill (Audio > / Telefono Android >) & Transport -->
+        <section class="glass-panel" style="padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
           <div class="art-box player-art-box">
-            {#if current.artworkUrl}<img src={current.artworkUrl} alt={current.title} />{:else}♪{/if}
+            {#if current.artworkUrl}<img src={current.artworkUrl} alt={shownTitle} />{:else}♪{/if}
           </div>
 
           <div>
-            <p class="eyebrow">IN RIPRODUZIONE</p>
-            <h2 style="margin: 2px 0 4px; font-size: 22px; line-height: 1.18;">{current.title}</h2>
-            <p class="track-sub" style="font-size: 14px; margin: 0;">{current.artist}</p>
+            <p class="eyebrow">{remotePhoneActive ? `IN RIPRODUZIONE SU ${activePillLabel.toUpperCase()}` : "IN RIPRODUZIONE"}</p>
+            <h2 style="margin: 2px 0 4px; font-size: 22px; line-height: 1.18;">{shownTitle}</h2>
+            <p class="track-sub" style="font-size: 14px; margin: 0;">{shownArtist}</p>
           </div>
 
-          <div>
-            <input
-              class="slider-clean"
-              type="range"
-              min="0"
-              max={duration || 1}
-              step="0.25"
-              value={playhead}
-              oninput={(e) => { if (audio) audio.currentTime = Number((e.currentTarget as HTMLInputElement).value); }}
-            />
-            <div class="row-between" style="font-size: 12px; color: var(--muted); margin-top: 4px;">
-              <span>{fmtTime(playhead)}</span>
-              <span>{fmtTime(duration)}</span>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div>
+              <input
+                class="slider-clean"
+                type="range"
+                min="0"
+                max={shownDurSec || 1}
+                step="0.25"
+                value={shownPosSec}
+                oninput={(e) => {
+                  const sec = Number((e.currentTarget as HTMLInputElement).value);
+                  if (remotePhoneActive) void sendToAndroid("seek", Math.round(sec * 1000));
+                  else if (audio) audio.currentTime = sec;
+                }}
+              />
+              <div class="row-between" style="font-size: 12px; color: var(--muted); margin-top: 4px;">
+                <span>{fmtTime(shownPosSec)}</span>
+                <span>{fmtTime(shownDurSec)}</span>
+              </div>
             </div>
+
+            <!-- CENTER DEVICE PILL (Audio > when local, Telefono Android > when connected) -->
+            <button
+              class="player-device-pill"
+              class:remote-active={remotePhoneActive || remoteClientsConnected}
+              onclick={openAudioDevicesSheet}
+              aria-label="Audio e Dispositivi Connessi"
+            >
+              {#if remotePhoneActive || remoteClientsConnected}
+                <span class="live-green-dot" style="width: 7px; height: 7px;"></span>
+                <span>📱</span>
+              {:else}
+                <span>♫</span>
+              {/if}
+              <span>{activePillLabel}</span>
+              <span style="opacity: 0.65;">›</span>
+            </button>
           </div>
 
           <div class="row-between" style="justify-content: center; gap: 16px;">
-            <button class="btn-glass-circle" onclick={playPrev} aria-label="Precedente">⏮</button>
-            <button class="btn-primary" style="height: 50px; padding: 0 28px; font-size: 15px;" onclick={togglePlay}>
-              {playing ? "❚❚ Pausa" : "▶ Riproduci"}
+            <button
+              class="btn-glass-circle"
+              onclick={() => (remotePhoneActive ? void sendToAndroid("previous") : playPrev())}
+              aria-label="Precedente"
+            >⏮</button>
+            <button
+              class="btn-primary"
+              style="height: 50px; padding: 0 28px; font-size: 15px;"
+              onclick={() => (remotePhoneActive ? void sendToAndroid(shownPlaying ? "pause" : "play") : togglePlay())}
+            >
+              {shownPlaying ? "❚❚ Pausa" : "▶ Riproduci"}
             </button>
-            <button class="btn-glass-circle" onclick={playNext} aria-label="Successivo">⏭</button>
+            <button
+              class="btn-glass-circle"
+              onclick={() => (remotePhoneActive ? void sendToAndroid("next") : playNext())}
+              aria-label="Successivo"
+            >⏭</button>
           </div>
 
           <div style="display: flex; align-items: center; gap: 10px;">
@@ -2143,6 +2358,7 @@
               oninput={(e) => {
                 volume = Number((e.currentTarget as HTMLInputElement).value);
                 if (audio) audio.volume = volume;
+                if (remotePhoneActive) void sendToAndroid("volume", Math.round(volume * 100));
               }}
             />
             <span class="track-sub" style="width: 38px; text-align: right;">{Math.round(volume * 100)}%</span>
@@ -2436,14 +2652,14 @@
         </button>
 
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
-          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; showSettings = true; settingsTab = "Audio"; }}>
+          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => openSettingsAt("Root")}>
             ⚙ Impostazioni
           </button>
-          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; showSettings = true; settingsTab = "Controllo Remoto"; }}>
-            📱 Controllo Remoto Telefono ↔ PC
+          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => openSettingsAt("Collegamento Dispositivi")}>
+            📱 Collegamento Dispositivi (Controllo Remoto)
           </button>
           <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; showJamModal = true; }}>
-            👥 Party d'Ascolto (Jam)
+            👥 Spitify Jam
           </button>
           <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; tab = "Statistiche"; }}>
             ◔ Statistiche di ascolto
@@ -2500,57 +2716,449 @@
     />
   {/if}
 
-  <!-- IMPOSTAZIONI (Audio, Aspetto, Controllo Remoto, Informazioni) -->
+  <!-- 2-CARD LIQUID GLASS SHEET (Audio Card + Dispositivi Connessi Card -> Collegamento Dispositivi) -->
+  {#if showAudioDevicesSheet}
+    <div class="sheet-backdrop" style="align-items: center;" onclick={() => (showAudioDevicesSheet = false)} role="none">
+      <div
+        class="dual-glass-modal"
+        onclick={(e) => e.stopPropagation()}
+        onkeydown={(e) => { if (e.key === "Escape") showAudioDevicesSheet = false; }}
+        role="dialog"
+        tabindex="-1"
+        aria-label="Audio e Dispositivi Connessi"
+      >
+        <!-- CARD 1: Audio (Liquid Glass) -->
+        <section class="dual-glass-card" style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="row-between">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div class="settings-icon-badge">♫</div>
+              <div>
+                <h3 style="margin: 0; font-size: 18px;">Audio</h3>
+                <div class="track-sub">Qualità {streamQuality} • Web Audio 44.1 kHz • EQ 15 bande</div>
+              </div>
+            </div>
+            <button class="btn-glass-circle" style="width: 34px; height: 34px;" onclick={() => (showAudioDevicesSheet = false)} aria-label="Chiudi">✕</button>
+          </div>
+
+          <div style="padding: 12px 14px; border-radius: 16px; background: rgba(54, 42, 43, 0.55); display: flex; flex-direction: column; gap: 8px;">
+            <div class="row-between" style="font-size: 13px;">
+              <strong>Volume</strong>
+              <span style="color: var(--primary); font-weight: 800;">{Math.round(volume * 100)}%</span>
+            </div>
+            <input
+              class="slider-clean"
+              type="range"
+              min="0"
+              max="1"
+              step="0.02"
+              value={volume}
+              oninput={(e) => {
+                volume = Number((e.currentTarget as HTMLInputElement).value);
+                if (audio) audio.volume = volume;
+                if (remoteConnection) void sendToAndroid("volume", Math.round(volume * 100));
+              }}
+            />
+          </div>
+
+          <div class="row-between" style="padding: 10px 14px; border-radius: 16px; background: rgba(54, 42, 43, 0.55);">
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700;">Velocità riproduzione</div>
+              <div class="track-sub">{playbackSpeed.toFixed(2)}x • Crossfade {crossfadeSec}s • {headphoneProfile}</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              {#each [0.75, 1, 1.25, 1.5] as spd}
+                <button
+                  class="btn-glass"
+                  class:active-pill={playbackSpeed === spd}
+                  style="height: 30px; padding: 0 9px; font-size: 12px;"
+                  onclick={() => {
+                    playbackSpeed = spd;
+                    if (audio) audio.playbackRate = spd;
+                  }}
+                >
+                  {spd}x
+                </button>
+              {/each}
+            </div>
+          </div>
+
+          <div class="row-between" style="padding: 10px 14px; border-radius: 16px; background: rgba(54, 42, 43, 0.55);">
+            <span style="font-size: 13.5px; font-weight: 700;">Equalizzatore 15 Bande ({eqPreset})</span>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={eqEnabled}
+                aria-label="Attiva Equalizzatore"
+                class="spitify-switch"
+                onclick={() => toggleEqEnabled(!eqEnabled)}
+              >
+                <span class="spitify-switch-thumb"></span>
+              </button>
+              <button
+                class="btn-glass"
+                style="height: 32px; padding: 0 12px; font-size: 12px;"
+                onclick={() => { showAudioDevicesSheet = false; playerRightTab = "eq"; }}
+              >
+                Apri EQ
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARD 2: Dispositivi Connessi (Liquid Glass -> opens Collegamento Dispositivi directly) -->
+        <button
+          type="button"
+          class="dual-glass-card clickable-card"
+          onclick={() => openSettingsAt("Collegamento Dispositivi")}
+          aria-label="Dispositivi Connessi, clicca per aprire Collegamento Dispositivi"
+        >
+          <div class="row-between" style="margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div class="settings-icon-badge">📱</div>
+              <div>
+                <h3 style="margin: 0; font-size: 18px;">Dispositivi Connessi</h3>
+                <div class="track-sub">Clicca per aprire Collegamento Dispositivi (Controllo Remoto)</div>
+              </div>
+            </div>
+            <span style="font-size: 20px; color: var(--primary); font-weight: 800;">›</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div class="device-row-pill" class:active-device={!remoteConnection}>
+              <span style="font-size: 18px;">💻</span>
+              <div style="flex: 1; min-width: 0;">
+                <div class="track-title">Computer Windows (Questo dispositivo)</div>
+                <div class="track-sub">{desktopInfo?.lanIp ? `${desktopInfo.lanIp}:${desktopInfo.port}` : "Riproduzione locale"} • {desktopInfo?.connectedClients ? `${desktopInfo.connectedClients} telefono collegato` : "Pronto su Wi-Fi"}</div>
+              </div>
+              {#if !remoteConnection}<span class="live-green-dot"></span>{/if}
+            </div>
+
+            {#if remoteConnection}
+              <div class="device-row-pill active-device">
+                <span style="font-size: 18px;">📱</span>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">{remoteConnection.name || "Telefono Android"}</div>
+                  <div class="track-sub">{remoteStatus?.title ? `${remoteStatus.title} • ${remoteStatus.artist}` : remoteConnection.address}</div>
+                </div>
+                <span class="live-green-dot"></span>
+              </div>
+            {/if}
+
+            {#each remoteDevices as dev}
+              <div class="device-row-pill">
+                <span style="font-size: 18px;">📱</span>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">{dev.name}</div>
+                  <div class="track-sub">{dev.address} • Rilevato su Wi-Fi • Clicca per gestire</div>
+                </div>
+              </div>
+            {/each}
+
+            {#if !remoteConnection && remoteDevices.length === 0}
+              <div class="track-sub" style="padding: 4px 2px;">
+                {remoteBusy ? "Ricerca Telefono Android sulla rete Wi-Fi…" : "Clicca qui per collegare il tuo Telefono Android tramite QR Code o Wi-Fi"}
+              </div>
+            {/if}
+          </div>
+        </button>
+      </div>
+    </div>
+  {/if}
+
+  <!-- IMPOSTAZIONI 1:1 ANDROID (ZERO Discord Rich Presence e ZERO Moduli provider visibili — attivi sotto il cofano) -->
   {#if showSettings}
-    <div class="overlay-full" style="padding: 26px;" role="dialog" aria-label="Impostazioni Spitify">
-      <div style="width: min(920px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px;">
+    <div class="overlay-full" style="padding: 26px clamp(24px, 3vw, 48px);" role="dialog" aria-label="Impostazioni Spitify">
+      <div style="width: min(940px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 40px;">
         <div class="row-between">
-          <div><p class="eyebrow">PREFERENZE & SISTEMA</p><h2 style="margin: 0; font-size: 28px;">Impostazioni</h2></div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            {#if settingsTab !== "Root"}
+              <button class="btn-glass-circle" onclick={() => (settingsTab = "Root")} aria-label="Torna a Impostazioni">←</button>
+            {/if}
+            <div>
+              <p class="eyebrow">PREFERENZE E SISTEMA</p>
+              <h2 style="margin: 0; font-size: 28px;">{settingsTab === "Root" ? "Impostazioni" : settingsTab}</h2>
+            </div>
+          </div>
           <button class="btn-glass-circle" onclick={() => (showSettings = false)} aria-label="Chiudi Impostazioni">✕</button>
         </div>
 
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          {#each ["Audio", "Aspetto", "Controllo Remoto", "Informazioni"] as tName}
-            <button
-              class="btn-glass"
-              class:active-pill={settingsTab === tName}
-              onclick={() => (settingsTab = tName as SettingsTab)}
-            >
-              {tName}
-            </button>
-          {/each}
-        </div>
-
-        {#if settingsTab === "Audio"}
-          <div class="glass-panel" style="padding: 24px;">
-            <div class="row-between" style="margin-bottom: 14px;">
-              <div>
-                <h3 style="margin: 0;">Equalizzatore Grafico 15 Bande</h3>
-                <p class="track-sub">Attivo su streaming YouTube Music, file offline e file locali</p>
-              </div>
-              <button class="btn-primary" onclick={() => toggleEqEnabled(!eqEnabled)}>
-                {eqEnabled ? "Disattiva EQ" : "Attiva EQ"}
+        {#if settingsTab === "Root"}
+          <!-- 1. Collaborazione e Social -->
+          <div class="settings-group-block">
+            <p class="eyebrow" style="padding-left: 6px;">Collaborazione e Social</p>
+            <div class="settings-group-list">
+              <button class="settings-row-btn" onclick={() => { showSettings = false; showJamModal = true; }}>
+                <div class="settings-icon-badge">👥</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">Spitify Jam</div>
+                  <div class="track-sub">Ascolto insieme in tempo reale • Stanza {jamRoomCode}</div>
+                </div>
+                <span style="color: var(--muted); font-size: 18px;">›</span>
               </button>
             </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-              {#each Object.keys(EQ_PRESETS) as pName}
-                <button class="btn-glass" class:active-pill={eqPreset === pName} onclick={() => applyEqPreset(pName)}>{pName}</button>
-              {/each}
-            </div>
-            <div class="eq-grid">
-              {#each EQ_BAND_FREQS as hz, idx}
-                <div class="eq-col">
-                  <span>{eqGains[idx]}</span>
-                  <input type="range" min="-12" max="12" step="0.5" value={eqGains[idx]} oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))} />
-                  <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
+          </div>
+
+          <!-- 2. Servizi e Collegamenti (SOLO Connectors e Collegamento Dispositivi — Discord & Moduli provider attivi sotto il cofano) -->
+          <div class="settings-group-block">
+            <p class="eyebrow" style="padding-left: 6px;">Servizi e Collegamenti</p>
+            <div class="settings-group-list">
+              <button class="settings-row-btn" onclick={() => (settingsTab = "Connectors")}>
+                <div class="settings-icon-badge">🔗</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">Connectors</div>
+                  <div class="track-sub">YouTube Music, Spotify &amp; Scrobblers • Sincronizzazione tra dispositivi</div>
                 </div>
-              {/each}
+                <span style="color: var(--muted); font-size: 18px;">›</span>
+              </button>
+              <button class="settings-row-btn" onclick={() => openSettingsAt("Collegamento Dispositivi")}>
+                <div class="settings-icon-badge" style="background: rgba(74, 108, 92, 0.55);">📱</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">Collegamento Dispositivi</div>
+                  <div class="track-sub">Controllo Remoto Telefono ↔ PC via Wi-Fi / LAN e QR Code</div>
+                </div>
+                <span style="color: var(--muted); font-size: 18px;">›</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Riproduzione e Interfaccia -->
+          <div class="settings-group-block">
+            <p class="eyebrow" style="padding-left: 6px;">Riproduzione e Interfaccia</p>
+            <div class="settings-group-list">
+              <button class="settings-row-btn" onclick={() => (settingsTab = "Aspetto")}>
+                <div class="settings-icon-badge" style="background: rgba(96, 62, 82, 0.65);">🎨</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">Aspetto e grafica</div>
+                  <div class="track-sub">Liquid Glass, bagliore copertina, intensità vetro traslucido</div>
+                </div>
+                <span style="color: var(--muted); font-size: 18px;">›</span>
+              </button>
+              <button class="settings-row-btn" onclick={() => (settingsTab = "Audio")}>
+                <div class="settings-icon-badge">🎚</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">Audio e riproduzione</div>
+                  <div class="track-sub">EQ 15 bande, Qualità ({streamQuality}), Crossfade {crossfadeSec}s, Normalizzazione, Cuffie</div>
+                </div>
+                <span style="color: var(--muted); font-size: 18px;">›</span>
+              </button>
+              <button class="settings-row-btn" onclick={() => (settingsTab = "Libreria")}>
+                <div class="settings-icon-badge" style="background: rgba(76, 54, 48, 0.72);">🎵</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">Libreria e contenuti</div>
+                  <div class="track-sub">{offlineTracks.length} brani offline • {likedTracks.length} Mi piace • {localTracks.length} file PC</div>
+                </div>
+                <span style="color: var(--muted); font-size: 18px;">›</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Sistema e Informazioni -->
+          <div class="settings-group-block">
+            <p class="eyebrow" style="padding-left: 6px;">Sistema e Informazioni</p>
+            <div class="settings-group-list">
+              <button class="settings-row-btn" onclick={() => (settingsTab = "Dati e Privacy")}>
+                <div class="settings-icon-badge" style="background: rgba(88, 62, 54, 0.72);">🛡</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">Dati, spazio e Privacy</div>
+                  <div class="track-sub">Zero email private (GDPR), backup e cancellazione dati locali</div>
+                </div>
+                <span style="color: var(--muted); font-size: 18px;">›</span>
+              </button>
+              <button class="settings-row-btn" onclick={() => (settingsTab = "Informazioni")}>
+                <div class="settings-icon-badge">ℹ</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">Informazioni e sistema</div>
+                  <div class="track-sub">Spitify Desktop v5.9.4 • Gabribu • Sito Web</div>
+                </div>
+                <span style="color: var(--muted); font-size: 18px;">›</span>
+              </button>
+            </div>
+          </div>
+
+        {:else if settingsTab === "Connectors"}
+          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+            <div>
+              <p class="eyebrow">ACCOUNT &amp; SINCRONIZZAZIONE MULTI-DISPOSITIVO</p>
+              <h3 style="margin: 2px 0 4px;">Connectors (YouTube Music, Spotify &amp; Scrobblers)</h3>
+              <p class="track-sub" style="margin: 0;">Mantieni allineati brani, playlist e statistiche tra Telefono Android, Tablet e Computer.</p>
+            </div>
+
+            <div class="row-between" style="padding: 14px 16px; border-radius: 18px; background: var(--surface);">
+              <div>
+                <div style="font-weight: 800;">YouTube Music</div>
+                <div class="track-sub">Catalogo streaming live e sincronizzazione libreria 24/7</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={ytSyncEnabled}
+                aria-label="Sincronizzazione YouTube Music"
+                class="spitify-switch"
+                onclick={() => { ytSyncEnabled = !ytSyncEnabled; saveDesktopPrefs(); showToast(ytSyncEnabled ? "Sync YouTube Music attiva" : "Sync YouTube Music in pausa"); }}
+              >
+                <span class="spitify-switch-thumb"></span>
+              </button>
+            </div>
+
+            <div class="row-between" style="padding: 14px 16px; border-radius: 18px; background: var(--surface);">
+              <div>
+                <div style="font-weight: 800;">Spotify</div>
+                <div class="track-sub">Importazione playlist pubbliche e sincronizzazione Mi piace</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={spotifySyncEnabled}
+                aria-label="Sincronizzazione Spotify"
+                class="spitify-switch"
+                onclick={() => { spotifySyncEnabled = !spotifySyncEnabled; saveDesktopPrefs(); showToast(spotifySyncEnabled ? "Connector Spotify attivato" : "Connector Spotify disattivato"); }}
+              >
+                <span class="spitify-switch-thumb"></span>
+              </button>
+            </div>
+
+            <div style="padding: 14px 16px; border-radius: 18px; background: var(--surface); display: flex; flex-direction: column; gap: 10px;">
+              <div>
+                <div style="font-weight: 800;">Scrobblers (Last.fm / ListenBrainz)</div>
+                <div class="track-sub">Inserisci solo il tuo @username pubblico per sincronizzare gli scrobble (zero email private)</div>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <input
+                  style="flex: 1; padding: 9px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface-low);"
+                  bind:value={lastfmUsername}
+                  placeholder="@username Last.fm / ListenBrainz"
+                />
+                <button class="btn-primary" style="height: 38px;" onclick={() => { saveDesktopPrefs(); showToast("Profilo Scrobbler salvato"); }}>Salva</button>
+              </div>
+            </div>
+          </div>
+
+        {:else if settingsTab === "Audio"}
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- Qualità Streaming & Download -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+              <h3 style="margin: 0;">Qualità Streaming &amp; Download</h3>
+              <div>
+                <p class="eyebrow">QUALITÀ STREAMING</p>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                  {#each ["Automatica", "Bassa", "Normale", "Alta", "Lossless"] as q}
+                    <button
+                      class="btn-glass"
+                      class:active-pill={streamQuality === q}
+                      onclick={() => { streamQuality = q as AudioQualityTier; saveDesktopPrefs(); }}
+                    >
+                      {q}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+              <div>
+                <p class="eyebrow">QUALITÀ DOWNLOAD OFFLINE</p>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                  {#each ["Automatica", "Bassa", "Normale", "Alta", "Lossless"] as q}
+                    <button
+                      class="btn-glass"
+                      class:active-pill={downloadQuality === q}
+                      onclick={() => { downloadQuality = q as AudioQualityTier; saveDesktopPrefs(); }}
+                    >
+                      {q}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            </div>
+
+            <!-- Crossfade, Normalizzazione & Profilo Cuffie -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+              <h3 style="margin: 0;">Crossfade, Normalizzazione &amp; Profilo Cuffie</h3>
+              <div>
+                <div class="row-between">
+                  <span style="font-weight: 700;">Crossfade fluido tra i brani</span>
+                  <strong style="color: var(--primary);">{crossfadeSec === 0 ? "Disattivato" : `${crossfadeSec} s`}</strong>
+                </div>
+                <input
+                  class="slider-clean"
+                  type="range"
+                  min="0"
+                  max="12"
+                  step="1"
+                  bind:value={crossfadeSec}
+                  oninput={saveDesktopPrefs}
+                />
+              </div>
+
+              <div class="row-between">
+                <div>
+                  <div style="font-weight: 700;">Normalizzazione volume (LUFS)</div>
+                  <div class="track-sub">Livello sonoro uniforme tra brani e playlist</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={normalizeAudio}
+                  aria-label="Normalizzazione volume"
+                  class="spitify-switch"
+                  onclick={() => { normalizeAudio = !normalizeAudio; saveDesktopPrefs(); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
+              </div>
+
+              <div>
+                <p class="eyebrow">PROFILO CUFFIE (AUTOEQ)</p>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                  {#each ["Flat (Studio)", "AirPods Pro", "Sony WH-1000XM5", "Sennheiser HD 600", "Bass Boost Cuffie"] as hp}
+                    <button
+                      class="btn-glass"
+                      class:active-pill={headphoneProfile === hp}
+                      onclick={() => applyHeadphoneProfile(hp)}
+                    >
+                      {hp}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            </div>
+
+            <!-- Equalizzatore 15 Bande -->
+            <div class="glass-panel" style="padding: 24px;">
+              <div class="row-between" style="margin-bottom: 14px;">
+                <div>
+                  <h3 style="margin: 0;">Equalizzatore Grafico 15 Bande</h3>
+                  <p class="track-sub">Attivo su streaming YouTube Music, file offline e file locali</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={eqEnabled}
+                  aria-label="Attiva Equalizzatore 15 Bande"
+                  class="spitify-switch"
+                  onclick={() => toggleEqEnabled(!eqEnabled)}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+                {#each Object.keys(EQ_PRESETS) as pName}
+                  <button class="btn-glass" class:active-pill={eqPreset === pName} onclick={() => applyEqPreset(pName)}>{pName}</button>
+                {/each}
+              </div>
+              <div class="eq-grid">
+                {#each EQ_BAND_FREQS as hz, idx}
+                  <div class="eq-col">
+                    <span>{eqGains[idx]}</span>
+                    <input type="range" min="-12" max="12" step="0.5" value={eqGains[idx]} oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))} />
+                    <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
+                  </div>
+                {/each}
+              </div>
             </div>
           </div>
 
         {:else if settingsTab === "Aspetto"}
           <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-            <h3 style="margin: 0;">Stile Liquid Glass</h3>
+            <h3 style="margin: 0;">Aspetto e grafica Liquid Glass</h3>
             <div class="row-between">
               <span>Bagliore copertina nel lettore</span>
               <button
@@ -2559,23 +3167,45 @@
                 aria-checked={ambientGlow}
                 aria-label="Bagliore copertina nel lettore"
                 class="spitify-switch"
-                onclick={() => (ambientGlow = !ambientGlow)}
+                onclick={() => { ambientGlow = !ambientGlow; saveDesktopPrefs(); }}
               >
                 <span class="spitify-switch-thumb"></span>
               </button>
             </div>
             <div>
               <div class="row-between"><span>Intensità vetro traslucido</span><span>{liquidGlassIntensity}%</span></div>
-              <input class="slider-clean" type="range" min="40" max="100" bind:value={liquidGlassIntensity} />
+              <input class="slider-clean" type="range" min="40" max="100" bind:value={liquidGlassIntensity} oninput={saveDesktopPrefs} />
             </div>
           </div>
 
-        {:else if settingsTab === "Controllo Remoto"}
+        {:else if settingsTab === "Libreria"}
+          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+            <h3 style="margin: 0;">Libreria e contenuti</h3>
+            <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+              <div>
+                <strong>Brani salvati offline</strong>
+                <div class="track-sub">{offlineTracks.length} brani nella cache locale IndexedDB</div>
+              </div>
+              <button class="btn-glass" onclick={() => { showSettings = false; showDownloadsModal = true; }}>Gestisci Download</button>
+            </div>
+            <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+              <div>
+                <strong>File audio locali sul PC</strong>
+                <div class="track-sub">{localTracks.length} file caricati (MP3, FLAC, WAV, OGG)</div>
+              </div>
+              <label class="btn-primary" style="height: 38px; padding: 0 16px;">
+                ＋ Aggiungi file
+                <input type="file" accept="audio/*" multiple hidden onchange={chooseLocalFiles} />
+              </label>
+            </div>
+          </div>
+
+        {:else if settingsTab === "Collegamento Dispositivi"}
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px;">
             <!-- Telefono -> PC -->
             <div class="glass-panel" style="padding: 22px;">
               <p class="eyebrow">CONTROLLA IL PC DAL TELEFONO</p>
-              <h3 style="margin: 2px 0 12px;">QR Code & Indirizzo LAN</h3>
+              <h3 style="margin: 2px 0 12px;">QR Code &amp; Indirizzo LAN</h3>
               {#if qrSvg}
                 <div style="background: #fff; padding: 14px; border-radius: 18px; width: 196px; margin: 0 auto 14px;">
                   <svg viewBox={qrSvg.viewBox} style="width: 100%; display: block;">
@@ -2639,6 +3269,44 @@
             </div>
           </div>
 
+        {:else if settingsTab === "Dati e Privacy"}
+          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+            <div>
+              <p class="eyebrow">PRIVACY E SICUREZZA (GDPR)</p>
+              <h3 style="margin: 2px 0 6px;">Zero email private • Controllo completo sui tuoi dati</h3>
+              <p style="color: var(--muted); margin: 0; line-height: 1.55;">
+                Spitify non richiede, non raccoglie e non mostra indirizzi email privati in Amicizie, Jam o Wrapped Party: vengono usati esclusivamente nomi utente (@username) e link/codici invito condivisi da te. Tutte le statistiche d'ascolto e i brani offline restano salvati localmente sul tuo dispositivo.
+              </p>
+            </div>
+
+            <div class="row-between" style="padding: 14px 16px; border-radius: 16px; background: var(--surface);">
+              <div>
+                <strong>Dati memorizzati localmente</strong>
+                <div class="track-sub">{Math.round(totalMinutes)} min statistiche • {friends.length} amici • {likedTracks.length} Mi piace • {offlineTracks.length} offline</div>
+              </div>
+              {#if !confirmClearAll}
+                <button
+                  class="btn-glass"
+                  style="border-color: rgba(255, 110, 110, 0.45); color: #ffb4b4;"
+                  onclick={() => (confirmClearAll = true)}
+                >
+                  Cancella dati locali
+                </button>
+              {:else}
+                <div style="display: flex; gap: 8px;">
+                  <button class="btn-glass" onclick={() => (confirmClearAll = false)}>Annulla</button>
+                  <button
+                    class="btn-primary"
+                    style="background: #b91c1c; color: #fff;"
+                    onclick={() => void clearAllLocalData()}
+                  >
+                    Conferma eliminazione
+                  </button>
+                </div>
+              {/if}
+            </div>
+          </div>
+
         {:else}
           <div class="glass-panel" style="padding: 26px;">
             <p class="eyebrow">SPITIFY DESKTOP v5.9.4</p>
@@ -2653,7 +3321,7 @@
     </div>
   {/if}
 
-  <!-- ADD FRIEND MODAL -->
+  <!-- ADD FRIEND MODAL (Zero private emails, GDPR note) -->
   {#if showAddFriendModal}
     <div class="sheet-backdrop" onclick={() => (showAddFriendModal = false)} role="none">
       <div class="profile-bottom-sheet" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showAddFriendModal = false; }} role="dialog" tabindex="-1" aria-label="Aggiungi amico">
@@ -2667,6 +3335,7 @@
             bind:value={friendQuery}
             placeholder={t("friends_search_hint")}
           />
+          <p class="track-sub" style="margin: 0; font-size: 11.5px;">{t("friends_privacy_note")}</p>
           <button class="btn-primary" onclick={addFriendFromInput}>{t("friends_add")}</button>
           <button class="btn-glass" style="height: 44px; justify-content: center;" onclick={() => void copyMyFriendLink()}>
             {t("friends_share_link")}

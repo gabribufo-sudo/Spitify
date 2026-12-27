@@ -354,6 +354,9 @@ internal fun AudioControlsSheet(
     onDismiss: () -> Unit,
     onOpenEqualizer: () -> Unit = {},
     onOpenAutoEq: () -> Unit = {},
+    remoteDeviceName: String? = null,
+    remoteVolume: Float? = null,
+    onRemoteVolumeChange: ((Float) -> Unit)? = null,
 ) {
     val autoEqViewModel: com.gabribu.spitify.ui.settings.autoeq.AutoEqViewModel = hiltViewModel()
     val autoEqEnabled by autoEqViewModel.enabled.collectAsStateWithLifecycle()
@@ -452,6 +455,7 @@ internal fun AudioControlsSheet(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    val shownVolume = remoteVolume ?: state.appVolume
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -462,13 +466,13 @@ internal fun AudioControlsSheet(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Icon(
-                                imageVector = if (state.appVolume <= 0.001f) Icons.Rounded.VolumeMute else Icons.Rounded.VolumeUp,
+                                imageVector = if (shownVolume <= 0.001f) Icons.Rounded.VolumeMute else Icons.Rounded.VolumeUp,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp),
                             )
                             Text(
-                                text = "In-App Volume",
+                                text = if (remoteDeviceName != null) "Volume • $remoteDeviceName" else "In-App Volume",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -479,7 +483,7 @@ internal fun AudioControlsSheet(
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         ) {
                             Text(
-                                text = if (state.appVolume <= 0.001f) "Muted" else "${(state.appVolume * 100).roundToInt()}%",
+                                text = if (shownVolume <= 0.001f) "Muted" else "${(shownVolume * 100).roundToInt()}%",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -488,8 +492,11 @@ internal fun AudioControlsSheet(
                         }
                     }
                     VolumeSlider(
-                        volume = state.appVolume,
-                        onVolumeChange = player::setAppVolume,
+                        volume = shownVolume,
+                        onVolumeChange = { vol ->
+                            if (onRemoteVolumeChange != null) onRemoteVolumeChange(vol)
+                            else player.setAppVolume(vol)
+                        },
                         isTranslucent = false,
                         primaryColor = MaterialTheme.colorScheme.primary,
                     )

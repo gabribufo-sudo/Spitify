@@ -390,6 +390,8 @@ internal fun FullPlayer(
     onCollapse: () -> Unit,
     onOpenArtist: (String) -> Unit = {},
     onOpenJam: () -> Unit = {},
+    desktopRemoteClient: com.gabribu.spitify.playback.remote.DesktopRemoteClient? = null,
+    onOpenDesktopRemote: () -> Unit = {},
     isLiked: Boolean = false,
     onToggleLiked: () -> Unit = {},
     onDoubleTapLike: () -> Unit = {},
@@ -537,6 +539,20 @@ internal fun FullPlayer(
     var showEqualizer by remember { mutableStateOf(false) }
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
+    val desktopRemoteState = desktopRemoteClient?.state?.collectAsStateWithLifecycle()?.value
+    val connectedRemoteDevice = desktopRemoteState?.takeIf { it.connected }
+        ?.let { it.deviceName.ifBlank { "Computer Windows" } }
+    val remoteProgressFlow = remember {
+        kotlinx.coroutines.flow.MutableStateFlow(PlaybackProgressState(0L, 0L))
+    }
+    LaunchedEffect(desktopRemoteState?.positionMs, desktopRemoteState?.durationMs, desktopRemoteState?.connected) {
+        if (desktopRemoteState?.connected == true) {
+            remoteProgressFlow.value = PlaybackProgressState(
+                positionMs = desktopRemoteState.positionMs,
+                durationMs = desktopRemoteState.durationMs,
+            )
+        }
+    }
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
     var artworkDragX by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
     var dismissDragY by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
@@ -1509,6 +1525,7 @@ internal fun FullPlayer(
                                     onOpenEqualizer = { showEqualizer = true },
                                     onOpenAutoEq = { showAutoEq = true },
                                     onOpenJam = onOpenJam,
+                                    connectedDeviceName = connectedRemoteDevice,
                                 )
                             } else {
                                 // ┝€┝€ Standard layout + scrollable Pro Studio below ┝€┝€
@@ -1933,8 +1950,23 @@ internal fun FullPlayer(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Column(Modifier.weight(1f)) {
+                                            val shownTitle = if (desktopRemoteState?.connected == true && desktopRemoteState.title.isNotBlank()) {
+                                                desktopRemoteState.title
+                                            } else {
+                                                track.title
+                                            }
+                                            val shownArtist = if (desktopRemoteState?.connected == true && desktopRemoteState.artist.isNotBlank()) {
+                                                desktopRemoteState.artist
+                                            } else {
+                                                track.artist
+                                            }
+                                            val shownPlaying = if (desktopRemoteState?.connected == true) {
+                                                desktopRemoteState.playing
+                                            } else {
+                                                state.isPlaying
+                                            }
                                             Text(
-                                                track.title,
+                                                shownTitle,
                                                 style = MaterialTheme.typography.headlineSmall.copy(
                                                     letterSpacing = (-0.35).sp,
                                                     fontWeight = FontWeight.ExtraBold,
@@ -1944,16 +1976,16 @@ internal fun FullPlayer(
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .playingMarquee(state.isPlaying && windowActive),
+                                                    .playingMarquee(shownPlaying && windowActive),
                                             )
                                             Spacer(Modifier.height(4.dp))
-                                            val splitArtists = remember(track.artist) {
-                                                com.gabribu.spitify.util.ArtistHelper.splitArtists(track.artist)
+                                            val splitArtists = remember(shownArtist) {
+                                                com.gabribu.spitify.util.ArtistHelper.splitArtists(shownArtist)
                                             }
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .playingMarquee(state.isPlaying && windowActive),
+                                                    .playingMarquee(shownPlaying && windowActive),
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 splitArtists.forEachIndexed { index, artName ->
@@ -2060,15 +2092,27 @@ internal fun FullPlayer(
                                         }
                                     }
                                     Spacer(Modifier.height(10.dp))
+                                    val isRemoteActive = desktopRemoteState?.connected == true
                                     SeekBar(
-                                        progressState = progressState,
-                                        isPlaying = state.isPlaying,
-                                        trackKey = track.videoId ?: "${track.artist}|${track.title}",
+                                        progressState = if (isRemoteActive && (desktopRemoteState?.durationMs ?: 0L) > 0L) remoteProgressFlow else progressState,
+                                        isPlaying = if (isRemoteActive) desktopRemoteState?.playing == true else state.isPlaying,
+                                        trackKey = if (isRemoteActive && !desktopRemoteState?.title.isNullOrBlank()) {
+                                            "remote:${desktopRemoteState?.artist}|${desktopRemoteState?.title}"
+                                        } else {
+                                            track.videoId ?: "${track.artist}|${track.title}"
+                                        },
                                         seekbarStyle = seekbarStyle,
                                         wavyEnabled = wavySeekbarEnabled,
-                                        onSeek = player::seekTo,
+                                        onSeek = { posMs ->
+                                            if (isRemoteActive) desktopRemoteClient?.seek(posMs)
+                                            else player.seekTo(posMs)
+                                        },
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed,
-                                        fallbackDurationMs = track.durationMs ?: state.durationMs,
+                                        fallbackDurationMs = if (isRemoteActive && (desktopRemoteState?.durationMs ?: 0L) > 0L) {
+                                            desktopRemoteState?.durationMs ?: 0L
+                                        } else {
+                                            track.durationMs ?: state.durationMs
+                                        },
                                         primaryColor = ambientColor,
                                         secondaryColor = ambientCompanion,
                                         tertiaryColor = ambientDeep,
@@ -2080,13 +2124,22 @@ internal fun FullPlayer(
                                         signalPath = signalPath,
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed,
                                         autoMixUi = autoMixUi,
-                                        progressState = progressState,
+                                        progressState = if (isRemoteActive && (desktopRemoteState?.durationMs ?: 0L) > 0L) remoteProgressFlow else progressState,
                                         onClick = openBadge,
                                         modifier = Modifier.offset(y = (-2).dp),
+                                        connectedDeviceName = connectedRemoteDevice,
                                     )
                                     Spacer(Modifier.height(12.dp))
                                     if (!playerLyricsActive) {
-                                        MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed)
+                                        MainControls(
+                                            state = state,
+                                            player = player,
+                                            isTranslucent = LocalLiquidGlass.current || showFullBleed,
+                                            isPlayingOverride = if (isRemoteActive) desktopRemoteState?.playing else null,
+                                            onPrevious = if (isRemoteActive) ({ desktopRemoteClient?.previous() }) else null,
+                                            onTogglePlayPause = if (isRemoteActive) ({ desktopRemoteClient?.toggle() }) else null,
+                                            onNext = if (isRemoteActive) ({ desktopRemoteClient?.next() }) else null,
+                                        )
                                         Spacer(Modifier.height(30.dp))
                                         PlayerUtilityControls(
                                             state = state,
@@ -2204,6 +2257,12 @@ internal fun FullPlayer(
             internalEnabled = player.isInternalDirectPrefEnabled,
             internalUnderruns = if (signalPath.internalDirectActive) player.internalDirectUnderruns() else null,
             usbDiagnostic = if (dac != null) player::usbDiagnosticReport else null,
+            desktopRemoteState = desktopRemoteState,
+            onScanDevices = { desktopRemoteClient?.discoverDesktops() },
+            onOpenDesktopRemote = {
+                showSignalPath = false
+                onOpenDesktopRemote()
+            },
         )
     }
     if (showAudioControls) {
@@ -2213,6 +2272,9 @@ internal fun FullPlayer(
             onDismiss = { showAudioControls = false },
             onOpenEqualizer = { showEqualizer = true },
             onOpenAutoEq = { showAutoEq = true },
+            remoteDeviceName = connectedRemoteDevice,
+            remoteVolume = if (desktopRemoteState?.connected == true) desktopRemoteState.volume else null,
+            onRemoteVolumeChange = if (desktopRemoteState?.connected == true) ({ v -> desktopRemoteClient?.setVolume(v) }) else null,
         )
     }
     if (showEqualizer) {

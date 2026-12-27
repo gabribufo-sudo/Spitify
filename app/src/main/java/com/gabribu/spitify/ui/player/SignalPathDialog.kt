@@ -19,7 +19,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -71,32 +82,49 @@ fun SignalPathDialog(
     internalEnabled: Boolean = false,
     internalUnderruns: Long? = null,
     usbDiagnostic: (() -> String)? = null,
+    desktopRemoteState: com.gabribu.spitify.playback.remote.DesktopRemoteState? = null,
+    onScanDevices: () -> Unit = {},
+    onOpenDesktopRemote: () -> Unit = {},
 ) {
+    androidx.compose.runtime.LaunchedEffect(desktopRemoteState != null) {
+        if (desktopRemoteState != null && !desktopRemoteState.discovering) {
+            onScanDevices()
+        }
+    }
     Dialog(onDismissRequest = onDismiss) {
         val glass = LocalLiquidGlass.current
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            // Dense diagnostic text: keep this dialog opaque even when liquid
-            // glass is on. liquidGlassContainerColor goes fully transparent
-            // under glass (ModalSheet chrome is a no-op), which lets the
-            // player artwork/title bleed through the rows and makes them
-            // unreadable.
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = if (glass) 0.dp else 6.dp,
-            modifier = Modifier.liquidGlassChrome(
-                RoundedCornerShape(24.dp),
-                glass,
-                LiquidGlassPreset.ModalSheet,
-                LocalLiquidGlassOverlayBackdrop.current,
-            ),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
+            // 1. First Liquid Glass Card — Audio (preserves existing Audio signal path verbatim)
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (glass) 0.88f else 1f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = if (glass) 0.dp else 6.dp,
+                border = if (glass) {
+                    androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        Color.White.copy(alpha = 0.22f),
+                    )
+                } else null,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(20.dp),
+                    .liquidGlassChrome(
+                        RoundedCornerShape(24.dp),
+                        glass,
+                        LiquidGlassPreset.ModalSheet,
+                        LocalLiquidGlassOverlayBackdrop.current,
+                    ),
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -518,6 +546,219 @@ fun SignalPathDialog(
                 ) {
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
                 }
+                }
+            }
+
+            // 2. Second Liquid Glass Card — Dispositivi Connessi -> opens Collegamento Desktop directly
+            if (desktopRemoteState != null) {
+                ConnectedDevicesLiquidCard(
+                    glass = glass,
+                    remoteState = desktopRemoteState,
+                    onScanDevices = onScanDevices,
+                    onOpenDesktopRemote = {
+                        onDismiss()
+                        onOpenDesktopRemote()
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConnectedDevicesLiquidCard(
+    glass: Boolean,
+    remoteState: com.gabribu.spitify.playback.remote.DesktopRemoteState,
+    onScanDevices: () -> Unit,
+    onOpenDesktopRemote: () -> Unit,
+) {
+    Surface(
+        onClick = onOpenDesktopRemote,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (glass) 0.88f else 1f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = if (glass) 0.dp else 6.dp,
+        border = if (glass) {
+            androidx.compose.foundation.BorderStroke(
+                1.dp,
+                Color.White.copy(alpha = 0.24f),
+            )
+        } else null,
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassChrome(
+                RoundedCornerShape(24.dp),
+                glass,
+                LiquidGlassPreset.ModalSheet,
+                LocalLiquidGlassOverlayBackdrop.current,
+            ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Rounded.Devices,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.connected_devices_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.connected_devices_sub),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.IconButton(
+                    onClick = onScanDevices,
+                    enabled = !remoteState.discovering,
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "Cerca dispositivi",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                androidx.compose.material3.Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+
+            // Local Android phone row
+            DeviceRowItem(
+                icon = Icons.Rounded.Smartphone,
+                title = stringResource(R.string.connected_devices_this_phone),
+                subtitle = if (!remoteState.connected) "In riproduzione locale" else "In standby • Controllo remoto attivo",
+                active = !remoteState.connected,
+                onClick = onOpenDesktopRemote,
+            )
+
+            // Active connected PC row
+            if (remoteState.connected) {
+                val pcName = remoteState.deviceName.ifBlank { "Computer Windows" }
+                val pcTrack = listOf(remoteState.title, remoteState.artist)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • ")
+                    .ifBlank { "Connesso via Wi-Fi / LAN" }
+                DeviceRowItem(
+                    icon = Icons.Rounded.Computer,
+                    title = pcName,
+                    subtitle = pcTrack,
+                    active = true,
+                    onClick = onOpenDesktopRemote,
+                )
+            }
+
+            // Discovered PCs via mDNS / UDP Wi-Fi broadcast
+            remoteState.discovered
+                .filter { pc -> !remoteState.connected || pc.wsUrl != remoteState.wsUrl }
+                .forEach { pc ->
+                    DeviceRowItem(
+                        icon = Icons.Rounded.Computer,
+                        title = pc.name.ifBlank { "Computer su Wi-Fi" },
+                        subtitle = "Rilevato sulla stessa rete Wi-Fi • Tocca per gestire",
+                        active = false,
+                        onClick = onOpenDesktopRemote,
+                    )
+                }
+
+            if (remoteState.discovering) {
+                Text(
+                    text = stringResource(R.string.connected_devices_scanning),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else if (!remoteState.connected && remoteState.discovered.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.connected_devices_none),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceRowItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (active) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (active) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (active) {
+                Box(
+                    modifier = Modifier
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF4ADE80)),
+                )
             }
         }
     }

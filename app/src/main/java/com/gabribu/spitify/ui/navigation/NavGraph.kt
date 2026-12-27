@@ -258,7 +258,7 @@ private fun KeptShell(
                 pendingLibraryFavorites = routeNavigator.pendingLibraryFavorites.collectAsStateWithLifecycle().value,
                 onConsumePendingLibraryFavorites = { routeNavigator.consumeLibraryFavorites() },
                 onOpenSettings = {
-                    navController.navigate(Screen.Settings.route) { launchSingleTop = true }
+                    navController.navigate(Screen.Settings.createRoute()) { launchSingleTop = true }
                 },
                 onOpenWrapped = {
                     navController.navigate(Screen.SpitifyWrapped.route) { launchSingleTop = true }
@@ -557,7 +557,20 @@ private fun RootNavHost(navController: NavHostController) {
             }
         }
 
-        composable(Screen.Settings.route) { backStackEntry ->
+        composable(
+            route = Screen.Settings.route,
+            arguments = listOf(
+                androidx.navigation.navArgument("tab") {
+                    type = androidx.navigation.NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { backStackEntry ->
+            val rawTab = backStackEntry.arguments?.getString("tab")
+            val initialTab = rawTab?.let { name ->
+                runCatching { com.gabribu.spitify.ui.settings.SettingsTab.valueOf(name) }.getOrNull()
+            }
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 SettingsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
@@ -577,6 +590,7 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
                     onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
                     onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
+                    initialTab = initialTab,
                 )
             }
         }

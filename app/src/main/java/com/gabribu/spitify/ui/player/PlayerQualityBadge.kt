@@ -129,6 +129,7 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.Add
@@ -380,6 +381,7 @@ internal fun AppleMusicQualityBadge(
     progressState: StateFlow<PlaybackProgressState>?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    connectedDeviceName: String? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val isSpatial = remember(state.audioCodec) { isSpatialAudioCodec(state.audioCodec) }
@@ -415,9 +417,12 @@ internal fun AppleMusicQualityBadge(
     val isMixActive = mixAvailable
     val isFadeActive = !mixAvailable && shownTransition == BadgeTransition.FADE
 
+    val remoteDevice = connectedDeviceName?.takeIf { it.isNotBlank() }
+
     val displayTitle = when {
         isMixActive -> "AutoMix"
         isFadeActive -> "Crossfade"
+        remoteDevice != null -> remoteDevice
         switch != null -> (if (switch.upgrade) "Upgrading to " else "Switching to ") + switch.title
         else -> qualityTitle(state.audioCodec, state.isLossless, state.samplingRateKHz, state.bitDepth)
     }
@@ -425,6 +430,7 @@ internal fun AppleMusicQualityBadge(
     val badgeIcon = when {
         isMixActive -> QualityGlyphs.AutoMix
         isFadeActive -> QualityGlyphs.Crossfade
+        remoteDevice != null -> androidx.compose.material.icons.Icons.Rounded.Devices
         switch != null -> if (switch.upgrade) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward
         isSpatial -> QualityGlyphs.Spatial
         isHiRes -> QualityGlyphs.HiResLossless
@@ -459,6 +465,7 @@ internal fun AppleMusicQualityBadge(
         // The mix capsule is always dark, so its label is white in every theme.
         isMixActive -> Color.White.copy(alpha = 0.95f)
         isFadeActive -> MaterialTheme.colorScheme.onSurface
+        remoteDevice != null -> if (lightCapsule) MaterialTheme.colorScheme.primary else Color(0xFF9EEFD6)
         signalPath.bitPerfect -> if (lightCapsule) Color(0xFF8A6A00) else Color(0xFFE6C15A)
         signalPath.directToHal -> if (lightCapsule) Color(0xFF1B6E62) else Color(0xFF7FD3C3)
         signalPath.clockFallbackResampled -> if (lightCapsule) Color(0xFFA35200) else Color(0xFFFFB74D)
@@ -527,7 +534,7 @@ internal fun AppleMusicQualityBadge(
             )
             Spacer(Modifier.width(androidx.compose.ui.unit.lerp(4.dp, 5.dp, mix)))
             val fullText = when {
-                isMixActive || isFadeActive || switch != null -> displayTitle
+                isMixActive || isFadeActive || remoteDevice != null || switch != null -> displayTitle
                 baseLabel.isNotBlank() && !baseLabel.equals(displayTitle, ignoreCase = true) && !baseLabel.equals("AUDIO", ignoreCase = true) -> "$displayTitle \u2022 $baseLabel"
                 else -> displayTitle
             }

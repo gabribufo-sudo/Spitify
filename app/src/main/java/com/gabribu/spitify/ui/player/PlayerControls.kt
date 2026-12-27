@@ -348,7 +348,19 @@ internal fun hapticClick(
 }
 
 @Composable
-internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTranslucent: Boolean = false) {
+internal fun MainControls(
+    state: MusicPlayerState,
+    player: MusicPlayer,
+    isTranslucent: Boolean = false,
+    isPlayingOverride: Boolean? = null,
+    onPrevious: (() -> Unit)? = null,
+    onTogglePlayPause: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
+) {
+    val effectiveIsPlaying = isPlayingOverride ?: state.isPlaying
+    val effectivePrev = onPrevious ?: player::previous
+    val effectiveToggle = onTogglePlayPause ?: player::togglePlayPause
+    val effectiveNext = onNext ?: player::next
     val playerForeground = LocalPlayerForeground.current
     val prevInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPrevPressed by prevInteraction.collectIsPressedAsState()
@@ -388,7 +400,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
         ) {
         LiquidGlassSurface(
             glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = prevInteraction),
-            onClick = hapticClick(action = player::previous),
+            onClick = hapticClick(action = effectivePrev),
             interactionSource = prevInteraction,
             shape = CircleShape,
             color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.40f)),
@@ -419,7 +431,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             LocalLiquidGlassBackdrop.current != null
         LiquidGlassSurface(
             glassModifier = Modifier.liquidGlassChrome(pillShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = playInteraction),
-            onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn, player::togglePlayPause),
+            onClick = hapticClick(if (effectiveIsPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn, effectiveToggle),
             interactionSource = playInteraction,
             shape = pillShape,
             // Fallback matches the sibling prev/next buttons (14% white veil,
@@ -444,17 +456,17 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                if (state.isBuffering) {
+                if (state.isBuffering && isPlayingOverride == null) {
                     ExpressiveInlineLoadingIndicator(
                         size = if (isTranslucent) 28.dp else 30.dp,
                         color = androidx.compose.material3.LocalContentColor.current,
                         strokeWidth = 3.dp,
                     )
                 } else {
-                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(if (isTranslucent) 28.dp else 30.dp))
+                    AnimatedPlayPauseIcon(effectiveIsPlaying, Modifier.size(if (isTranslucent) 28.dp else 30.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (state.isPlaying) "Pause" else "Play",
+                        text = if (effectiveIsPlaying) "Pause" else "Play",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = androidx.compose.material3.LocalContentColor.current
@@ -464,7 +476,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
         }
         LiquidGlassSurface(
             glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = nextInteraction),
-            onClick = hapticClick(action = player::next),
+            onClick = hapticClick(action = effectiveNext),
             interactionSource = nextInteraction,
             shape = CircleShape,
             color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.40f)),

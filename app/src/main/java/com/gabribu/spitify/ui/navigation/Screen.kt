@@ -29,7 +29,10 @@ sealed class Screen(val route: String) {
     data object Search : Screen("search?q={q}") {
         fun createRoute(query: String = "") = if (query.isBlank()) "search" else "search?q=${encodeArg(query)}"
     }
-    data object Settings : Screen("settings")
+    data object Settings : Screen("settings?tab={tab}") {
+        fun createRoute(tab: String? = null) =
+            if (tab.isNullOrBlank()) "settings" else "settings?tab=${encodeArg(tab)}"
+    }
     data object Storage : Screen("storage")
     data object Friends : Screen("friends")
     data object Downloads : Screen("downloads")
