@@ -2645,7 +2645,7 @@
             <div>
               <p class="eyebrow">SUDDIVISIONI</p>
               <div style="display: flex; gap: 8px; margin-top: 8px;">
-                {#each [[1, "¼"], [2, "⅛"], [3, "⅜"], [4, "⅟₁₆"]] as [d, lbl]}
+                {#each [[1, "1/4"], [2, "1/8"], [3, "3/8"], [4, "1/16"]] as [d, lbl]}
                   <button
                     class="btn-glass"
                     class:active-pill={metroDiv === Number(d)}

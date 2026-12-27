@@ -1022,10 +1022,10 @@ private fun MeasuresCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf(
-                    Subdivision.QUARTER to "¼",
-                    Subdivision.EIGHTH to "⅛",
-                    Subdivision.TRIPLET to "⅜",
-                    Subdivision.SIXTEENTH to "⅟₁₆",
+                    Subdivision.QUARTER to "1/4",
+                    Subdivision.EIGHTH to "1/8",
+                    Subdivision.TRIPLET to "3/8",
+                    Subdivision.SIXTEENTH to "1/16",
                 ).forEach { (sub, label) ->
                     val selected = subdivision == sub
 
