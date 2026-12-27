@@ -596,13 +596,14 @@ const LOCAL_AUDIO_EXTS = new Map([
   [".webm", { badge: "WEBM", mime: "audio/webm" }],
 ]);
 
-function scanLocalDeviceDownloads(localFileRegistry) {
+function scanLocalDeviceDownloads(localFileRegistry, extraFolders = []) {
   const home = os.homedir();
   const dirs = [
     path.join(home, "Music"),
     path.join(home, "Downloads"),
     path.join(home, "Music", "Spitify"),
     path.join(home, "Downloads", "Spitify"),
+    ...(Array.isArray(extraFolders) ? extraFolders.map((p) => String(p || "").trim()).filter(Boolean) : []),
   ];
   const seen = new Set();
   const found = [];
@@ -838,7 +839,7 @@ export function spitifyDevApiPlugin() {
           const body = req.method === "POST" ? await readJsonBody(req) : {};
           switch (subPath) {
             case "scan_local_downloads": {
-              const items = scanLocalDeviceDownloads(localFileRegistry);
+              const items = scanLocalDeviceDownloads(localFileRegistry, body.extraFolders || []);
               return sendJson(200, items);
             }
             case "search_music": {

@@ -40,6 +40,7 @@
     id: string;
     code: string;
     title: string;
+    mode: "collaborative" | "host_only";
     participants: string[];
     lastTrackTitle: string;
     lastTrackArtist: string;
@@ -76,6 +77,7 @@
   type MainTab = "Home" | "Statistiche" | "Libreria" | "Metronomo";
   type SettingsTab =
     | "Root"
+    | "Spitify Jam"
     | "Connectors"
     | "Collegamento Dispositivi"
     | "Aspetto"
@@ -126,8 +128,8 @@
 
   // Downloads & Library State
   let showDownloadsModal = $state(false);
+  let downloadsReturnToSettings = $state(false);
   let downloadsTab = $state<"queue" | "downloaded">("downloaded");
-  let showJamModal = $state(false);
   let libraryFilter = $state<"tutti" | "preferiti" | "offline" | "locali">("tutti");
   let likedTracks = $state<Track[]>(loadJson(LIKED_KEY, []));
   let offlineTracks = $state<Track[]>(loadJson(OFFLINE_META_KEY, []));
@@ -169,7 +171,7 @@
     if (scanningDeviceDownloads) return;
     scanningDeviceDownloads = true;
     try {
-      const scanned = await callBackend<Track[]>("scan_local_downloads", {});
+      const scanned = await callBackend<Track[]>("scan_local_downloads", { extraFolders: customMusicFolders });
       if (Array.isArray(scanned)) {
         deviceDownloads = scanned;
       }
@@ -180,10 +182,20 @@
     }
   }
 
-  function openDownloadsModal() {
+  function openDownloadsModal(fromSettings = false) {
+    downloadsReturnToSettings = fromSettings;
+    if (fromSettings) showSettings = false;
     showDownloadsModal = true;
     downloadsTab = Object.keys(downloadingIds).length > 0 ? "queue" : "downloaded";
     void refreshDeviceDownloads();
+  }
+
+  function closeDownloadsModal() {
+    showDownloadsModal = false;
+    if (downloadsReturnToSettings) {
+      downloadsReturnToSettings = false;
+      showSettings = true;
+    }
   }
 
   // Playback State
@@ -211,6 +223,9 @@
   let showWrappedParty = $state(false);
   let showSettings = $state(false);
   let settingsTab = $state<SettingsTab>("Root");
+  let settingsOrigin = $state<"none" | "profile">("none");
+  let jamOrigin = $state<"settings" | "profile" | "amici" | "home">("settings");
+  let jamInRoomView = $state(false);
   let confirmClearAll = $state(false);
   let statsPeriod = $state<"all" | "30d" | "7d">("all");
   const currentYear = new Date().getFullYear();
@@ -225,9 +240,24 @@
   let friendQuery = $state("");
   let jamInviteQuery = $state("");
   let jamNewRoomName = $state("");
-  let jamRooms = $state<SavedJamRoom[]>(loadJson(JAM_ROOMS_KEY, []));
+  let jamJoinCode = $state("");
+  let jamCreateMode = $state<"collaborative" | "host_only">("collaborative");
+  let jamRooms = $state<SavedJamRoom[]>(
+    loadJson<SavedJamRoom[]>(JAM_ROOMS_KEY, []).map((r) => ({
+      ...r,
+      mode: r.mode === "host_only" ? "host_only" : "collaborative",
+    })),
+  );
   let activeJamId = $state<string | null>(null);
   const activeJamRoom = $derived(jamRooms.find((r) => r.id === activeJamId) ?? null);
+  const activeJamQr = $derived.by(() => {
+    if (!activeJamRoom) return null;
+    try {
+      return generateQrSvgPath(`spitify://jam?code=${activeJamRoom.code}`, 2);
+    } catch {
+      return null;
+    }
+  });
   const orderedJamRooms = $derived(
     [...jamRooms].sort((a, b) => {
       if (a.id === activeJamId) return -1;
@@ -241,18 +271,33 @@
     try { localStorage.setItem(JAM_ROOMS_KEY, JSON.stringify(jamRooms)); } catch {}
   }
 
-  function createNewJamRoom(customTitle?: string, invitedList?: string[]) {
+  function openJamView(origin: "settings" | "profile" | "amici" | "home", enterActiveRoom = false) {
+    showProfileSheet = false;
+    showAudioDevicesSheet = false;
+    playerOpen = false;
+    jamOrigin = origin;
+    jamInRoomView = enterActiveRoom && activeJamRoom !== null;
+    settingsTab = "Spitify Jam";
+    showSettings = true;
+  }
+
+  function createNewJamRoom(
+    customTitle?: string,
+    invitedList?: string[],
+    origin: "settings" | "profile" | "amici" | "home" = showSettings ? jamOrigin : "amici",
+  ) {
     const pickedFriends = invitedList && invitedList.length > 0
       ? invitedList
       : friends.filter((f) => selectedFriendIds.includes(f.id)).map((f) => f.displayName);
     const code = "SPIT-" + Math.random().toString(36).slice(2, 6).toUpperCase();
     const cleanTitle = (customTitle ?? jamNewRoomName).trim() ||
       (pickedFriends.length > 0 ? `Jam con ${pickedFriends.slice(0, 2).join(", ")}` : `Stanza ${code}`);
-    const participants = Array.from(new Set(["Tu", ...pickedFriends]));
+    const participants = Array.from(new Set(["Tu (Host)", ...pickedFriends]));
     const room: SavedJamRoom = {
       id: `jam-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       code,
       title: cleanTitle,
+      mode: jamCreateMode,
       participants,
       lastTrackTitle: current?.title ?? "",
       lastTrackArtist: current?.artist ?? "",
@@ -262,11 +307,42 @@
     persistJamRooms([room, ...jamRooms]);
     activeJamId = room.id;
     jamNewRoomName = "";
-    showJamModal = true;
+    jamOrigin = origin;
+    settingsTab = "Spitify Jam";
+    jamInRoomView = true;
+    showSettings = true;
     showToast(`Nuova Jam "${room.title}" avviata (${room.code})`);
   }
 
-  function resumeJamRoom(roomId: string) {
+  function joinJamByCodeOrLink() {
+    const raw = jamJoinCode.trim();
+    if (!raw) return;
+    const match = raw.match(/code=([A-Za-z0-9-]+)/i);
+    const code = (match ? match[1] : raw).trim().toUpperCase().slice(0, 16);
+    if (!code) return;
+    const existing = jamRooms.find((r) => r.code.toUpperCase() === code);
+    if (existing) {
+      resumeJamRoom(existing.id, showSettings ? jamOrigin : "home");
+    } else {
+      const room: SavedJamRoom = {
+        id: `jam-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        code,
+        title: `Jam ${code}`,
+        mode: "collaborative",
+        participants: ["Tu", "Host Stanza"],
+        lastTrackTitle: current?.title ?? "",
+        lastTrackArtist: current?.artist ?? "",
+        updatedAtMs: Date.now(),
+      };
+      persistJamRooms([room, ...jamRooms]);
+      activeJamId = room.id;
+      jamInRoomView = true;
+      showToast(`Connesso alla Jam ${code}`);
+    }
+    jamJoinCode = "";
+  }
+
+  function resumeJamRoom(roomId: string, origin?: "settings" | "profile" | "amici" | "home") {
     const target = jamRooms.find((r) => r.id === roomId);
     if (!target) return;
     activeJamId = target.id;
@@ -274,24 +350,54 @@
       r.id === roomId ? { ...r, updatedAtMs: Date.now() } : r,
     );
     persistJamRooms(updated);
-    showJamModal = true;
+    if (origin) jamOrigin = origin;
+    settingsTab = "Spitify Jam";
+    jamInRoomView = true;
+    showSettings = true;
     showToast(`Jam "${target.title}" ripresa`);
+  }
+
+  function setActiveJamMode(mode: "collaborative" | "host_only") {
+    if (!activeJamRoom) return;
+    persistJamRooms(
+      jamRooms.map((r) => (r.id === activeJamRoom.id ? { ...r, mode, updatedAtMs: Date.now() } : r)),
+    );
+    showToast(mode === "collaborative" ? "Modalità stanza: Collaborativa" : "Modalità stanza: Solo Host");
+  }
+
+  function removeParticipantFromActiveJam(participantName: string) {
+    if (!activeJamRoom || participantName.startsWith("Tu")) return;
+    persistJamRooms(
+      jamRooms.map((r) =>
+        r.id === activeJamRoom.id
+          ? { ...r, participants: r.participants.filter((p) => p !== participantName), updatedAtMs: Date.now() }
+          : r,
+      ),
+    );
   }
 
   function pauseActiveJam() {
     if (!activeJamId) return;
     activeJamId = null;
+    jamInRoomView = false;
     showToast("Jam messa in pausa (Da riprendere)");
   }
 
   function removeJamRoom(roomId: string) {
-    if (activeJamId === roomId) activeJamId = null;
+    if (activeJamId === roomId) {
+      activeJamId = null;
+      jamInRoomView = false;
+    }
     persistJamRooms(jamRooms.filter((r) => r.id !== roomId));
   }
 
   function inviteToActiveJam(name: string) {
     const clean = name.trim();
     if (!clean) return;
+    if (clean.includes("@") && clean.includes(".") && !clean.startsWith("@")) {
+      showToast("Privacy GDPR: usa solo @username o link invito (zero email private)");
+      return;
+    }
     if (!activeJamRoom) {
       createNewJamRoom(`Jam con ${clean}`, [clean]);
       return;
@@ -337,8 +443,32 @@
   let stepHoldTimer: number | null = null;
   let flashTimer: number | null = null;
 
-  // Appearance & Audio/Connectors Preferences (persisted in localStorage, 1:1 Android Settings)
+  // Appearance & Audio/Connectors/Library Preferences (persisted in localStorage, 1:1 Android Settings)
   const savedPrefs = loadJson<Record<string, unknown>>(PREFS_KEY, {});
+  let themeMode = $state<"system" | "dark" | "light" | "amoled">(
+    (["system", "dark", "light", "amoled"].includes(String(savedPrefs.themeMode))
+      ? String(savedPrefs.themeMode)
+      : "dark") as "system" | "dark" | "light" | "amoled",
+  );
+  let accentPreset = $state(String(savedPrefs.accentPreset ?? "rose"));
+  const ACCENT_PRESETS = [
+    { id: "rose", label: "Spitify Rose", primary: "#e8b8b2", onPrimary: "#2d1413", container: "#5c2a28", onContainer: "#fce4e1" },
+    { id: "crimson", label: "Crimson", primary: "#f28b82", onPrimary: "#330e0e", container: "#7a2323", onContainer: "#ffdad6" },
+    { id: "emerald", label: "Smeraldo", primary: "#7be3a6", onPrimary: "#062916", container: "#195234", onContainer: "#c8f7da" },
+    { id: "ocean", label: "Oceano", primary: "#8cc8ff", onPrimary: "#06243d", container: "#1a4a73", onContainer: "#d5ebff" },
+    { id: "violet", label: "Viola Neon", primary: "#cdb4ff", onPrimary: "#241145", container: "#4b2c7d", onContainer: "#ecddff" },
+    { id: "amber", label: "Ambra Calda", primary: "#ffd08a", onPrimary: "#332000", container: "#6b480e", onContainer: "#ffebcc" },
+  ];
+  const resolvedThemeAttr = $derived.by(() => {
+    if (themeMode !== "system") return themeMode;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: light)").matches) return "light";
+    return "dark";
+  });
+  const activeAccentObj = $derived(ACCENT_PRESETS.find((a) => a.id === accentPreset) ?? ACCENT_PRESETS[0]);
+  const rootThemeStyle = $derived(
+    `--primary:${activeAccentObj.primary};--on-primary:${activeAccentObj.onPrimary};--primary-container:${activeAccentObj.container};--on-primary-container:${activeAccentObj.onContainer};--glass-blur:${Math.round(8 + (liquidGlassIntensity / 100) * 20)}px;--glass-opacity:${(0.45 + (liquidGlassIntensity / 100) * 0.35).toFixed(2)};`,
+  );
+
   let ambientGlow = $state(savedPrefs.ambientGlow !== false);
   let liquidGlassIntensity = $state(Number(savedPrefs.liquidGlassIntensity ?? 100));
   let appIconVariant = $state(String(savedPrefs.appIconVariant ?? "original"));
@@ -352,17 +482,28 @@
   let downloadQuality = $state<AudioQualityTier>((savedPrefs.downloadQuality as AudioQualityTier) || "Alta");
   let crossfadeSec = $state(Number(savedPrefs.crossfadeSec ?? 3));
   let normalizeAudio = $state(savedPrefs.normalizeAudio !== false);
+  let gaplessPlayback = $state(savedPrefs.gaplessPlayback !== false);
   let headphoneProfile = $state(String(savedPrefs.headphoneProfile ?? "Flat (Studio)"));
   let playbackSpeed = $state(1.0);
   let ytSyncEnabled = $state(savedPrefs.ytSyncEnabled !== false);
+  let ytHistorySync = $state(savedPrefs.ytHistorySync !== false);
   let spotifySyncEnabled = $state(Boolean(savedPrefs.spotifySyncEnabled));
+  let spotifyProfileOrUrl = $state(String(savedPrefs.spotifyProfileOrUrl ?? ""));
   let lastfmUsername = $state(String(savedPrefs.lastfmUsername ?? ""));
+  let autoScrobble = $state(savedPrefs.autoScrobble !== false);
+  let syncStatsAndFriends = $state(savedPrefs.syncStatsAndFriends !== false);
+  let allowExplicitContent = $state(savedPrefs.allowExplicitContent !== false);
+  let downloadSyncedLyrics = $state(savedPrefs.downloadSyncedLyrics !== false);
+  let customMusicFolders = $state<string[]>(Array.isArray(savedPrefs.customMusicFolders) ? (savedPrefs.customMusicFolders as string[]) : []);
+  let newMusicFolderInput = $state("");
 
   function saveDesktopPrefs() {
     try {
       localStorage.setItem(
         PREFS_KEY,
         JSON.stringify({
+          themeMode,
+          accentPreset,
           ambientGlow,
           liquidGlassIntensity,
           appIconVariant,
@@ -370,19 +511,108 @@
           downloadQuality,
           crossfadeSec,
           normalizeAudio,
+          gaplessPlayback,
           headphoneProfile,
           ytSyncEnabled,
+          ytHistorySync,
           spotifySyncEnabled,
+          spotifyProfileOrUrl,
           lastfmUsername,
+          autoScrobble,
+          syncStatsAndFriends,
+          allowExplicitContent,
+          downloadSyncedLyrics,
+          customMusicFolders,
         }),
       );
     } catch {}
+  }
+
+  function addCustomMusicFolder() {
+    const clean = newMusicFolderInput.trim();
+    if (!clean) return;
+    if (!customMusicFolders.some((f) => f.toLowerCase() === clean.toLowerCase())) {
+      customMusicFolders = [...customMusicFolders, clean];
+      saveDesktopPrefs();
+      void refreshDeviceDownloads();
+      showToast(`Cartella aggiunta e scansionata: ${clean}`);
+    }
+    newMusicFolderInput = "";
+  }
+
+  function removeCustomMusicFolder(folder: string) {
+    customMusicFolders = customMusicFolders.filter((f) => f !== folder);
+    saveDesktopPrefs();
+    void refreshDeviceDownloads();
+    showToast("Cartella rimossa dall'indice");
+  }
+
+  function clearStreamCacheOnly() {
+    for (const url of offlineBlobUrls.values()) {
+      try { URL.revokeObjectURL(url); } catch {}
+    }
+    offlineBlobUrls.clear();
+    searchResults = [];
+    showToast("Cache stream e copertine svuotata (preferiti e download conservati)");
+  }
+
+  function exportBackupJson() {
+    const payload = {
+      app: "Spitify Desktop",
+      version: "5.9.4",
+      exportedAt: new Date().toISOString(),
+      prefs: loadJson(PREFS_KEY, {}),
+      likedTracks,
+      friends,
+      jamRooms,
+      stats: loadJson(STATS_KEY, {}),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `spitify-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast("Backup locale JSON esportato!");
+  }
+
+  async function importBackupJson(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (Array.isArray(parsed.likedTracks)) {
+        likedTracks = parsed.likedTracks;
+        localStorage.setItem(LIKED_KEY, JSON.stringify(likedTracks));
+      }
+      if (Array.isArray(parsed.friends)) {
+        saveFriends(parsed.friends);
+      }
+      if (Array.isArray(parsed.jamRooms)) {
+        persistJamRooms(parsed.jamRooms);
+      }
+      if (parsed.stats && typeof parsed.stats === "object") {
+        localStorage.setItem(STATS_KEY, JSON.stringify(parsed.stats));
+        loadPersistedStats();
+      }
+      if (parsed.prefs && typeof parsed.prefs === "object") {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(parsed.prefs));
+      }
+      showToast("Backup ripristinato correttamente!");
+    } catch {
+      showToast("File di backup JSON non valido");
+    } finally {
+      input.value = "";
+    }
   }
 
   function applyHeadphoneProfile(profile: string) {
     headphoneProfile = profile;
     const presetMap: Record<string, string> = {
       "Flat (Studio)": "Flat",
+      "Altoparlanti PC Windows": "Flat",
       "AirPods Pro": "Vocal Focus",
       "Sony WH-1000XM5": "Studio",
       "Sennheiser HD 600": "Rock",
@@ -393,16 +623,54 @@
     saveDesktopPrefs();
   }
 
-  function openSettingsAt(target: SettingsTab = "Root") {
+  function openSettingsAt(target: SettingsTab = "Root", origin: "none" | "profile" = "none") {
     showProfileSheet = false;
     showAudioDevicesSheet = false;
     playerOpen = false;
+    settingsOrigin = origin;
+    if (target === "Spitify Jam") {
+      jamOrigin = "settings";
+      jamInRoomView = false;
+    }
     settingsTab = target;
     showSettings = true;
     if (target === "Collegamento Dispositivi") {
       void refreshDesktopInfo(true);
       void scanAndroidDevices();
     }
+  }
+
+  function goBackInSettings() {
+    if (settingsTab === "Spitify Jam") {
+      if (jamInRoomView) {
+        jamInRoomView = false;
+        return;
+      }
+      if (jamOrigin === "settings") {
+        settingsTab = "Root";
+        return;
+      }
+      if (jamOrigin === "profile") {
+        showSettings = false;
+        settingsTab = "Root";
+        showProfileSheet = true;
+        return;
+      }
+      showSettings = false;
+      settingsTab = "Root";
+      return;
+    }
+    if (settingsTab !== "Root") {
+      settingsTab = "Root";
+      return;
+    }
+    if (settingsOrigin === "profile") {
+      showSettings = false;
+      settingsOrigin = "none";
+      showProfileSheet = true;
+      return;
+    }
+    showSettings = false;
   }
 
   function openAudioDevicesSheet() {
@@ -1489,7 +1757,7 @@
   const progressPct = $derived(duration > 0 ? Math.min(100, (playhead / duration) * 100) : 0);
 </script>
 
-<div class="app-canvas">
+<div class="app-canvas" data-theme={resolvedThemeAttr} style={rootThemeStyle}>
   <audio
     bind:this={audio}
     ontimeupdate={() => (playhead = audio?.currentTime || 0)}
@@ -1512,7 +1780,7 @@
     <div class="topbar-row">
       <h1 class="topbar-title">{tab}</h1>
       <div class="topbar-actions">
-        <button class="header-circle-btn" onclick={openDownloadsModal} aria-label="Download offline" title="Controllo Download">
+        <button class="header-circle-btn" onclick={() => openDownloadsModal(false)} aria-label="Download offline" title="Controllo Download">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M5 20h14v-2H5v2zm7-18v11.17l3.59-3.58L17 11l-5 5-5-5 1.41-1.41L11 13.17V2h1z"/>
           </svg>
@@ -1651,7 +1919,7 @@
 
               <button
                 class="quick-tile tile-downloads"
-                onclick={openDownloadsModal}
+                onclick={() => openDownloadsModal(false)}
               >
                 <div class="quick-tile-art">
                   <svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1666,7 +1934,7 @@
 
               <button
                 class="quick-tile tile-jam"
-                onclick={() => (showJamModal = true)}
+                onclick={() => openJamView("home", false)}
               >
                 <div class="quick-tile-art">
                   <svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1874,7 +2142,7 @@
                     <span class="jam-status-pill live">{orderedJamRooms.length}</span>
                   {/if}
                 </div>
-                <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => createNewJamRoom()}>
+                <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => createNewJamRoom(undefined, undefined, "amici")}>
                   + Nuova Jam
                 </button>
               </div>
@@ -1903,9 +2171,9 @@
                       </div>
                       <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
                         {#if isLive}
-                          <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => (showJamModal = true)}>Apri</button>
+                          <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => openJamView("amici", true)}>Apri</button>
                         {:else}
-                          <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => resumeJamRoom(room.id)}>Riprendi</button>
+                          <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => resumeJamRoom(room.id, "amici")}>Riprendi</button>
                           <button class="btn-glass-circle" style="width: 34px; height: 34px;" onclick={() => removeJamRoom(room.id)} aria-label="Rimuovi stanza Jam">✕</button>
                         {/if}
                       </div>
@@ -1948,7 +2216,7 @@
             {/if}
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 4px;">
-              <button class="btn-glass" style="height: 52px; justify-content: center; font-size: 14.5px;" onclick={() => createNewJamRoom()}>
+              <button class="btn-glass" style="height: 52px; justify-content: center; font-size: 14.5px;" onclick={() => createNewJamRoom(undefined, undefined, "amici")}>
                 {t("friends_start_jam")}
               </button>
               {#if isWrappedPartySeason}
@@ -2752,7 +3020,7 @@
             <button class="btn-glass" style="height: 38px;" onclick={() => void refreshDeviceDownloads()}>
               {scanningDeviceDownloads ? "Scansione…" : "↻ Aggiorna"}
             </button>
-            <button class="btn-glass-circle" onclick={() => (showDownloadsModal = false)} aria-label="Chiudi Download">✕</button>
+            <button class="btn-glass-circle" onclick={closeDownloadsModal} aria-label="Chiudi Download">✕</button>
           </div>
         </div>
 
@@ -2829,130 +3097,7 @@
     </div>
   {/if}
 
-  <!-- MULTI-JAM MODAL (Active & Resumable Rooms + New Room Creator) -->
-  {#if showJamModal}
-    <div class="sheet-backdrop" onclick={() => (showJamModal = false)} role="none">
-      <div class="profile-bottom-sheet" style="width: min(620px, 94vw); max-height: 86vh; overflow-y: auto;" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showJamModal = false; }} role="dialog" tabindex="-1" aria-label="Spitify Jam">
-        <div class="row-between" style="margin-bottom: 14px;">
-          <div>
-            <p class="eyebrow">MULTI-JAM • ASCOLTA INSIEME</p>
-            <h2 style="margin: 0;">Spitify Jam</h2>
-          </div>
-          <div style="display: flex; gap: 8px; align-items: center;">
-            <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => createNewJamRoom()}>
-              + Nuova Jam
-            </button>
-            <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={() => (showJamModal = false)}>✕</button>
-          </div>
-        </div>
-
-        <!-- Create a new Jam room without closing existing rooms -->
-        <div style="display: flex; gap: 8px; margin-bottom: 14px;">
-          <input
-            bind:value={jamNewRoomName}
-            placeholder="Nome nuova Jam (es. Serata Chill, Gruppo Palestra)…"
-            style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
-            onkeydown={(e) => { if (e.key === "Enter") createNewJamRoom(); }}
-          />
-          <button class="btn-primary" style="height: 42px;" onclick={() => createNewJamRoom()}>Crea</button>
-        </div>
-
-        {#if activeJamRoom}
-          <div style="padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(138, 39, 39, 0.34), rgba(33, 27, 27, 0.9)); border: 1px solid rgba(255, 179, 173, 0.45); margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px;">
-            <div class="row-between" style="flex-wrap: wrap;">
-              <div>
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                  <span class="jam-status-pill live">
-                    <span class="jam-live-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-                    In corso
-                  </span>
-                  <span style="font-family: monospace; font-size: 12px; color: var(--primary); font-weight: 800;">#{activeJamRoom.code}</span>
-                </div>
-                <strong style="font-size: 17px;">{activeJamRoom.title}</strong>
-                <div class="track-sub">{activeJamRoom.participants.join(", ")}</div>
-              </div>
-              <div style="display: flex; gap: 8px;">
-                <button
-                  class="btn-primary"
-                  style="height: 36px; font-size: 13px;"
-                  onclick={async () => {
-                    const link = `spitify://jam?code=${activeJamRoom.code}`;
-                    try { await navigator.clipboard.writeText(link); showToast("Link stanza Jam copiato!"); } catch { showToast(link); }
-                  }}
-                >
-                  Copia Link
-                </button>
-                <button class="btn-glass" style="height: 36px; font-size: 13px;" onclick={pauseActiveJam}>
-                  Pausa
-                </button>
-              </div>
-            </div>
-
-            {#if friends.length > 0}
-              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                {#each friends as fr (fr.id)}
-                  <button class="btn-glass" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick={() => inviteToActiveJam(fr.displayName)}>
-                    + {fr.displayName}
-                  </button>
-                {/each}
-              </div>
-            {/if}
-
-            <div style="display: flex; gap: 8px;">
-              <input
-                bind:value={jamInviteQuery}
-                placeholder={t("friends_search_hint")}
-                style="flex: 1; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-low);"
-              />
-              <button class="btn-glass" style="height: 38px;" onclick={() => { if (jamInviteQuery.trim()) { inviteToActiveJam(jamInviteQuery); jamInviteQuery = ""; } }}>
-                {t("jam_invite")}
-              </button>
-            </div>
-          </div>
-        {/if}
-
-        <p class="eyebrow" style="margin-bottom: 8px;">LE TUE STANZE JAM ({orderedJamRooms.length})</p>
-        {#if orderedJamRooms.length > 0}
-          <div class="jam-rooms-list">
-            {#each orderedJamRooms as room (room.id)}
-              {@const isLive = room.id === activeJamId}
-              <div class="jam-room-card" class:live={isLive}>
-                <div style="min-width: 0; flex: 1;">
-                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
-                    <span class="jam-status-pill" class:live={isLive}>
-                      {#if isLive}
-                        <span class="jam-live-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-                        In corso
-                      {:else}
-                        Da riprendere
-                      {/if}
-                    </span>
-                    <span style="font-family: monospace; font-size: 11px; color: var(--muted);">#{room.code}</span>
-                  </div>
-                  <div class="track-title">{room.title}</div>
-                  <div class="track-sub">
-                    {room.participants.join(", ")} • {room.lastTrackTitle ? `♪ ${room.lastTrackTitle}` : "Pronta per l'ascolto"}
-                  </div>
-                </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  {#if !isLive}
-                    <button class="btn-primary" style="height: 34px; padding: 0 12px; font-size: 12.5px;" onclick={() => resumeJamRoom(room.id)}>Riprendi</button>
-                  {/if}
-                  <button class="btn-glass-circle" style="width: 32px; height: 32px;" onclick={() => removeJamRoom(room.id)} aria-label="Chiudi stanza Jam">✕</button>
-                </div>
-              </div>
-            {/each}
-          </div>
-        {:else}
-          <div style="padding: 18px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13px;">
-            Nessuna Jam salvata. Crea la tua prima stanza o avviane più di una con diversi gruppi di amici!
-          </div>
-        {/if}
-      </div>
-    </div>
-  {/if}
-
-  <!-- PROFILE BOTTOM SHEET (1:1 Android) -->
+  <!-- PROFILE BOTTOM SHEET (1:1 Android — compact, zero Wrapped gradient card) -->
   {#if showProfileSheet}
     <div class="sheet-backdrop" onclick={() => (showProfileSheet = false)} role="none">
       <div class="profile-bottom-sheet" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showProfileSheet = false; }} role="dialog" tabindex="-1" aria-label="Profilo Spitify">
@@ -2967,26 +3112,17 @@
           <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={() => (showProfileSheet = false)}>✕</button>
         </div>
 
-        <button class="wrapped-card-gradient" onclick={() => { showProfileSheet = false; openWrappedOverlay(); }}>
-          <div>
-            <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em;">SPITIFY WRAPPED {currentYear}</div>
-            <div style="font-size: 18px; font-weight: 800;">Il tuo Spitify Wrapped</div>
-            <div style="font-size: 12px; opacity: 0.9;">Rivivi il tuo anno in musica e sfida gli amici</div>
-          </div>
-          <span style="font-size: 20px; font-weight: 900;">→</span>
-        </button>
-
-        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
-          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => openSettingsAt("Root")}>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button class="btn-glass" style="height: 48px; justify-content: flex-start;" onclick={() => openSettingsAt("Root", "profile")}>
             ⚙ Impostazioni
           </button>
-          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => openSettingsAt("Collegamento Dispositivi")}>
+          <button class="btn-glass" style="height: 48px; justify-content: flex-start;" onclick={() => openSettingsAt("Collegamento Dispositivi", "profile")}>
             📱 Collegamento Dispositivi (Controllo Remoto)
           </button>
-          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; showJamModal = true; }}>
+          <button class="btn-glass" style="height: 48px; justify-content: flex-start;" onclick={() => openJamView("profile", false)}>
             👥 Spitify Jam
           </button>
-          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; tab = "Statistiche"; }}>
+          <button class="btn-glass" style="height: 48px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; tab = "Statistiche"; }}>
             ◔ Statistiche di ascolto
           </button>
         </div>
@@ -3193,19 +3329,46 @@
 
   <!-- IMPOSTAZIONI 1:1 ANDROID (ZERO Discord Rich Presence e ZERO Moduli provider visibili — attivi sotto il cofano) -->
   {#if showSettings}
-    <div class="overlay-full" style="padding: 26px clamp(24px, 3vw, 48px);" role="dialog" aria-label="Impostazioni Spitify">
+    <div
+      class="overlay-full"
+      style="padding: 26px clamp(24px, 3vw, 48px);"
+      role="dialog"
+      tabindex="-1"
+      aria-label="Impostazioni Spitify"
+      onkeydown={(e) => { if (e.key === "Escape") goBackInSettings(); }}
+    >
       <div style="width: min(940px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 40px;">
         <div class="row-between">
           <div style="display: flex; align-items: center; gap: 12px;">
-            {#if settingsTab !== "Root"}
-              <button class="btn-glass-circle" onclick={() => (settingsTab = "Root")} aria-label="Torna a Impostazioni">←</button>
-            {/if}
+            <button
+              class="btn-glass-circle"
+              onclick={goBackInSettings}
+              aria-label={settingsTab === "Spitify Jam" && jamInRoomView ? "Torna alla lista Spitify Jam" : settingsTab !== "Root" ? "Torna a Impostazioni" : "Indietro"}
+            >
+              ←
+            </button>
             <div>
-              <p class="eyebrow">PREFERENZE E SISTEMA</p>
-              <h2 style="margin: 0; font-size: 28px;">{settingsTab === "Root" ? "Impostazioni" : settingsTab}</h2>
+              <p class="eyebrow">
+                {settingsTab === "Spitify Jam"
+                  ? (jamInRoomView ? "STANZA JAM ATTIVA" : "MULTI-JAM • ASCOLTA INSIEME")
+                  : "PREFERENZE E SISTEMA"}
+              </p>
+              <h2 style="margin: 0; font-size: 28px;">
+                {#if settingsTab === "Spitify Jam" && jamInRoomView && activeJamRoom}
+                  {activeJamRoom.title}
+                {:else}
+                  {settingsTab === "Root" ? "Impostazioni" : settingsTab}
+                {/if}
+              </h2>
             </div>
           </div>
-          <button class="btn-glass-circle" onclick={() => (showSettings = false)} aria-label="Chiudi Impostazioni">✕</button>
+          <button
+            class="btn-glass-circle"
+            onclick={() => { showSettings = false; settingsTab = "Root"; jamInRoomView = false; settingsOrigin = "none"; }}
+            aria-label="Chiudi Impostazioni"
+          >
+            ✕
+          </button>
         </div>
 
         {#if settingsTab === "Root"}
@@ -3213,7 +3376,7 @@
           <div class="settings-group-block">
             <p class="eyebrow" style="padding-left: 6px;">Collaborazione e Social</p>
             <div class="settings-group-list">
-              <button class="settings-row-btn" onclick={() => { showSettings = false; showJamModal = true; }}>
+              <button class="settings-row-btn" onclick={() => openJamView("settings", false)}>
                 <div class="settings-icon-badge">👥</div>
                 <div style="flex: 1; min-width: 0;">
                   <div class="track-title">Spitify Jam</div>
@@ -3244,7 +3407,7 @@
                 </div>
                 <span style="color: var(--muted); font-size: 18px;">›</span>
               </button>
-              <button class="settings-row-btn" onclick={() => openSettingsAt("Collegamento Dispositivi")}>
+              <button class="settings-row-btn" onclick={() => { settingsTab = "Collegamento Dispositivi"; void refreshDesktopInfo(true); void scanAndroidDevices(); }}>
                 <div class="settings-icon-badge" style="background: rgba(74, 108, 92, 0.55);">📱</div>
                 <div style="flex: 1; min-width: 0;">
                   <div class="track-title">Collegamento Dispositivi</div>
@@ -3309,60 +3472,423 @@
             </div>
           </div>
 
+        {:else if settingsTab === "Spitify Jam"}
+          {#if jamInRoomView && activeJamRoom}
+            <!-- LIVE JAM ROOM DETAIL (Back ← returns to Spitify Jam rooms list) -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+                <div class="row-between" style="flex-wrap: wrap;">
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                      <span class="jam-status-pill live">
+                        <span class="jam-live-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                        In corso
+                      </span>
+                      <span style="font-family: monospace; font-size: 13px; color: var(--primary); font-weight: 800;">#{activeJamRoom.code}</span>
+                    </div>
+                    <h3 style="margin: 0; font-size: 22px;">{activeJamRoom.title}</h3>
+                    <div class="track-sub" style="margin-top: 4px;">
+                      {activeJamRoom.lastTrackTitle
+                        ? `♪ ${activeJamRoom.lastTrackTitle}${activeJamRoom.lastTrackArtist ? ` — ${activeJamRoom.lastTrackArtist}` : ""}`
+                        : "Avvia un brano per ascoltarlo in sincrono con la stanza"}
+                    </div>
+                  </div>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button class="btn-glass" style="height: 38px;" onclick={() => (jamInRoomView = false)}>
+                      Stanze ({orderedJamRooms.length})
+                    </button>
+                    <button
+                      class="btn-primary"
+                      style="height: 38px;"
+                      onclick={async () => {
+                        const link = `spitify://jam?code=${activeJamRoom.code}`;
+                        try { await navigator.clipboard.writeText(link); showToast("Link stanza Jam copiato!"); } catch { showToast(link); }
+                      }}
+                    >
+                      Copia Link
+                    </button>
+                    <button class="btn-glass" style="height: 38px;" onclick={pauseActiveJam}>
+                      Metti in pausa
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Modalità Controllo Stanza -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; align-items: center;">
+                  <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <p class="eyebrow" style="margin: 0;">MODALITÀ STANZA</p>
+                    <div style="display: flex; gap: 8px;">
+                      <button
+                        class="btn-glass"
+                        class:active-pill={activeJamRoom.mode === "collaborative"}
+                        onclick={() => setActiveJamMode("collaborative")}
+                      >
+                        Collaborativa
+                      </button>
+                      <button
+                        class="btn-glass"
+                        class:active-pill={activeJamRoom.mode === "host_only"}
+                        onclick={() => setActiveJamMode("host_only")}
+                      >
+                        Solo Host
+                      </button>
+                    </div>
+                    <p class="track-sub" style="margin: 0;">
+                      {activeJamRoom.mode === "collaborative"
+                        ? "Tutti i partecipanti possono riprodurre, mettere in pausa e cambiare brano."
+                        : "Solo tu (Host) controlli la riproduzione; gli ospiti ascoltano in sincrono."}
+                    </p>
+                  </div>
+
+                  {#if activeJamQr}
+                    <div style="justify-self: end; text-align: center;">
+                      <div style="background: #fff; padding: 10px; border-radius: 16px; width: 132px; margin: 0 auto 6px;">
+                        <svg viewBox={activeJamQr.viewBox} style="width: 100%; display: block;">
+                          <path d={activeJamQr.path} fill="#141111" />
+                        </svg>
+                      </div>
+                      <span class="track-sub" style="font-size: 11px;">Scansiona da Telefono</span>
+                    </div>
+                  {/if}
+                </div>
+              </div>
+
+              <!-- Gestione Partecipanti & Inviti -->
+              <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="row-between">
+                  <div>
+                    <p class="eyebrow" style="margin: 0;">PARTECIPANTI ({activeJamRoom.participants.length})</p>
+                    <h3 style="margin: 2px 0 0;">Gestione stanza &amp; Inviti</h3>
+                  </div>
+                  <button
+                    class="btn-glass"
+                    style="border-color: rgba(255, 110, 110, 0.45); color: #ffb4b4;"
+                    onclick={() => removeJamRoom(activeJamRoom.id)}
+                  >
+                    Chiudi Stanza
+                  </button>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  {#each activeJamRoom.participants as participant}
+                    <div class="row-between" style="padding: 10px 14px; border-radius: 14px; background: var(--surface);">
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-container); color: var(--on-primary-container); display: grid; place-items: center; font-weight: 800;">
+                          {participant.slice(0, 1).toUpperCase()}
+                        </div>
+                        <span style="font-weight: 700;">{participant}</span>
+                      </div>
+                      {#if participant.includes("Host")}
+                        <span class="jam-status-pill live">HOST</span>
+                      {:else}
+                        <button class="btn-glass" style="height: 30px; font-size: 12px;" onclick={() => removeParticipantFromActiveJam(participant)}>
+                          Rimuovi
+                        </button>
+                      {/if}
+                    </div>
+                  {/each}
+                </div>
+
+                {#if friends.length > 0}
+                  <div>
+                    <p class="eyebrow" style="margin: 0 0 8px;">INVITA DAGLI AMICI</p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                      {#each friends as fr (fr.id)}
+                        <button class="btn-glass" style="height: 34px; font-size: 12.5px;" onclick={() => inviteToActiveJam(fr.displayName)}>
+                          + {fr.displayName}
+                        </button>
+                      {/each}
+                    </div>
+                  </div>
+                {/if}
+
+                <div style="display: flex; gap: 8px;">
+                  <input
+                    bind:value={jamInviteQuery}
+                    placeholder={t("friends_search_hint")}
+                    style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
+                  />
+                  <button class="btn-primary" style="height: 42px;" onclick={() => { if (jamInviteQuery.trim()) { inviteToActiveJam(jamInviteQuery); jamInviteQuery = ""; } }}>
+                    {t("jam_invite")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          {:else}
+            <!-- MULTI-JAM LOBBY: Active & Resumable Rooms + Create New + Join Code/Link -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <!-- Lista Stanze Jam -->
+              <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="row-between" style="flex-wrap: wrap;">
+                  <div>
+                    <p class="eyebrow" style="margin: 0;">LE TUE STANZE ({orderedJamRooms.length})</p>
+                    <h3 style="margin: 2px 0 0;">Jam in corso e da riprendere</h3>
+                  </div>
+                  <button class="btn-primary" style="height: 38px;" onclick={() => createNewJamRoom(undefined, undefined, jamOrigin)}>
+                    + Nuova Jam
+                  </button>
+                </div>
+
+                {#if orderedJamRooms.length > 0}
+                  <div class="jam-rooms-list">
+                    {#each orderedJamRooms as room (room.id)}
+                      {@const isLive = room.id === activeJamId}
+                      <div class="jam-room-card" class:live={isLive}>
+                        <div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span class="jam-status-pill" class:live={isLive}>
+                              {#if isLive}
+                                <span class="jam-live-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                                In corso
+                              {:else}
+                                Da riprendere
+                              {/if}
+                            </span>
+                            <span style="font-family: monospace; font-size: 11.5px; color: var(--muted);">#{room.code}</span>
+                            <span style="font-size: 11px; color: var(--muted);">• {room.mode === "host_only" ? "Solo Host" : "Collaborativa"}</span>
+                          </div>
+                          <div class="track-title" style="font-size: 15px;">{room.title}</div>
+                          <div class="track-sub">
+                            {room.participants.join(", ")} • {room.lastTrackTitle ? `♪ ${room.lastTrackTitle}` : "Pronta per l'ascolto"}
+                          </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                          {#if isLive}
+                            <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => (jamInRoomView = true)}>Apri</button>
+                          {:else}
+                            <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => resumeJamRoom(room.id, jamOrigin)}>Riprendi</button>
+                            <button class="btn-glass-circle" style="width: 34px; height: 34px;" onclick={() => removeJamRoom(room.id)} aria-label="Rimuovi stanza Jam">✕</button>
+                          {/if}
+                        </div>
+                      </div>
+                    {/each}
+                  </div>
+                {:else}
+                  <div style="padding: 16px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13.5px;">
+                    Crea più stanze Jam contemporaneamente con gruppi di amici diversi e riprendile quando vuoi senza chiudere quelle esistenti.
+                  </div>
+                {/if}
+              </div>
+
+              <!-- Crea Nuova Jam & Unisciti con Codice/Link -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+                <div class="glass-panel" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+                  <div>
+                    <p class="eyebrow" style="margin: 0;">CREA UNA STANZA</p>
+                    <h3 style="margin: 2px 0 0;">Nuova Spitify Jam</h3>
+                  </div>
+                  <input
+                    bind:value={jamNewRoomName}
+                    placeholder="Nome stanza (es. Serata Chill, Palestra)…"
+                    style="padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
+                    onkeydown={(e) => { if (e.key === "Enter") createNewJamRoom(undefined, undefined, jamOrigin); }}
+                  />
+                  <div style="display: flex; gap: 8px;">
+                    <button
+                      class="btn-glass"
+                      style="flex: 1; justify-content: center;"
+                      class:active-pill={jamCreateMode === "collaborative"}
+                      onclick={() => (jamCreateMode = "collaborative")}
+                    >
+                      Collaborativa
+                    </button>
+                    <button
+                      class="btn-glass"
+                      style="flex: 1; justify-content: center;"
+                      class:active-pill={jamCreateMode === "host_only"}
+                      onclick={() => (jamCreateMode = "host_only")}
+                    >
+                      Solo Host
+                    </button>
+                  </div>
+                  <button class="btn-primary" style="height: 44px;" onclick={() => createNewJamRoom(undefined, undefined, jamOrigin)}>
+                    + Crea Nuova Jam
+                  </button>
+                </div>
+
+                <div class="glass-panel" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+                  <div>
+                    <p class="eyebrow" style="margin: 0;">PARTECIPA CON CODICE O LINK</p>
+                    <h3 style="margin: 2px 0 0;">Entra in una Jam</h3>
+                  </div>
+                  <div style="display: flex; gap: 8px;">
+                    <input
+                      bind:value={jamJoinCode}
+                      placeholder="Es. SPIT-A7K2 o spitify://jam?code=…"
+                      style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
+                      onkeydown={(e) => { if (e.key === "Enter") joinJamByCodeOrLink(); }}
+                    />
+                    <button
+                      class="btn-glass"
+                      onclick={async () => {
+                        try {
+                          const txt = await navigator.clipboard.readText();
+                          if (txt) jamJoinCode = txt.trim();
+                        } catch {
+                          showToast("Incolla il codice con Ctrl+V");
+                        }
+                      }}
+                    >
+                      Incolla
+                    </button>
+                  </div>
+                  <button class="btn-primary" style="height: 44px;" disabled={!jamJoinCode.trim()} onclick={joinJamByCodeOrLink}>
+                    Entra nella Stanza
+                  </button>
+                </div>
+              </div>
+            </div>
+          {/if}
+
         {:else if settingsTab === "Connectors"}
-          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-            <div>
-              <p class="eyebrow">ACCOUNT &amp; SINCRONIZZAZIONE MULTI-DISPOSITIVO</p>
-              <h3 style="margin: 2px 0 4px;">Connectors (YouTube Music, Spotify &amp; Scrobblers)</h3>
-              <p class="track-sub" style="margin: 0;">Mantieni allineati brani, playlist e statistiche tra Telefono Android, Tablet e Computer.</p>
-            </div>
-
-            <div class="row-between" style="padding: 14px 16px; border-radius: 18px; background: var(--surface);">
-              <div>
-                <div style="font-weight: 800;">YouTube Music</div>
-                <div class="track-sub">Catalogo streaming live e sincronizzazione libreria 24/7</div>
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- YouTube Music -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+              <div class="row-between" style="flex-wrap: wrap;">
+                <div>
+                  <p class="eyebrow" style="margin: 0;">CATALOGO &amp; LIBRERIA</p>
+                  <h3 style="margin: 2px 0 4px;">YouTube Music</h3>
+                  <p class="track-sub" style="margin: 0;">Sincronizza libreria, playlist, preferiti e cronologia tra Telefono Android e Windows.</p>
+                </div>
+                <button
+                  class="btn-glass"
+                  onclick={() => { void loadInitialHomeFeed(); showToast("Sincronizzazione YouTube Music avviata"); }}
+                >
+                  ↻ Sincronizza ora
+                </button>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={ytSyncEnabled}
-                aria-label="Sincronizzazione YouTube Music"
-                class="spitify-switch"
-                onclick={() => { ytSyncEnabled = !ytSyncEnabled; saveDesktopPrefs(); showToast(ytSyncEnabled ? "Sync YouTube Music attiva" : "Sync YouTube Music in pausa"); }}
-              >
-                <span class="spitify-switch-thumb"></span>
-              </button>
-            </div>
-
-            <div class="row-between" style="padding: 14px 16px; border-radius: 18px; background: var(--surface);">
-              <div>
-                <div style="font-weight: 800;">Spotify</div>
-                <div class="track-sub">Importazione playlist pubbliche e sincronizzazione Mi piace</div>
+              <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+                <div>
+                  <div style="font-weight: 700;">Sincronizzazione libreria &amp; playlist</div>
+                  <div class="track-sub">Allinea Mi piace e playlist su tutti i dispositivi</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={ytSyncEnabled}
+                  aria-label="Sincronizzazione YouTube Music"
+                  class="spitify-switch"
+                  onclick={() => { ytSyncEnabled = !ytSyncEnabled; saveDesktopPrefs(); showToast(ytSyncEnabled ? "Sync YouTube Music attiva" : "Sync YouTube Music in pausa"); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={spotifySyncEnabled}
-                aria-label="Sincronizzazione Spotify"
-                class="spitify-switch"
-                onclick={() => { spotifySyncEnabled = !spotifySyncEnabled; saveDesktopPrefs(); showToast(spotifySyncEnabled ? "Connector Spotify attivato" : "Connector Spotify disattivato"); }}
-              >
-                <span class="spitify-switch-thumb"></span>
-              </button>
+              <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+                <div>
+                  <div style="font-weight: 700;">Sincronizzazione cronologia ascolti</div>
+                  <div class="track-sub">Migliora Radio infinita, Scopri e statistiche Wrapped</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={ytHistorySync}
+                  aria-label="Sincronizzazione cronologia YouTube Music"
+                  class="spitify-switch"
+                  onclick={() => { ytHistorySync = !ytHistorySync; saveDesktopPrefs(); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
+              </div>
             </div>
 
-            <div style="padding: 14px 16px; border-radius: 18px; background: var(--surface); display: flex; flex-direction: column; gap: 10px;">
-              <div>
-                <div style="font-weight: 800;">Scrobblers (Last.fm / ListenBrainz)</div>
-                <div class="track-sub">Inserisci solo il tuo @username pubblico per sincronizzare gli scrobble (zero email private)</div>
+            <!-- Spotify -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+              <div class="row-between">
+                <div>
+                  <p class="eyebrow" style="margin: 0;">IMPORTAZIONE PLAYLIST &amp; PREFERITI</p>
+                  <h3 style="margin: 2px 0 4px;">Spotify</h3>
+                  <p class="track-sub" style="margin: 0;">Importa playlist pubbliche Spotify e mantieni i preferiti allineati tra Telefono e PC.</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={spotifySyncEnabled}
+                  aria-label="Sincronizzazione Spotify"
+                  class="spitify-switch"
+                  onclick={() => { spotifySyncEnabled = !spotifySyncEnabled; saveDesktopPrefs(); showToast(spotifySyncEnabled ? "Connector Spotify attivato" : "Connector Spotify disattivato"); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
               </div>
               <div style="display: flex; gap: 8px;">
                 <input
-                  style="flex: 1; padding: 9px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface-low);"
+                  style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
+                  bind:value={spotifyProfileOrUrl}
+                  placeholder="Link playlist pubblica Spotify o @username pubblico"
+                />
+                <button
+                  class="btn-primary"
+                  style="height: 42px;"
+                  onclick={() => {
+                    spotifySyncEnabled = true;
+                    saveDesktopPrefs();
+                    showToast(spotifyProfileOrUrl.trim() ? "Playlist/Profilo Spotify collegato!" : "Connector Spotify pronto");
+                  }}
+                >
+                  Collega
+                </button>
+              </div>
+            </div>
+
+            <!-- Last.fm / Scrobblers -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+              <div>
+                <p class="eyebrow" style="margin: 0;">STATISTICHE &amp; AMICIZIE MULTI-DISPOSITIVO</p>
+                <h3 style="margin: 2px 0 4px;">Last.fm / ListenBrainz &amp; Scrobblers</h3>
+                <p class="track-sub" style="margin: 0;">Usa solo il tuo @username pubblico (zero email private) per sincronizzare scrobble, statistiche e amicizie.</p>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <input
+                  style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
                   bind:value={lastfmUsername}
                   placeholder="@username Last.fm / ListenBrainz"
                 />
-                <button class="btn-primary" style="height: 38px;" onclick={() => { saveDesktopPrefs(); showToast("Profilo Scrobbler salvato"); }}>Salva</button>
+                <button
+                  class="btn-primary"
+                  style="height: 42px;"
+                  onclick={() => {
+                    if (lastfmUsername.includes("@") && lastfmUsername.includes(".") && !lastfmUsername.startsWith("@")) {
+                      showToast("Inserisci solo il tuo @username pubblico, non un'email privata");
+                      return;
+                    }
+                    saveDesktopPrefs();
+                    showToast("Profilo Scrobbler salvato e collegato");
+                  }}
+                >
+                  Salva
+                </button>
+              </div>
+              <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+                <div>
+                  <div style="font-weight: 700;">Scrobble automatico</div>
+                  <div class="track-sub">Registra ogni ascolto completato oltre il 50%</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoScrobble}
+                  aria-label="Scrobble automatico"
+                  class="spitify-switch"
+                  onclick={() => { autoScrobble = !autoScrobble; saveDesktopPrefs(); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
+              </div>
+              <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+                <div>
+                  <div style="font-weight: 700;">Sincronizza statistiche e amicizie Telefono ↔ PC</div>
+                  <div class="track-sub">Condividi classifica Wrapped e lista amici nella rete locale</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={syncStatsAndFriends}
+                  aria-label="Sincronizza statistiche e amicizie"
+                  class="spitify-switch"
+                  onclick={() => { syncStatsAndFriends = !syncStatsAndFriends; saveDesktopPrefs(); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
               </div>
             </div>
           </div>
@@ -3438,10 +3964,27 @@
                 </button>
               </div>
 
+              <div class="row-between">
+                <div>
+                  <div style="font-weight: 700;">Riproduzione senza pause (Gapless)</div>
+                  <div class="track-sub">Elimina il silenzio tra tracce consecutive di album live e DJ mix</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={gaplessPlayback}
+                  aria-label="Riproduzione senza pause Gapless"
+                  class="spitify-switch"
+                  onclick={() => { gaplessPlayback = !gaplessPlayback; saveDesktopPrefs(); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
+              </div>
+
               <div>
-                <p class="eyebrow">PROFILO CUFFIE (AUTOEQ)</p>
+                <p class="eyebrow">PROFILO CUFFIE &amp; ALTOPARLANTI WINDOWS (AUTOEQ)</p>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
-                  {#each ["Flat (Studio)", "AirPods Pro", "Sony WH-1000XM5", "Sennheiser HD 600", "Bass Boost Cuffie"] as hp}
+                  {#each ["Flat (Studio)", "Altoparlanti PC Windows", "AirPods Pro", "Sony WH-1000XM5", "Sennheiser HD 600", "Bass Boost Cuffie"] as hp}
                     <button
                       class="btn-glass"
                       class:active-pill={headphoneProfile === hp}
@@ -3490,62 +4033,184 @@
           </div>
 
         {:else if settingsTab === "Aspetto"}
-          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 18px;">
-            <h3 style="margin: 0;">Aspetto e grafica Liquid Glass</h3>
-            <div class="row-between">
-              <span>Bagliore copertina nel lettore</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={ambientGlow}
-                aria-label="Bagliore copertina nel lettore"
-                class="spitify-switch"
-                onclick={() => { ambientGlow = !ambientGlow; saveDesktopPrefs(); }}
-              >
-                <span class="spitify-switch-thumb"></span>
-              </button>
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- Modalità Tema & Colore Accento -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 18px;">
+              <div>
+                <p class="eyebrow" style="margin: 0 0 8px;">MODALITÀ TEMA</p>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  {#each [
+                    ["system", "Sistema"],
+                    ["dark", "Scuro"],
+                    ["light", "Chiaro"],
+                    ["amoled", "AMOLED Nero Puro"],
+                  ] as [modeId, modeLabel]}
+                    <button
+                      type="button"
+                      class="btn-glass"
+                      class:active-pill={themeMode === modeId}
+                      onclick={() => { themeMode = modeId as typeof themeMode; saveDesktopPrefs(); }}
+                    >
+                      {modeLabel}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+
+              <div>
+                <p class="eyebrow" style="margin: 0 0 8px;">COLORE ACCENTO</p>
+                <div class="accent-swatch-grid">
+                  {#each ACCENT_PRESETS as pal (pal.id)}
+                    <button
+                      type="button"
+                      class="accent-swatch-btn"
+                      class:selected={accentPreset === pal.id}
+                      onclick={() => { accentPreset = pal.id; saveDesktopPrefs(); }}
+                    >
+                      <span class="accent-dot" style="background: {pal.primary};"></span>
+                      <span>{pal.label}</span>
+                    </button>
+                  {/each}
+                </div>
+              </div>
             </div>
-            <div>
-              <div class="row-between"><span>Intensità vetro traslucido</span><span>{liquidGlassIntensity}%</span></div>
-              <input class="slider-clean" type="range" min="40" max="100" bind:value={liquidGlassIntensity} oninput={saveDesktopPrefs} />
-            </div>
-            <div>
-              <p class="eyebrow" style="margin-bottom: 10px;">ICONA DELL'APP</p>
-              <div class="app-icon-grid-2x2">
-                {#each APP_ICON_VARIANTS as iconOpt (iconOpt.id)}
-                  <button
-                    type="button"
-                    class="app-icon-tile"
-                    class:selected={appIconVariant === iconOpt.id}
-                    onclick={() => { appIconVariant = iconOpt.id; saveDesktopPrefs(); showToast(`Icona selezionata: ${iconOpt.title}`); }}
-                  >
-                    <div class="app-icon-circle" style="background: {iconOpt.bg}; color: {iconOpt.fg};">S</div>
-                    <span class="app-icon-title">{iconOpt.title}</span>
-                  </button>
-                {/each}
+
+            <!-- Liquid Glass & Icona dell'app 2x2 -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 18px;">
+              <h3 style="margin: 0;">Vetro liquido (Liquid Glass) &amp; Icona</h3>
+              <div class="row-between">
+                <div>
+                  <div style="font-weight: 700;">Bagliore copertina nel lettore</div>
+                  <div class="track-sub">Adatta lo sfondo del player ai colori della copertina attiva</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={ambientGlow}
+                  aria-label="Bagliore copertina nel lettore"
+                  class="spitify-switch"
+                  onclick={() => { ambientGlow = !ambientGlow; saveDesktopPrefs(); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
+              </div>
+              <div>
+                <div class="row-between">
+                  <span style="font-weight: 700;">Intensità vetro traslucido (Liquid Glass)</span>
+                  <strong style="color: var(--primary);">{liquidGlassIntensity}%</strong>
+                </div>
+                <input class="slider-clean" type="range" min="40" max="100" bind:value={liquidGlassIntensity} oninput={saveDesktopPrefs} />
+              </div>
+              <div>
+                <p class="eyebrow" style="margin-bottom: 10px;">ICONA DELL'APP</p>
+                <div class="app-icon-grid-2x2">
+                  {#each APP_ICON_VARIANTS as iconOpt (iconOpt.id)}
+                    <button
+                      type="button"
+                      class="app-icon-tile"
+                      class:selected={appIconVariant === iconOpt.id}
+                      onclick={() => { appIconVariant = iconOpt.id; saveDesktopPrefs(); showToast(`Icona selezionata: ${iconOpt.title}`); }}
+                    >
+                      <div class="app-icon-circle" style="background: {iconOpt.bg}; color: {iconOpt.fg};">S</div>
+                      <span class="app-icon-title">{iconOpt.title}</span>
+                    </button>
+                  {/each}
+                </div>
               </div>
             </div>
           </div>
 
         {:else if settingsTab === "Libreria"}
-          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-            <h3 style="margin: 0;">Libreria e contenuti</h3>
-            <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
-              <div>
-                <strong>Brani scaricati (App + Dispositivo)</strong>
-                <div class="track-sub">{allDownloadTracks.length} brani • {formatBytesDesktop(allDownloadBytes)}</div>
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- Cartelle Musicali Windows -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+              <div class="row-between" style="flex-wrap: wrap;">
+                <div>
+                  <p class="eyebrow" style="margin: 0;">CARTELLE LOCALI WINDOWS</p>
+                  <h3 style="margin: 2px 0 0;">Cartelle musicali indicizzate</h3>
+                </div>
+                <button class="btn-glass" onclick={() => void refreshDeviceDownloads()}>
+                  {scanningDeviceDownloads ? "Scansione…" : "↻ Scansiona ora"}
+                </button>
               </div>
-              <button class="btn-glass" onclick={() => { showSettings = false; openDownloadsModal(); }}>Controllo Download</button>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <span class="jam-status-pill live">📁 Musica (%USERPROFILE%\Music)</span>
+                <span class="jam-status-pill live">📁 Download (%USERPROFILE%\Downloads)</span>
+                <span class="jam-status-pill live">📁 Musica\Spitify</span>
+              </div>
+              {#if customMusicFolders.length > 0}
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                  {#each customMusicFolders as folder}
+                    <div class="row-between" style="padding: 10px 14px; border-radius: 14px; background: var(--surface);">
+                      <span style="font-size: 13px; word-break: break-all;">📁 {folder}</span>
+                      <button class="btn-glass" style="height: 30px; font-size: 12px;" onclick={() => removeCustomMusicFolder(folder)}>Rimuovi</button>
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+              <div style="display: flex; gap: 8px;">
+                <input
+                  bind:value={newMusicFolderInput}
+                  placeholder="Aggiungi cartella Windows (es. D:\Musica)"
+                  style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
+                  onkeydown={(e) => { if (e.key === "Enter") addCustomMusicFolder(); }}
+                />
+                <button class="btn-primary" style="height: 42px;" onclick={addCustomMusicFolder}>+ Aggiungi</button>
+              </div>
             </div>
-            <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
-              <div>
-                <strong>File audio locali sul PC</strong>
-                <div class="track-sub">{localTracks.length} file caricati (MP3, FLAC, WAV, OGG)</div>
+
+            <!-- Download Offline & Contenuti -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+              <h3 style="margin: 0;">Download offline &amp; Contenuti</h3>
+              <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+                <div>
+                  <strong>Brani scaricati (App + Dispositivo)</strong>
+                  <div class="track-sub">{allDownloadTracks.length} brani • {formatBytesDesktop(allDownloadBytes)}</div>
+                </div>
+                <button class="btn-glass" onclick={() => openDownloadsModal(true)}>Controllo Download</button>
               </div>
-              <label class="btn-primary" style="height: 38px; padding: 0 16px;">
-                ＋ Aggiungi file
-                <input type="file" accept="audio/*" multiple hidden onchange={chooseLocalFiles} />
-              </label>
+              <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+                <div>
+                  <strong>File audio locali caricati</strong>
+                  <div class="track-sub">{localTracks.length} file aggiunti manualmente (MP3, FLAC, WAV, OGG, M4A)</div>
+                </div>
+                <label class="btn-primary" style="height: 38px; padding: 0 16px;">
+                  ＋ Aggiungi file
+                  <input type="file" accept="audio/*" multiple hidden onchange={chooseLocalFiles} />
+                </label>
+              </div>
+              <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+                <div>
+                  <strong>Consenti contenuti espliciti</strong>
+                  <div class="track-sub">Mostra e riproduci brani con etichetta Explicit (E)</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={allowExplicitContent}
+                  aria-label="Consenti contenuti espliciti"
+                  class="spitify-switch"
+                  onclick={() => { allowExplicitContent = !allowExplicitContent; saveDesktopPrefs(); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
+              </div>
+              <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
+                <div>
+                  <strong>Scarica testi sincronizzati con i brani</strong>
+                  <div class="track-sub">Salva i testi LRCLIB offline insieme ai download</div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={downloadSyncedLyrics}
+                  aria-label="Scarica testi sincronizzati"
+                  class="spitify-switch"
+                  onclick={() => { downloadSyncedLyrics = !downloadSyncedLyrics; saveDesktopPrefs(); }}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -3603,15 +4268,32 @@
               {/each}
 
               {#if remoteConnection && remoteStatus}
-                <div style="padding: 14px; border-radius: 16px; background: rgba(92, 42, 40, 0.45); border: 1px solid rgba(232, 184, 178, 0.32); margin-top: 8px;">
-                  <strong>{remoteStatus.title || "In pausa"}</strong>
-                  <div class="track-sub" style="margin-bottom: 10px;">{remoteStatus.artist}</div>
-                  <div style="display: flex; gap: 8px;">
+                <div style="padding: 14px; border-radius: 16px; background: rgba(92, 42, 40, 0.45); border: 1px solid rgba(232, 184, 178, 0.32); margin-top: 8px; display: flex; flex-direction: column; gap: 10px;">
+                  <div class="row-between">
+                    <div style="min-width: 0;">
+                      <strong>{remoteStatus.title || "In pausa"}</strong>
+                      <div class="track-sub">{remoteStatus.artist || remoteConnection.name}</div>
+                    </div>
+                    <button class="btn-glass" style="height: 32px; font-size: 12px;" onclick={() => { remoteConnection = null; remoteStatus = null; showToast("Dispositivo remoto disconnesso"); }}>
+                      Disconnetti
+                    </button>
+                  </div>
+                  <div style="display: flex; gap: 8px; align-items: center;">
                     <button class="btn-glass" onclick={() => void sendToAndroid("previous")}>⏮</button>
                     <button class="btn-primary" style="height: 38px;" onclick={() => void sendToAndroid(remoteStatus?.playing ? "pause" : "play")}>
                       {remoteStatus.playing ? "Pausa" : "Play"}
                     </button>
                     <button class="btn-glass" onclick={() => void sendToAndroid("next")}>⏭</button>
+                    <input
+                      class="slider-clean"
+                      style="flex: 1;"
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.02"
+                      value={remoteStatus.volume ?? 0.8}
+                      oninput={(e) => void sendToAndroid("volume", { volume: Number((e.currentTarget as HTMLInputElement).value) })}
+                    />
                   </div>
                 </div>
               {/if}
@@ -3619,40 +4301,71 @@
           </div>
 
         {:else if settingsTab === "Dati e Privacy"}
-          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-            <div>
-              <p class="eyebrow">PRIVACY E SICUREZZA (GDPR)</p>
-              <h3 style="margin: 2px 0 6px;">Zero email private • Controllo completo sui tuoi dati</h3>
-              <p style="color: var(--muted); margin: 0; line-height: 1.55;">
-                Spitify non richiede, non raccoglie e non mostra indirizzi email privati in Amicizie, Jam o Wrapped Party: vengono usati esclusivamente nomi utente (@username) e link/codici invito condivisi da te. Tutte le statistiche d'ascolto e i brani offline restano salvati localmente sul tuo dispositivo.
-              </p>
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- Spazio & Pulizia Cache -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+              <div>
+                <p class="eyebrow" style="margin: 0;">ARCHIVIAZIONE &amp; CACHE WINDOWS</p>
+                <h3 style="margin: 2px 0 0;">Spazio occupato e pulizia cache</h3>
+              </div>
+              <div class="row-between" style="padding: 14px 16px; border-radius: 16px; background: var(--surface);">
+                <div>
+                  <strong>Spazio audio offline &amp; dispositivo</strong>
+                  <div class="track-sub">{allDownloadTracks.length} brani • {formatBytesDesktop(allDownloadBytes)} • {offlineBlobUrls.size} buffer attivi</div>
+                </div>
+                <button class="btn-glass" onclick={clearStreamCacheOnly}>Svuota cache</button>
+              </div>
+              <div class="row-between" style="padding: 14px 16px; border-radius: 16px; background: var(--surface); flex-wrap: wrap; gap: 10px;">
+                <div>
+                  <strong>Backup e ripristino locale (JSON)</strong>
+                  <div class="track-sub">Salva o ripristina preferenze, Mi piace, statistiche, amicizie e stanze Jam</div>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button class="btn-primary" style="height: 38px;" onclick={exportBackupJson}>Esporta Backup</button>
+                  <label class="btn-glass" style="height: 38px; display: inline-flex; align-items: center; cursor: pointer;">
+                    Ripristina JSON
+                    <input type="file" accept="application/json,.json" hidden onchange={importBackupJson} />
+                  </label>
+                </div>
+              </div>
             </div>
 
-            <div class="row-between" style="padding: 14px 16px; border-radius: 16px; background: var(--surface);">
+            <!-- Privacy GDPR & Cancellazione Dati -->
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
               <div>
-                <strong>Dati memorizzati localmente</strong>
-                <div class="track-sub">{Math.round(totalMinutes)} min statistiche • {friends.length} amici • {likedTracks.length} Mi piace • {offlineTracks.length} offline</div>
+                <p class="eyebrow">PRIVACY E SICUREZZA (GDPR)</p>
+                <h3 style="margin: 2px 0 6px;">Zero email private • Controllo completo sui tuoi dati</h3>
+                <p style="color: var(--muted); margin: 0; line-height: 1.55;">
+                  Spitify non richiede, non raccoglie e non mostra indirizzi email privati in Amicizie, Jam o Wrapped Party: vengono usati esclusivamente nomi utente (@username) e link/codici invito condivisi da te. Tutte le statistiche d'ascolto e i brani offline restano salvati localmente sul tuo dispositivo.
+                </p>
               </div>
-              {#if !confirmClearAll}
-                <button
-                  class="btn-glass"
-                  style="border-color: rgba(255, 110, 110, 0.45); color: #ffb4b4;"
-                  onclick={() => (confirmClearAll = true)}
-                >
-                  Cancella dati locali
-                </button>
-              {:else}
-                <div style="display: flex; gap: 8px;">
-                  <button class="btn-glass" onclick={() => (confirmClearAll = false)}>Annulla</button>
-                  <button
-                    class="btn-primary"
-                    style="background: #b91c1c; color: #fff;"
-                    onclick={() => void clearAllLocalData()}
-                  >
-                    Conferma eliminazione
-                  </button>
+
+              <div class="row-between" style="padding: 14px 16px; border-radius: 16px; background: var(--surface); flex-wrap: wrap; gap: 10px;">
+                <div>
+                  <strong>Dati memorizzati e sincronizzati</strong>
+                  <div class="track-sub">{Math.round(totalMinutes)} min statistiche • {friends.length} amici • {likedTracks.length} Mi piace • {jamRooms.length} Jam • {offlineTracks.length} offline</div>
                 </div>
-              {/if}
+                {#if !confirmClearAll}
+                  <button
+                    class="btn-glass"
+                    style="border-color: rgba(255, 110, 110, 0.45); color: #ffb4b4;"
+                    onclick={() => (confirmClearAll = true)}
+                  >
+                    Cancella dati locali
+                  </button>
+                {:else}
+                  <div style="display: flex; gap: 8px;">
+                    <button class="btn-glass" onclick={() => (confirmClearAll = false)}>Annulla</button>
+                    <button
+                      class="btn-primary"
+                      style="background: #b91c1c; color: #fff;"
+                      onclick={() => void clearAllLocalData()}
+                    >
+                      Conferma eliminazione
+                    </button>
+                  </div>
+                {/if}
+              </div>
             </div>
           </div>
 

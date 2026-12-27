@@ -618,7 +618,10 @@ fun SettingsScreen(
                 onBack()
             }
         }
-        BackHandler(enabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null, onBack = handleBack)
+        BackHandler(
+            enabled = searchQuery.isNotBlank() || isSearchBarVisible || activeScrobbler != null || activeTab != null,
+            onBack = handleBack,
+        )
 
         GlassHeaderLayout(
             Modifier

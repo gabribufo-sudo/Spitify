@@ -2,6 +2,7 @@
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
@@ -180,7 +181,18 @@ fun JamScreen(
         }
     }
 
-    PredictiveBackScreen(onBack = onBack) {
+    val handleJamBack: () -> Unit = {
+        if (uiState.isConnected && !showMultiJamManager) {
+            showMultiJamManager = true
+        } else {
+            onBack()
+        }
+    }
+
+    val canStepBackToJamList = uiState.isConnected && !showMultiJamManager
+    BackHandler(enabled = canStepBackToJamList, onBack = handleJamBack)
+
+    PredictiveBackScreen(onBack = onBack, enabled = !canStepBackToJamList) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -203,7 +215,7 @@ fun JamScreen(
                     } else {
                         androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_subtitle)
                     },
-                    onBack = onBack,
+                    onBack = handleJamBack,
                     actions = {
                         if (uiState.isConnected) {
                             Row(

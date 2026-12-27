@@ -1401,7 +1401,7 @@ struct LocalDeviceAudioTrack {
 }
 
 #[tauri::command]
-fn scan_local_downloads() -> Vec<LocalDeviceAudioTrack> {
+fn scan_local_downloads(extra_folders: Option<Vec<String>>) -> Vec<LocalDeviceAudioTrack> {
     let mut dirs = Vec::new();
     if let Ok(home) = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")) {
         let base = std::path::PathBuf::from(home);
@@ -1409,6 +1409,14 @@ fn scan_local_downloads() -> Vec<LocalDeviceAudioTrack> {
         dirs.push(base.join("Downloads"));
         dirs.push(base.join("Music").join("Spitify"));
         dirs.push(base.join("Downloads").join("Spitify"));
+    }
+    if let Some(extras) = extra_folders {
+        for raw in extras {
+            let trimmed = raw.trim();
+            if !trimmed.is_empty() {
+                dirs.push(std::path::PathBuf::from(trimmed));
+            }
+        }
     }
 
     let mut seen = std::collections::HashSet::<String>::new();
