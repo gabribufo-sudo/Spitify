@@ -107,50 +107,20 @@ internal fun ModernSyncedLyricsList(
     }
 
     LaunchedEffect(stage, themeSpec, isPlaying) {
-        var recovering = false
         var lastUserScroll = 0L
-        var lastFrameNanos = 0L
-        snapshotFlow { Triple(focusValue(), userScrolledTime, listState.layoutInfo) }
-            .collectLatest { (_, userScroll, _) ->
-                if (userScroll != lastUserScroll) recovering = userScroll > 0L
+        snapshotFlow { activeState.value to userScrolledTime }
+            .collectLatest { (activeIndex, userScroll) ->
                 lastUserScroll = userScroll
-                val graceMs = if (isPlaying) 600L else 5000L
+                val graceMs = 3000L
                 val remaining = graceMs - (android.os.SystemClock.uptimeMillis() - userScroll)
                 if (userScroll > 0L && remaining > 0L) delay(remaining)
-                if (userScrollActive[0] || isDraggedState.value || items.isEmpty()) return@collectLatest
+                if (userScrollActive[0] || isDraggedState.value || items.isEmpty() || activeIndex < 0) return@collectLatest
                 try {
-                    do {
-                        val now = withFrameNanos { it }
-                        val dt = if (lastFrameNanos == 0L) 16f else
-                            ((now - lastFrameNanos) / 1_000_000f).coerceIn(0f, 50f)
-                        lastFrameNanos = now
-                        val focus = focusValue().coerceIn(0f, items.lastIndex.toFloat())
-                        val lower = focus.toInt()
-                        val fraction = focus - lower
-                        val info = listState.layoutInfo
-                        if (info.viewportSize.height <= 0) break
-                        val anchor = info.viewportSize.height *
-                            (themeSpec.scrollAnchorFraction ?: LYRIC_ANCHOR_FRACTION)
-                        val first = info.visibleItemsInfo.find { it.index == lower }
-                        if (first == null) {
-                            // A seek can cross a whole verse; do not animate through unrelated lyrics.
-                            listState.scrollToItem(lower, -anchor.roundToInt())
-                            recovering = true
-                            continue
-                        }
-                        val nextOffset = info.visibleItemsInfo.find { it.index == lower + 1 }?.offset
-                            ?: (first.offset + first.size)
-                        val delta = first.offset + (nextOffset - first.offset) * fraction - anchor
-                        if (kotlin.math.abs(delta) < 0.5f) {
-                            recovering = false
-                            break
-                        }
-                        val gain = if (recovering) 1f - kotlin.math.exp(-dt / 100f) else 1f
-                        val consumed = listState.scrollBy(delta * gain)
-                        if (kotlin.math.abs(consumed) < 0.01f) break
-                    } while (recovering)
+                    val info = listState.layoutInfo
+                    if (info.viewportSize.height <= 0) return@collectLatest
+                    val anchor = (info.viewportSize.height * (themeSpec.scrollAnchorFraction ?: LYRIC_ANCHOR_FRACTION)).toInt()
+                    listState.animateScrollToItem(activeIndex, -anchor)
                 } catch (_: kotlinx.coroutines.CancellationException) {
-                    // A drag may cancel the scroll mutation, but never swallow host cancellation.
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 }
             }

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_vinyl_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_vinyl_3d_bg"
+    android:padding="12dp">
+
+    <!-- Top header logo + title -->
+    <LinearLayout
+        android:id="@+id/widget_vinyl_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_widget_logo_mark" />
+
+        <TextView
+            android:id="@+id/widget_vinyl_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="Spitify Vinile"
+            android:textColor="#FFFFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Center 3D Vinyl Disc -->
+    <FrameLayout
+        android:layout_width="96dp"
+        android:layout_height="96dp"
+        android:layout_below="@id/widget_vinyl_header"
+        android:layout_centerInParent="true"
+        android:layout_marginTop="8dp">
+
+        <!-- Outer Vinyl Grooves -->
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_launcher_background_original" />
+
+        <!-- Center Album Artwork -->
+        <ImageView
+            android:id="@+id/widget_vinyl_artwork"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_launcher_logo_original" />
+
+        <!-- Center Play/Pause Overlay -->
+        <ImageView
+            android:id="@+id/widget_vinyl_play_pause"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_widget_play" />
+    </FrameLayout>
+</RelativeLayout>

@@ -120,7 +120,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Unknown track"
+                    android:text="Nessun brano in riproduzione"
                     android:textColor="#FFFFFF"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -132,7 +132,7 @@
                     android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Unknown artist"
+                    android:text="Spitify Music"
                     android:textColor="#CCFFFFFF"
                     android:textSize="13sp" />
             </LinearLayout>

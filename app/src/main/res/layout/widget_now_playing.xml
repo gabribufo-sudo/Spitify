@@ -97,7 +97,7 @@
                 android:gravity="center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="Unknown track"
+                android:text="Nessun brano in riproduzione"
                 android:textColor="@color/widget_on_surface"
                 android:textSize="16sp" />
 
@@ -111,7 +111,7 @@
                 android:fontVariationSettings="'wght' 450, 'opsz' 13"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="Unknown artist"
+                android:text="Spitify Music"
                 android:textColor="@color/widget_on_surface"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -176,8 +176,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_wave_widget_music"
-                android:tint="@color/widget_on_primary" />
+                android:src="@drawable/ic_launcher_logo" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

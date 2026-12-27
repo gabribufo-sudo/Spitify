@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">Spitify</string>
-    <string name="widget_name">Spitify Player (4×1)</string>
-    <string name="widget_description">Compact Liquid Glass player with artwork and playback controls</string>
-    <string name="widget_obsidian_name">Spitify Extended Player (4×2)</string>
-    <string name="widget_obsidian_description">Extended Liquid Glass player with live progress bar and controls</string>
-    <string name="widget_live_lyrics_name">Spitify Live Lyrics (4×2)</string>
-    <string name="widget_live_lyrics_description">Real-time synced current and next lyric line in Liquid Glass</string>
-    <string name="widget_live_lyrics_empty">Live lyrics unavailable</string>
-    <string name="widget_quick_access_name">Spitify Quick Access (2×2)</string>
-    <string name="widget_quick_access_description">Instant shortcuts to Favorites and the Metronome</string>
-    <string name="widget_quick_favorites">Favorites</string>
-    <string name="widget_quick_metronome">Metronome</string>
+    <string name="widget_name">Player Mini (4×1)</string>
+    <string name="widget_description">Player 3D Liquid Glass compatto con copertina e controlli</string>
+    <string name="widget_obsidian_name">Player Esteso (4×2)</string>
+    <string name="widget_obsidian_description">Player 3D Liquid Glass esteso con barra di avanzamento e controlli</string>
+    <string name="widget_favorites_scroll_name">Preferiti a Scorrimento (4×2)</string>
+    <string name="widget_favorites_scroll_description">Scorri e riproduci tutti i tuoi Brani che ti piacciono direttamente dalla Home</string>
+    <string name="widget_vinyl_3d_name">Vinile 3D (2×2)</string>
+    <string name="widget_vinyl_3d_description">Disco vinile 3D in vetro con copertina centrale e controlli</string>
+    <string name="widget_library_recents_name">Libreria &amp; Recenti (4×2)</string>
+    <string name="widget_library_recents_description">Brano in riproduzione e copertine degli ascolti recenti</string>
+    <string name="widget_quick_access_name">Accesso Rapido (2×2)</string>
+    <string name="widget_quick_access_description">Scorciatoie 3D per Preferiti e Metronomo</string>
+    <string name="widget_quick_favorites">Preferiti</string>
+    <string name="widget_quick_metronome">Metronomo</string>
 
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Spitify Strip · 3×1–4×1</string>
@@ -1773,8 +1776,8 @@
     <string name="wrapped_party_none_common">Share friend links with stats to unlock more matches.</string>
     <string name="wrapped_party_share">Share Wrapped Party</string>
     <string name="wrapped_party_no_friends_hint">Add friends in Amicizie with their invite link to fill the podium and compare tastes.</string>
-    <string name="widget_wrapped_party_name">Spitify Wrapped &amp; Party</string>
-    <string name="widget_wrapped_party_desc">Instant 3D Liquid Glass access to your Wrapped and Wrapped Party with friends.</string>
+    <string name="widget_wrapped_party_name">Spitify Wrapped (2×2)</string>
+    <string name="widget_wrapped_party_desc">Accedi a Rivivi Wrapped e Wrapped Party con gli amici.</string>
     <string name="home_discover">Discover</string>
     <string name="home_discover_mix">Discover Mix</string>
     <string name="home_infinite_radio_sub">An endless station shaped by your listening</string>

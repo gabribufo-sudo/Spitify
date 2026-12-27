@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 3D luminous Liquid Glass orb with concentric soundwave halos -->
+<!-- 3D Emerald Green Liquid Glass orb with 5 sound lines -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Outer soft soundwave halo -->
     <item>
         <shape android:shape="oval">
-            <solid android:color="#1A00E5FF" />
-            <stroke android:width="1dp" android:color="#4000E5FF" />
+            <solid android:color="#1A10B981" />
+            <stroke android:width="1dp" android:color="#401ED760" />
         </shape>
     </item>
     <!-- Middle concentric wave ring -->
     <item android:left="7dp" android:top="7dp" android:right="7dp" android:bottom="7dp">
         <shape android:shape="oval">
-            <solid android:color="#267C3AED" />
-            <stroke android:width="1.2dp" android:color="#66B8A2FF" />
+            <solid android:color="#26047857" />
+            <stroke android:width="1dp" android:color="#66A7F3D0" />
         </shape>
     </item>
-    <!-- Raised 3D luminous central sphere -->
+    <!-- Raised 3D luminous central emerald sphere -->
     <item android:left="14dp" android:top="14dp" android:right="14dp" android:bottom="14dp">
         <shape android:shape="oval">
             <gradient
@@ -23,10 +23,10 @@
                 android:gradientRadius="36dp"
                 android:centerX="0.35"
                 android:centerY="0.28"
-                android:startColor="#FF7CE8FF"
-                android:centerColor="#FF5B4BFF"
-                android:endColor="#FF251A6B" />
-            <stroke android:width="1.5dp" android:color="#99FFFFFF" />
+                android:startColor="#FF6EE7B7"
+                android:centerColor="#FF10B981"
+                android:endColor="#FF064E3B" />
+            <stroke android:width="1dp" android:color="#99FFFFFF" />
         </shape>
     </item>
 </layer-list>

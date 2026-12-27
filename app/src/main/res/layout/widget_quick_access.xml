@@ -48,7 +48,7 @@
             android:layout_height="match_parent"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_glass_tile_bg"
+            android:background="@drawable/widget_quick_ruby_pill"
             android:gravity="center"
             android:orientation="vertical"
             android:paddingHorizontal="3dp"
@@ -58,8 +58,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_widget_heart"
-                android:tint="#FF6B81" />
+                android:src="@drawable/ic_widget_heart" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -84,7 +83,7 @@
             android:layout_height="match_parent"
             android:layout_marginStart="4dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_glass_tile_bg"
+            android:background="@drawable/widget_quick_emerald_pill"
             android:gravity="center"
             android:orientation="vertical"
             android:paddingHorizontal="3dp"
@@ -94,8 +93,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_widget_metronome"
-                android:tint="#00E5FF" />
+                android:src="@drawable/ic_widget_metronome" />
 
             <TextView
                 android:layout_width="match_parent"

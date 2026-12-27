@@ -415,6 +415,28 @@
   let lyricsLines = $state<LyricLine[]>([]);
   let lyricsLoading = $state(false);
   let syncOffsetSec = $state(0);
+  let lyricsContainerEl = $state<HTMLElement | null>(null);
+  let userScrolledLyrics = $state(false);
+  let lyricsScrollTimeout: any = null;
+
+  function handleLyricsScroll(e: Event) {
+    userScrolledLyrics = true;
+    if (lyricsScrollTimeout) clearTimeout(lyricsScrollTimeout);
+    lyricsScrollTimeout = setTimeout(() => {
+      userScrolledLyrics = false;
+      scrollToActiveLyric();
+    }, 3000);
+  }
+
+  function scrollToActiveLyric() {
+    if (!lyricsContainerEl || userScrolledLyrics) return;
+    const activeEl = lyricsContainerEl.querySelector('.lyric-active') as HTMLElement;
+    if (activeEl) {
+      const containerH = lyricsContainerEl.clientHeight;
+      const targetTop = activeEl.offsetTop - (containerH / 3);
+      lyricsContainerEl.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }
+  }
 
   // 15-band Equalizer
   let eqEnabled = $state(true);
@@ -1187,6 +1209,16 @@
             void playFromQueue(queue, p.index);
           }
           break;
+        case "sync_queue":
+          if (Array.isArray(p.queue)) {
+            queue = p.queue as Track[];
+            queueIndex = p.index ?? 0;
+            const posMs = p.positionMs ?? 0;
+            const shouldPlay = p.playing === true;
+            void playFromQueue(queue, queueIndex, posMs, shouldPlay);
+            showToast("Riproduzione trasferita dal telefono!");
+          }
+          break;
         case "sync_account_backup":
           if (p.backup && typeof p.backup === "object") {
             const parsed = p.backup as any;
@@ -1307,13 +1339,13 @@
     }
   }
 
-  async function playFromQueue(list: Track[], index: number) {
+  async function playFromQueue(list: Track[], index: number, startPosMs: number = 0, autoPlay: boolean = true) {
     if (!list.length || index < 0 || index >= list.length) return;
     queue = [...list];
     queueIndex = index;
     const track = list[index];
     current = track;
-    playhead = 0;
+    playhead = startPosMs / 1000;
     duration = 0;
     resolvingStream = true;
     recordListeningSlice(track, 0.01, true);
@@ -1348,8 +1380,13 @@
       audioEngine.ensureConnected(audio);
       audioEngine.resume();
       audioEngine.setEqualizer(eqEnabled, eqGains);
-      await audio.play();
-      playing = true;
+      audio.currentTime = startPosMs / 1000;
+      if (autoPlay) {
+        await audio.play();
+        playing = true;
+      } else {
+        playing = false;
+      }
       void pushSnapshot();
     } catch (err) {
       playing = false;
@@ -1470,6 +1507,12 @@
       else break;
     }
     return idx;
+  });
+
+  $effect(() => {
+    if (activeLyricIdx >= 0 && playerRightTab === "lyrics") {
+      scrollToActiveLyric();
+    }
   });
 
   // Equalizer
@@ -2910,12 +2953,18 @@
           </div>
 
           {#if playerRightTab === "lyrics"}
-            <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 4px; max-height: 520px;">
+            <div
+              bind:this={lyricsContainerEl}
+              onwheel={handleLyricsScroll}
+              ontouchmove={handleLyricsScroll}
+              style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 4px; max-height: 520px;"
+            >
               {#if lyricsLoading}
                 <p class="track-sub">Ricerca testi sincronizzati su LRCLIB…</p>
               {:else if lyricsLines.length > 0}
                 {#each lyricsLines as line, i}
                   <button
+                    class={i === activeLyricIdx ? "lyric-active" : ""}
                     style="text-align: left; border: 0; background: transparent; cursor: pointer; font-size: {i === activeLyricIdx ? '24px' : '17px'}; font-weight: {i === activeLyricIdx ? 800 : 600}; color: {i === activeLyricIdx ? '#ffffff' : 'rgba(247,241,240,0.42)'}; line-height: 1.35; transition: all 0.16s ease;"
                     onclick={() => { if (audio) audio.currentTime = line.timeSec; }}
                   >

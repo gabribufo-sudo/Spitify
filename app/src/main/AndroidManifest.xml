@@ -211,7 +211,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Spitify Liquid Glass: Emerald S with Glass Reflection on Dark -->
+        <!-- Spitify Liquid Glass: Emerald Equalizer with Glass Reflection on Dark -->
         <activity-alias
             android:name=".MainActivityLiquidGlass"
             android:enabled="false"
@@ -226,7 +226,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Spitify Crimson: Silver S on Dark Crimson (#9E4747) -->
+        <!-- Spitify Crimson: Silver Equalizer on Dark Crimson (#9E4747) -->
         <activity-alias
             android:name=".MainActivityCrimson"
             android:enabled="false"
@@ -241,7 +241,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Spitify Light: Forest Green S on Light Satin -->
+        <!-- Spitify Light: Forest Green Equalizer on Light Satin -->
         <activity-alias
             android:name=".MainActivityLight"
             android:enabled="false"
@@ -326,60 +326,33 @@
             </intent-filter>
         </receiver>
 
-        <!-- Four widget designs; strip and library resize horizontally. -->
+                <!-- 1. Spitify Wrapped (2x2) -->
         <receiver
-            android:name=".widget.wave.WaveStripWidgetProvider"
+            android:name=".widget.WrappedPartyWidgetReceiver"
             android:exported="false"
-            android:label="@string/wave_widget_strip_name">
+            android:label="@string/widget_wrapped_party_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/wave_strip_widget_info" />
+                android:resource="@xml/wrapped_party_widget_info" />
         </receiver>
 
+        <!-- 2. Preferiti a Scorrimento (4x2) -->
         <receiver
-            android:name=".widget.wave.WaveGlassWidgetProvider"
+            android:name=".widget.FavoritesScrollWidgetReceiver"
             android:exported="false"
-            android:label="@string/wave_widget_glass_name">
+            android:label="@string/widget_favorites_scroll_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/wave_glass_widget_info" />
+                android:resource="@xml/favorites_scroll_widget_info" />
         </receiver>
 
-        <receiver
-            android:name=".widget.wave.WaveCircularWidgetProvider"
-            android:exported="false"
-            android:label="@string/wave_widget_circular_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/wave_circular_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.wave.WaveLibraryWidgetProvider"
-            android:exported="false"
-            android:label="@string/wave_widget_library_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/wave_library_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.wave.WaveWidgetActionReceiver"
-            android:exported="false" />
-
-        <!-- 1. Compact Player 4x1 -->
+        <!-- 3. Player Mini (4x1) -->
         <receiver
             android:name=".widget.NowPlayingWidgetReceiver"
             android:exported="false"
@@ -392,7 +365,7 @@
                 android:resource="@xml/now_playing_widget_info" />
         </receiver>
 
-        <!-- 2. Extended Player 4x2 with progress bar -->
+        <!-- 4. Player Esteso (4x2) -->
         <receiver
             android:name=".widget.ObsidianGlassWidgetReceiver"
             android:exported="false"
@@ -405,20 +378,33 @@
                 android:resource="@xml/obsidian_glass_widget_info" />
         </receiver>
 
-        <!-- 3. Live Lyrics 4x2 -->
+        <!-- 5. Vinile 3D (2x2) -->
         <receiver
-            android:name=".widget.LiveLyricsWidgetReceiver"
+            android:name=".widget.Vinyl3dWidgetReceiver"
             android:exported="false"
-            android:label="@string/widget_live_lyrics_name">
+            android:label="@string/widget_vinyl_3d_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/live_lyrics_widget_info" />
+                android:resource="@xml/vinyl_3d_widget_info" />
         </receiver>
 
-        <!-- 4. Quick Access Favorites & Metronome 2x2 -->
+        <!-- 6. Libreria & Recenti (4x2) -->
+        <receiver
+            android:name=".widget.LibraryRecentsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_library_recents_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/library_recents_widget_info" />
+        </receiver>
+
+        <!-- 7. Accesso Rapido (2x2) -->
         <receiver
             android:name=".widget.QuickAccessWidgetReceiver"
             android:exported="false"
@@ -431,7 +417,7 @@
                 android:resource="@xml/quick_access_widget_info" />
         </receiver>
 
-        <!-- Shazam / Music Recognition Widget -->
+        <!-- 8. Identifica Musica (2x2) -->
         <receiver
             android:name=".widget.ShazamWidgetReceiver"
             android:exported="false"
@@ -442,19 +428,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/shazam_widget_info" />
-        </receiver>
-
-        <!-- Spitify Wrapped & Party 3D Liquid Glass Widget -->
-        <receiver
-            android:name=".widget.WrappedPartyWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_wrapped_party_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/wrapped_party_widget_info" />
         </receiver>
 
         <!-- Receiver for cancel/reconnect actions on background-download notifications -->
@@ -488,3 +461,4 @@
 
     </application>
 </manifest>
+

@@ -104,6 +104,7 @@ internal fun normalizeDesktopWsUrl(raw: String): String? {
 class DesktopRemoteClient @Inject constructor(
     @ApplicationContext private val context: Context,
     private val appScope: CoroutineScope,
+    private val musicPlayer: dagger.Lazy<com.gabribu.spitify.playback.MusicPlayer>,
 ) {
     companion object {
         const val DEFAULT_WS_PORT = 8767

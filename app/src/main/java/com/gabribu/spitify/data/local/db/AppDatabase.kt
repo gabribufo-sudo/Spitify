@@ -30,5 +30,20 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun relatedGraphDao(): RelatedGraphDao
     abstract fun podcastProgressDao(): PodcastProgressDao
     abstract fun spitifyFriendDao(): com.gabribu.spitify.data.friends.SpitifyFriendDao
+
+    companion object {
+        @Volatile
+        private var instance: AppDatabase? = null
+
+        fun getInstance(context: android.content.Context): AppDatabase {
+            return instance ?: synchronized(this) {
+                instance ?: androidx.room.Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "Spitify.db"
+                ).fallbackToDestructiveMigration().build().also { instance = it }
+            }
+        }
+    }
 }
 

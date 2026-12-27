@@ -13,7 +13,7 @@
         </shape>
     </item>
     <!-- Translucent 3D Liquid Glass thermal body -->
-    <item android:left="1.4dp" android:top="1.4dp" android:right="1.4dp" android:bottom="1.6dp">
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
         <shape android:shape="rectangle">
             <corners android:radius="26.6dp" />
             <gradient

@@ -31,8 +31,7 @@
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:contentDescription="@string/widget_shazam_content_desc"
-                android:src="@drawable/ic_widget_shazam_rings"
-                android:tint="#FFFFFFFF" />
+                android:src="@drawable/ic_launcher_logo" />
         </LinearLayout>
 
         <TextView
@@ -98,7 +97,7 @@
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="Unknown track"
+                android:text="Nessun brano in riproduzione"
                 android:textColor="@color/widget_on_surface"
                 android:textSize="16sp" />
 
@@ -113,7 +112,7 @@
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="Unknown artist"
+                android:text="Spitify Music"
                 android:textColor="@color/widget_on_surface"
                 android:textSize="13sp" />
         </LinearLayout>

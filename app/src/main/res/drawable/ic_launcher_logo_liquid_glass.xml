@@ -5,28 +5,30 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <!-- Spitify Liquid Glass: Emerald S with Glass Reflection on Dark -->
-    <!-- Emerald green S with subtle glass-like highlight -->
+    <!-- Emerald green 5-bar equalizer with subtle glass-like highlight -->
     <path
-        android:pathData="M30,30 L30,78 L78,78"
+        android:pathData="M24,44 L24,64"
         android:strokeWidth="10"
         android:strokeColor="#10B981"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:pathData="M78,30 L30,30 L78,78"
-        android:strokeWidth="10"
-        android:strokeColor="#10B981"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <!-- Glass highlight overlay -->
-    <path
-        android:pathData="M34,34 L34,60"
-        android:strokeWidth="2"
-        android:strokeColor="#34D399"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M48,30 L48,60"
-        android:strokeWidth="2"
-        android:strokeColor="#34D399"
+        android:pathData="M39,30 L39,78"
+        android:strokeWidth="10"
+        android:strokeColor="#10B981"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,16 L54,92"
+        android:strokeWidth="10"
+        android:strokeColor="#10B981"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M69,30 L69,78"
+        android:strokeWidth="10"
+        android:strokeColor="#10B981"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M84,44 L84,64"
+        android:strokeWidth="10"
+        android:strokeColor="#10B981"
         android:strokeLineCap="round" />
 </vector>

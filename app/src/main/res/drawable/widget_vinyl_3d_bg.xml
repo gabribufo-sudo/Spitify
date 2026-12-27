@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 5. Vinile 3D (2x2): Nero Ossidiana & Riflessi Metallici, 1dp thin border -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer 1dp metallic specular rim -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="28dp" />
+            <gradient
+                android:angle="315"
+                android:startColor="#88FFFFFF"
+                android:centerColor="#44888888"
+                android:endColor="#88CCCCCC" />
+        </shape>
+    </item>
+    <!-- Translucent Obsidian Body -->
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="27dp" />
+            <gradient
+                android:angle="315"
+                android:startColor="#F0121214"
+                android:centerColor="#EC1A1A1E"
+                android:endColor="#F00A0A0C" />
+        </shape>
+    </item>
+    <!-- Top glass dome reflection -->
+    <item android:left="10dp" android:top="2dp" android:right="10dp" android:bottom="96dp">
+        <shape android:shape="rectangle">
+            <corners android:topLeftRadius="22dp" android:topRightRadius="22dp" android:bottomLeftRadius="44dp" android:bottomRightRadius="44dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#33FFFFFF"
+                android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

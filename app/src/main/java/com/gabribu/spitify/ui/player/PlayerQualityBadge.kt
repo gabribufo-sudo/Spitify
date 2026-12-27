@@ -130,6 +130,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.Add
@@ -422,9 +423,9 @@ internal fun AppleMusicQualityBadge(
     val displayTitle = when {
         isMixActive -> "AutoMix"
         isFadeActive -> "Crossfade"
-        remoteDevice != null -> remoteDevice
+        remoteDevice != null -> "$remoteDevice >"
         switch != null -> (if (switch.upgrade) "Upgrading to " else "Switching to ") + switch.title
-        else -> qualityTitle(state.audioCodec, state.isLossless, state.samplingRateKHz, state.bitDepth)
+        else -> "Questo dispositivo >"
     }
 
     val badgeIcon = when {
@@ -432,10 +433,7 @@ internal fun AppleMusicQualityBadge(
         isFadeActive -> QualityGlyphs.Crossfade
         remoteDevice != null -> androidx.compose.material.icons.Icons.Rounded.Devices
         switch != null -> if (switch.upgrade) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward
-        isSpatial -> QualityGlyphs.Spatial
-        isHiRes -> QualityGlyphs.HiResLossless
-        state.isLossless -> QualityGlyphs.Lossless
-        else -> QualityGlyphs.Standard
+        else -> Icons.Rounded.Smartphone
     }
 
     // Translucent capsule that always contrasts with its own text, whatever
