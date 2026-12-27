@@ -68,6 +68,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
@@ -324,7 +325,9 @@ fun SearchScreen(
                                 onSearchQuery = viewModel::executeSearch,
                             )
 
-                            IconButton(
+                            Spacer(Modifier.width(6.dp))
+
+                            FilledTonalIconButton(
                                 onClick = {
                                     focusManager.clearFocus()
                                     keyboardController?.hide()
@@ -349,6 +352,11 @@ fun SearchScreen(
                                         ).show()
                                     }
                                 },
+                                shape = CircleShape,
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
                                 modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(

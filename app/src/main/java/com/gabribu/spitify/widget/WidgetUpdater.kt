@@ -156,28 +156,11 @@ object WidgetUpdater {
         pushAll(context)
     }
 
-    /** Pushes updated synced lyrics only when either line actually changes. */
     suspend fun publishLyrics(
         context: Context,
         currentLine: String,
         nextLine: String,
-    ) = publishMutex.withLock {
-        val current = WidgetSnapshot.read(context)
-        if (current.currentLyricLine == currentLine && current.nextLyricLine == nextLine) return@withLock
-        WidgetSnapshot.write(
-            context,
-            current.copy(currentLyricLine = currentLine, nextLyricLine = nextLine),
-        )
-        runCatching {
-            val manager = AppWidgetManager.getInstance(context)
-            val lyricsIds = manager.getAppWidgetIds(ComponentName(context, LiveLyricsWidgetReceiver::class.java))
-            for (appWidgetId in lyricsIds) {
-                runCatching {
-                    manager.updateAppWidget(appWidgetId, LiveLyricsWidgetReceiver.buildViews(context, memoryArtBitmap))
-                }
-            }
-        }.onFailure { Log.w(TAG, "live lyrics widget push failed", it) }
-    }
+    ) = Unit
 
     /**
      * Immediately reflects widget-originated playback actions while the
@@ -214,29 +197,58 @@ object WidgetUpdater {
     private fun pushAll(context: Context, eqFrame: Int? = null, progressOverride: Float? = null): Boolean =
         runCatching {
             val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, NowPlayingWidgetReceiver::class.java))
-            for (appWidgetId in ids) {
+            
+            // 1. NowPlaying (4x1)
+            val nowPlayingIds = manager.getAppWidgetIds(ComponentName(context, NowPlayingWidgetReceiver::class.java))
+            for (appWidgetId in nowPlayingIds) {
                 val views = WidgetViews.build(context, appWidgetId, eqFrame, memoryArtBitmap)
                 runCatching { manager.updateAppWidget(appWidgetId, views) }
             }
+            
+            // 2. ObsidianGlass (4x2)
             val obsidianIds = manager.getAppWidgetIds(ComponentName(context, ObsidianGlassWidgetReceiver::class.java))
             for (appWidgetId in obsidianIds) {
                 val views = ObsidianWidgetViews.build(context, appWidgetId, eqFrame, progressOverride, memoryArtBitmap)
                 runCatching { manager.updateAppWidget(appWidgetId, views) }
             }
-            val lyricsIds = manager.getAppWidgetIds(ComponentName(context, LiveLyricsWidgetReceiver::class.java))
-            for (appWidgetId in lyricsIds) {
-                runCatching {
-                    manager.updateAppWidget(appWidgetId, LiveLyricsWidgetReceiver.buildViews(context, memoryArtBitmap))
-                }
-            }
+            
+            // 3. QuickAccess (2x2)
             val quickIds = manager.getAppWidgetIds(ComponentName(context, QuickAccessWidgetReceiver::class.java))
             for (appWidgetId in quickIds) {
-                runCatching {
-                    manager.updateAppWidget(appWidgetId, QuickAccessWidgetReceiver.buildViews(context))
-                }
+                runCatching { manager.updateAppWidget(appWidgetId, QuickAccessWidgetReceiver.buildViews(context)) }
             }
-            ids.isNotEmpty() || obsidianIds.isNotEmpty() || lyricsIds.isNotEmpty() || quickIds.isNotEmpty()
+            
+            // 4. WrappedParty (2x2)
+            val wrappedIds = manager.getAppWidgetIds(ComponentName(context, WrappedPartyWidgetReceiver::class.java))
+            for (appWidgetId in wrappedIds) {
+                runCatching { manager.updateAppWidget(appWidgetId, WrappedPartyWidgetReceiver.buildViews(context)) }
+            }
+
+            // 5. FavoritesScroll (4x2)
+            val favIds = manager.getAppWidgetIds(ComponentName(context, FavoritesScrollWidgetReceiver::class.java))
+            for (appWidgetId in favIds) {
+                runCatching { manager.updateAppWidget(appWidgetId, FavoritesScrollWidgetReceiver.buildViews(context, appWidgetId)) }
+            }
+
+            // 6. Vinyl3d (2x2)
+            val vinylIds = manager.getAppWidgetIds(ComponentName(context, Vinyl3dWidgetReceiver::class.java))
+            for (appWidgetId in vinylIds) {
+                runCatching { manager.updateAppWidget(appWidgetId, Vinyl3dWidgetReceiver.buildViews(context)) }
+            }
+
+            // 7. LibraryRecents (4x2)
+            val libIds = manager.getAppWidgetIds(ComponentName(context, LibraryRecentsWidgetReceiver::class.java))
+            for (appWidgetId in libIds) {
+                runCatching { manager.updateAppWidget(appWidgetId, LibraryRecentsWidgetReceiver.buildViews(context)) }
+            }
+
+            // 8. Shazam (2x2)
+            val shazamIds = manager.getAppWidgetIds(ComponentName(context, ShazamWidgetReceiver::class.java))
+            for (appWidgetId in shazamIds) {
+                runCatching { manager.updateAppWidget(appWidgetId, ShazamWidgetReceiver.buildShazamWidget(context, appWidgetId)) }
+            }
+
+            true
         }.onFailure { Log.w(TAG, "widget push failed", it) }.getOrDefault(false)
 
     /** Live position 0..1 off the MediaController, extrapolated while playing. */

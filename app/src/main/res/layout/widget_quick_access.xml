@@ -36,80 +36,19 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/widget_quick_metronome"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="1"
-        android:orientation="horizontal">
+        android:background="@drawable/widget_quick_emerald_pill"
+        android:gravity="center"
+        android:orientation="vertical">
 
-        <LinearLayout
-            android:id="@+id/widget_quick_favorites"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_quick_ruby_pill"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="3dp"
-            android:paddingVertical="6dp">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_widget_heart" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="16dp"
-                android:layout_marginTop="5dp"
-                android:autoSizeMaxTextSize="11.5sp"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeStepGranularity="0.5sp"
-                android:autoSizeTextType="uniform"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_quick_favorites"
-                android:textColor="#FFFFFF"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/widget_quick_metronome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:background="@drawable/widget_quick_emerald_pill"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="3dp"
-            android:paddingVertical="6dp">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_widget_metronome" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="16dp"
-                android:layout_marginTop="5dp"
-                android:autoSizeMaxTextSize="11.5sp"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeStepGranularity="0.5sp"
-                android:autoSizeTextType="uniform"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_quick_metronome"
-                android:textColor="#FFFFFF"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <ImageView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_widget_metronome" />
     </LinearLayout>
 </LinearLayout>
