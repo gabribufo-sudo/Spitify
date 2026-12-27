@@ -236,7 +236,7 @@ object FloatingNavDefaults {
 private val DockShape: CornerBasedShape = RoundedCornerShape(50)
 private val PillShape: Shape = CircleShape
 
-private fun <T> navSpring() = spring<T>(dampingRatio = 0.82f, stiffness = 420f)
+private fun <T> navSpring() = spring<T>(dampingRatio = 0.90f, stiffness = 900f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

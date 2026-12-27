@@ -340,54 +340,80 @@ internal fun AppIconSelectorCard(
             }
             AnimatedVisibility(
                 visible = isExpanded,
-                enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
-                exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+                enter = androidx.compose.animation.expandVertically(
+                    animationSpec = androidx.compose.animation.core.tween(190, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ) + androidx.compose.animation.fadeIn(
+                    animationSpec = androidx.compose.animation.core.tween(160, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ),
+                exit = androidx.compose.animation.shrinkVertically(
+                    animationSpec = androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ) + androidx.compose.animation.fadeOut(
+                    animationSpec = androidx.compose.animation.core.tween(140, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ),
             ) {
-                Column {
-                    Spacer(Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceAround,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AppIcon.entries.forEach { icon ->
-                            val isSelected = (icon == currentIcon)
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable { onSelectAppIcon(icon) }
-                                    .padding(vertical = 6.dp, horizontal = 4.dp),
-                            ) {
-                                Box(
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Spacer(Modifier.height(6.dp))
+                    AppIcon.entries.chunked(2).forEach { rowIcons ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            rowIcons.forEach { icon ->
+                                val isSelected = (icon == currentIcon)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
                                     modifier = Modifier
-                                        .size(52.dp)
-                                        .clip(CircleShape)
-                                        .background(colorResource(icon.backgroundRes))
-                                        .then(
-                                            if (isSelected) {
-                                                Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                                            } else {
-                                                Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), CircleShape)
-                                            }
-                                        ),
-                                    contentAlignment = Alignment.Center,
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+                                            else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f),
+                                        )
+                                        .border(
+                                            width = if (isSelected) 1.5.dp else 1.dp,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
+                                            shape = RoundedCornerShape(16.dp),
+                                        )
+                                        .clickable { onSelectAppIcon(icon) }
+                                        .padding(vertical = 12.dp, horizontal = 8.dp),
                                 ) {
-                                    Icon(
-                                        painter = painterResource(icon.logoRes),
-                                        contentDescription = stringResource(icon.titleRes),
-                                        tint = Color.Unspecified,
-                                        modifier = Modifier.size(52.dp),
+                                    Box(
+                                        modifier = Modifier
+                                            .size(54.dp)
+                                            .clip(CircleShape)
+                                            .background(colorResource(icon.backgroundRes))
+                                            .then(
+                                                if (isSelected) {
+                                                    Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                                } else {
+                                                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), CircleShape)
+                                                }
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(icon.logoRes),
+                                            contentDescription = stringResource(icon.titleRes),
+                                            tint = Color.Unspecified,
+                                            modifier = Modifier.size(54.dp),
+                                        )
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = stringResource(icon.titleRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = stringResource(icon.titleRes),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center,
-                                )
+                            }
+                            if (rowIcons.size == 1) {
+                                Spacer(Modifier.weight(1f))
                             }
                         }
                     }

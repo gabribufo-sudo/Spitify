@@ -1694,5 +1694,21 @@
     <string name="jam_host_only_desc">Solo tu controlli la riproduzione; gli ospiti ascoltano in sincrono</string>
     <string name="stats_yesterday">Ieri</string>
     <string name="about_description">Streaming musicale ad alta fedelt&#224;, testi sincronizzati in tempo reale, Equalizzatore a 15 bande, Metronomo manuale di precisione (20&#8211;800+ BPM), Wrapped &amp; Wrapped Party con classifica amici, Amicizie, Jam, ascolto offline e Controllo Remoto Telefono &lt;-&gt; PC.</string>
+    <string name="jam_rooms_title">Le tue Jam</string>
+    <string name="jam_new_btn">+ Nuova Jam</string>
+    <string name="jam_status_live">In corso</string>
+    <string name="jam_status_resumable">Da riprendere</string>
+    <string name="jam_resume_btn">Riprendi</string>
+    <string name="jam_open_btn">Apri</string>
+    <string name="jam_pause_to_switch">Metti in pausa (Da riprendere)</string>
+    <string name="jam_room_name_label">Nome stanza (opzionale)</string>
+    <string name="jam_room_name_hint">es. Serata Chill, Viaggio in auto</string>
+    <string name="jam_participants_count">%1$d partecipanti</string>
+    <string name="jam_no_track_yet">Pronta per l\'ascolto</string>
+    <string name="jam_rooms_empty_hint">Crea pi\u00f9 stanze Jam con gruppi di amici diversi e riprendile quando vuoi.</string>
+    <string name="dl_control_summary_count">%1$d brani \u2022 %2$s</string>
+    <string name="dl_device_permission_cta">Mostra tutti i brani sul dispositivo</string>
+    <string name="dl_device_permission_sub">Consenti l\'accesso audio per elencare i brani in Music, Download e Spitify</string>
+    <string name="dl_device_badge">Dispositivo</string>
 </resources>
 

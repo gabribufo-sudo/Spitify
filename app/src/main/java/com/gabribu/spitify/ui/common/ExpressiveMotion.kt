@@ -22,43 +22,43 @@ import androidx.compose.ui.graphics.graphicsLayer
 
 /** Shared, restrained Material 3 Expressive motion language for the app. */
 object ExpressiveMotion {
-    const val Quick = 160
-    const val Standard = 300
-    const val Emphasized = 440
+    const val Quick = 140
+    const val Standard = 190
+    const val Emphasized = 220
 
-    // Spatial springs: overshoot and bounce for layout and scale transitions
+    // Spatial springs: snappy, responsive motion without slow trailing bounce
     fun <T> spatialFast() = spring<T>(
-        dampingRatio = 0.75f,
-        stiffness = Spring.StiffnessMedium, // 1500f: immediate, tactile button feedback (~180ms)
+        dampingRatio = 0.85f,
+        stiffness = Spring.StiffnessMedium,
     )
 
     fun <T> spatialDefault() = spring<T>(
-        dampingRatio = 0.8f,
-        stiffness = 650f, // Snappy & fluid Material 3 expressive motion (~280ms)
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMedium, // Snappy ~175ms without sluggish bounce
     )
 
     fun <T> spatialSlow() = spring<T>(
-        dampingRatio = 0.85f,
-        stiffness = Spring.StiffnessMediumLow, // 400f
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = 900f,
     )
 
     // Legacy alias
     fun <T> spatialSpring() = spatialDefault<T>()
 
-    // Effects springs: no overshoot (for alpha, color)
-    fun <T> effectsFast() = spring<T>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMedium, // 1500f
+    // Effects specs: fast smooth curves (150-220ms) with zero overshoot
+    fun <T> effectsFast() = tween<T>(
+        durationMillis = 150,
+        easing = FastOutSlowInEasing,
     )
 
-    fun <T> effectsDefault() = spring<T>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = 700f, // Clean fade without sluggish trailing (~250ms)
+    fun <T> effectsDefault() = tween<T>(
+        durationMillis = 190,
+        easing = FastOutSlowInEasing,
     )
 
-    fun <T> effectsSlow() = spring<T>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMediumLow, // 400f
+    fun <T> effectsSlow() = tween<T>(
+        durationMillis = 220,
+        easing = FastOutSlowInEasing,
     )
 
     // Legacy alias

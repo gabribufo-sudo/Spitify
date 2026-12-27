@@ -960,7 +960,7 @@ internal fun FullPlayer(
                     // art under the title and controls stays sharp. Read only in the layer.
                     val lyricsArtBlur = animateFloatAsState(
                         targetValue = if (playerLyricsActive && currentTab == FullPlayerTab.NOW_PLAYING) 1f else 0f,
-                        animationSpec = tween(320),
+                        animationSpec = tween(190, easing = FastOutSlowInEasing),
                         label = "playerLyricsArtBlur",
                     )
                     val cachedLyricsBlur = remember { LyricsAreaBlurCache() }
@@ -1086,7 +1086,7 @@ internal fun FullPlayer(
                         showFullBleed -> if (activeCanvas != null) 0.58f else 0.5f
                         else -> 0.2f
                     },
-                    animationSpec = tween(320),
+                    animationSpec = tween(190, easing = FastOutSlowInEasing),
                     label = "playerLyricsScrim",
                 )
                 // Subtle top scrim so header text stays legible over bright white album covers
@@ -1558,12 +1558,12 @@ internal fun FullPlayer(
                                             playerLyricsActive && !isVideoActive -> if (showSleeveCanvas) 0.3f else 0f
                                             else -> 1f
                                         },
-                                        animationSpec = tween(350),
+                                        animationSpec = tween(190, easing = FastOutSlowInEasing),
                                         label = "sleeveAlpha",
                                     )
                                     val videoBias by animateFloatAsState(
                                         targetValue = if (playerLyricsActive) -1f else 0f,
-                                        animationSpec = tween(320, easing = FastOutSlowInEasing),
+                                        animationSpec = tween(190, easing = FastOutSlowInEasing),
                                         label = "videoBias",
                                     )
 
@@ -1799,9 +1799,9 @@ internal fun FullPlayer(
 
                                         androidx.compose.animation.AnimatedVisibility(
                                             visible = playerLyricsActive,
-                                            enter = fadeIn(tween(320, delayMillis = 60)) +
-                                                scaleIn(tween(320, easing = FastOutSlowInEasing), initialScale = 0.96f),
-                                            exit = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.96f),
+                                            enter = fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+                                                scaleIn(tween(190, easing = FastOutSlowInEasing), initialScale = 0.96f),
+                                            exit = fadeOut(tween(150, easing = FastOutSlowInEasing)) + scaleOut(tween(150, easing = FastOutSlowInEasing), targetScale = 0.96f),
                                             modifier = Modifier
                                                 .layout { measurable, constraints ->
                                                     // The lyric rows pad themselves 20 dp, as on the lyrics

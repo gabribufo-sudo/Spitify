@@ -105,7 +105,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -806,50 +806,54 @@ fun FeedScreen(
                         // instead of drawing straight to the window. Mask the rounded top
                         // corners at draw time instead, with or without glass (top = 0
                         // when the list starts below the header).
-                        .drawWithContent {
-                            drawContent()
+                        .drawWithCache {
                             val left = feedCornerInsetPx
                             val right = size.width - feedCornerInsetPx
                             val top = feedCornerTopPx
-                            if (right <= left || size.height <= top) return@drawWithContent
-                            val radius = feedCornerRadiusPx
-                                .coerceAtMost((right - left) / 2f)
-                                .coerceAtMost(size.height - top)
-                            if (radius <= 0f) return@drawWithContent
-                            val mask = feedBackgroundColor
-                            drawRect(mask, Offset.Zero, Size(left, top + radius))
-                            // No band above `top`: the content there is what the glass
-                            // header refracts. Masking it left the glass a flat bar.
-                            val topLeft = Path().apply {
-                                moveTo(left, top)
-                                lineTo(left, top + radius)
-                                arcTo(
-                                    Rect(left, top, left + 2f * radius, top + 2f * radius),
-                                    180f,
-                                    90f,
-                                    false,
-                                )
-                                close()
+                            val valid = right > left && size.height > top
+                            val radius = if (valid) {
+                                feedCornerRadiusPx
+                                    .coerceAtMost((right - left) / 2f)
+                                    .coerceAtMost(size.height - top)
+                            } else 0f
+                            val topLeft = if (valid && radius > 0f) {
+                                Path().apply {
+                                    moveTo(left, top)
+                                    lineTo(left, top + radius)
+                                    arcTo(
+                                        Rect(left, top, left + 2f * radius, top + 2f * radius),
+                                        180f,
+                                        90f,
+                                        false,
+                                    )
+                                    close()
+                                }
+                            } else null
+                            val topRight = if (valid && radius > 0f) {
+                                Path().apply {
+                                    moveTo(right, 0f)
+                                    lineTo(size.width, 0f)
+                                    lineTo(size.width, top + radius)
+                                    lineTo(right, top + radius)
+                                    arcTo(
+                                        Rect(right - 2f * radius, top, right, top + 2f * radius),
+                                        0f,
+                                        -90f,
+                                        false,
+                                    )
+                                    lineTo(right, top)
+                                    close()
+                                }
+                            } else null
+                            onDrawWithContent {
+                                drawContent()
+                                if (topLeft != null && topRight != null) {
+                                    val mask = feedBackgroundColor
+                                    drawRect(mask, Offset.Zero, Size(left, top + radius))
+                                    drawPath(topLeft, mask)
+                                    drawPath(topRight, mask)
+                                }
                             }
-                            drawPath(topLeft, mask)
-                            // Right gutter and corner as ONE path. As a rect plus a
-                            // corner path they met along x = right, and the two
-                            // antialiased edges left a hairline of feed showing through.
-                            val topRight = Path().apply {
-                                moveTo(right, 0f)
-                                lineTo(size.width, 0f)
-                                lineTo(size.width, top + radius)
-                                lineTo(right, top + radius)
-                                arcTo(
-                                    Rect(right - 2f * radius, top, right, top + 2f * radius),
-                                    0f,
-                                    -90f,
-                                    false,
-                                )
-                                lineTo(right, top)
-                                close()
-                            }
-                            drawPath(topRight, mask)
                         },
                     contentPadding = PaddingValues(
                         bottom = FloatingNavDefaults.contentBottomPadding(),

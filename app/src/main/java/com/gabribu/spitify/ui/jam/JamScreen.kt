@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -125,6 +126,9 @@ fun JamScreen(
     onBack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val savedRooms by viewModel.savedRooms.collectAsStateWithLifecycle()
+    val pendingRoomName by viewModel.pendingRoomName.collectAsStateWithLifecycle()
+    val pendingDraft by viewModel.pendingDraft.collectAsStateWithLifecycle()
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val cooldownUntil by viewModel.cooldownUntilMs.collectAsStateWithLifecycle()
@@ -150,9 +154,23 @@ fun JamScreen(
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var setupModeIndex by remember { mutableIntStateOf(0) } // 0 = Join, 1 = Create
+    var showMultiJamManager by remember { mutableStateOf(false) }
     var chatInputText by remember { mutableStateOf("") }
     var showAdvancedServer by remember { mutableStateOf(false) }
     var customServerUrlInput by remember(uiState.serverUrl) { mutableStateOf(uiState.serverUrl) }
+
+    LaunchedEffect(pendingDraft) {
+        if (pendingDraft != null && viewModel.consumePendingDraftIfAny()) {
+            setupModeIndex = 1
+            showMultiJamManager = true
+        }
+    }
+
+    LaunchedEffect(uiState.roomCode, uiState.isConnected) {
+        if (uiState.isConnected && uiState.roomCode.isNotBlank()) {
+            showMultiJamManager = false
+        }
+    }
 
     val chatListState = rememberLazyListState()
 
@@ -188,37 +206,54 @@ fun JamScreen(
                     onBack = onBack,
                     actions = {
                         if (uiState.isConnected) {
-                            val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-                            val pulseAlpha by infiniteTransition.animateFloat(
-                                initialValue = 0.4f,
-                                targetValue = 1f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(1000, easing = LinearEasing),
-                                    repeatMode = RepeatMode.Reverse,
-                                ),
-                                label = "pulseAlpha",
-                            )
                             Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(liveGreen.copy(alpha = 0.14f))
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Box(
+                                Surface(
+                                    onClick = {
+                                        showMultiJamManager = !showMultiJamManager
+                                        if (showMultiJamManager) setupModeIndex = 1
+                                    },
+                                    shape = CircleShape,
+                                    color = if (showMultiJamManager) jamAccent else jamAccent.copy(alpha = 0.16f),
+                                    contentColor = if (showMultiJamManager) onJamAccent else jamAccent,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Text(
+                                            text = if (showMultiJamManager) {
+                                                androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_open_btn)
+                                            } else {
+                                                androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_new_btn).removePrefix("+ ")
+                                            },
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                }
+
+                                Row(
                                     modifier = Modifier
-                                        .size(8.dp)
-                                        .alpha(pulseAlpha)
                                         .clip(CircleShape)
-                                        .background(liveGreen),
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_live),
-                                    color = liveGreen,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
+                                        .background(liveGreen.copy(alpha = 0.14f))
+                                        .clickable { showMultiJamManager = false }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    LiveJamAudioBars(color = liveGreen)
+                                    Text(
+                                        text = androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_status_live),
+                                        color = liveGreen,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
                             }
                         } else {
                             HeaderActionIcon(
@@ -234,9 +269,9 @@ fun JamScreen(
             Column(Modifier.fillMaxSize()) {
 
                 // ==========================================
-                // DISCONNECTED / SETUP VIEW (Simple & Minimal)
+                // DISCONNECTED / MULTI-JAM MANAGER & SETUP VIEW
                 // ==========================================
-                if (!uiState.isConnected) {
+                if (!uiState.isConnected || showMultiJamManager) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -246,6 +281,23 @@ fun JamScreen(
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
+                        JamRoomsSection(
+                            rooms = savedRooms,
+                            activeRoomCode = uiState.roomCode.takeIf { uiState.isConnected },
+                            onResumeRoom = { room ->
+                                showMultiJamManager = false
+                                viewModel.resumeSavedRoom(room)
+                            },
+                            onOpenActiveRoom = {
+                                showMultiJamManager = false
+                            },
+                            onCreateNewJam = {
+                                setupModeIndex = 1
+                            },
+                            onRemoveRoom = viewModel::removeSavedRoom,
+                            showEmptyState = true,
+                        )
+
                         // Segmented Action Bar: Unisciti / Crea Stanza
                         Row(
                             modifier = Modifier
@@ -374,6 +426,24 @@ fun JamScreen(
                             }
                         } else {
                             // CREATE ROOM FORM
+                            OutlinedTextField(
+                                value = pendingRoomName,
+                                onValueChange = viewModel::setPendingRoomName,
+                                label = { Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_room_name_label)) },
+                                placeholder = { Text(androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_room_name_hint)) },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = jamAccent)
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = jamAccent,
+                                    focusedLabelColor = jamAccent,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                                ),
+                            )
+
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1146,6 +1216,21 @@ fun JamScreen(
                                 }
 
                                 Spacer(modifier = Modifier.height(8.dp))
+
+                                OutlinedButton(
+                                    onClick = { viewModel.parkCurrentSession() },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Icon(Icons.Rounded.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        androidx.compose.ui.res.stringResource(com.gabribu.spitify.R.string.jam_pause_to_switch),
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(6.dp))
 
                                 OutlinedButton(
                                     onClick = { viewModel.leaveSession() },

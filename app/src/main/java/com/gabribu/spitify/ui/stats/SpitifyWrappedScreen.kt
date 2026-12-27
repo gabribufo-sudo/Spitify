@@ -952,14 +952,14 @@ fun SpitifyWrappedScreen(
                 transitionSpec = {
                     val fwd = targetState >= initialState
                     when (targetState % 4) {
-                        0 -> (fadeIn(tween(380)) + androidx.compose.animation.scaleIn(tween(420), initialScale = 0.88f)) togetherWith
-                            (fadeOut(tween(240)) + androidx.compose.animation.scaleOut(tween(260), targetScale = 1.08f))
-                        1 -> (fadeIn(tween(360)) + androidx.compose.animation.slideInHorizontally(tween(400)) { if (fwd) it / 4 else -it / 4 }) togetherWith
-                            (fadeOut(tween(220)) + androidx.compose.animation.slideOutHorizontally(tween(260)) { if (fwd) -it / 5 else it / 5 })
-                        2 -> (fadeIn(tween(340)) + slideInVertically(tween(380)) { if (fwd) it / 6 else -it / 6 }) togetherWith
-                            (fadeOut(tween(220)) + slideOutVertically(tween(260)) { if (fwd) -it / 7 else it / 7 })
-                        else -> (fadeIn(tween(360)) + androidx.compose.animation.scaleIn(tween(400), initialScale = 1.08f)) togetherWith
-                            (fadeOut(tween(240)) + slideOutVertically(tween(260)) { if (fwd) -it / 8 else it / 8 })
+                        0 -> (fadeIn(tween(180, easing = FastOutSlowInEasing)) + androidx.compose.animation.scaleIn(tween(210, easing = FastOutSlowInEasing), initialScale = 0.92f)) togetherWith
+                            (fadeOut(tween(150, easing = FastOutSlowInEasing)) + androidx.compose.animation.scaleOut(tween(160, easing = FastOutSlowInEasing), targetScale = 1.05f))
+                        1 -> (fadeIn(tween(180, easing = FastOutSlowInEasing)) + androidx.compose.animation.slideInHorizontally(tween(200, easing = FastOutSlowInEasing)) { if (fwd) it / 4 else -it / 4 }) togetherWith
+                            (fadeOut(tween(150, easing = FastOutSlowInEasing)) + androidx.compose.animation.slideOutHorizontally(tween(160, easing = FastOutSlowInEasing)) { if (fwd) -it / 5 else it / 5 })
+                        2 -> (fadeIn(tween(180, easing = FastOutSlowInEasing)) + slideInVertically(tween(200, easing = FastOutSlowInEasing)) { if (fwd) it / 6 else -it / 6 }) togetherWith
+                            (fadeOut(tween(150, easing = FastOutSlowInEasing)) + slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { if (fwd) -it / 7 else it / 7 })
+                        else -> (fadeIn(tween(180, easing = FastOutSlowInEasing)) + androidx.compose.animation.scaleIn(tween(200, easing = FastOutSlowInEasing), initialScale = 1.05f)) togetherWith
+                            (fadeOut(tween(150, easing = FastOutSlowInEasing)) + slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { if (fwd) -it / 8 else it / 8 })
                     }
                 },
                 modifier = Modifier

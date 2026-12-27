@@ -124,7 +124,7 @@ private fun LiquidNavigationBarContent(
     var releaseGeneration by remember { mutableIntStateOf(0) }
     val lift by animateFloatAsState(
         if (pressed) 1f else 0f,
-        spring(dampingRatio = 0.82f, stiffness = 420f),
+        spring(dampingRatio = 0.90f, stiffness = 900f),
         label = "liquidDropLift",
     )
     val currentPosition = {
@@ -138,14 +138,14 @@ private fun LiquidNavigationBarContent(
             }
             settledPosition.animateTo(
                 liquidNavigationVisualIndex(safeSelected, count, isRtl),
-                spring(dampingRatio = 0.82f, stiffness = 420f),
+                spring(dampingRatio = 0.90f, stiffness = 900f),
             )
         }
     }
     // Only the shape trails the finger. Position has no tab springs during touch.
     LaunchedEffect(count, isRtl) {
         snapshotFlow { currentPosition() }.collectLatest {
-            trailingPosition.animateTo(it, spring(dampingRatio = 0.82f, stiffness = 420f))
+            trailingPosition.animateTo(it, spring(dampingRatio = 0.90f, stiffness = 900f))
         }
     }
 
@@ -211,7 +211,7 @@ private fun LiquidNavigationBarContent(
             val animatedWeights = activeWeights.mapIndexed { i, target ->
                 animateFloatAsState(
                     targetValue = target,
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+                    animationSpec = spring(dampingRatio = 0.90f, stiffness = 900f),
                     label = "tabWeight_$i",
                 ).value
             }

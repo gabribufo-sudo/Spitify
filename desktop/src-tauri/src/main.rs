@@ -1386,6 +1386,127 @@ fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LocalDeviceAudioTrack {
+    video_id: String,
+    title: String,
+    artist: String,
+    album: String,
+    format_badge: String,
+    file_size_bytes: u64,
+    local_url: String,
+    modified_at_ms: u64,
+    is_device_file: bool,
+}
+
+#[tauri::command]
+fn scan_local_downloads() -> Vec<LocalDeviceAudioTrack> {
+    let mut dirs = Vec::new();
+    if let Ok(home) = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")) {
+        let base = std::path::PathBuf::from(home);
+        dirs.push(base.join("Music"));
+        dirs.push(base.join("Downloads"));
+        dirs.push(base.join("Music").join("Spitify"));
+        dirs.push(base.join("Downloads").join("Spitify"));
+    }
+
+    let mut seen = std::collections::HashSet::<String>::new();
+    let mut out = Vec::<LocalDeviceAudioTrack>::new();
+
+    fn walk_audio(
+        dir: &std::path::Path,
+        depth: usize,
+        seen: &mut std::collections::HashSet<String>,
+        out: &mut Vec<LocalDeviceAudioTrack>,
+    ) {
+        if depth > 3 || out.len() >= 250 {
+            return;
+        }
+        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        for entry in entries.flatten() {
+            if out.len() >= 250 {
+                break;
+            }
+            let path = entry.path();
+            if path.is_dir() {
+                walk_audio(&path, depth + 1, seen, out);
+                continue;
+            }
+            let ext = path
+                .extension()
+                .and_then(|s| s.to_str())
+                .map(|s| s.to_ascii_lowercase())
+                .unwrap_or_default();
+            let badge = match ext.as_str() {
+                "mp3" => "MP3",
+                "flac" => "FLAC",
+                "m4a" | "mp4" => "M4A",
+                "opus" => "OPUS",
+                "ogg" => "OGG",
+                "wav" => "WAV",
+                "aac" => "AAC",
+                "alac" => "ALAC",
+                "aiff" => "AIFF",
+                "webm" => "WEBM",
+                _ => continue,
+            };
+            let Ok(meta) = entry.metadata() else { continue };
+            if !meta.is_file() || meta.len() < 16384 {
+                continue;
+            }
+            let full_str = path.to_string_lossy().to_string();
+            let norm = full_str.to_ascii_lowercase();
+            if !seen.insert(norm) {
+                continue;
+            }
+            let stem = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("Brano locale")
+                .to_string();
+            let (artist, title) = if let Some((a, t)) = stem.split_once(" - ") {
+                (
+                    if a.trim().is_empty() { "Dispositivo".to_string() } else { a.trim().to_string() },
+                    if t.trim().is_empty() { stem.clone() } else { t.trim().to_string() },
+                )
+            } else {
+                ("Dispositivo".to_string(), stem)
+            };
+            let album = path
+                .parent()
+                .and_then(|p| p.file_name())
+                .and_then(|s| s.to_str())
+                .unwrap_or("Locale")
+                .to_string();
+            let modified_at_ms = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_millis() as u64)
+                .unwrap_or(0);
+            let url_path = format!("file:///{}", full_str.replace('\\', "/"));
+            out.push(LocalDeviceAudioTrack {
+                video_id: format!("device-{}", out.len() + 1),
+                title,
+                artist,
+                album,
+                format_badge: badge.to_string(),
+                file_size_bytes: meta.len(),
+                local_url: url_path,
+                modified_at_ms,
+                is_device_file: true,
+            });
+        }
+    }
+
+    for d in dirs {
+        walk_audio(&d, 0, &mut seen, &mut out);
+    }
+    out.sort_by(|a, b| b.modified_at_ms.cmp(&a.modified_at_ms));
+    out
+}
+
 fn main() {
     let hub = DesktopRemoteHub::new();
     let hub_for_setup = hub.clone();
@@ -1407,7 +1528,8 @@ fn main() {
             get_remote_status,
             get_remote_queue,
             control_remote,
-            open_external_url
+            open_external_url,
+            scan_local_downloads
         ])
         .run(tauri::generate_context!())
         .expect("error while running Spitify Desktop");

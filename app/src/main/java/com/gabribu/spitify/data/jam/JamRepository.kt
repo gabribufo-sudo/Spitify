@@ -1,7 +1,9 @@
 ﻿package com.gabribu.spitify.data.jam
 
+import android.content.Context
 import android.util.Log
 import com.gabribu.spitify.data.local.SettingsPreferences
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -78,13 +81,35 @@ sealed interface RemotePlaybackEvent {
     }
 }
 
+@Serializable
+data class SavedJamRoom(
+    val roomCode: String,
+    val roomName: String = "",
+    val displayName: String = "",
+    val roomMode: String = JamProtocolConstants.MODE_COLLABORATIVE,
+    val participants: List<String> = emptyList(),
+    val lastTrackTitle: String = "",
+    val lastTrackArtist: String = "",
+    val lastArtworkUrl: String? = null,
+    val isHost: Boolean = false,
+    val updatedAtMs: Long = System.currentTimeMillis(),
+)
+
+data class PendingJamDraft(
+    val roomName: String,
+    val invitedParticipants: List<String>,
+)
+
 @Singleton
 class JamRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val okHttpClient: OkHttpClient,
     private val settingsPreferences: SettingsPreferences,
 ) {
     companion object {
         private const val TAG = "SpitifyJam"
+        private const val PREFS_MULTI_JAM = "spitify_multi_jam_v1"
+        private const val KEY_SAVED_ROOMS = "saved_rooms_json"
         // Default production sync daemon address
         const val DEFAULT_JAM_SERVER_WS = "wss://jam.clashgram.org/ws"
         const val DEFAULT_JAM_SERVER_HTTP = "https://jam.clashgram.org"
@@ -95,10 +120,100 @@ class JamRepository @Inject constructor(
         encodeDefaults = true
     }
 
+    private val multiJamPrefs by lazy {
+        context.getSharedPreferences(PREFS_MULTI_JAM, Context.MODE_PRIVATE)
+    }
+
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val _sessionState = MutableStateFlow<JamSessionState>(JamSessionState.Disconnected)
     val sessionState: StateFlow<JamSessionState> = _sessionState.asStateFlow()
+
+    private val _savedRooms = MutableStateFlow<List<SavedJamRoom>>(loadSavedRooms())
+    val savedRooms: StateFlow<List<SavedJamRoom>> = _savedRooms.asStateFlow()
+
+    private val _pendingDraft = MutableStateFlow<PendingJamDraft?>(null)
+    val pendingDraft: StateFlow<PendingJamDraft?> = _pendingDraft.asStateFlow()
+
+    private var activePendingRoomName: String = ""
+    private var activePendingInvited: List<String> = emptyList()
+    private var resumingSavedRoom: SavedJamRoom? = null
+
+    fun stageNewRoomDraft(roomName: String, invitedParticipants: List<String>) {
+        val cleaned = invitedParticipants.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        _pendingDraft.value = PendingJamDraft(roomName = roomName.trim(), invitedParticipants = cleaned)
+    }
+
+    fun consumePendingDraft(): PendingJamDraft? {
+        val draft = _pendingDraft.value
+        _pendingDraft.value = null
+        return draft
+    }
+
+    private fun loadSavedRooms(): List<SavedJamRoom> {
+        val raw = runCatching { multiJamPrefs.getString(KEY_SAVED_ROOMS, null) }.getOrNull()
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            json.decodeFromString<List<SavedJamRoom>>(raw)
+                .filter { it.roomCode.isNotBlank() }
+                .distinctBy { it.roomCode.uppercase() }
+                .sortedByDescending { it.updatedAtMs }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun persistSavedRooms(rooms: List<SavedJamRoom>) {
+        val normalized = rooms
+            .filter { it.roomCode.isNotBlank() }
+            .distinctBy { it.roomCode.uppercase() }
+            .sortedByDescending { it.updatedAtMs }
+            .take(16)
+        _savedRooms.value = normalized
+        runCatching {
+            multiJamPrefs.edit().putString(KEY_SAVED_ROOMS, json.encodeToString(normalized)).apply()
+        }
+    }
+
+    private fun upsertSavedRoom(room: SavedJamRoom) {
+        val codeKey = room.roomCode.trim().uppercase()
+        if (codeKey.isEmpty()) return
+        val existing = _savedRooms.value.firstOrNull { it.roomCode.equals(codeKey, ignoreCase = true) }
+        val mergedParticipants = (room.participants + (existing?.participants ?: emptyList()))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        val merged = SavedJamRoom(
+            roomCode = codeKey,
+            roomName = room.roomName.ifBlank { existing?.roomName.orEmpty() },
+            displayName = room.displayName.ifBlank { existing?.displayName.orEmpty() },
+            roomMode = room.roomMode.ifBlank { existing?.roomMode ?: JamProtocolConstants.MODE_COLLABORATIVE },
+            participants = mergedParticipants,
+            lastTrackTitle = room.lastTrackTitle.ifBlank { existing?.lastTrackTitle.orEmpty() },
+            lastTrackArtist = room.lastTrackArtist.ifBlank { existing?.lastTrackArtist.orEmpty() },
+            lastArtworkUrl = room.lastArtworkUrl ?: existing?.lastArtworkUrl,
+            isHost = room.isHost || (existing?.isHost == true),
+            updatedAtMs = System.currentTimeMillis(),
+        )
+        persistSavedRooms(listOf(merged) + _savedRooms.value.filterNot { it.roomCode.equals(codeKey, ignoreCase = true) })
+    }
+
+    private fun snapshotActiveRoomToSaved() {
+        val current = _sessionState.value
+        if (current is JamSessionState.Active) {
+            upsertSavedRoom(
+                SavedJamRoom(
+                    roomCode = current.roomCode,
+                    roomName = current.roomName,
+                    displayName = current.displayName,
+                    roomMode = current.roomMode,
+                    participants = current.participants.map { it.name },
+                    lastTrackTitle = current.currentTrack?.title.orEmpty(),
+                    lastTrackArtist = current.currentTrack?.artist.orEmpty(),
+                    lastArtworkUrl = current.currentTrack?.artworkUrl,
+                    isHost = current.isHost,
+                ),
+            )
+        }
+    }
 
     private val _chatMessages = MutableStateFlow<List<ChatMessagePayload>>(emptyList())
     val chatMessages: StateFlow<List<ChatMessagePayload>> = _chatMessages.asStateFlow()
@@ -177,15 +292,23 @@ class JamRepository @Inject constructor(
         return "$base/?code=$code"
     }
 
-    fun createRoom(displayName: String, roomMode: String = JamProtocolConstants.MODE_COLLABORATIVE) {
+    fun createRoom(
+        displayName: String,
+        roomMode: String = JamProtocolConstants.MODE_COLLABORATIVE,
+        roomName: String = "",
+        invitedParticipants: List<String> = emptyList(),
+    ) {
         val trimmed = displayName.trim().takeIf { it.isNotEmpty() } ?: "Listener"
+        resumingSavedRoom = null
+        activePendingRoomName = roomName.trim()
+        activePendingInvited = invitedParticipants.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         connectAndExecute {
             val payload = json.encodeToJsonElement(CreateRoomRequest(name = trimmed, roomMode = roomMode))
             sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_CREATE_ROOM, payload = payload))
         }
     }
 
-    fun joinRoom(roomCode: String, displayName: String) {
+    fun joinRoom(roomCode: String, displayName: String, roomName: String = "") {
         val code = parseJamCode(roomCode)
         val name = displayName.trim().takeIf { it.isNotEmpty() } ?: "Listener"
         if (code.isEmpty()) {
@@ -198,6 +321,11 @@ class JamRepository @Inject constructor(
             _sessionState.value = JamSessionState.Error("Pick your own display name to join this public room")
             return
         }
+        val current = _sessionState.value
+        if (current is JamSessionState.Active && current.roomCode.equals(code, ignoreCase = true)) {
+            return
+        }
+        if (roomName.isNotBlank()) activePendingRoomName = roomName.trim()
 
         connectAndExecute(code) {
             val payload = json.encodeToJsonElement(JoinRoomRequest(roomCode = code, name = name))
@@ -205,9 +333,42 @@ class JamRepository @Inject constructor(
         }
     }
 
+    /** Switch to a previously saved Jam room without discarding the current one. */
+    fun resumeRoom(room: SavedJamRoom, fallbackDisplayName: String = "Listener") {
+        val current = _sessionState.value
+        if (current is JamSessionState.Active && current.roomCode.equals(room.roomCode, ignoreCase = true)) {
+            return
+        }
+        resumingSavedRoom = room
+        activePendingRoomName = room.roomName
+        activePendingInvited = room.participants
+        val name = room.displayName.ifBlank { fallbackDisplayName }.ifBlank { "Listener" }
+        joinRoom(roomCode = room.roomCode, displayName = name, roomName = room.roomName)
+    }
+
+    /** Pause/park the current Jam room in savedRooms ("Da riprendere") so the user can create or join another. */
+    fun parkCurrentRoom() {
+        snapshotActiveRoomToSaved()
+        resumingSavedRoom = null
+        disconnect()
+    }
+
+    fun removeSavedRoom(roomCode: String) {
+        val current = _sessionState.value
+        if (current is JamSessionState.Active && current.roomCode.equals(roomCode, ignoreCase = true)) {
+            sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_LEAVE_ROOM))
+            disconnect()
+        }
+        persistSavedRooms(_savedRooms.value.filterNot { it.roomCode.equals(roomCode, ignoreCase = true) })
+    }
+
     fun leaveRoom() {
+        val current = _sessionState.value
         sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_LEAVE_ROOM))
         disconnect()
+        if (current is JamSessionState.Active) {
+            persistSavedRooms(_savedRooms.value.filterNot { it.roomCode.equals(current.roomCode, ignoreCase = true) })
+        }
     }
 
     fun sendChat(text: String, replyToId: String? = null) {
@@ -278,6 +439,12 @@ class JamRepository @Inject constructor(
     }
 
     fun broadcastChangeTrack(track: TrackInfoPayload, positionMs: Long = 0L, isPlaying: Boolean = true) {
+        val current = _sessionState.value
+        if (current is JamSessionState.Active) {
+            val updated = current.copy(currentTrack = track, isPlaying = isPlaying, positionMs = positionMs)
+            _sessionState.value = updated
+            snapshotActiveRoomToSaved()
+        }
         val payload = json.encodeToJsonElement(
             PlaybackActionPayload(
                 action = JamProtocolConstants.ACTION_CHANGE_TRACK,
@@ -317,6 +484,8 @@ class JamRepository @Inject constructor(
     }
 
     private fun connectAndExecute(targetCode: String? = null, action: () -> Unit) {
+        // Park any active Jam into savedRooms before opening a different room.
+        snapshotActiveRoomToSaved()
         disconnect()
         _sessionState.value = JamSessionState.Connecting(targetCode)
         pendingAction = action
@@ -366,25 +535,53 @@ class JamRepository @Inject constructor(
                             isHost = true,
                             joinedAt = System.currentTimeMillis(),
                         )
-                        _sessionState.value = JamSessionState.Active(
+                        val customName = activePendingRoomName.ifBlank {
+                            if (activePendingInvited.isNotEmpty()) {
+                                "Jam con ${activePendingInvited.take(2).joinToString(", ")}"
+                            } else {
+                                ""
+                            }
+                        }
+                        val active = JamSessionState.Active(
                             roomCode = payload.roomCode,
                             userId = payload.userId,
                             displayName = payload.name.ifEmpty { "Host" },
                             isHost = true,
                             hostId = payload.userId,
+                            roomName = customName,
                             roomMode = payload.roomMode,
                             participants = listOf(hostParticipant),
                             currentTrack = null,
                             isPlaying = false,
                             positionMs = 0L,
                         )
+                        _sessionState.value = active
+                        upsertSavedRoom(
+                            SavedJamRoom(
+                                roomCode = active.roomCode,
+                                roomName = active.roomName,
+                                displayName = active.displayName,
+                                roomMode = active.roomMode,
+                                participants = (listOf(active.displayName) + activePendingInvited).distinct(),
+                                isHost = true,
+                            ),
+                        )
+                        activePendingRoomName = ""
+                        activePendingInvited = emptyList()
+                        resumingSavedRoom = null
                     }
                 }
 
                 JamProtocolConstants.MSG_SYNC_STATE -> {
                     val payload = envelope.payload?.let { json.decodeFromJsonElement<SyncStatePayload>(it) }
                     if (payload != null) {
-                        _sessionState.value = JamSessionState.Active(
+                        val existingSaved = _savedRooms.value.firstOrNull {
+                            it.roomCode.equals(payload.roomCode, ignoreCase = true)
+                        }
+                        val resolvedRoomName = payload.roomName.ifBlank {
+                            activePendingRoomName.ifBlank { existingSaved?.roomName.orEmpty() }
+                        }
+                        val active = JamSessionState.Active(
                             roomCode = payload.roomCode,
                             userId = payload.userId,
                             displayName = payload.name,
@@ -392,7 +589,7 @@ class JamRepository @Inject constructor(
                             hostId = payload.hostId,
                             coHostId = payload.coHostId,
                             permanent = payload.permanent,
-                            roomName = payload.roomName,
+                            roomName = resolvedRoomName,
                             radio = payload.radio,
                             stationAuto = payload.stationAuto,
                             queue = payload.playback.queue,
@@ -402,6 +599,23 @@ class JamRepository @Inject constructor(
                             isPlaying = payload.playback.isPlaying,
                             positionMs = payload.playback.positionMs,
                         )
+                        _sessionState.value = active
+                        upsertSavedRoom(
+                            SavedJamRoom(
+                                roomCode = active.roomCode,
+                                roomName = active.roomName,
+                                displayName = active.displayName,
+                                roomMode = active.roomMode,
+                                participants = active.participants.map { it.name },
+                                lastTrackTitle = active.currentTrack?.title.orEmpty(),
+                                lastTrackArtist = active.currentTrack?.artist.orEmpty(),
+                                lastArtworkUrl = active.currentTrack?.artworkUrl,
+                                isHost = active.isHost,
+                            ),
+                        )
+                        activePendingRoomName = ""
+                        activePendingInvited = emptyList()
+                        resumingSavedRoom = null
                         _chatMessages.value = payload.chatHistory
                         scope.launch {
                             _remotePlaybackEvents.emit(RemotePlaybackEvent.FullSync(payload.playback))
@@ -415,6 +629,7 @@ class JamRepository @Inject constructor(
                         val participant = json.decodeFromJsonElement<ParticipantPayload>(envelope.payload)
                         val updatedList = current.participants.filter { it.userId != participant.userId } + participant
                         _sessionState.value = current.copy(participants = updatedList)
+                        snapshotActiveRoomToSaved()
                     }
                 }
 
@@ -424,6 +639,7 @@ class JamRepository @Inject constructor(
                         val userLeft = json.decodeFromJsonElement<UserLeftPayload>(envelope.payload)
                         val updatedList = current.participants.filter { it.userId != userLeft.userId }
                         _sessionState.value = current.copy(participants = updatedList)
+                        snapshotActiveRoomToSaved()
                     }
                 }
 
@@ -501,7 +717,22 @@ class JamRepository @Inject constructor(
                         _notice.value = JamNotice(message, retryAt)
                         if (retryAt > 0L) startCooldown(retryAt)
                     } else {
-                        _sessionState.value = JamSessionState.Error(message)
+                        val expiredResume = resumingSavedRoom
+                        if (expiredResume != null) {
+                            // Server expired an idle room: seamlessly re-host with the same name & group.
+                            resumingSavedRoom = null
+                            persistSavedRooms(_savedRooms.value.filterNot {
+                                it.roomCode.equals(expiredResume.roomCode, ignoreCase = true)
+                            })
+                            createRoom(
+                                displayName = expiredResume.displayName.ifBlank { "Host" },
+                                roomMode = expiredResume.roomMode,
+                                roomName = expiredResume.roomName,
+                                invitedParticipants = expiredResume.participants,
+                            )
+                        } else {
+                            _sessionState.value = JamSessionState.Error(message)
+                        }
                     }
                 }
             }
@@ -533,6 +764,7 @@ class JamRepository @Inject constructor(
                 positionMs = action.positionMs,
                 currentTrack = action.track ?: current.currentTrack,
             )
+            if (action.track != null) snapshotActiveRoomToSaved()
         }
 
         scope.launch {

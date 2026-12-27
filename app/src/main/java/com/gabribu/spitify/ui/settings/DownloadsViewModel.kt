@@ -1,9 +1,15 @@
 ﻿package com.gabribu.spitify.ui.settings
 
+import android.Manifest
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
+import android.provider.MediaStore
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gabribu.spitify.data.download.TrackDownloadManager
@@ -18,16 +24,22 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
+import kotlin.math.abs
 
 private fun <T> Flow<T>.withDownloadsFallback(fallback: T): Flow<T> =
     catch { error ->
@@ -37,7 +49,7 @@ private fun <T> Flow<T>.withDownloadsFallback(fallback: T): Flow<T> =
 
 fun DownloadedTrackEntity.toPlayableTrack(): PlayableTrack {
     val bestUrl = when {
-        filePath.startsWith("/") && java.io.File(filePath).exists() -> filePath
+        filePath.startsWith("/") && java.io.File(filePath).let { it.exists() && it.canRead() } -> filePath
         !mediaStoreUri.isNullOrBlank() -> mediaStoreUri
         else -> filePath
     }
@@ -45,8 +57,11 @@ fun DownloadedTrackEntity.toPlayableTrack(): PlayableTrack {
         filePath.endsWith(".flac", ignoreCase = true) || formatBadge.contains("FLAC") -> "audio/flac"
         filePath.endsWith(".m4a", ignoreCase = true) || filePath.endsWith(".mp4", ignoreCase = true) || formatBadge.contains("M4A") -> "audio/mp4"
         filePath.endsWith(".opus", ignoreCase = true) || formatBadge.contains("OPUS") -> "audio/ogg"
+        filePath.endsWith(".ogg", ignoreCase = true) || formatBadge.contains("OGG") -> "audio/ogg"
+        filePath.endsWith(".wav", ignoreCase = true) || formatBadge.contains("WAV") -> "audio/wav"
+        filePath.endsWith(".aac", ignoreCase = true) || formatBadge.contains("AAC") -> "audio/aac"
         filePath.endsWith(".mp3", ignoreCase = true) || formatBadge.contains("MP3") -> "audio/mpeg"
-        else -> "audio/flac"
+        else -> "audio/mpeg"
     }
     return PlayableTrack(
         title = title,
@@ -137,6 +152,262 @@ class DownloadsViewModel @Inject constructor(
             SharingStarted.WhileSubscribed(5_000),
             emptyList(),
         )
+
+    private val _deviceAudioTracks = MutableStateFlow<List<DownloadedTrackEntity>>(emptyList())
+    private val _hasAudioPermission = MutableStateFlow(checkDeviceAudioPermission())
+    val hasAudioPermission: StateFlow<Boolean> = _hasAudioPermission.asStateFlow()
+
+    /**
+     * Combined list of app downloads (Room) + all audio tracks discovered on the device
+     * (MediaStore.Audio and Music/Download/Spitify directories), deduplicated by path/URI.
+     */
+    val allDownloadedTracks: StateFlow<List<DownloadedTrackEntity>> =
+        combine(downloadedTracks, _deviceAudioTracks) { appTracks, deviceTracks ->
+            val seenPaths = HashSet<String>(appTracks.size + deviceTracks.size)
+            val seenUris = HashSet<String>(appTracks.size + deviceTracks.size)
+            val seenKeys = HashSet<String>(appTracks.size + deviceTracks.size)
+            val merged = ArrayList<DownloadedTrackEntity>(appTracks.size + deviceTracks.size)
+
+            appTracks.forEach { t ->
+                merged += t
+                if (t.filePath.isNotBlank()) seenPaths += t.filePath.lowercase()
+                if (!t.mediaStoreUri.isNullOrBlank()) seenUris += t.mediaStoreUri
+                seenKeys += "${t.title.trim().lowercase()}|${t.artist.trim().lowercase()}|${t.fileSizeBytes}"
+            }
+            deviceTracks.forEach { d ->
+                val normPath = d.filePath.lowercase()
+                val key = "${d.title.trim().lowercase()}|${d.artist.trim().lowercase()}|${d.fileSizeBytes}"
+                val dup = (normPath.isNotBlank() && normPath in seenPaths) ||
+                    (!d.mediaStoreUri.isNullOrBlank() && d.mediaStoreUri in seenUris) ||
+                    key in seenKeys
+                if (!dup) {
+                    merged += d
+                    if (normPath.isNotBlank()) seenPaths += normPath
+                    if (!d.mediaStoreUri.isNullOrBlank()) seenUris += d.mediaStoreUri
+                    seenKeys += key
+                }
+            }
+            merged.sortedByDescending { it.downloadedAtMillis }
+        }.flowOn(Dispatchers.Default).stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            emptyList(),
+        )
+
+    val allTotalBytes: StateFlow<Long> = allDownloadedTracks
+        .map { list -> list.sumOf { it.fileSizeBytes.coerceAtLeast(0L) } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+
+    fun requiredAudioPermission(): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+    fun checkDeviceAudioPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, requiredAudioPermission()) == PackageManager.PERMISSION_GRANTED
+
+    fun refreshDeviceDownloads() {
+        _hasAudioPermission.value = checkDeviceAudioPermission()
+        launchDownloadAction("scan device downloads") {
+            val discovered = withContext(Dispatchers.IO) { scanDeviceAudioFiles() }
+            _deviceAudioTracks.value = discovered
+        }
+    }
+
+    private fun scanDeviceAudioFiles(): List<DownloadedTrackEntity> {
+        val results = LinkedHashMap<String, DownloadedTrackEntity>()
+        val supportedExts = setOf("mp3", "flac", "m4a", "mp4", "opus", "ogg", "wav", "aac", "alac", "aiff", "webm")
+
+        fun badgeFromNameOrMime(name: String, mime: String?): Pair<String, Boolean> {
+            val ext = name.substringAfterLast('.', "").lowercase()
+            return when {
+                ext == "flac" || mime?.contains("flac", true) == true -> "FLAC" to true
+                ext == "wav" || mime?.contains("wav", true) == true -> "WAV" to true
+                ext == "alac" || ext == "aiff" -> ext.uppercase() to true
+                ext == "m4a" || ext == "mp4" || mime?.contains("mp4", true) == true -> "M4A" to false
+                ext == "opus" || mime?.contains("opus", true) == true -> "OPUS" to false
+                ext == "ogg" || mime?.contains("ogg", true) == true -> "OGG" to false
+                ext == "aac" || mime?.contains("aac", true) == true -> "AAC" to false
+                ext == "mp3" || mime?.contains("mpeg", true) == true -> "MP3" to false
+                ext.isNotBlank() -> ext.uppercase() to false
+                else -> "AUDIO" to false
+            }
+        }
+
+        // 1) MediaStore.Audio scan (discovers Music, Download, Spitify & all local audio tracks)
+        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        } else {
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        }
+        val projection = mutableListOf(
+            MediaStore.Audio.Media._ID,
+            MediaStore.Audio.Media.DISPLAY_NAME,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.SIZE,
+            MediaStore.Audio.Media.ALBUM_ID,
+            MediaStore.Audio.Media.MIME_TYPE,
+            MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.IS_MUSIC,
+            MediaStore.Audio.Media.IS_RINGTONE,
+            MediaStore.Audio.Media.IS_ALARM,
+            MediaStore.Audio.Media.IS_NOTIFICATION,
+            @Suppress("DEPRECATION") MediaStore.Audio.Media.DATA,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            projection += MediaStore.Audio.Media.RELATIVE_PATH
+        }
+
+        runCatching {
+            context.contentResolver.query(
+                collection,
+                projection.toTypedArray(),
+                null,
+                null,
+                "${MediaStore.Audio.Media.DATE_ADDED} DESC",
+            )?.use { c ->
+                val idxId = c.getColumnIndex(MediaStore.Audio.Media._ID)
+                val idxName = c.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME)
+                val idxTitle = c.getColumnIndex(MediaStore.Audio.Media.TITLE)
+                val idxArtist = c.getColumnIndex(MediaStore.Audio.Media.ARTIST)
+                val idxAlbum = c.getColumnIndex(MediaStore.Audio.Media.ALBUM)
+                val idxDur = c.getColumnIndex(MediaStore.Audio.Media.DURATION)
+                val idxSize = c.getColumnIndex(MediaStore.Audio.Media.SIZE)
+                val idxAlbumId = c.getColumnIndex(MediaStore.Audio.Media.ALBUM_ID)
+                val idxMime = c.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE)
+                val idxDate = c.getColumnIndex(MediaStore.Audio.Media.DATE_ADDED)
+                val idxMusic = c.getColumnIndex(MediaStore.Audio.Media.IS_MUSIC)
+                val idxRing = c.getColumnIndex(MediaStore.Audio.Media.IS_RINGTONE)
+                val idxAlarm = c.getColumnIndex(MediaStore.Audio.Media.IS_ALARM)
+                val idxNotif = c.getColumnIndex(MediaStore.Audio.Media.IS_NOTIFICATION)
+                @Suppress("DEPRECATION")
+                val idxData = c.getColumnIndex(MediaStore.Audio.Media.DATA)
+                val idxRel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    c.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
+                } else -1
+
+                while (c.moveToNext()) {
+                    val mediaId = if (idxId >= 0) c.getLong(idxId) else continue
+                    if (idxRing >= 0 && c.getInt(idxRing) != 0) continue
+                    if (idxAlarm >= 0 && c.getInt(idxAlarm) != 0) continue
+                    if (idxNotif >= 0 && c.getInt(idxNotif) != 0) continue
+
+                    val sizeBytes = if (idxSize >= 0 && !c.isNull(idxSize)) c.getLong(idxSize) else 0L
+                    val durationMs = if (idxDur >= 0 && !c.isNull(idxDur)) c.getLong(idxDur) else 0L
+                    val dataPath = if (idxData >= 0) c.getString(idxData)?.takeIf { it.isNotBlank() } else null
+                    val relPath = if (idxRel >= 0) c.getString(idxRel).orEmpty() else ""
+                    val displayName = (if (idxName >= 0) c.getString(idxName) else null)
+                        ?: dataPath?.substringAfterLast('/')
+                        ?: continue
+                    val ext = displayName.substringAfterLast('.', "").lowercase()
+                    if (ext.isNotBlank() && ext !in supportedExts) continue
+
+                    val isMusic = idxMusic < 0 || c.isNull(idxMusic) || c.getInt(idxMusic) != 0
+                    val inMusicOrDownloads = relPath.contains("Music", ignoreCase = true) ||
+                        relPath.contains("Download", ignoreCase = true) ||
+                        relPath.contains("Spitify", ignoreCase = true) ||
+                        (dataPath?.contains("/Music/", ignoreCase = true) == true) ||
+                        (dataPath?.contains("/Download/", ignoreCase = true) == true) ||
+                        (dataPath?.contains("Spitify", ignoreCase = true) == true)
+                    if (!isMusic && !inMusicOrDownloads) continue
+                    if (durationMs in 1L..4_999L && !inMusicOrDownloads) continue
+
+                    val resolvedSize = if (sizeBytes > 0L) sizeBytes else dataPath?.let { File(it).length() } ?: 0L
+                    if (resolvedSize <= 0L) continue
+
+                    val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId).toString()
+                    val title = (if (idxTitle >= 0) c.getString(idxTitle) else null)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: displayName.substringBeforeLast('.')
+                    val rawArtist = if (idxArtist >= 0) c.getString(idxArtist) else null
+                    val artist = rawArtist?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Dispositivo"
+                    val rawAlbum = if (idxAlbum >= 0) c.getString(idxAlbum) else null
+                    val album = rawAlbum?.takeIf { it.isNotBlank() && it != "<unknown>" }.orEmpty()
+                    val albumId = if (idxAlbumId >= 0 && !c.isNull(idxAlbumId)) c.getLong(idxAlbumId) else 0L
+                    val artworkUrl = if (albumId > 0L) {
+                        ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId).toString()
+                    } else null
+                    val mime = if (idxMime >= 0) c.getString(idxMime) else null
+                    val (badge, lossless) = badgeFromNameOrMime(displayName, mime)
+                    val dateAddedMs = (if (idxDate >= 0 && !c.isNull(idxDate)) c.getLong(idxDate) * 1000L else 0L)
+                        .takeIf { it > 0L } ?: System.currentTimeMillis()
+                    val dedupKey = (dataPath ?: contentUri).lowercase()
+                    results[dedupKey] = DownloadedTrackEntity(
+                        id = -mediaId.coerceAtLeast(1L),
+                        trackKey = "device:$mediaId",
+                        title = title,
+                        artist = artist,
+                        album = album,
+                        artworkUrl = artworkUrl,
+                        filePath = dataPath ?: contentUri,
+                        mediaStoreUri = contentUri,
+                        fileSizeBytes = resolvedSize,
+                        formatBadge = badge,
+                        durationMs = durationMs,
+                        isLossless = lossless,
+                        downloadedAtMillis = dateAddedMs,
+                    )
+                }
+            }
+        }
+
+        // 2) Direct directory scan (Music, Download, Spitify, and app external music folder)
+        val candidateDirs = listOfNotNull(
+            runCatching { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC) }.getOrNull(),
+            runCatching { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) }.getOrNull(),
+            runCatching { File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Spitify") }.getOrNull(),
+            runCatching { File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Spitify") }.getOrNull(),
+            context.getExternalFilesDir(Environment.DIRECTORY_MUSIC),
+            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+        ).distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
+
+        for (dir in candidateDirs) {
+            if (!dir.exists() || !dir.isDirectory || !dir.canRead()) continue
+            runCatching {
+                dir.walkTopDown().maxDepth(3).forEach { file ->
+                    if (!file.isFile || !file.canRead()) return@forEach
+                    val ext = file.extension.lowercase()
+                    if (ext !in supportedExts) return@forEach
+                    val size = file.length()
+                    if (size <= 16_384L) return@forEach
+                    val key = file.absolutePath.lowercase()
+                    if (key in results) return@forEach
+                    val baseName = file.nameWithoutExtension
+                    val (artist, title) = if (" - " in baseName) {
+                        val parts = baseName.split(" - ", limit = 2)
+                        parts[0].trim().ifBlank { "Dispositivo" } to parts[1].trim().ifBlank { baseName }
+                    } else {
+                        "Dispositivo" to baseName
+                    }
+                    val (badge, lossless) = badgeFromNameOrMime(file.name, null)
+                    val stableId = -(abs(file.absolutePath.hashCode().toLong()) + 10_000_000L)
+                    results[key] = DownloadedTrackEntity(
+                        id = stableId,
+                        trackKey = "localfile:$key",
+                        title = title,
+                        artist = artist,
+                        album = dir.name,
+                        artworkUrl = null,
+                        filePath = file.absolutePath,
+                        mediaStoreUri = null,
+                        fileSizeBytes = size,
+                        formatBadge = badge,
+                        durationMs = 0L,
+                        isLossless = lossless,
+                        downloadedAtMillis = file.lastModified().takeIf { it > 0L } ?: System.currentTimeMillis(),
+                    )
+                }
+            }
+        }
+
+        return results.values.sortedByDescending { it.downloadedAtMillis }
+    }
 
     // Counter strings ("15 ml listens", "Track 16", ...) must never surface as
     // artists/albums. They collapse to "Unknown Artist" so one corrupted album
@@ -383,6 +654,7 @@ class DownloadsViewModel @Inject constructor(
             downloadManager.restoreDownloadsAfterReinstall()
             downloadManager.syncDownloadsFromStorage()
         }
+        refreshDeviceDownloads()
     }
 
     fun setDownloadLyrics(enabled: Boolean) {
@@ -464,6 +736,32 @@ class DownloadsViewModel @Inject constructor(
 
     fun deleteTrack(track: DownloadedTrackEntity) {
         launchDownloadAction("delete download") {
+            if (track.id < 0L) {
+                // Device local file discovered via MediaStore / folder scan
+                val deleted = withContext(Dispatchers.IO) {
+                    val f = File(track.filePath)
+                    if (f.exists() && f.delete()) {
+                        true
+                    } else {
+                        track.mediaStoreUri?.let { uriStr ->
+                            runCatching { context.contentResolver.delete(Uri.parse(uriStr), null, null) > 0 }
+                                .getOrDefault(false)
+                        } ?: false
+                    }
+                }
+                if (deleted) {
+                    refreshDeviceDownloads()
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !track.mediaStoreUri.isNullOrBlank()) {
+                    val pi = MediaStore.createDeleteRequest(
+                        context.contentResolver,
+                        listOf(Uri.parse(track.mediaStoreUri)),
+                    )
+                    _deleteEvents.emit(DeleteEvent.NeedsConsent(track, pi.intentSender))
+                } else {
+                    _deleteEvents.emit(DeleteEvent.Failed)
+                }
+                return@launchDownloadAction
+            }
             when (val result = downloadManager.deleteDownloadedTrack(track)) {
                 TrackDownloadManager.DeleteDownloadResult.Deleted -> Unit
                 is TrackDownloadManager.DeleteDownloadResult.NeedsUserConsent ->
@@ -476,7 +774,11 @@ class DownloadsViewModel @Inject constructor(
     fun onDeleteConsentResult(track: DownloadedTrackEntity, approved: Boolean) {
         if (!approved) return
         launchDownloadAction("finish delete") {
-            if (!downloadManager.finishConsentedDelete(track)) _deleteEvents.emit(DeleteEvent.Failed)
+            if (track.id < 0L) {
+                refreshDeviceDownloads()
+            } else if (!downloadManager.finishConsentedDelete(track)) {
+                _deleteEvents.emit(DeleteEvent.Failed)
+            }
         }
     }
 

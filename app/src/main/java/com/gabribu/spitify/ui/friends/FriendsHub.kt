@@ -84,6 +84,10 @@ import com.gabribu.spitify.R
 import com.gabribu.spitify.data.friends.FriendsRepository
 import com.gabribu.spitify.data.friends.SpitifyFriendEntity
 import com.gabribu.spitify.data.friends.isWrappedPartySeason
+import com.gabribu.spitify.data.jam.JamRepository
+import com.gabribu.spitify.data.jam.JamSessionState
+import com.gabribu.spitify.data.jam.SavedJamRoom
+import com.gabribu.spitify.ui.jam.JamRoomsSection
 import com.gabribu.spitify.ui.common.ArtworkImage
 import com.gabribu.spitify.ui.shell.FloatingNavDefaults
 import com.gabribu.spitify.ui.stats.artistInitials
@@ -101,9 +105,40 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class FriendsHubViewModel @Inject constructor(
     private val friendsRepository: FriendsRepository,
+    private val jamRepository: JamRepository,
 ) : ViewModel() {
     val friends: StateFlow<List<SpitifyFriendEntity>> = friendsRepository.friends
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
+
+    val savedJamRooms: StateFlow<List<SavedJamRoom>> = jamRepository.savedRooms
+
+    val activeJamRoomCode: StateFlow<String?> = kotlinx.coroutines.flow.MutableStateFlow<String?>(null).also { flow ->
+        viewModelScope.launch {
+            jamRepository.sessionState.collect { st ->
+                flow.value = (st as? JamSessionState.Active)?.roomCode
+            }
+        }
+    }
+
+    fun resumeJamRoom(room: SavedJamRoom) {
+        jamRepository.resumeRoom(room)
+    }
+
+    fun removeSavedJamRoom(roomCode: String) {
+        jamRepository.removeSavedRoom(roomCode)
+    }
+
+    fun stageNewJamWithFriends(selectedIds: Set<String>) {
+        val picked = friends.value.filter { it.id in selectedIds }
+        val names = picked.map { it.displayName }
+        val suggestedName = if (names.isNotEmpty()) {
+            "Jam con ${names.take(2).joinToString(", ")}"
+        } else {
+            ""
+        }
+        jamRepository.parkCurrentRoom()
+        jamRepository.stageNewRoomDraft(roomName = suggestedName, invitedParticipants = names)
+    }
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
@@ -139,6 +174,8 @@ fun AmicizieTabContent(
     viewModel: FriendsHubViewModel = hiltViewModel(),
 ) {
     val friends by viewModel.friends.collectAsStateWithLifecycle()
+    val savedJamRooms by viewModel.savedJamRooms.collectAsStateWithLifecycle()
+    val activeJamRoomCode by viewModel.activeJamRoomCode.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
@@ -229,6 +266,26 @@ fun AmicizieTabContent(
                         }
                     }
                 }
+            }
+
+            item(key = "amicizie_jam_rooms") {
+                JamRoomsSection(
+                    rooms = savedJamRooms,
+                    activeRoomCode = activeJamRoomCode,
+                    onResumeRoom = { room ->
+                        viewModel.resumeJamRoom(room)
+                        onStartJam(emptyList())
+                    },
+                    onOpenActiveRoom = {
+                        onStartJam(emptyList())
+                    },
+                    onCreateNewJam = {
+                        viewModel.stageNewJamWithFriends(selectedIds)
+                        onStartJam(selectedIds.toList())
+                    },
+                    onRemoveRoom = { code -> viewModel.removeSavedJamRoom(code) },
+                    showEmptyState = true,
+                )
             }
 
             if (friends.isEmpty()) {
@@ -415,7 +472,10 @@ fun AmicizieTabContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Button(
-                onClick = { onStartJam(selectedIds.toList()) },
+                onClick = {
+                    viewModel.stageNewJamWithFriends(selectedIds)
+                    onStartJam(selectedIds.toList())
+                },
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.94f),

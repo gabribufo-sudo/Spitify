@@ -10,6 +10,7 @@ import com.gabribu.spitify.data.jam.JamRepository
 import com.gabribu.spitify.data.jam.JamSessionState
 import com.gabribu.spitify.data.jam.ParticipantPayload
 import com.gabribu.spitify.data.jam.RemotePlaybackEvent
+import com.gabribu.spitify.data.jam.SavedJamRoom
 import com.gabribu.spitify.data.jam.TrackInfoPayload
 import com.gabribu.spitify.data.local.SettingsPreferences
 import com.gabribu.spitify.playback.MusicPlayer
@@ -67,11 +68,20 @@ class SpitifyJamViewModel @Inject constructor(
     private val _pendingRoomCode = MutableStateFlow("")
     val pendingRoomCode: StateFlow<String> = _pendingRoomCode.asStateFlow()
 
+    private val _pendingRoomName = MutableStateFlow("")
+    val pendingRoomName: StateFlow<String> = _pendingRoomName.asStateFlow()
+
+    private var _pendingInvitedNames: List<String> = emptyList()
+
     private val _pendingDisplayName = MutableStateFlow("Listener")
     val pendingDisplayName: StateFlow<String> = _pendingDisplayName.asStateFlow()
 
     private val _pendingRoomMode = MutableStateFlow(JamProtocolConstants.MODE_COLLABORATIVE)
     val pendingRoomMode: StateFlow<String> = _pendingRoomMode.asStateFlow()
+
+    val savedRooms: StateFlow<List<SavedJamRoom>> = jamRepository.savedRooms
+
+    val pendingDraft = jamRepository.pendingDraft
 
     val chatMessages: StateFlow<List<ChatMessagePayload>> = jamRepository.chatMessages
 
@@ -216,6 +226,17 @@ class SpitifyJamViewModel @Inject constructor(
         _pendingRoomCode.value = code.trim().uppercase()
     }
 
+    fun setPendingRoomName(name: String) {
+        _pendingRoomName.value = name
+    }
+
+    fun consumePendingDraftIfAny(): Boolean {
+        val draft = jamRepository.consumePendingDraft() ?: return false
+        _pendingRoomName.value = draft.roomName
+        _pendingInvitedNames = draft.invitedParticipants
+        return true
+    }
+
     fun setPendingDisplayName(name: String) {
         _pendingDisplayName.value = name
         viewModelScope.launch {
@@ -283,13 +304,35 @@ class SpitifyJamViewModel @Inject constructor(
     fun startJamSession(roomMode: String? = null) {
         val name = _pendingDisplayName.value.ifBlank { "Host" }
         val mode = roomMode ?: _pendingRoomMode.value
-        jamRepository.createRoom(displayName = name, roomMode = mode)
+        val roomName = _pendingRoomName.value.trim()
+        val invited = _pendingInvitedNames
+        _pendingRoomName.value = ""
+        _pendingInvitedNames = emptyList()
+        jamRepository.createRoom(
+            displayName = name,
+            roomMode = mode,
+            roomName = roomName,
+            invitedParticipants = invited,
+        )
     }
 
     fun joinJamSession(code: String? = null) {
         val targetCode = (code ?: _pendingRoomCode.value).trim().uppercase()
         val name = _pendingDisplayName.value.ifBlank { "Listener" }
-        jamRepository.joinRoom(roomCode = targetCode, displayName = name)
+        jamRepository.joinRoom(roomCode = targetCode, displayName = name, roomName = _pendingRoomName.value.trim())
+    }
+
+    fun resumeSavedRoom(room: SavedJamRoom) {
+        val name = _pendingDisplayName.value.ifBlank { "Listener" }
+        jamRepository.resumeRoom(room = room, fallbackDisplayName = name)
+    }
+
+    fun parkCurrentSession() {
+        jamRepository.parkCurrentRoom()
+    }
+
+    fun removeSavedRoom(roomCode: String) {
+        jamRepository.removeSavedRoom(roomCode)
     }
 
     fun leaveSession() {

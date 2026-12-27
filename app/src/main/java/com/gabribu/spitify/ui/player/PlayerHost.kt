@@ -960,13 +960,13 @@ internal fun PlayableTrack.isImportedLocalFile(): Boolean =
 // -- Player open/close presentation (PixelMusic-style bottom sheet transition) ---
 
 internal val PlayerSheetOpenSpec = spring<Float>(
-    dampingRatio = 0.88f,
-    stiffness = 110f,
+    dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+    stiffness = 900f,
     visibilityThreshold = 0.001f,
 )
 internal val PlayerSheetCloseSpec = spring<Float>(
-    dampingRatio = 0.92f,
-    stiffness = 95f,
+    dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+    stiffness = 1050f,
     visibilityThreshold = 0.001f,
 )
 

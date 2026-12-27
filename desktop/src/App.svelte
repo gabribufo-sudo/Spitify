@@ -31,6 +31,19 @@
     artworkUrl?: string | null;
     localUrl?: string;
     isOffline?: boolean;
+    fileSizeBytes?: number;
+    formatBadge?: string;
+    isDeviceFile?: boolean;
+  };
+
+  type SavedJamRoom = {
+    id: string;
+    code: string;
+    title: string;
+    participants: string[];
+    lastTrackTitle: string;
+    lastTrackArtist: string;
+    updatedAtMs: number;
   };
 
   type DesktopRemoteInfo = {
@@ -88,6 +101,7 @@
   const LIKED_KEY = "spitify.desktop.liked.v1";
   const OFFLINE_META_KEY = "spitify.desktop.offline.meta.v1";
   const PREFS_KEY = "spitify.desktop.prefs.v1";
+  const JAM_ROOMS_KEY = "spitify.desktop.jam.rooms.v1";
   const OFFLINE_DB_NAME = "spitify_desktop_offline_v1";
 
   // Navigation & Home Feed State
@@ -112,13 +126,65 @@
 
   // Downloads & Library State
   let showDownloadsModal = $state(false);
+  let downloadsTab = $state<"queue" | "downloaded">("downloaded");
   let showJamModal = $state(false);
   let libraryFilter = $state<"tutti" | "preferiti" | "offline" | "locali">("tutti");
   let likedTracks = $state<Track[]>(loadJson(LIKED_KEY, []));
   let offlineTracks = $state<Track[]>(loadJson(OFFLINE_META_KEY, []));
+  let deviceDownloads = $state<Track[]>([]);
+  let scanningDeviceDownloads = $state(false);
   let localTracks = $state<Track[]>([]);
   let downloadingIds = $state<Record<string, boolean>>({});
   let offlineBlobUrls = new Map<string, string>();
+
+  const allDownloadTracks = $derived.by(() => {
+    const seen = new Set<string>();
+    const merged: Track[] = [];
+    for (const tr of offlineTracks) {
+      const k = `${tr.title.trim().toLowerCase()}|${tr.artist.trim().toLowerCase()}`;
+      seen.add(k);
+      merged.push(tr);
+    }
+    for (const tr of [...deviceDownloads, ...localTracks]) {
+      const k = `${tr.title.trim().toLowerCase()}|${tr.artist.trim().toLowerCase()}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      merged.push(tr);
+    }
+    return merged;
+  });
+
+  const allDownloadBytes = $derived(
+    allDownloadTracks.reduce((acc, tr) => acc + (tr.fileSizeBytes ?? 0), 0),
+  );
+
+  function formatBytesDesktop(bytes: number): string {
+    if (!bytes || bytes <= 0) return "0 MB";
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+
+  async function refreshDeviceDownloads() {
+    if (scanningDeviceDownloads) return;
+    scanningDeviceDownloads = true;
+    try {
+      const scanned = await callBackend<Track[]>("scan_local_downloads", {});
+      if (Array.isArray(scanned)) {
+        deviceDownloads = scanned;
+      }
+    } catch {
+      // ignore if backend unavailable
+    } finally {
+      scanningDeviceDownloads = false;
+    }
+  }
+
+  function openDownloadsModal() {
+    showDownloadsModal = true;
+    downloadsTab = Object.keys(downloadingIds).length > 0 ? "queue" : "downloaded";
+    void refreshDeviceDownloads();
+  }
 
   // Playback State
   let queue = $state<Track[]>([]);
@@ -151,14 +217,93 @@
   const currentMonth = new Date().getMonth() + 1;
   const isWrappedPartySeason = currentMonth === 12 || currentMonth === 1 || currentMonth === 2;
 
-  // Friends & Jam
+  // Friends & Multi-Jam (supports multiple active & resumable rooms simultaneously)
   let friends = $state<DesktopFriend[]>(loadJson(FRIENDS_KEY, []));
   let friendsSelectMode = $state(false);
   let selectedFriendIds = $state<string[]>([]);
   let showAddFriendModal = $state(false);
   let friendQuery = $state("");
   let jamInviteQuery = $state("");
-  let jamRoomCode = $state("SPIT-" + Math.random().toString(36).slice(2, 6).toUpperCase());
+  let jamNewRoomName = $state("");
+  let jamRooms = $state<SavedJamRoom[]>(loadJson(JAM_ROOMS_KEY, []));
+  let activeJamId = $state<string | null>(null);
+  const activeJamRoom = $derived(jamRooms.find((r) => r.id === activeJamId) ?? null);
+  const orderedJamRooms = $derived(
+    [...jamRooms].sort((a, b) => {
+      if (a.id === activeJamId) return -1;
+      if (b.id === activeJamId) return 1;
+      return b.updatedAtMs - a.updatedAtMs;
+    }),
+  );
+
+  function persistJamRooms(next: SavedJamRoom[]) {
+    jamRooms = next.slice(0, 16);
+    try { localStorage.setItem(JAM_ROOMS_KEY, JSON.stringify(jamRooms)); } catch {}
+  }
+
+  function createNewJamRoom(customTitle?: string, invitedList?: string[]) {
+    const pickedFriends = invitedList && invitedList.length > 0
+      ? invitedList
+      : friends.filter((f) => selectedFriendIds.includes(f.id)).map((f) => f.displayName);
+    const code = "SPIT-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+    const cleanTitle = (customTitle ?? jamNewRoomName).trim() ||
+      (pickedFriends.length > 0 ? `Jam con ${pickedFriends.slice(0, 2).join(", ")}` : `Stanza ${code}`);
+    const participants = Array.from(new Set(["Tu", ...pickedFriends]));
+    const room: SavedJamRoom = {
+      id: `jam-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      code,
+      title: cleanTitle,
+      participants,
+      lastTrackTitle: current?.title ?? "",
+      lastTrackArtist: current?.artist ?? "",
+      updatedAtMs: Date.now(),
+    };
+    // Previous active Jam stays saved automatically as "Da riprendere"
+    persistJamRooms([room, ...jamRooms]);
+    activeJamId = room.id;
+    jamNewRoomName = "";
+    showJamModal = true;
+    showToast(`Nuova Jam "${room.title}" avviata (${room.code})`);
+  }
+
+  function resumeJamRoom(roomId: string) {
+    const target = jamRooms.find((r) => r.id === roomId);
+    if (!target) return;
+    activeJamId = target.id;
+    const updated = jamRooms.map((r) =>
+      r.id === roomId ? { ...r, updatedAtMs: Date.now() } : r,
+    );
+    persistJamRooms(updated);
+    showJamModal = true;
+    showToast(`Jam "${target.title}" ripresa`);
+  }
+
+  function pauseActiveJam() {
+    if (!activeJamId) return;
+    activeJamId = null;
+    showToast("Jam messa in pausa (Da riprendere)");
+  }
+
+  function removeJamRoom(roomId: string) {
+    if (activeJamId === roomId) activeJamId = null;
+    persistJamRooms(jamRooms.filter((r) => r.id !== roomId));
+  }
+
+  function inviteToActiveJam(name: string) {
+    const clean = name.trim();
+    if (!clean) return;
+    if (!activeJamRoom) {
+      createNewJamRoom(`Jam con ${clean}`, [clean]);
+      return;
+    }
+    const updated = jamRooms.map((r) =>
+      r.id === activeJamRoom.id
+        ? { ...r, participants: Array.from(new Set([...r.participants, clean])), updatedAtMs: Date.now() }
+        : r,
+    );
+    persistJamRooms(updated);
+    showToast(`Invito Jam ${activeJamRoom.code} inviato a ${clean}`);
+  }
 
   // Lyrics State
   let lyricsLines = $state<LyricLine[]>([]);
@@ -196,6 +341,13 @@
   const savedPrefs = loadJson<Record<string, unknown>>(PREFS_KEY, {});
   let ambientGlow = $state(savedPrefs.ambientGlow !== false);
   let liquidGlassIntensity = $state(Number(savedPrefs.liquidGlassIntensity ?? 100));
+  let appIconVariant = $state(String(savedPrefs.appIconVariant ?? "original"));
+  const APP_ICON_VARIANTS = [
+    { id: "original", title: "Spitify Original", bg: "#141111", fg: "#ffb3ad" },
+    { id: "glass", title: "Spitify Liquid Glass", bg: "linear-gradient(135deg, #2d2626, #533a39)", fg: "#ffffff" },
+    { id: "crimson", title: "Spitify Crimson", bg: "#9e4747", fg: "#f3eceb" },
+    { id: "light", title: "Spitify Light", bg: "#efeae7", fg: "#183a2c" },
+  ];
   let streamQuality = $state<AudioQualityTier>((savedPrefs.streamQuality as AudioQualityTier) || "Automatica");
   let downloadQuality = $state<AudioQualityTier>((savedPrefs.downloadQuality as AudioQualityTier) || "Alta");
   let crossfadeSec = $state(Number(savedPrefs.crossfadeSec ?? 3));
@@ -213,6 +365,7 @@
         JSON.stringify({
           ambientGlow,
           liquidGlassIntensity,
+          appIconVariant,
           streamQuality,
           downloadQuality,
           crossfadeSec,
@@ -453,7 +606,7 @@
       const blob = await resp.blob();
       if (blob.size < 1024) throw new Error("Flusso audio incompleto");
       await putOfflineBlob(track.videoId, blob);
-      const saved: Track = { ...track, isOffline: true };
+      const saved: Track = { ...track, isOffline: true, fileSizeBytes: blob.size, formatBadge: "AUDIO" };
       offlineTracks = [saved, ...offlineTracks.filter((tr) => tr.videoId !== track.videoId)];
       try { localStorage.setItem(OFFLINE_META_KEY, JSON.stringify(offlineTracks)); } catch {}
       showToast(`Salvato offline: ${track.title}`);
@@ -699,6 +852,7 @@
     loadPersistedStats();
     void refreshDesktopInfo(false);
     void loadInitialHomeFeed();
+    void refreshDeviceDownloads();
 
     pollTimer = window.setInterval(() => {
       void refreshDesktopInfo(false);
@@ -876,6 +1030,15 @@
     resolvingStream = true;
     recordListeningSlice(track, 0.01, true);
     void loadLyricsFor(track);
+    if (activeJamId) {
+      persistJamRooms(
+        jamRooms.map((r) =>
+          r.id === activeJamId
+            ? { ...r, lastTrackTitle: track.title, lastTrackArtist: track.artist, updatedAtMs: Date.now() }
+            : r,
+        ),
+      );
+    }
 
     try {
       let srcUrl = track.localUrl;
@@ -1349,11 +1512,11 @@
     <div class="topbar-row">
       <h1 class="topbar-title">{tab}</h1>
       <div class="topbar-actions">
-        <button class="header-circle-btn" onclick={() => (showDownloadsModal = true)} aria-label="Download offline" title="Download offline">
+        <button class="header-circle-btn" onclick={openDownloadsModal} aria-label="Download offline" title="Controllo Download">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M5 20h14v-2H5v2zm7-18v11.17l3.59-3.58L17 11l-5 5-5-5 1.41-1.41L11 13.17V2h1z"/>
           </svg>
-          {#if offlineTracks.length > 0}<span class="badge-dot"></span>{/if}
+          {#if allDownloadTracks.length > 0}<span class="badge-dot"></span>{/if}
         </button>
 
         <button class="header-circle-btn" onclick={openSearchOverlay} aria-label="Cerca" title="Cerca brani, artisti, podcast">
@@ -1488,7 +1651,7 @@
 
               <button
                 class="quick-tile tile-downloads"
-                onclick={() => (showDownloadsModal = true)}
+                onclick={openDownloadsModal}
               >
                 <div class="quick-tile-art">
                   <svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1497,7 +1660,7 @@
                 </div>
                 <div>
                   <div class="quick-tile-title">Download offline</div>
-                  <div class="quick-tile-sub">{offlineTracks.length} salvati sul PC</div>
+                  <div class="quick-tile-sub">{allDownloadTracks.length} brani • {formatBytesDesktop(allDownloadBytes)}</div>
                 </div>
               </button>
 
@@ -1702,6 +1865,56 @@
               </div>
             </div>
 
+            <!-- Multi-Jam Rooms List (In corso & Da riprendere) right inside Amici -->
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <div class="row-between" style="flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <strong style="font-size: 16px;">Le tue Jam</strong>
+                  {#if orderedJamRooms.length > 0}
+                    <span class="jam-status-pill live">{orderedJamRooms.length}</span>
+                  {/if}
+                </div>
+                <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => createNewJamRoom()}>
+                  + Nuova Jam
+                </button>
+              </div>
+
+              {#if orderedJamRooms.length > 0}
+                <div class="jam-rooms-list">
+                  {#each orderedJamRooms as room (room.id)}
+                    {@const isLive = room.id === activeJamId}
+                    <div class="jam-room-card" class:live={isLive}>
+                      <div style="min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                          <span class="jam-status-pill" class:live={isLive}>
+                            {#if isLive}
+                              <span class="jam-live-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                              In corso
+                            {:else}
+                              Da riprendere
+                            {/if}
+                          </span>
+                          <span style="font-family: monospace; font-size: 11.5px; color: var(--muted);">#{room.code}</span>
+                        </div>
+                        <div class="track-title" style="font-size: 15px;">{room.title}</div>
+                        <div class="track-sub">
+                          {room.participants.join(", ")} • {room.lastTrackTitle ? `♪ ${room.lastTrackTitle}${room.lastTrackArtist ? ` — ${room.lastTrackArtist}` : ""}` : "Pronta per l'ascolto"}
+                        </div>
+                      </div>
+                      <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                        {#if isLive}
+                          <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => (showJamModal = true)}>Apri</button>
+                        {:else}
+                          <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => resumeJamRoom(room.id)}>Riprendi</button>
+                          <button class="btn-glass-circle" style="width: 34px; height: 34px;" onclick={() => removeJamRoom(room.id)} aria-label="Rimuovi stanza Jam">✕</button>
+                        {/if}
+                      </div>
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+
             {#if friends.length === 0}
               <div style="padding: 36px 20px; text-align: center; border-radius: 20px; background: var(--surface);">
                 <p style="color: var(--muted); margin: 0 0 16px;">{t("friends_empty")}</p>
@@ -1735,7 +1948,7 @@
             {/if}
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 4px;">
-              <button class="btn-glass" style="height: 52px; justify-content: center; font-size: 14.5px;" onclick={() => (showJamModal = true)}>
+              <button class="btn-glass" style="height: 52px; justify-content: center; font-size: 14.5px;" onclick={() => createNewJamRoom()}>
                 {t("friends_start_jam")}
               </button>
               {#if isWrappedPartySeason}
@@ -2524,25 +2737,64 @@
     </div>
   {/if}
 
-  <!-- DOWNLOADS & OFFLINE OVERLAY -->
+  <!-- DOWNLOAD CONTROL OVERLAY (Queue + App & Local Device Audio Downloads) -->
   {#if showDownloadsModal}
-    <div class="overlay-full" style="padding: 24px 28px;" role="dialog" aria-label="Download offline">
+    {@const activeQueueKeys = Object.keys(downloadingIds)}
+    <div class="overlay-full" style="padding: 24px 28px;" role="dialog" aria-label="Controllo Download">
       <div style="width: min(920px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 16px;">
         <div class="row-between">
           <div>
-            <p class="eyebrow">ASCOLTO OFFLINE</p>
-            <h2 style="margin: 0; font-size: 26px;">Download ({offlineTracks.length})</h2>
+            <p class="eyebrow">CONTROLLO DOWNLOAD • DISPOSITIVO &amp; APP</p>
+            <h2 style="margin: 0; font-size: 26px;">Controllo Download</h2>
+            <p class="track-sub" style="margin: 4px 0 0;">{allDownloadTracks.length} brani • {formatBytesDesktop(allDownloadBytes)}</p>
           </div>
-          <button class="btn-glass-circle" onclick={() => (showDownloadsModal = false)} aria-label="Chiudi Download">✕</button>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button class="btn-glass" style="height: 38px;" onclick={() => void refreshDeviceDownloads()}>
+              {scanningDeviceDownloads ? "Scansione…" : "↻ Aggiorna"}
+            </button>
+            <button class="btn-glass-circle" onclick={() => (showDownloadsModal = false)} aria-label="Chiudi Download">✕</button>
+          </div>
         </div>
 
-        {#if offlineTracks.length > 0}
+        <div class="dl-tab-switcher">
+          <button
+            type="button"
+            class="dl-tab-pill"
+            class:active={downloadsTab === "queue"}
+            onclick={() => (downloadsTab = "queue")}
+          >
+            <span>In corso / Coda</span>
+            {#if activeQueueKeys.length > 0}<span class="dl-tab-count">{activeQueueKeys.length}</span>{/if}
+          </button>
+          <button
+            type="button"
+            class="dl-tab-pill"
+            class:active={downloadsTab === "downloaded"}
+            onclick={() => (downloadsTab = "downloaded")}
+          >
+            <span>Scaricati</span>
+            <span class="dl-tab-count">{allDownloadTracks.length}</span>
+          </button>
+        </div>
+
+        {#if downloadsTab === "queue"}
+          {#if activeQueueKeys.length > 0}
+            <div class="home-section-card" style="padding: 20px;">
+              <p style="margin: 0;">Download attivi in corso: <strong>{activeQueueKeys.length}</strong></p>
+            </div>
+          {:else}
+            <div class="home-section-card" style="text-align: center; padding: 32px;">
+              <h3 style="margin: 0 0 6px;">Nessun download in coda</h3>
+              <p class="track-sub" style="margin: 0;">I download avviati in Home, in Cerca o nel lettore appariranno qui in tempo reale.</p>
+            </div>
+          {/if}
+        {:else if allDownloadTracks.length > 0}
           <div class="track-shelf-grid">
-            {#each offlineTracks as tr, idx (tr.videoId)}
+            {#each allDownloadTracks as tr, idx (tr.videoId)}
               <div
                 class="track-row-item"
-                onclick={() => { showDownloadsModal = false; void playFromQueue(offlineTracks, idx); }}
-                onkeydown={(e) => { if (e.key === "Enter") { showDownloadsModal = false; void playFromQueue(offlineTracks, idx); } }}
+                onclick={() => { showDownloadsModal = false; void playFromQueue(allDownloadTracks, idx); }}
+                onkeydown={(e) => { if (e.key === "Enter") { showDownloadsModal = false; void playFromQueue(allDownloadTracks, idx); } }}
                 role="button"
                 tabindex="0"
               >
@@ -2551,78 +2803,151 @@
                 </div>
                 <div style="min-width: 0; flex: 1;">
                   <div class="track-title">{tr.title}</div>
-                  <div class="track-sub">{tr.artist} • Pronto offline</div>
+                  <div class="track-sub">
+                    {tr.artist} • {tr.formatBadge ?? "AUDIO"} • {tr.fileSizeBytes ? formatBytesDesktop(tr.fileSizeBytes) : "Offline"}{tr.isDeviceFile ? " • Dispositivo" : ""}
+                  </div>
                 </div>
-                <button
-                  class="btn-glass"
-                  style="height: 30px; padding: 0 10px; font-size: 12px;"
-                  onclick={(e) => { e.stopPropagation(); void removeOfflineTrack(tr.videoId); }}
-                >
-                  Rimuovi
-                </button>
+                {#if !tr.isDeviceFile}
+                  <button
+                    class="btn-glass"
+                    style="height: 30px; padding: 0 10px; font-size: 12px;"
+                    onclick={(e) => { e.stopPropagation(); void removeOfflineTrack(tr.videoId); }}
+                  >
+                    Rimuovi
+                  </button>
+                {/if}
               </div>
             {/each}
           </div>
         {:else}
           <div class="home-section-card" style="text-align: center; padding: 32px;">
-            <h3 style="margin: 0 0 6px;">Nessun brano scaricato offline</h3>
-            <p class="track-sub" style="margin: 0;">Tocca l'icona ↓ su qualsiasi brano in Home, in Cerca o nel lettore per salvarlo offline sul PC.</p>
+            <h3 style="margin: 0 0 6px;">Nessun brano scaricato trovato</h3>
+            <p class="track-sub" style="margin: 0;">Scarica brani da Spitify o aggiungi file audio nelle cartelle Musica / Download del PC.</p>
           </div>
         {/if}
       </div>
     </div>
   {/if}
 
-  <!-- JAM MODAL -->
+  <!-- MULTI-JAM MODAL (Active & Resumable Rooms + New Room Creator) -->
   {#if showJamModal}
     <div class="sheet-backdrop" onclick={() => (showJamModal = false)} role="none">
-      <div class="profile-bottom-sheet" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showJamModal = false; }} role="dialog" tabindex="-1" aria-label="Spitify Jam">
+      <div class="profile-bottom-sheet" style="width: min(620px, 94vw); max-height: 86vh; overflow-y: auto;" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showJamModal = false; }} role="dialog" tabindex="-1" aria-label="Spitify Jam">
         <div class="row-between" style="margin-bottom: 14px;">
           <div>
-            <p class="eyebrow">ASCOLTA INSIEME</p>
+            <p class="eyebrow">MULTI-JAM • ASCOLTA INSIEME</p>
             <h2 style="margin: 0;">Spitify Jam</h2>
           </div>
-          <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={() => (showJamModal = false)}>✕</button>
-        </div>
-
-        <div style="padding: 14px 16px; border-radius: 18px; background: var(--surface); margin-bottom: 14px;" class="row-between">
-          <div>
-            <div class="track-sub">CODICE STANZA</div>
-            <strong style="font-size: 20px; letter-spacing: 0.08em; color: var(--primary);">{jamRoomCode}</strong>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <button class="btn-primary" style="height: 36px; padding: 0 14px; font-size: 13px;" onclick={() => createNewJamRoom()}>
+              + Nuova Jam
+            </button>
+            <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={() => (showJamModal = false)}>✕</button>
           </div>
-          <button
-            class="btn-primary"
-            style="height: 38px;"
-            onclick={async () => {
-              const link = `spitify://jam?code=${jamRoomCode}`;
-              try { await navigator.clipboard.writeText(link); showToast("Link stanza Jam copiato!"); } catch { showToast(link); }
-            }}
-          >
-            Copia Link
-          </button>
         </div>
 
-        {#if friends.length > 0}
-          <p class="eyebrow" style="margin-bottom: 8px;">{t("jam_invite_friends")}</p>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
-            {#each friends as fr (fr.id)}
-              <button class="btn-glass" onclick={() => showToast(`Invito Jam ${jamRoomCode} inviato a ${fr.displayName}`)}>
-                {fr.displayName}
+        <!-- Create a new Jam room without closing existing rooms -->
+        <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+          <input
+            bind:value={jamNewRoomName}
+            placeholder="Nome nuova Jam (es. Serata Chill, Gruppo Palestra)…"
+            style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
+            onkeydown={(e) => { if (e.key === "Enter") createNewJamRoom(); }}
+          />
+          <button class="btn-primary" style="height: 42px;" onclick={() => createNewJamRoom()}>Crea</button>
+        </div>
+
+        {#if activeJamRoom}
+          <div style="padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(138, 39, 39, 0.34), rgba(33, 27, 27, 0.9)); border: 1px solid rgba(255, 179, 173, 0.45); margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px;">
+            <div class="row-between" style="flex-wrap: wrap;">
+              <div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                  <span class="jam-status-pill live">
+                    <span class="jam-live-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                    In corso
+                  </span>
+                  <span style="font-family: monospace; font-size: 12px; color: var(--primary); font-weight: 800;">#{activeJamRoom.code}</span>
+                </div>
+                <strong style="font-size: 17px;">{activeJamRoom.title}</strong>
+                <div class="track-sub">{activeJamRoom.participants.join(", ")}</div>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button
+                  class="btn-primary"
+                  style="height: 36px; font-size: 13px;"
+                  onclick={async () => {
+                    const link = `spitify://jam?code=${activeJamRoom.code}`;
+                    try { await navigator.clipboard.writeText(link); showToast("Link stanza Jam copiato!"); } catch { showToast(link); }
+                  }}
+                >
+                  Copia Link
+                </button>
+                <button class="btn-glass" style="height: 36px; font-size: 13px;" onclick={pauseActiveJam}>
+                  Pausa
+                </button>
+              </div>
+            </div>
+
+            {#if friends.length > 0}
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                {#each friends as fr (fr.id)}
+                  <button class="btn-glass" style="height: 32px; padding: 0 12px; font-size: 12px;" onclick={() => inviteToActiveJam(fr.displayName)}>
+                    + {fr.displayName}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+
+            <div style="display: flex; gap: 8px;">
+              <input
+                bind:value={jamInviteQuery}
+                placeholder={t("friends_search_hint")}
+                style="flex: 1; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-low);"
+              />
+              <button class="btn-glass" style="height: 38px;" onclick={() => { if (jamInviteQuery.trim()) { inviteToActiveJam(jamInviteQuery); jamInviteQuery = ""; } }}>
+                {t("jam_invite")}
               </button>
-            {/each}
+            </div>
           </div>
         {/if}
 
-        <div style="display: flex; gap: 8px;">
-          <input
-            bind:value={jamInviteQuery}
-            placeholder={t("friends_search_hint")}
-            style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
-          />
-          <button class="btn-primary" onclick={() => { if (jamInviteQuery.trim()) { showToast(`Invito Jam pronto per ${jamInviteQuery.trim()}`); jamInviteQuery = ""; } }}>
-            {t("jam_invite")}
-          </button>
-        </div>
+        <p class="eyebrow" style="margin-bottom: 8px;">LE TUE STANZE JAM ({orderedJamRooms.length})</p>
+        {#if orderedJamRooms.length > 0}
+          <div class="jam-rooms-list">
+            {#each orderedJamRooms as room (room.id)}
+              {@const isLive = room.id === activeJamId}
+              <div class="jam-room-card" class:live={isLive}>
+                <div style="min-width: 0; flex: 1;">
+                  <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
+                    <span class="jam-status-pill" class:live={isLive}>
+                      {#if isLive}
+                        <span class="jam-live-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                        In corso
+                      {:else}
+                        Da riprendere
+                      {/if}
+                    </span>
+                    <span style="font-family: monospace; font-size: 11px; color: var(--muted);">#{room.code}</span>
+                  </div>
+                  <div class="track-title">{room.title}</div>
+                  <div class="track-sub">
+                    {room.participants.join(", ")} • {room.lastTrackTitle ? `♪ ${room.lastTrackTitle}` : "Pronta per l'ascolto"}
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  {#if !isLive}
+                    <button class="btn-primary" style="height: 34px; padding: 0 12px; font-size: 12.5px;" onclick={() => resumeJamRoom(room.id)}>Riprendi</button>
+                  {/if}
+                  <button class="btn-glass-circle" style="width: 32px; height: 32px;" onclick={() => removeJamRoom(room.id)} aria-label="Chiudi stanza Jam">✕</button>
+                </div>
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <div style="padding: 18px; border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 13px;">
+            Nessuna Jam salvata. Crea la tua prima stanza o avviane più di una con diversi gruppi di amici!
+          </div>
+        {/if}
       </div>
     </div>
   {/if}
@@ -2892,7 +3217,15 @@
                 <div class="settings-icon-badge">👥</div>
                 <div style="flex: 1; min-width: 0;">
                   <div class="track-title">Spitify Jam</div>
-                  <div class="track-sub">Ascolto insieme in tempo reale • Stanza {jamRoomCode}</div>
+                  <div class="track-sub">
+                    {#if activeJamRoom}
+                      In corso: {activeJamRoom.title} (#{activeJamRoom.code})
+                    {:else if orderedJamRooms.length > 0}
+                      {orderedJamRooms.length} {orderedJamRooms.length === 1 ? "stanza da riprendere" : "stanze da riprendere"}
+                    {:else}
+                      Ascolto insieme in tempo reale • Multi-Jam
+                    {/if}
+                  </div>
                 </div>
                 <span style="color: var(--muted); font-size: 18px;">›</span>
               </button>
@@ -3157,7 +3490,7 @@
           </div>
 
         {:else if settingsTab === "Aspetto"}
-          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+          <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 18px;">
             <h3 style="margin: 0;">Aspetto e grafica Liquid Glass</h3>
             <div class="row-between">
               <span>Bagliore copertina nel lettore</span>
@@ -3176,6 +3509,22 @@
               <div class="row-between"><span>Intensità vetro traslucido</span><span>{liquidGlassIntensity}%</span></div>
               <input class="slider-clean" type="range" min="40" max="100" bind:value={liquidGlassIntensity} oninput={saveDesktopPrefs} />
             </div>
+            <div>
+              <p class="eyebrow" style="margin-bottom: 10px;">ICONA DELL'APP</p>
+              <div class="app-icon-grid-2x2">
+                {#each APP_ICON_VARIANTS as iconOpt (iconOpt.id)}
+                  <button
+                    type="button"
+                    class="app-icon-tile"
+                    class:selected={appIconVariant === iconOpt.id}
+                    onclick={() => { appIconVariant = iconOpt.id; saveDesktopPrefs(); showToast(`Icona selezionata: ${iconOpt.title}`); }}
+                  >
+                    <div class="app-icon-circle" style="background: {iconOpt.bg}; color: {iconOpt.fg};">S</div>
+                    <span class="app-icon-title">{iconOpt.title}</span>
+                  </button>
+                {/each}
+              </div>
+            </div>
           </div>
 
         {:else if settingsTab === "Libreria"}
@@ -3183,10 +3532,10 @@
             <h3 style="margin: 0;">Libreria e contenuti</h3>
             <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
               <div>
-                <strong>Brani salvati offline</strong>
-                <div class="track-sub">{offlineTracks.length} brani nella cache locale IndexedDB</div>
+                <strong>Brani scaricati (App + Dispositivo)</strong>
+                <div class="track-sub">{allDownloadTracks.length} brani • {formatBytesDesktop(allDownloadBytes)}</div>
               </div>
-              <button class="btn-glass" onclick={() => { showSettings = false; showDownloadsModal = true; }}>Gestisci Download</button>
+              <button class="btn-glass" onclick={() => { showSettings = false; openDownloadsModal(); }}>Controllo Download</button>
             </div>
             <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
               <div>

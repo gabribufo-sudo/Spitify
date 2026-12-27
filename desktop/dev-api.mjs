@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import dgram from "node:dgram";
+import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
+import path from "node:path";
 
 const MUSIC_API = "https://music.youtube.com/youtubei/v1";
 const YT_WWW_API = "https://www.youtube.com/youtubei/v1";
@@ -580,8 +582,93 @@ function readJsonBody(req) {
   });
 }
 
+const LOCAL_AUDIO_EXTS = new Map([
+  [".mp3", { badge: "MP3", mime: "audio/mpeg" }],
+  [".flac", { badge: "FLAC", mime: "audio/flac" }],
+  [".m4a", { badge: "M4A", mime: "audio/mp4" }],
+  [".mp4", { badge: "M4A", mime: "audio/mp4" }],
+  [".opus", { badge: "OPUS", mime: "audio/ogg" }],
+  [".ogg", { badge: "OGG", mime: "audio/ogg" }],
+  [".wav", { badge: "WAV", mime: "audio/wav" }],
+  [".aac", { badge: "AAC", mime: "audio/aac" }],
+  [".alac", { badge: "ALAC", mime: "audio/mp4" }],
+  [".aiff", { badge: "AIFF", mime: "audio/aiff" }],
+  [".webm", { badge: "WEBM", mime: "audio/webm" }],
+]);
+
+function scanLocalDeviceDownloads(localFileRegistry) {
+  const home = os.homedir();
+  const dirs = [
+    path.join(home, "Music"),
+    path.join(home, "Downloads"),
+    path.join(home, "Music", "Spitify"),
+    path.join(home, "Downloads", "Spitify"),
+  ];
+  const seen = new Set();
+  const found = [];
+
+  function walk(dir, depth) {
+    if (depth > 3 || found.length >= 250) return;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      if (found.length >= 250) break;
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        if (!ent.name.startsWith(".")) walk(full, depth + 1);
+        continue;
+      }
+      if (!ent.isFile()) continue;
+      const ext = path.extname(ent.name).toLowerCase();
+      const meta = LOCAL_AUDIO_EXTS.get(ext);
+      if (!meta) continue;
+      const key = full.toLowerCase();
+      if (seen.has(key)) continue;
+      let stat;
+      try {
+        stat = fs.statSync(full);
+      } catch {
+        continue;
+      }
+      if (!stat.isFile() || stat.size < 16384) continue;
+      seen.add(key);
+
+      const base = path.basename(ent.name, ext);
+      let artist = "Dispositivo";
+      let title = base;
+      if (base.includes(" - ")) {
+        const idx = base.indexOf(" - ");
+        artist = base.slice(0, idx).trim() || "Dispositivo";
+        title = base.slice(idx + 3).trim() || base;
+      }
+      const token = crypto.createHash("sha1").update(key).digest("hex").slice(0, 16);
+      localFileRegistry.set(token, { fullPath: full, mime: meta.mime, size: stat.size });
+      found.push({
+        videoId: `device-${token}`,
+        title,
+        artist,
+        album: path.basename(path.dirname(full)),
+        formatBadge: meta.badge,
+        fileSizeBytes: stat.size,
+        localUrl: `/__spitify_api/local_audio/${token}`,
+        modifiedAtMs: Math.round(stat.mtimeMs || Date.now()),
+        isDeviceFile: true,
+      });
+    }
+  }
+
+  for (const d of dirs) walk(d, 0);
+  found.sort((a, b) => (b.modifiedAtMs || 0) - (a.modifiedAtMs || 0));
+  return found;
+}
+
 export function spitifyDevApiPlugin() {
   const streamCache = new Map();
+  const localFileRegistry = new Map();
   let hub = null;
 
   return {
@@ -613,6 +700,52 @@ export function spitifyDevApiPlugin() {
           });
           res.write(": connected\n\n");
           hub.addSse(res);
+          return;
+        }
+
+        // Local PC audio file streaming (only allowlisted files from Music/Downloads/Spitify)
+        if (subPath.startsWith("local_audio/")) {
+          const token = subPath.slice("local_audio/".length);
+          const item = localFileRegistry.get(token);
+          if (!item || !fs.existsSync(item.fullPath)) {
+            res.statusCode = 404;
+            res.end("Not found");
+            return;
+          }
+          try {
+            const stat = fs.statSync(item.fullPath);
+            const total = stat.size;
+            const range = req.headers.range;
+            if (typeof range === "string" && range.startsWith("bytes=")) {
+              const [sStr, eStr] = range.slice(6).split("-");
+              const start = Math.max(0, parseInt(sStr, 10) || 0);
+              const end = eStr ? Math.min(total - 1, parseInt(eStr, 10)) : total - 1;
+              if (start >= total || start > end) {
+                res.statusCode = 416;
+                res.end();
+                return;
+              }
+              res.writeHead(206, {
+                "Content-Type": item.mime,
+                "Content-Length": end - start + 1,
+                "Content-Range": `bytes ${start}-${end}/${total}`,
+                "Accept-Ranges": "bytes",
+                "Access-Control-Allow-Origin": "*",
+              });
+              fs.createReadStream(item.fullPath, { start, end }).pipe(res);
+            } else {
+              res.writeHead(200, {
+                "Content-Type": item.mime,
+                "Content-Length": total,
+                "Accept-Ranges": "bytes",
+                "Access-Control-Allow-Origin": "*",
+              });
+              fs.createReadStream(item.fullPath).pipe(res);
+            }
+          } catch (err) {
+            res.statusCode = 500;
+            res.end(String(err?.message || err));
+          }
           return;
         }
 
@@ -704,6 +837,10 @@ export function spitifyDevApiPlugin() {
         try {
           const body = req.method === "POST" ? await readJsonBody(req) : {};
           switch (subPath) {
+            case "scan_local_downloads": {
+              const items = scanLocalDeviceDownloads(localFileRegistry);
+              return sendJson(200, items);
+            }
             case "search_music": {
               const tracks = await searchMusic(body.query, body.kind || "songs");
               return sendJson(200, tracks);

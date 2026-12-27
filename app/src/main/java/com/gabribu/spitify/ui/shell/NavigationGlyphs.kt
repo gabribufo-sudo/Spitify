@@ -49,8 +49,8 @@ internal fun NavigationGlyphs(
     showCaptionText: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val labelSpring = spring<androidx.compose.ui.unit.IntSize>(dampingRatio = 0.82f, stiffness = 420f)
-    val fadeSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 420f)
+    val labelSpring = spring<androidx.compose.ui.unit.IntSize>(dampingRatio = 0.90f, stiffness = 900f)
+    val fadeSpring = spring<Float>(dampingRatio = 0.90f, stiffness = 900f)
     Row(modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         items.forEachIndexed { index, item ->
             val tint = if (selectedIndex == index) active else neutral

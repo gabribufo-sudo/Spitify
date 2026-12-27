@@ -1525,8 +1525,8 @@ private fun PartyPodiumStage(
     LaunchedEffect(state.participants.size) {
         countAnim.snapTo(0f)
         cardsAnim.snapTo(0f)
-        launch { countAnim.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
-        launch { cardsAnim.animateTo(1f, tween(780, delayMillis = 280, easing = FastOutSlowInEasing)) }
+        launch { countAnim.animateTo(1f, tween(520, easing = FastOutSlowInEasing)) }
+        launch { cardsAnim.animateTo(1f, tween(280, delayMillis = 80, easing = FastOutSlowInEasing)) }
     }
 
     val top3 = state.participants.take(3)

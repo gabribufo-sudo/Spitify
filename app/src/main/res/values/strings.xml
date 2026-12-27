@@ -1856,4 +1856,20 @@
     <string name="jam_host_only_desc">Only you control playback; guests listen along in real-time sync</string>
     <string name="stats_yesterday">Yesterday</string>
     <string name="about_description">High-fidelity music streaming, real-time synced lyrics, 15-band Equalizer, precision manual Metronome (20&#8211;800+ BPM), Wrapped &amp; Wrapped Party with friends leaderboard, Friends, Jam, offline listening, and Phone &lt;-&gt; PC Remote Control.</string>
+    <string name="jam_rooms_title">Your Jam rooms</string>
+    <string name="jam_new_btn">+ New Jam</string>
+    <string name="jam_status_live">Live now</string>
+    <string name="jam_status_resumable">Resume later</string>
+    <string name="jam_resume_btn">Resume</string>
+    <string name="jam_open_btn">Open</string>
+    <string name="jam_pause_to_switch">Pause Jam (keep resumable)</string>
+    <string name="jam_room_name_label">Room name (optional)</string>
+    <string name="jam_room_name_hint">e.g. Chill Night, Road Trip</string>
+    <string name="jam_participants_count">%1$d listeners</string>
+    <string name="jam_no_track_yet">Ready to play</string>
+    <string name="jam_rooms_empty_hint">Start multiple Jam rooms with different friend groups and resume them anytime.</string>
+    <string name="dl_control_summary_count">%1$d songs \u2022 %2$s</string>
+    <string name="dl_device_permission_cta">Show all songs on device</string>
+    <string name="dl_device_permission_sub">Allow audio access to list tracks in Music, Download &amp; Spitify</string>
+    <string name="dl_device_badge">Device</string>
 </resources>

@@ -79,11 +79,22 @@ fun DownloadControlSheet(
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
     val activeMap by viewModel.activeDownloads.collectAsStateWithLifecycle()
-    val downloadedTracks by viewModel.downloadedTracks.collectAsStateWithLifecycle()
-    val totalBytes by viewModel.totalBytes.collectAsStateWithLifecycle()
+    val downloadedTracks by viewModel.allDownloadedTracks.collectAsStateWithLifecycle()
+    val totalBytes by viewModel.allTotalBytes.collectAsStateWithLifecycle()
+    val hasAudioPermission by viewModel.hasAudioPermission.collectAsStateWithLifecycle()
     val musicPlayer = LocalMusicPlayer.current
     val playbackState by musicPlayer.chromeState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        viewModel.refreshDeviceDownloads()
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshDeviceDownloads()
+    }
 
     val queueItems = remember(activeMap) {
         activeMap.values
@@ -170,7 +181,11 @@ fun DownloadControlSheet(
                         color = Color.White,
                     )
                     Text(
-                        text = "${downloadedTracks.size} \u2022 ${formatBytes(totalBytes ?: 0L)}",
+                        text = stringResource(
+                            R.string.dl_control_summary_count,
+                            downloadedTracks.size,
+                            formatBytes(totalBytes),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.65f),
                     )
@@ -244,30 +259,69 @@ fun DownloadControlSheet(
                         }
                     }
                 } else {
-                    if (downloadedTracks.isEmpty()) {
-                        EmptyControlTab(
-                            title = stringResource(R.string.dl_empty_title),
-                            subtitle = stringResource(R.string.dl_empty_hint),
-                            accentColor = accentColor,
-                        )
-                    } else {
-                        LazyColumn(
-                            contentPadding = PaddingValues(vertical = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            items(downloadedTracks, key = { it.id }) { track ->
-                                val isPlayingThis = playbackState.isPlaying &&
-                                    playbackState.current?.title.equals(track.title, ignoreCase = true) &&
-                                    playbackState.current?.artist.equals(track.artist, ignoreCase = true)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (!hasAudioPermission) {
+                            Surface(
+                                onClick = { audioPermissionLauncher.launch(viewModel.requiredAudioPermission()) },
+                                shape = RoundedCornerShape(16.dp),
+                                color = accentColor.copy(alpha = 0.14f),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Download,
+                                        contentDescription = null,
+                                        tint = accentColor,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.dl_device_permission_cta),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.dl_device_permission_sub),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.White.copy(alpha = 0.72f),
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
-                                DownloadedControlCard(
-                                    track = track,
-                                    isPlaying = isPlayingThis,
-                                    cardColor = cardColor,
-                                    accentColor = accentColor,
-                                    onPlay = { viewModel.playTrack(track, downloadedTracks) },
-                                    onDelete = { viewModel.deleteTrack(track) },
-                                )
+                        if (downloadedTracks.isEmpty()) {
+                            EmptyControlTab(
+                                title = stringResource(R.string.dl_empty_title),
+                                subtitle = stringResource(R.string.dl_empty_hint),
+                                accentColor = accentColor,
+                            )
+                        } else {
+                            LazyColumn(
+                                contentPadding = PaddingValues(vertical = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                items(downloadedTracks, key = { it.id }) { track ->
+                                    val isPlayingThis = playbackState.isPlaying &&
+                                        playbackState.current?.title.equals(track.title, ignoreCase = true) &&
+                                        playbackState.current?.artist.equals(track.artist, ignoreCase = true)
+
+                                    DownloadedControlCard(
+                                        track = track,
+                                        isPlaying = isPlayingThis,
+                                        cardColor = cardColor,
+                                        accentColor = accentColor,
+                                        onPlay = { viewModel.playTrack(track, downloadedTracks) },
+                                        onDelete = { viewModel.deleteTrack(track) },
+                                    )
+                                }
                             }
                         }
                     }

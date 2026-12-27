@@ -1822,7 +1822,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.16s ease;
   }
 
   .wrapped-album-art {
@@ -2021,7 +2021,7 @@
     height: 100%;
     position: relative;
     transform-style: preserve-3d;
-    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.21s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .wrapped-3d-face {
