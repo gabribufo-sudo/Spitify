@@ -622,7 +622,6 @@ fun MainShell(
 
     if (showAccountMenu) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val liquidGlass = LocalLiquidGlass.current
         val dismissSheet: (afterClose: (() -> Unit)?) -> Unit = { afterClose ->
             scope.launch {
                 runCatching { sheetState.hide() }
@@ -645,18 +644,9 @@ fun MainShell(
             onDismissRequest = { dismissSheet(null) },
             sheetState = sheetState,
             shape = bottomSheetShape,
-            containerColor = if (liquidGlass) {
-                liquidGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f))
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
             dragHandle = null,
-            modifier = Modifier.liquidGlassChrome(
-                bottomSheetShape,
-                liquidGlass,
-                LiquidGlassPreset.ModalSheet,
-            ),
         ) {
             var sheetContentVisible by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { sheetContentVisible = true }
@@ -724,80 +714,12 @@ fun MainShell(
                         }
                     }
 
-                    // 1. Il tuo Spitify Wrapped — directly ABOVE Impostazioni
-                    Surface(
-                        onClick = { dismissSheet { onOpenWrapped() } },
-                        shape = RoundedCornerShape(22.dp),
-                        color = Color.Transparent,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                brush = Brush.linearGradient(
-                                    listOf(
-                                        Color(0xFF1DB954).copy(alpha = 0.28f),
-                                        Color(0xFFFF2E93).copy(alpha = 0.26f),
-                                        Color(0xFF7C3AED).copy(alpha = 0.28f),
-                                    ),
-                                ),
-                                shape = RoundedCornerShape(22.dp),
-                            ),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(Color(0xFF1DB954), Color(0xFFFF2E93), Color(0xFFFFD23F)),
-                                        ),
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    Icons.Rounded.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(21.dp),
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    "Il tuo Spitify Wrapped",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.ExtraBold,
-                                )
-                                Text(
-                                    "Storie 2026, Mood for you e Top brani",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color(0xFFFF2E93),
-                            ) {
-                                Text(
-                                    "2026",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Black,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                )
-                            }
-                        }
-                    }
-
                     Column(verticalArrangement = Arrangement.spacedBy(com.gabribu.spitify.ui.common.GroupGap)) {
-                        // 2. Impostazioni
+                        // 1. Impostazioni
                         Surface(
                             onClick = { dismissSheet { onOpenSettings() } },
                             shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.TOP),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (liquidGlass) 0.72f else 1f),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -826,11 +748,11 @@ fun MainShell(
                             }
                         }
 
-                        // 3. Jam
+                        // 2. Jam
                         Surface(
                             onClick = { dismissSheet { showJamSheet = true } },
                             shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.MIDDLE),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (liquidGlass) 0.72f else 1f),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -859,11 +781,11 @@ fun MainShell(
                             }
                         }
 
-                        // 4. Listening stats
+                        // 3. Listening stats
                         Surface(
                             onClick = { dismissSheet { onOpenListeningStats() } },
                             shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.MIDDLE),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (liquidGlass) 0.72f else 1f),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -892,7 +814,7 @@ fun MainShell(
                             }
                         }
 
-                        // 5. Cast
+                        // 4. Cast
                         Surface(
                             onClick = {
                                 dismissSheet {
@@ -901,7 +823,7 @@ fun MainShell(
                                 }
                             },
                             shape = com.gabribu.spitify.ui.common.groupShape(com.gabribu.spitify.ui.common.GroupPosition.BOTTOM),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (liquidGlass) 0.72f else 1f),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -1334,116 +1256,6 @@ private fun JoinSupportDialog(
                             )
                             Text(
                                 text = "spitify-website.vercel.app",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
-                }
-
-                // Telegram
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            openOfficialUrl(context, "https://t.me/spitify_official")
-                            onDismiss()
-                        },
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Send,
-                                    contentDescription = "Telegram",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Telegram",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "Unisciti al canale ufficiale Telegram",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
-                }
-
-                // Discord
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            openOfficialUrl(context, "https://discord.gg/spitify")
-                            onDismiss()
-                        },
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = com.gabribu.spitify.ui.settings.SettingsServiceGlyphs.Discord,
-                                    contentDescription = "Discord",
-                                    tint = MaterialTheme.colorScheme.tertiary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Discord",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "Entra nel server ufficiale Discord",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

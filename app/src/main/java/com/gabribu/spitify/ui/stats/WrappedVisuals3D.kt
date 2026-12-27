@@ -191,6 +191,23 @@ internal fun WrappedThermalGrainBackdrop(
     }
     val blobPaint = remember { AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG) }
     val shaderMatrix = remember { Matrix() }
+    val wavePath = remember { Path() }
+    val topWaveBrush = remember(topColors) {
+        val c0 = topColors.getOrElse(0) { WrappedCyan }
+        val c1 = topColors.getOrElse(1) { WrappedPink }
+        val c2 = topColors.getOrElse(2) { c0 }
+        Brush.horizontalGradient(
+            listOf(c0.copy(alpha = 0.42f), c1.copy(alpha = 0.36f), c2.copy(alpha = 0.42f)),
+        )
+    }
+    val bottomWaveBrush = remember(bottomColors) {
+        val c0 = bottomColors.getOrElse(0) { WrappedPink }
+        val c1 = bottomColors.getOrElse(1) { WrappedYellow }
+        val c2 = bottomColors.getOrElse(2) { c0 }
+        Brush.horizontalGradient(
+            listOf(c0.copy(alpha = 0.44f), c1.copy(alpha = 0.34f), c2.copy(alpha = 0.44f)),
+        )
+    }
 
     Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
@@ -221,6 +238,45 @@ internal fun WrappedThermalGrainBackdrop(
             blobPaint.shader = blobShaders[i]
             blobPaint.alpha = (if (intensifyWaves) 232 else 160).coerceIn(0, 255)
             native.drawRect(0f, 0f, w, h, blobPaint)
+        }
+
+        // Soft top & bottom neon thermal wave ribbons vibrating fluidly to the beat
+        val waveAlpha = if (intensifyWaves) (0.55f + 0.35f * beat) else (0.32f + 0.20f * beat)
+        val steps = 20
+        val dx = w / steps
+        for (layer in 0 until 2) {
+            val amp = h * (0.022f + layer * 0.012f) * (0.65f + beat * 0.75f)
+            val freq = 2.0f + layer * 0.85f
+            val spd = (if (layer == 0) 1.35f else -1.05f) * phase + slideSeed * 0.9f
+            val baseTop = h * (0.095f + layer * 0.045f + beat * 0.018f)
+            wavePath.rewind()
+            wavePath.moveTo(0f, 0f)
+            wavePath.lineTo(0f, baseTop)
+            for (s in 0..steps) {
+                val x = s * dx
+                val norm = s.toFloat() / steps
+                val y = baseTop + sin((norm * PI * freq + spd)).toFloat() * amp +
+                    cos((norm * PI * (freq * 0.65f) - spd * 0.8f)).toFloat() * (amp * 0.45f)
+                wavePath.lineTo(x, y)
+            }
+            wavePath.lineTo(w, 0f)
+            wavePath.close()
+            drawPath(wavePath, brush = topWaveBrush, alpha = waveAlpha * (if (layer == 0) 0.58f else 0.32f))
+
+            val baseBottom = h * (0.905f - layer * 0.045f - beat * 0.018f)
+            wavePath.rewind()
+            wavePath.moveTo(0f, h)
+            wavePath.lineTo(0f, baseBottom)
+            for (s in 0..steps) {
+                val x = s * dx
+                val norm = s.toFloat() / steps
+                val y = baseBottom - sin((norm * PI * freq - spd * 1.1f)).toFloat() * amp -
+                    cos((norm * PI * (freq * 0.7f) + spd * 0.7f)).toFloat() * (amp * 0.45f)
+                wavePath.lineTo(x, y)
+            }
+            wavePath.lineTo(w, h)
+            wavePath.close()
+            drawPath(wavePath, brush = bottomWaveBrush, alpha = waveAlpha * (if (layer == 0) 0.58f else 0.32f))
         }
 
         // Single GPU draw call for analog film grain
@@ -595,74 +651,6 @@ internal fun ChromeHeart3DCanvas(
                 )
             }
         }
-    }
-}
-
-/**
- * Dual side-mounted acoustic speakers whose woofer cones, dust caps, and bass shockwave
- * rings pulse physically to the music beat on selected high-energy Wrapped slides.
- */
-@Composable
-internal fun DualPulsingSpeakersCanvas(
-    beatProvider: () -> Float,
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier = modifier) {
-        val beat = beatProvider().coerceIn(0f, 1f)
-        val w = size.width
-        val h = size.height
-        val cabW = (w * 0.145f).coerceIn(38.dp.toPx(), 78.dp.toPx())
-        val cabH = (h * 0.25f).coerceIn(112.dp.toPx(), 200.dp.toPx())
-        val cy = h * 0.50f
-        val topY = cy - cabH * 0.5f
-        val pump = 1f + beat * 0.11f
-
-        fun drawSpeaker(cx: Float, leftSide: Boolean) {
-            val left = cx - cabW * 0.5f
-            val jitter = if (leftSide) -beat * 3.dp.toPx() else beat * 3.dp.toPx()
-            val x = left + jitter
-            // Bass shockwave ring radiating toward center on downbeats
-            if (beat > 0.22f) {
-                drawCircle(
-                    color = tint.copy(alpha = (beat - 0.2f) * 0.30f),
-                    radius = cabW * (0.62f + beat * 0.55f),
-                    center = Offset(x + cabW * 0.5f, topY + cabH * 0.64f),
-                    style = Stroke(width = 2.dp.toPx()),
-                )
-            }
-            // Sleek dark metallic speaker enclosure
-            drawRoundRect(
-                color = Color(0xCC11131A),
-                topLeft = Offset(x, topY),
-                size = Size(cabW, cabH),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx()),
-            )
-            drawRoundRect(
-                color = Color.White.copy(alpha = 0.22f + beat * 0.24f),
-                topLeft = Offset(x, topY),
-                size = Size(cabW, cabH),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx(), 16.dp.toPx()),
-                style = Stroke(width = 1.2.dp.toPx()),
-            )
-            // Upper tweeter cone
-            val twCenter = Offset(x + cabW * 0.5f, topY + cabH * 0.26f)
-            val twR = cabW * 0.22f * (1f + beat * 0.05f)
-            drawCircle(Color(0xFF0A0C12), radius = twR * 1.18f, center = twCenter)
-            drawCircle(tint.copy(alpha = 0.55f + beat * 0.4f), radius = twR, center = twCenter, style = Stroke(1.8.dp.toPx()))
-            drawCircle(Color(0xFF283044), radius = twR * 0.48f, center = twCenter)
-
-            // Main lower woofer cone physically pumping with the music
-            val wfCenter = Offset(x + cabW * 0.5f, topY + cabH * 0.66f)
-            val wfR = cabW * 0.34f * pump
-            drawCircle(Color(0xFF080A0F), radius = cabW * 0.40f, center = wfCenter)
-            drawCircle(tint.copy(alpha = 0.65f + beat * 0.35f), radius = wfR, center = wfCenter, style = Stroke(2.6.dp.toPx()))
-            drawCircle(Color(0xFF1F2636), radius = wfR * 0.72f, center = wfCenter)
-            drawCircle(Color.White.copy(alpha = 0.16f + beat * 0.25f), radius = wfR * 0.34f, center = wfCenter)
-        }
-
-        drawSpeaker(cx = cabW * 0.32f, leftSide = true)
-        drawSpeaker(cx = w - cabW * 0.32f, leftSide = false)
     }
 }
 

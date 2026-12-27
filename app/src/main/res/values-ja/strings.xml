@@ -864,7 +864,7 @@
     <string name="set_cat_data">データとストレージ</string>
     <string name="set_cat_data_sub">バックアップと復元、キャッシュクリア、CSV履歴、データのリセット</string>
     <string name="set_cat_about">概要とシステム</string>
-    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
+    <string name="set_cat_about_sub">Version &amp; Website</string>
     <string name="set_dlq_suffix">ロスレスと YouTube</string>
     <string name="set_battery_restricted">制限付き • タップして Samsung Device Care / スリープ状態のアプリを免除します</string>
     <string name="set_clarity_bypass">明瞭空間バイパス</string>

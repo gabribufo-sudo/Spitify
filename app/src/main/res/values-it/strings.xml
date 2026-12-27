@@ -994,7 +994,7 @@
     <string name="set_cat_data">Dati e spazio</string>
     <string name="set_cat_data_sub">Backup e ripristino, svuota cache, cronologia CSV, reimposta dati</string>
     <string name="set_cat_about">Informazioni e sistema</string>
-    <string name="set_cat_about_sub">Versione, Sito Web, Telegram e Discord</string>
+    <string name="set_cat_about_sub">Versione e Sito Web</string>
     <string name="set_dlq_suffix">Lossless e YouTube</string>
     <string name="set_battery_restricted">Limitata • tocca per escluderla da Samsung Device Care / app in sospensione</string>
     <string name="set_clarity_bypass">Bypass spaziale Clarity</string>

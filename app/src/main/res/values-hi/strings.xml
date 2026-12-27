@@ -868,7 +868,7 @@
     <string name="set_cat_data">डेटा एवं भंडारण</string>
     <string name="set_cat_data_sub">बैकअप और पुनर्स्थापना, कैश साफ़ करना, सीएसवी इतिहास, डेटा रीसेट करें</string>
     <string name="set_cat_about">और सिस्टम के बारे में</string>
-    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
+    <string name="set_cat_about_sub">Version &amp; Website</string>
     <string name="set_dlq_suffix">दोषरहित और यूट्यूब</string>
     <string name="set_battery_restricted">प्रतिबंधित • सैमसंग डिवाइस केयर/स्लीपिंग ऐप्स से छूट पाने के लिए टैप करें</string>
     <string name="set_clarity_bypass">स्पष्टता स्थानिक बाईपास</string>

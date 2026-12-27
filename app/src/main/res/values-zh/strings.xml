@@ -867,7 +867,7 @@
     <string name="set_cat_data">数据与存储</string>
     <string name="set_cat_data_sub">备份和恢复、缓存清除、CSV历史记录、重置数据</string>
     <string name="set_cat_about">关于与系统</string>
-    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
+    <string name="set_cat_about_sub">Version &amp; Website</string>
     <string name="set_dlq_suffix">无损和 YouTube</string>
     <string name="set_battery_restricted">受限 • 点击即可免除 Samsung Device Care/睡眠应用程序</string>
     <string name="set_clarity_bypass">清晰度空间旁路</string>

@@ -714,6 +714,54 @@ export function drawThermalBackdropAndParticles(
     ctx.fillRect(-1.5, -1.5, 3, 3);
     ctx.restore();
   }
+  // Soft top & bottom neon thermal waves vibrating fluidly to the music beat
+  const waveAlpha = (intensifyWaves ? 0.42 : 0.24) * (0.75 + 0.45 * beat);
+  const topGrad = ctx.createLinearGradient(0, 0, w, 0);
+  topGrad.addColorStop(0, hexToRgba(top[0] ?? "#00E5FF", waveAlpha));
+  topGrad.addColorStop(0.5, hexToRgba(top[1] ?? "#FF2E93", waveAlpha * 0.85));
+  topGrad.addColorStop(1, hexToRgba(top[2] ?? top[0] ?? "#00E5FF", waveAlpha));
+  const botGrad = ctx.createLinearGradient(0, 0, w, 0);
+  botGrad.addColorStop(0, hexToRgba(bottom[0] ?? "#FF2E93", waveAlpha));
+  botGrad.addColorStop(0.5, hexToRgba(bottom[1] ?? "#FFD600", waveAlpha * 0.80));
+  botGrad.addColorStop(1, hexToRgba(bottom[2] ?? bottom[0] ?? "#FF2E93", waveAlpha));
+  const steps = 24;
+  const dx = w / steps;
+  for (let layer = 0; layer < 2; layer++) {
+    const amp = h * (0.022 + layer * 0.012) * (0.65 + beat * 0.75);
+    const freq = 2.0 + layer * 0.85;
+    const spd = (layer === 0 ? 1.35 : -1.05) * phase + slideIndex * 0.9;
+    const baseTop = h * (0.095 + layer * 0.045 + beat * 0.018);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, baseTop);
+    for (let s = 0; s <= steps; s++) {
+      const norm = s / steps;
+      const y = baseTop + Math.sin(norm * Math.PI * freq + spd) * amp +
+        Math.cos(norm * Math.PI * freq * 0.65 - spd * 0.8) * amp * 0.45;
+      ctx.lineTo(s * dx, y);
+    }
+    ctx.lineTo(w, 0);
+    ctx.closePath();
+    ctx.fillStyle = topGrad;
+    ctx.globalAlpha = layer === 0 ? 0.58 : 0.32;
+    ctx.fill();
+
+    const baseBot = h * (0.905 - layer * 0.045 - beat * 0.018);
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(0, baseBot);
+    for (let s = 0; s <= steps; s++) {
+      const norm = s / steps;
+      const y = baseBot - Math.sin(norm * Math.PI * freq - spd * 1.1) * amp -
+        Math.cos(norm * Math.PI * freq * 0.7 + spd * 0.7) * amp * 0.45;
+      ctx.lineTo(s * dx, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fillStyle = botGrad;
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   const pattern = getGrainPattern(ctx);
   if (pattern) {
     ctx.fillStyle = pattern;

@@ -853,15 +853,6 @@ fun SpitifyWrappedScreen(
             } else if (!showReplayHub && currentIndex == 9) {
                 WarpSpeedBeamsCanvas(warpProvider = { warpPhase.floatValue })
             }
-            // Dual pulsing side speakers EXCLUSIVELY on Minuti & Generi (2), Top 5 Brani (4),
-            // Macchina del tempo (9), and Wrapped Party (11).
-            if (!showReplayHub && currentIndex in setOf(2, 4, 9, 11)) {
-                DualPulsingSpeakersCanvas(
-                    beatProvider = { beatPulse.floatValue },
-                    tint = topWaveColors.first(),
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
         }
 
         if (state.loading) {

@@ -1698,8 +1698,6 @@
             </p>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
               <button class="btn-primary" onclick={() => void openExternal("https://spitify-website.vercel.app/")}>Sito Web</button>
-              <button class="btn-glass" onclick={() => void openExternal("https://t.me/spitify_official")}>Telegram</button>
-              <button class="btn-glass" onclick={() => void openExternal("https://discord.gg/spitify")}>Discord</button>
             </div>
           </div>
         {/if}

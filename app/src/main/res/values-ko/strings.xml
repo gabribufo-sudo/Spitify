@@ -864,7 +864,7 @@
     <string name="set_cat_data">데이터 및 스토리지</string>
     <string name="set_cat_data_sub">백업 및 복원, 캐시 삭제, CSV 기록, 데이터 재설정</string>
     <string name="set_cat_about">소개 및 시스템</string>
-    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
+    <string name="set_cat_about_sub">Version &amp; Website</string>
     <string name="set_dlq_suffix">무손실 및 YouTube</string>
     <string name="set_battery_restricted">제한됨 • Samsung Device Care/잠자기 앱에서 제외하려면 탭하세요.</string>
     <string name="set_clarity_bypass">선명도 공간 우회</string>

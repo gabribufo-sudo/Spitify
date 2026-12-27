@@ -392,7 +392,7 @@ enum class SettingsTab(
         titleRes = R.string.set_cat_about,
         subtitleRes = R.string.set_cat_about_sub,
         title = "About",
-        subtitle = "Version info, Sito Web, Telegram, Discord",
+        subtitle = "Version info, Sito Web",
         icon = Icons.Rounded.Info,
     ),
     LYRICS(
@@ -2984,54 +2984,22 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_about))
-                    SettingsGroup(rowCount = 3) { index, position ->
-                        when (index) {
-                            0 -> SettingsActionCard(
-                                icon = Icons.Rounded.Language,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = "Sito Web",
-                                subtitle = "spitify-website.vercel.app",
-                                onClick = {
-                                    val websiteIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://spitify-website.vercel.app/"))
-                                    if (!startActivitySafely(context, websiteIntent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_website))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.official_website"),
-                            )
-                            1 -> SettingsActionCard(
-                                icon = Icons.AutoMirrored.Rounded.Send,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = "Telegram",
-                                subtitle = "Unisciti al canale ufficiale Telegram",
-                                onClick = {
-                                    val telegramIntent = Intent(Intent.ACTION_VIEW, Uri.parse(LINK_TELEGRAM))
-                                    if (!startActivitySafely(context, telegramIntent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.telegram"),
-                            )
-                            2 -> SettingsActionCard(
-                                icon = SettingsServiceGlyphs.Discord,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = "Discord",
-                                subtitle = "Entra nel server ufficiale Discord",
-                                onClick = {
-                                    val discordIntent = Intent(Intent.ACTION_VIEW, Uri.parse(LINK_DISCORD))
-                                    if (!startActivitySafely(context, discordIntent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.discord"),
-                            )
-                        }
+                    SettingsGroup(rowCount = 1) { _, position ->
+                        SettingsActionCard(
+                            icon = Icons.Rounded.Language,
+                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            title = "Sito Web",
+                            subtitle = "spitify-website.vercel.app",
+                            onClick = {
+                                val websiteIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://spitify-website.vercel.app/"))
+                                if (!startActivitySafely(context, websiteIntent)) {
+                                    viewModel.showToast(context.getString(R.string.toast_no_browser_website))
+                                }
+                            },
+                            position = position,
+                            isHighlighted = (highlightedSettingId == "about.official_website"),
+                        )
                     }
                     Spacer(Modifier.height(4.dp))
                     SettingsGroup(rowCount = 1) { _, position ->
@@ -4132,8 +4100,6 @@ fun SettingsScreen(
     }
 }
 
-private const val LINK_TELEGRAM = "https://t.me/spitify_official"
-private const val LINK_DISCORD = "https://discord.gg/spitify"
 
 
 

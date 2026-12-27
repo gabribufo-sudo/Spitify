@@ -864,7 +864,7 @@
     <string name="set_cat_data">Data &amp; Penyimpanan</string>
     <string name="set_cat_data_sub">Pencadangan &amp; Pemulihan, Pembersihan cache, riwayat CSV, Reset data</string>
     <string name="set_cat_about">Tentang &amp; Sistem</string>
-    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
+    <string name="set_cat_about_sub">Version &amp; Website</string>
     <string name="set_dlq_suffix">Tanpa Rugi &amp; YouTube</string>
     <string name="set_battery_restricted">Dibatasi • Ketuk untuk mengecualikan dari Samsung Device Care / aplikasi tidur</string>
     <string name="set_clarity_bypass">Bypass Spasial Kejelasan</string>

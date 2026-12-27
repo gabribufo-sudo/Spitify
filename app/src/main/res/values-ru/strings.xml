@@ -864,7 +864,7 @@
     <string name="set_cat_data">Данные и хранение</string>
     <string name="set_cat_data_sub">Резервное копирование и восстановление, очистка кэша, история CSV, сброс данных</string>
     <string name="set_cat_about">О системе и системе</string>
-    <string name="set_cat_about_sub">Version, Website, Telegram &amp; Discord</string>
+    <string name="set_cat_about_sub">Version &amp; Website</string>
     <string name="set_dlq_suffix">Без потерь и YouTube</string>
     <string name="set_battery_restricted">Ограничено • Нажмите, чтобы освободить от Samsung Device Care/спящих приложений.</string>
     <string name="set_clarity_bypass">Пространственный обход ясности</string>
