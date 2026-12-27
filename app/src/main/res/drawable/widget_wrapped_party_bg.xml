@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spitify Wrapped & Party 2x2: 3D Ultra-Liquid Glass + neon thermal backdrop -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer neon thermal + specular rim -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="28dp" />
+            <gradient
+                android:angle="315"
+                android:startColor="#CC00E5FF"
+                android:centerColor="#AAFF2E93"
+                android:endColor="#CCFFD23F" />
+        </shape>
+    </item>
+    <!-- Translucent 3D Liquid Glass thermal body -->
+    <item android:left="1.4dp" android:top="1.4dp" android:right="1.4dp" android:bottom="1.6dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="26.6dp" />
+            <gradient
+                android:angle="315"
+                android:startColor="#F0161B38"
+                android:centerColor="#EC3B1D8E"
+                android:endColor="#F06B174D" />
+        </shape>
+    </item>
+    <!-- Top glass dome specular reflection -->
+    <item android:left="10dp" android:top="2dp" android:right="10dp" android:bottom="96dp">
+        <shape android:shape="rectangle">
+            <corners android:topLeftRadius="22dp" android:topRightRadius="22dp" android:bottomLeftRadius="44dp" android:bottomRightRadius="44dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#44FFFFFF"
+                android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

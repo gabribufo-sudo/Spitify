@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.MusicNote
@@ -93,58 +92,32 @@ internal fun HomeWrappedHub(
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // 2-column feature grid
+        // 2 side-by-side pills: Wrapped Party + Top brani {anno}
         item(key = "wrapped_hub_grid") {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .adaptiveContentWidth(maxWidth = 840.dp)
                     .safeHorizontalContentPadding()
                     .padding(horizontal = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    WrappedHubTile(
-                        title = stringResource(R.string.wrapped_hub_card_year, year),
-                        icon = Icons.Rounded.GraphicEq,
-                        accent = WrappedCyan,
-                        glassEnabled = glassEnabled,
-                        onClick = onOpenWrapped,
-                        modifier = Modifier.weight(1f),
-                    )
-                    WrappedHubTile(
-                        title = stringResource(R.string.wrapped_hub_party),
-                        icon = Icons.Rounded.Group,
-                        accent = WrappedViolet,
-                        glassEnabled = glassEnabled,
-                        onClick = onOpenJam,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    WrappedHubTile(
-                        title = stringResource(R.string.wrapped_hub_top_songs, year),
-                        icon = Icons.Rounded.PlayArrow,
-                        accent = WrappedPink,
-                        glassEnabled = glassEnabled,
-                        onClick = onPlayTopList,
-                        modifier = Modifier.weight(1f),
-                    )
-                    WrappedHubTile(
-                        title = stringResource(R.string.wrapped_hub_in_music, year),
-                        icon = Icons.Rounded.AutoGraph,
-                        accent = WrappedYellow,
-                        glassEnabled = glassEnabled,
-                        onClick = onOpenWrapped,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                WrappedHubTile(
+                    title = stringResource(R.string.wrapped_hub_party),
+                    icon = Icons.Rounded.Group,
+                    accent = WrappedViolet,
+                    glassEnabled = glassEnabled,
+                    onClick = onOpenJam,
+                    modifier = Modifier.weight(1f),
+                )
+                WrappedHubTile(
+                    title = stringResource(R.string.wrapped_hub_top_songs, year),
+                    icon = Icons.Rounded.PlayArrow,
+                    accent = WrappedPink,
+                    glassEnabled = glassEnabled,
+                    onClick = onPlayTopList,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
 

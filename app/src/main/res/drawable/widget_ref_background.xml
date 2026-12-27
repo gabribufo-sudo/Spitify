@@ -1,10 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Equal transparent gap above and below the card. 6dp keeps 44dp art whole at the 56dp min resize height. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:insetTop="6dp"
-    android:insetBottom="6dp">
-    <shape android:shape="rectangle">
-        <corners android:radius="28dp" />
-        <solid android:color="@color/widget_surface" />
-    </shape>
-</inset>
+<!-- Compact Now Playing 4x1: 3D Ultra-Liquid Glass pill with top/bottom specular rims -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="4dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#74FFFFFF"
+                android:centerColor="#20FFFFFF"
+                android:endColor="#42FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="5dp" android:right="1dp" android:bottom="5.2dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="23dp" />
+            <gradient
+                android:angle="315"
+                android:startColor="#DF22293C"
+                android:centerColor="#E6151927"
+                android:endColor="#EE0C0F1A" />
+        </shape>
+    </item>
+</layer-list>

@@ -898,13 +898,13 @@
     {/if}
 
     {#if tab === "Home"}
-      <div class="glass-panel" style="display: flex; gap: 6px; padding: 6px; margin-bottom: 16px; border-radius: 22px; overflow-x: auto; max-width: 640px;">
-        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'tutti' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "tutti")}>{t("chip_all")}</button>
-        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'musica' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "musica")}>{t("chip_music")}</button>
-        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'podcast' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "podcast")}>{t("chip_podcasts")}</button>
-        <button class="btn-glass" style="flex: 0 0 auto; padding: 0 16px; border-radius: 16px; font-weight: 800; background: {homeChip === 'amici' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "amici")}>{t("chip_friends")}</button>
+      <div class="glass-panel" style="display: flex; gap: 6px; padding: 6px; margin-bottom: 16px; border-radius: 22px; width: 100%; box-sizing: border-box;">
+        <button class="btn-glass" style="flex: 1; padding: 0 10px; border-radius: 16px; font-weight: 800; background: {homeChip === 'tutti' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "tutti")}>{t("chip_all")}</button>
+        <button class="btn-glass" style="flex: 1; padding: 0 10px; border-radius: 16px; font-weight: 800; background: {homeChip === 'musica' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "musica")}>{t("chip_music")}</button>
+        <button class="btn-glass" style="flex: 1; padding: 0 10px; border-radius: 16px; font-weight: 800; background: {homeChip === 'podcast' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "podcast")}>{t("chip_podcasts")}</button>
+        <button class="btn-glass" style="flex: 1; padding: 0 10px; border-radius: 16px; font-weight: 800; background: {homeChip === 'amici' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "amici")}>{t("chip_friends")}</button>
         <button
-          style="flex: 0 0 auto; height: 36px; padding: 0 18px; border-radius: 16px; font-weight: 900; color: #fff; cursor: pointer; border: {homeChip === 'wrapped' ? '0' : '1.5px solid transparent'}; background: {homeChip === 'wrapped' ? 'linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F)' : 'linear-gradient(#0E1018, #0E1018) padding-box, linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F) border-box'};"
+          style="flex: 1.15; height: 36px; padding: 0 12px; border-radius: 16px; font-weight: 900; color: #fff; cursor: pointer; border: {homeChip === 'wrapped' ? '0' : '1.5px solid transparent'}; background: {homeChip === 'wrapped' ? 'linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F)' : 'linear-gradient(#0E1018, #0E1018) padding-box, linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F) border-box'};"
           onclick={() => (homeChip = "wrapped")}
         >{t("chip_wrapped")}</button>
       </div>
@@ -963,17 +963,11 @@
       {:else if homeChip === "wrapped"}
         <section style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
-            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(0,229,255,0.4);" onclick={openWrappedOverlay}>
-              <strong>{t("wrapped_your_wrapped", { year: currentYear })}</strong>
-            </button>
             <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(124,58,237,0.4);" onclick={() => (showWrappedParty = true)}>
               <strong>Wrapped Party</strong>
             </button>
             <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(255,46,147,0.4);" onclick={() => { if (homePicks.length) void playFromQueue(homePicks, 0); else openWrappedOverlay(); }}>
               <strong>{t("wrapped_top_songs", { year: currentYear })}</strong>
-            </button>
-            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(255,210,63,0.4);" onclick={openWrappedOverlay}>
-              <strong>{t("wrapped_in_music", { year: currentYear })}</strong>
             </button>
           </div>
 
@@ -1691,7 +1685,6 @@
           <h2 style="margin: 0;">{t("friends_add")}</h2>
           <button class="btn-glass" onclick={() => (showAddFriendModal = false)}>✕</button>
         </div>
-        <p class="track-sub" style="margin: 0;">{t("friends_nearby")}</p>
         <input class="glass-pill" style="padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,0.06);" bind:value={friendQuery} placeholder={t("friends_search_hint")} />
         <button class="btn-primary" onclick={addFriendFromInput}>{t("friends_add")}</button>
         <button style="height: 44px; border: 0; border-radius: 999px; background: #fff; color: #000; font-weight: 900; cursor: pointer;" onclick={() => void copyMyFriendLink()}>
@@ -1705,6 +1698,8 @@
     <WrappedPartyOverlay
       year={currentYear}
       participants={partyParticipantsList()}
+      allFriends={friends.map((f) => ({ id: f.id, displayName: f.displayName, username: f.username, avatarUrl: f.avatarUrl, totalMinutes: f.totalMinutes, topArtists: f.topArtists, topTracks: f.topTracks }))}
+      onShareInviteLink={() => void copyMyFriendLink()}
       onClose={() => (showWrappedParty = false)}
     />
   {/if}

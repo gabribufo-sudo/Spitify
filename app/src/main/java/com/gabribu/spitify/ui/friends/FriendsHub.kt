@@ -3,8 +3,6 @@ package com.gabribu.spitify.ui.friends
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -34,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.BluetoothSearching
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -42,7 +39,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
@@ -54,13 +50,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,8 +83,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.gabribu.spitify.R
 import com.gabribu.spitify.data.friends.FriendsRepository
-import com.gabribu.spitify.data.friends.NearbyFriendPeer
-import com.gabribu.spitify.data.friends.NearbyFriendsDiscovery
 import com.gabribu.spitify.data.friends.SpitifyFriendEntity
 import com.gabribu.spitify.data.friends.isWrappedPartySeason
 import com.gabribu.spitify.ui.common.ArtworkImage
@@ -110,48 +102,12 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class FriendsHubViewModel @Inject constructor(
     private val friendsRepository: FriendsRepository,
-    private val nearbyDiscovery: NearbyFriendsDiscovery,
 ) : ViewModel() {
     val friends: StateFlow<List<SpitifyFriendEntity>> = friendsRepository.friends
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
-    val nearbyPeers: StateFlow<List<NearbyFriendPeer>> = nearbyDiscovery.peers
-    val isScanningNearby: StateFlow<Boolean> = nearbyDiscovery.isScanning
-
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
-
-    private val _hasBtPermission = MutableStateFlow(nearbyDiscovery.hasBluetoothScanPermission())
-    val hasBtPermission: StateFlow<Boolean> = _hasBtPermission.asStateFlow()
-
-    fun requiredBluetoothPermissions(): Array<String> = nearbyDiscovery.requiredBluetoothPermissions()
-
-    fun refreshPermissionFlag() {
-        _hasBtPermission.value = nearbyDiscovery.hasBluetoothScanPermission()
-    }
-
-    fun startNearbyScan() {
-        refreshPermissionFlag()
-        viewModelScope.launch {
-            val self = runCatching { friendsRepository.loadSelfSnapshot() }.getOrNull()
-            nearbyDiscovery.start(
-                myUsername = self?.username ?: "spitify",
-                myDisplayName = self?.displayName ?: "Spitify",
-                myMinutes = self?.totalMinutes ?: 0L,
-            )
-        }
-    }
-
-    fun stopNearbyScan() {
-        nearbyDiscovery.stop()
-    }
-
-    fun addFromNearby(peer: NearbyFriendPeer, onAdded: (SpitifyFriendEntity) -> Unit) {
-        viewModelScope.launch {
-            val saved = friendsRepository.addFromNearby(peer)
-            onAdded(saved)
-        }
-    }
 
     fun addByQuery(query: String, onDone: (Result<SpitifyFriendEntity>) -> Unit) {
         if (_busy.value) return
@@ -171,11 +127,6 @@ class FriendsHubViewModel @Inject constructor(
 
     fun removeFriend(id: String) {
         viewModelScope.launch { friendsRepository.remove(id) }
-    }
-
-    override fun onCleared() {
-        nearbyDiscovery.stop()
-        super.onCleared()
     }
 }
 
@@ -413,7 +364,6 @@ fun AmicizieTabContent(
                             }
 
                             if (selectionMode) {
-                                // WhatsApp-style circular checkmark badge
                                 Box(
                                     modifier = Modifier
                                         .size(26.dp)
@@ -542,9 +492,6 @@ fun AddFriendBottomSheet(
     viewModel: FriendsHubViewModel,
     onDismiss: () -> Unit,
 ) {
-    val nearbyPeers by viewModel.nearbyPeers.collectAsStateWithLifecycle()
-    val isScanning by viewModel.isScanningNearby.collectAsStateWithLifecycle()
-    val hasBtPerm by viewModel.hasBtPermission.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -552,20 +499,8 @@ fun AddFriendBottomSheet(
     var query by rememberSaveable { mutableStateOf("") }
     var inviteLink by remember { mutableStateOf("") }
 
-    val btPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        viewModel.stopNearbyScan()
-        viewModel.startNearbyScan()
-    }
-
     LaunchedEffect(Unit) {
         inviteLink = runCatching { viewModel.buildMyInviteLink() }.getOrDefault("")
-    }
-
-    DisposableEffect(Unit) {
-        viewModel.startNearbyScan()
-        onDispose { viewModel.stopNearbyScan() }
     }
 
     ModalBottomSheet(
@@ -589,108 +524,7 @@ fun AddFriendBottomSheet(
                 fontWeight = FontWeight.Black,
             )
 
-            // 1. Nearby Spitify discovery (Wi-Fi NSD + optional Bluetooth LE)
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            Icons.Rounded.Radar,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.friends_nearby_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (isScanning) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        }
-                    }
-
-                    if (!hasBtPerm) {
-                        OutlinedButton(
-                            onClick = { btPermissionLauncher.launch(viewModel.requiredBluetoothPermissions()) },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(Icons.Rounded.BluetoothSearching, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.friends_nearby_enable_bt), fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-
-                    if (nearbyPeers.isEmpty()) {
-                        Text(
-                            text = stringResource(
-                                if (isScanning) R.string.friends_nearby_scanning else R.string.friends_nearby_none,
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        nearbyPeers.forEach { peer ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    FriendAvatar(displayName = peer.displayName, avatarUrl = null, size = 38.dp)
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.friends_nearby_banner),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        Text(
-                                            text = "${peer.displayName} (@${peer.username})",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Button(
-                                        onClick = {
-                                            viewModel.addFromNearby(peer) { added ->
-                                                Toast.makeText(
-                                                    context,
-                                                    context.getString(R.string.friends_added_toast, added.displayName),
-                                                    Toast.LENGTH_SHORT,
-                                                ).show()
-                                            }
-                                        },
-                                        shape = RoundedCornerShape(50),
-                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                    ) {
-                                        Text(stringResource(R.string.friends_add_btn), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 2. Search by username, email or pasted invite link
+            // Search by username, email or pasted invite link
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -728,7 +562,7 @@ fun AddFriendBottomSheet(
                 }
             }
 
-            // 3. Share Friend Link (WhatsApp / system share sheet)
+            // Share Friend Link (WhatsApp / system share sheet)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

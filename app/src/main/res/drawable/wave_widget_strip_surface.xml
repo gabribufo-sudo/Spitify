@@ -1,10 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="288dp"
-    android:height="72dp"
-    android:viewportWidth="288"
-    android:viewportHeight="72">
-    <path
-        android:fillColor="#FFB52442"
-        android:pathData="M10,0H278Q288,0 288,10V62Q288,72 278,72H10Q0,72 0,62V10Q0,0 10,0" />
-</vector>
+<!-- Player Compatto 4x1 / Wave Strip: 3D Ultra-Liquid Glass pill -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="22dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#78FFFFFF"
+                android:centerColor="#22FFFFFF"
+                android:endColor="#44FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1.3dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="21dp" />
+            <gradient
+                android:angle="315"
+                android:startColor="#D82A3348"
+                android:centerColor="#E0171C2C"
+                android:endColor="#EB0D101A" />
+        </shape>
+    </item>
+    <item android:left="10dp" android:top="2dp" android:right="10dp" android:bottom="44dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="18dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#2CFFFFFF"
+                android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

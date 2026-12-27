@@ -74,17 +74,11 @@ class FriendsRepository @Inject constructor(
         return entity
     }
 
-    suspend fun addFromNearby(peer: NearbyFriendPeer): SpitifyFriendEntity {
-        val entity = SpitifyFriendEntity(
-            id = peer.id,
-            username = peer.username,
-            displayName = peer.displayName,
-            source = "nearby",
-            totalMinutes = peer.totalMinutes,
-            addedAtMillis = System.currentTimeMillis(),
-        )
-        friendDao.upsert(entity)
-        return entity
+    suspend fun setSelfDisplayName(name: String) {
+        val clean = name.trim()
+        if (clean.isNotEmpty()) {
+            settingsPreferences.setJamDisplayName(clean)
+        }
     }
 
     /**

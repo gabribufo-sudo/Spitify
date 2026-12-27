@@ -507,16 +507,16 @@ internal fun PinnedChipsBar(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 0.dp, vertical = 6.dp),
     ) {
-        LazyRow(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                .padding(horizontal = 4.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            item(key = "chip_all") {
+            run {
                 val bg by androidx.compose.animation.animateColorAsState(
                     if (isAllSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
                     label = "allBg",
@@ -529,14 +529,14 @@ internal fun PinnedChipsBar(
                     onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChipClick(null) },
                     shape = RoundedCornerShape(16.dp),
                     color = bg,
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.weight(0.86f).height(36.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)) {
-                        Text(stringResource(R.string.home_chip_all), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                        Text(stringResource(R.string.home_chip_all), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp), fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
-            item(key = "chip_music") {
+            run {
                 val bg by androidx.compose.animation.animateColorAsState(
                     if (isMusicSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
                     label = "musicBg",
@@ -549,14 +549,14 @@ internal fun PinnedChipsBar(
                     onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChipClick(musicChip) },
                     shape = RoundedCornerShape(16.dp),
                     color = bg,
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.weight(1f).height(36.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)) {
-                        Text(stringResource(R.string.home_chip_music), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isMusicSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                        Text(stringResource(R.string.home_chip_music), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp), fontWeight = if (isMusicSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
-            item(key = "chip_podcasts") {
+            run {
                 val bg by androidx.compose.animation.animateColorAsState(
                     if (isPodcastsSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
                     label = "podBg",
@@ -569,14 +569,14 @@ internal fun PinnedChipsBar(
                     onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onChipClick(podcastsChip) },
                     shape = RoundedCornerShape(16.dp),
                     color = bg,
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.weight(1.06f).height(36.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)) {
-                        Text(stringResource(R.string.home_chip_podcasts), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isPodcastsSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                        Text(stringResource(R.string.home_chip_podcasts), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp), fontWeight = if (isPodcastsSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
-            item(key = "chip_friends") {
+            run {
                 val bg by androidx.compose.animation.animateColorAsState(
                     if (isFriendsSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
                     label = "friendsBg",
@@ -589,44 +589,45 @@ internal fun PinnedChipsBar(
                     onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onFriendsClick() },
                     shape = RoundedCornerShape(16.dp),
                     color = bg,
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.weight(0.94f).height(36.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp)) {
-                        Text(stringResource(R.string.home_chip_friends), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), fontWeight = if (isFriendsSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1)
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
+                        Text(stringResource(R.string.home_chip_friends), style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp), fontWeight = if (isFriendsSelected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
             // Wrapped: dark translucent interior + ONLY 1.5dp fluo gradient border when inactive;
             // completely filled with fluo gradient when active.
-            item(key = "chip_wrapped") {
-                Box(
-                    modifier = Modifier
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .then(
-                            if (isWrappedSelected) {
-                                Modifier.background(brush = wrappedFluoBrush)
-                            } else {
-                                Modifier
-                                    .background(androidx.compose.ui.graphics.Color(0xFF0E1018).copy(alpha = 0.62f))
-                                    .border(width = 1.5.dp, brush = wrappedFluoBrush, shape = RoundedCornerShape(16.dp))
-                            },
-                        )
-                        .clickable {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onWrappedClick()
-                        }
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_chip_wrapped),
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                        fontWeight = FontWeight.Black,
-                        color = androidx.compose.ui.graphics.Color.White,
-                        maxLines = 1,
+            Box(
+                modifier = Modifier
+                    .weight(1.16f)
+                    .height(36.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .then(
+                        if (isWrappedSelected) {
+                            Modifier.background(brush = wrappedFluoBrush)
+                        } else {
+                            Modifier
+                                .background(androidx.compose.ui.graphics.Color(0xFF0E1018).copy(alpha = 0.62f))
+                                .border(width = 1.5.dp, brush = wrappedFluoBrush, shape = RoundedCornerShape(16.dp))
+                        },
                     )
-                }
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onWrappedClick()
+                    }
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_chip_wrapped),
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                    fontWeight = FontWeight.Black,
+                    color = androidx.compose.ui.graphics.Color.White,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

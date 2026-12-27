@@ -363,6 +363,14 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 }
                 return
             }
+            com.gabribu.spitify.widget.WrappedPartyWidgetReceiver.TARGET_WRAPPED -> {
+                runCatching { appRouteNavigator.get().navigateTo(Screen.SpitifyWrapped.route) }
+                return
+            }
+            com.gabribu.spitify.widget.WrappedPartyWidgetReceiver.TARGET_WRAPPED_PARTY -> {
+                runCatching { appRouteNavigator.get().navigateTo(Screen.WrappedParty.createRoute()) }
+                return
+            }
         }
         if (intent.action == com.gabribu.spitify.widget.wave.WaveWidgetNavigation.ACTION_OPEN_NOW_PLAYING) {
             com.gabribu.spitify.widget.wave.WaveWidgetNavigation.requestOpen()

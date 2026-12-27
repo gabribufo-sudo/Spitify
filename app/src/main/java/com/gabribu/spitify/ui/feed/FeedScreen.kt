@@ -777,7 +777,7 @@ fun FeedScreen(
                         topBarHeightDp = listTopInset,
                         musicTracks = hubTracks,
                         onOpenWrapped = onOpenWrapped,
-                        onOpenJam = onOpenJam,
+                        onOpenJam = { onOpenWrappedParty(emptyList()) },
                         onPlayTrack = { track, queue ->
                             viewModel.playTracksQueue(queue, queue.indexOf(track).coerceAtLeast(0), "Wrapped")
                         },

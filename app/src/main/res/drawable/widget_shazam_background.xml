@@ -1,10 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shazam widget background with Liquid Glass styling - inset for equal vertical spacing -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:insetTop="6dp"
-    android:insetBottom="6dp">
-    <shape android:shape="rectangle">
-        <corners android:radius="28dp" />
-        <solid android:color="@color/widget_surface" />
-    </shape>
-</inset>
+<!-- 3D Ultra-Liquid Glass dark obsidian surface with upper specular reflection and lower caustic rim -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer depth shadow edge -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="28dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#70FFFFFF"
+                android:centerColor="#1EFFFFFF"
+                android:endColor="#4888D8FF" />
+        </shape>
+    </item>
+    <!-- Translucent 3D Liquid Glass body -->
+    <item android:left="1.2dp" android:top="1.2dp" android:right="1.2dp" android:bottom="1.4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="26.8dp" />
+            <gradient
+                android:angle="315"
+                android:startColor="#E61C2438"
+                android:centerColor="#EB121626"
+                android:endColor="#F00B0D18" />
+        </shape>
+    </item>
+    <!-- Top specular glass dome reflection -->
+    <item android:left="10dp" android:top="2dp" android:right="10dp" android:bottom="96dp">
+        <shape android:shape="rectangle">
+            <corners android:topLeftRadius="22dp" android:topRightRadius="22dp" android:bottomLeftRadius="40dp" android:bottomRightRadius="40dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#34FFFFFF"
+                android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>
