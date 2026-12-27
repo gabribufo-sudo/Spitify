@@ -1,8 +1,9 @@
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { spitifyDevApiPlugin } from "./dev-api.mjs";
 
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [svelte(), spitifyDevApiPlugin()],
   clearScreen: false,
   server: {
     host: "127.0.0.1",

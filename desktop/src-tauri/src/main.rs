@@ -8,9 +8,15 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, State};
 
 const MUSIC_API: &str = "https://music.youtube.com/youtubei/v1";
+const YT_WWW_API: &str = "https://www.youtube.com/youtubei/v1";
 const API_KEY: &str = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30";
+const VR_API_KEY: &str = "AIzaSyD-p045F_WzU-vA_YgX20SCx4KAo";
+const VISIONOS_API_KEY: &str = "AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc";
 const CLIENT_VERSION: &str = "1.20260707.12.00";
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0";
+const VR_VERSION: &str = "1.60.19";
+const VR_USER_AGENT: &str = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip";
+const VISIONOS_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const DESKTOP_WS_PORT: u16 = 8767;
@@ -146,7 +152,7 @@ struct DesktopRemoteInner {
     server_ready: bool,
     server_error: Option<String>,
     proxy_port: u16,
-    proxy_streams: HashMap<String, (String, String)>,
+    proxy_streams: HashMap<String, (String, String, String)>,
 }
 
 #[derive(Clone)]
@@ -182,7 +188,7 @@ impl DesktopRemoteHub {
         self.inner.lock().unwrap().proxy_port = port;
     }
 
-    fn register_proxy_stream(&self, url: String, mime_type: String) -> Option<String> {
+    fn register_proxy_stream(&self, url: String, mime_type: String, ua: String) -> Option<String> {
         let mut g = self.inner.lock().unwrap();
         if g.proxy_port == 0 {
             return None;
@@ -191,11 +197,11 @@ impl DesktopRemoteHub {
         if g.proxy_streams.len() > 64 {
             g.proxy_streams.clear();
         }
-        g.proxy_streams.insert(id.clone(), (url, mime_type));
+        g.proxy_streams.insert(id.clone(), (url, mime_type, ua));
         Some(format!("http://127.0.0.1:{}/stream/{id}", g.proxy_port))
     }
 
-    fn resolve_proxy_stream(&self, id: &str) -> Option<(String, String)> {
+    fn resolve_proxy_stream(&self, id: &str) -> Option<(String, String, String)> {
         self.inner.lock().unwrap().proxy_streams.get(id).cloned()
     }
 
@@ -547,7 +553,7 @@ async fn handle_audio_proxy_connection(mut stream: TcpStream, hub: DesktopRemote
     }
 
     let id = path.strip_prefix("/stream/").unwrap_or_default().split('?').next().unwrap_or_default();
-    let Some((upstream_url, fallback_mime)) = hub.resolve_proxy_stream(id) else {
+    let Some((upstream_url, fallback_mime, upstream_ua)) = hub.resolve_proxy_stream(id) else {
         let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 0\r\n\r\n");
         return;
     };
@@ -573,7 +579,7 @@ async fn handle_audio_proxy_connection(mut stream: TcpStream, hub: DesktopRemote
     };
 
     let Ok(client) = reqwest::Client::builder()
-        .user_agent(USER_AGENT)
+        .user_agent(&upstream_ua)
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(15))
         .build()
@@ -811,6 +817,28 @@ async fn search_music(query: String) -> Result<Vec<Track>, String> {
     Ok(tracks)
 }
 
+async fn fetch_visitor_data() -> Option<String> {
+    let client = reqwest::Client::builder()
+        .user_agent(USER_AGENT)
+        .connect_timeout(Duration::from_secs(4))
+        .timeout(Duration::from_secs(6))
+        .build()
+        .ok()?;
+    let txt = client
+        .get("https://music.youtube.com/sw.js_data")
+        .send()
+        .await
+        .ok()?
+        .text()
+        .await
+        .ok()?;
+    let idx = txt.find("\"Cg")?;
+    let rest = &txt[idx + 1..];
+    let end = rest.find('"')?;
+    let token = &rest[..end];
+    if token.len() >= 12 { Some(token.to_string()) } else { None }
+}
+
 #[tauri::command]
 async fn resolve_stream(
     hub: State<'_, DesktopRemoteHub>,
@@ -821,74 +849,129 @@ async fn resolve_stream(
         return Err("Missing track id".to_string());
     }
 
-    let response = post_client()?
-        .post(format!("{MUSIC_API}/player?key={API_KEY}&prettyPrint=false"))
-        .header("Origin", "https://music.youtube.com")
-        .header("Referer", "https://music.youtube.com/")
-        .json(&json!({
-            "context": client_context(),
-            "videoId": video_id,
-            "contentCheckOk": true,
-            "racyCheckOk": true
-        }))
-        .send()
-        .await
-        .map_err(|error| format!("Stream request failed: {error}"))?;
+    let visitor = fetch_visitor_data().await.unwrap_or_default();
 
-    if !response.status().is_success() {
-        return Err(format!("YouTube Music returned HTTP {}", response.status()));
-    }
+    // Try VISIONOS first (returns direct un-ciphered audio/mp4 URLs), then ANDROID_VR (Quest 3).
+    let attempts = [
+        (
+            format!("{YT_WWW_API}/player?key={VISIONOS_API_KEY}&prettyPrint=false"),
+            VISIONOS_USER_AGENT,
+            "101",
+            "0.1",
+            json!({
+                "context": {
+                    "client": {
+                        "clientName": "VISIONOS",
+                        "clientVersion": "0.1",
+                        "deviceMake": "Apple",
+                        "deviceModel": "RealityDevice14,1",
+                        "osName": "visionOS",
+                        "osVersion": "1.3.21O771",
+                        "hl": "en",
+                        "gl": "US",
+                        "visitorData": visitor
+                    }
+                },
+                "videoId": video_id,
+                "contentCheckOk": true,
+                "racyCheckOk": true
+            }),
+        ),
+        (
+            format!("{YT_WWW_API}/player?key={VR_API_KEY}&prettyPrint=false"),
+            VR_USER_AGENT,
+            "28",
+            VR_VERSION,
+            json!({
+                "context": {
+                    "client": {
+                        "clientName": "ANDROID_VR",
+                        "clientVersion": VR_VERSION,
+                        "deviceMake": "Oculus",
+                        "deviceModel": "Quest 3",
+                        "osName": "Android",
+                        "osVersion": "12",
+                        "androidSdkVersion": 32,
+                        "hl": "en",
+                        "gl": "US",
+                        "visitorData": visitor
+                    }
+                },
+                "videoId": video_id,
+                "contentCheckOk": true,
+                "racyCheckOk": true
+            }),
+        ),
+    ];
 
-    let body: Value = response
-        .json()
-        .await
-        .map_err(|error| format!("Invalid player response: {error}"))?;
-
-    let formats = body
-        .pointer("/streamingData/adaptiveFormats")
-        .and_then(Value::as_array)
-        .ok_or_else(|| {
-            body.pointer("/playabilityStatus/reason")
-                .and_then(Value::as_str)
-                .unwrap_or("No playable audio format was returned")
-                .to_string()
-        })?;
-
-    let mut candidates: Vec<&Value> = formats
-        .iter()
-        .filter(|format| {
-            format
+    let mut last_err = "No direct audio URL was returned for this track".to_string();
+    for (url, ua, cid, cver, payload) in attempts {
+        let Ok(client) = reqwest::Client::builder()
+            .user_agent(ua)
+            .connect_timeout(Duration::from_secs(5))
+            .timeout(Duration::from_secs(9))
+            .build()
+        else {
+            continue;
+        };
+        let mut req = client
+            .post(&url)
+            .header("X-YouTube-Client-Name", cid)
+            .header("X-YouTube-Client-Version", cver)
+            .json(&payload);
+        if !visitor.is_empty() {
+            req = req.header("X-Goog-Visitor-Id", &visitor);
+        }
+        let Ok(resp) = req.send().await else {
+            continue;
+        };
+        if !resp.status().is_success() {
+            last_err = format!("YouTube Music returned HTTP {}", resp.status());
+            continue;
+        }
+        let Ok(body) = resp.json::<Value>().await else {
+            continue;
+        };
+        let Some(formats) = body.pointer("/streamingData/adaptiveFormats").and_then(Value::as_array) else {
+            if let Some(reason) = body.pointer("/playabilityStatus/reason").and_then(Value::as_str) {
+                last_err = reason.to_string();
+            }
+            continue;
+        };
+        let mut candidates: Vec<&Value> = formats
+            .iter()
+            .filter(|f| {
+                f.get("mimeType")
+                    .and_then(Value::as_str)
+                    .is_some_and(|m| m.starts_with("audio/"))
+                    && f.get("url").and_then(Value::as_str).is_some()
+            })
+            .collect();
+        candidates.sort_by_key(|f| {
+            let mp4 = f
                 .get("mimeType")
                 .and_then(Value::as_str)
-                .is_some_and(|mime| mime.starts_with("audio/"))
-                && format.get("url").and_then(Value::as_str).is_some()
-        })
-        .collect();
-    candidates.sort_by_key(|format| {
-        std::cmp::Reverse(
-            format
-                .get("bitrate")
-                .and_then(Value::as_u64)
-                .unwrap_or_default(),
-        )
-    });
-
-    let format = candidates
-        .first()
-        .ok_or_else(|| "No direct audio URL was returned for this track".to_string())?;
-    let raw_url = format["url"].as_str().unwrap_or_default().to_string();
-    let mime_type = format["mimeType"]
-        .as_str()
-        .unwrap_or("audio/mp4")
-        .to_string();
-    let proxied = hub
-        .inner()
-        .register_proxy_stream(raw_url.clone(), mime_type.clone())
-        .unwrap_or(raw_url);
-    Ok(Stream {
-        url: proxied,
-        mime_type,
-    })
+                .is_some_and(|m| m.contains("audio/mp4")) as u8;
+            let br = f.get("bitrate").and_then(Value::as_u64).unwrap_or_default();
+            std::cmp::Reverse((mp4, br))
+        });
+        if let Some(format) = candidates.first() {
+            let raw_url = format["url"].as_str().unwrap_or_default().to_string();
+            let mime_type = format["mimeType"]
+                .as_str()
+                .unwrap_or("audio/mp4")
+                .to_string();
+            let proxied = hub
+                .inner()
+                .register_proxy_stream(raw_url.clone(), mime_type.clone(), ua.to_string())
+                .unwrap_or(raw_url);
+            return Ok(Stream {
+                url: proxied,
+                mime_type,
+            });
+        }
+    }
+    Err(last_err)
 }
 
 #[tauri::command]

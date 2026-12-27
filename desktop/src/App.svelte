@@ -1,9 +1,12 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
-  import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "@tauri-apps/api/event";
   import "./lib/styles.css";
   import { generateQrSvgPath } from "./qr";
+  import {
+    callBackend,
+    openExternalUrl,
+    subscribeRemoteCommands,
+  } from "./lib/backend";
   import {
     DesktopAudioEngine,
     DesktopMetronomeEngine,
@@ -26,6 +29,7 @@
     album: string;
     artworkUrl?: string | null;
     localUrl?: string;
+    isOffline?: boolean;
   };
 
   type DesktopRemoteInfo = {
@@ -55,39 +59,9 @@
   };
 
   type LyricLine = { timeSec: number; text: string };
-
   type MainTab = "Home" | "Statistiche" | "Libreria" | "Metronomo";
   type SettingsTab = "Audio" | "Aspetto" | "Controllo Remoto" | "Informazioni";
-
-  const STATS_KEY = "spitify.desktop.stats.v1";
-
-  let tab = $state<MainTab>("Home");
-  let query = $state("");
-  let searchResults = $state<Track[]>([]);
-  let homePicks = $state<Track[]>([]);
-  let library = $state<Track[]>([]);
-  let queue = $state<Track[]>([]);
-  let queueIndex = $state(-1);
-  let current = $state<Track | null>(null);
-  let playing = $state(false);
-  let playhead = $state(0);
-  let duration = $state(0);
-  let volume = $state(0.85);
-  let searching = $state(false);
-  let statusBanner = $state("");
-
-  let audio: HTMLAudioElement;
-  const audioEngine = new DesktopAudioEngine();
-  const metronomeEngine = new DesktopMetronomeEngine();
-
-  // Overlays & Modals
-  let playerOpen = $state(false);
-  let showProfileSheet = $state(false);
-  let showWrapped = $state(false);
-  let showWrappedParty = $state(false);
-  const currentYear = new Date().getFullYear();
-  const isWrappedPartySeason = [12, 1, 2].includes(new Date().getMonth() + 1);
-  let homeChip = $state<"tutti" | "musica" | "podcast" | "amici" | "wrapped">("tutti");
+  type HomeChip = "tutti" | "musica" | "podcast" | "amici" | "wrapped";
 
   type DesktopFriend = {
     id: string;
@@ -99,29 +73,295 @@
     topArtists: string[];
     avatarUrl?: string | null;
   };
+
+  const STATS_KEY = "spitify.desktop.stats.v1";
   const FRIENDS_KEY = "spitify.desktop.friends.v1";
-  function loadFriends(): DesktopFriend[] {
-    try {
-      const raw = localStorage.getItem(FRIENDS_KEY);
-      return raw ? (JSON.parse(raw) as DesktopFriend[]) : [];
-    } catch { return []; }
-  }
-  let friends = $state<DesktopFriend[]>(loadFriends());
+  const LIKED_KEY = "spitify.desktop.liked.v1";
+  const OFFLINE_META_KEY = "spitify.desktop.offline.meta.v1";
+  const OFFLINE_DB_NAME = "spitify_desktop_offline_v1";
+
+  // Navigation & Home Feed State
+  let tab = $state<MainTab>("Home");
+  let homeChip = $state<HomeChip>("tutti");
+  let homePicks = $state<Track[]>([]);
+  let discoverPicks = $state<Track[]>([]);
+  let musicGenre = $state("Top Hits Italia");
+  let musicTracks = $state<Track[]>([]);
+  let podcastTracks = $state<Track[]>([]);
+  let loadingHome = $state(false);
+  let loadingMusic = $state(false);
+  let loadingPodcasts = $state(false);
+
+  // Search Modal State
+  let showSearchModal = $state(false);
+  let searchKind = $state<"songs" | "podcasts">("songs");
+  let query = $state("");
+  let searchResults = $state<Track[]>([]);
+  let searching = $state(false);
+  let searchInputEl = $state<HTMLInputElement | null>(null);
+
+  // Downloads & Library State
+  let showDownloadsModal = $state(false);
+  let showJamModal = $state(false);
+  let libraryFilter = $state<"tutti" | "preferiti" | "offline" | "locali">("tutti");
+  let likedTracks = $state<Track[]>(loadJson(LIKED_KEY, []));
+  let offlineTracks = $state<Track[]>(loadJson(OFFLINE_META_KEY, []));
+  let localTracks = $state<Track[]>([]);
+  let downloadingIds = $state<Record<string, boolean>>({});
+  let offlineBlobUrls = new Map<string, string>();
+
+  // Playback State
+  let queue = $state<Track[]>([]);
+  let queueIndex = $state(-1);
+  let current = $state<Track | null>(null);
+  let playing = $state(false);
+  let resolvingStream = $state(false);
+  let playhead = $state(0);
+  let duration = $state(0);
+  let volume = $state(0.85);
+  let statusBanner = $state("");
+  let statusTimer: number | null = null;
+
+  let audio: HTMLAudioElement;
+  const audioEngine = new DesktopAudioEngine();
+  const metronomeEngine = new DesktopMetronomeEngine();
+
+  // Overlays & Modals
+  let playerOpen = $state(false);
+  let playerRightTab = $state<"lyrics" | "eq">("lyrics");
+  let showProfileSheet = $state(false);
+  let showWrapped = $state(false);
+  let showWrappedParty = $state(false);
+  let showSettings = $state(false);
+  let settingsTab = $state<SettingsTab>("Audio");
+  const currentYear = new Date().getFullYear();
+
+  // Friends & Jam
+  let friends = $state<DesktopFriend[]>(loadJson(FRIENDS_KEY, []));
   let friendsSelectMode = $state(false);
   let selectedFriendIds = $state<string[]>([]);
   let showAddFriendModal = $state(false);
   let friendQuery = $state("");
   let jamInviteQuery = $state("");
+  let jamRoomCode = $state("SPIT-" + Math.random().toString(36).slice(2, 6).toUpperCase());
 
+  // Lyrics State
+  let lyricsLines = $state<LyricLine[]>([]);
+  let lyricsLoading = $state(false);
+  let syncOffsetSec = $state(0);
+
+  // 15-band Equalizer
+  let eqEnabled = $state(true);
+  let eqPreset = $state("Flat");
+  let eqGains = $state<number[]>([...EQ_PRESETS.Flat]);
+
+  // Autonomous Manual Metronome (40-240 BPM, zero song sync)
+  let metroRunning = $state(false);
+  let metroBpm = $state(120);
+  let metroBeats = $state(4);
+  let metroDiv = $state(1);
+  let metroSound = $state<ClickKind>("wood");
+  let metroLitBeat = $state(-1);
+  let tapTimes: number[] = [];
+  let pendulumDeg = $state(0);
+  let pendulumRaf: number | null = null;
+  let metroStartedMs = 0;
+
+  // Appearance
+  let ambientGlow = $state(true);
+  let liquidGlassIntensity = $state(100);
+
+  // Remote Control State (Phone <-> PC)
+  let desktopInfo = $state<DesktopRemoteInfo | null>(null);
+  let qrSvg = $state<{ viewBox: string; path: string } | null>(null);
+  let refreshing = $state(false);
+  let remoteHint = $state("");
+  let remoteAddress = $state("");
+  let remoteDevices = $state<RemoteDevice[]>([]);
+  let remoteConnection = $state<RemoteConnection | null>(null);
+  let remoteStatus = $state<RemoteStatus | null>(null);
+  let remoteBusy = $state(false);
+
+  // Listening Stats (persisted in localStorage for Statistiche & Wrapped)
+  let totalMinutes = $state(0);
+  let trackStats = $state<Record<string, WrappedTrackStat>>({});
+  let artistStats = $state<Record<string, WrappedArtistStat>>({});
+  let albumStats = $state<Record<string, WrappedAlbumStat>>({});
+  let firstTrackStat = $state<WrappedTrackStat | null>(null);
+  let listeningHours = $state<number[]>([]);
+  let wrappedOpensCount = $state(1);
+  let wrappedMuted = $state(false);
+
+  let statTimer: number | null = null;
+  let pollTimer: number | null = null;
+  let lastStatAccumMs = 0;
+  let unlistenCmd: (() => void) | null = null;
+
+  function loadJson<T>(key: string, fallback: T): T {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? (JSON.parse(raw) as T) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function showToast(msg: string) {
+    statusBanner = msg;
+    if (statusTimer !== null) window.clearTimeout(statusTimer);
+    statusTimer = window.setTimeout(() => {
+      statusBanner = "";
+    }, 3200);
+  }
+
+  // Dynamic Italian Greeting & Real Date matching Android FeedScreen
+  const dynamicGreeting = $derived.by(() => {
+    const h = new Date().getHours();
+    if (h < 12) return "Buongiorno";
+    if (h < 18) return "Buon pomeriggio";
+    return "Buonasera";
+  });
+
+  const formattedDateLabel = $derived.by(() => {
+    try {
+      const d = new Date();
+      const weekday = d.toLocaleDateString("it-IT", { weekday: "long" });
+      const month = d.toLocaleDateString("it-IT", { month: "long" });
+      return `${weekday}, ${month} ${d.getDate()}`.toUpperCase();
+    } catch {
+      return "";
+    }
+  });
+
+  // IndexedDB Offline Audio Cache
+  function openOfflineDb(): Promise<IDBDatabase> {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(OFFLINE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains("blobs")) {
+          req.result.createObjectStore("blobs");
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function putOfflineBlob(videoId: string, blob: Blob) {
+    const db = await openOfflineDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("blobs", "readwrite");
+      tx.objectStore("blobs").put(blob, videoId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function getOfflineBlobUrl(videoId: string): Promise<string | null> {
+    if (offlineBlobUrls.has(videoId)) return offlineBlobUrls.get(videoId)!;
+    try {
+      const db = await openOfflineDb();
+      const blob = await new Promise<Blob | undefined>((resolve, reject) => {
+        const tx = db.transaction("blobs", "readonly");
+        const r = tx.objectStore("blobs").get(videoId);
+        r.onsuccess = () => resolve(r.result as Blob | undefined);
+        r.onerror = () => reject(r.error);
+      });
+      if (!blob) return null;
+      const u = URL.createObjectURL(blob);
+      offlineBlobUrls.set(videoId, u);
+      return u;
+    } catch {
+      return null;
+    }
+  }
+
+  async function removeOfflineTrack(videoId: string) {
+    offlineTracks = offlineTracks.filter((tr) => tr.videoId !== videoId);
+    try { localStorage.setItem(OFFLINE_META_KEY, JSON.stringify(offlineTracks)); } catch {}
+    const u = offlineBlobUrls.get(videoId);
+    if (u) {
+      URL.revokeObjectURL(u);
+      offlineBlobUrls.delete(videoId);
+    }
+    try {
+      const db = await openOfflineDb();
+      const tx = db.transaction("blobs", "readwrite");
+      tx.objectStore("blobs").delete(videoId);
+    } catch {}
+    showToast("Brano rimosso dai download offline");
+  }
+
+  function isLiked(videoId: string): boolean {
+    return likedTracks.some((tr) => tr.videoId === videoId);
+  }
+
+  function isDownloaded(videoId: string): boolean {
+    return offlineTracks.some((tr) => tr.videoId === videoId);
+  }
+
+  function toggleLike(track: Track, e?: Event) {
+    e?.stopPropagation();
+    if (isLiked(track.videoId)) {
+      likedTracks = likedTracks.filter((tr) => tr.videoId !== track.videoId);
+      showToast(`Rimosso dai Mi piace: ${track.title}`);
+    } else {
+      likedTracks = [track, ...likedTracks];
+      showToast(`Aggiunto ai Mi piace: ${track.title}`);
+    }
+    try { localStorage.setItem(LIKED_KEY, JSON.stringify(likedTracks)); } catch {}
+  }
+
+  async function downloadTrackOffline(track: Track, e?: Event) {
+    e?.stopPropagation();
+    if (!track.videoId || track.videoId.startsWith("local-")) {
+      showToast("Brano già disponibile offline sul PC");
+      return;
+    }
+    if (isDownloaded(track.videoId)) {
+      showToast(`"${track.title}" è già salvato offline`);
+      return;
+    }
+    if (downloadingIds[track.videoId]) return;
+    downloadingIds = { ...downloadingIds, [track.videoId]: true };
+    showToast(`Download offline in corso: ${track.title}…`);
+    try {
+      const res = await withTimeout(
+        callBackend<{ url: string; mimeType: string }>("resolve_stream", { videoId: track.videoId }),
+        9000,
+        "Stream",
+      );
+      const dlUrl = res.url.includes("?") ? `${res.url}&download=1` : `${res.url}?download=1`;
+      const resp = await fetch(dlUrl);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      if (blob.size < 1024) throw new Error("Flusso audio incompleto");
+      await putOfflineBlob(track.videoId, blob);
+      const saved: Track = { ...track, isOffline: true };
+      offlineTracks = [saved, ...offlineTracks.filter((tr) => tr.videoId !== track.videoId)];
+      try { localStorage.setItem(OFFLINE_META_KEY, JSON.stringify(offlineTracks)); } catch {}
+      showToast(`Salvato offline: ${track.title}`);
+    } catch (err) {
+      showToast(`Download fallito: ${String(err)}`);
+    } finally {
+      const next = { ...downloadingIds };
+      delete next[track.videoId];
+      downloadingIds = next;
+    }
+  }
+
+  // Friends & Wrapped Party helpers
   function saveFriends(next: DesktopFriend[]) {
     friends = next;
     try { localStorage.setItem(FRIENDS_KEY, JSON.stringify(next)); } catch {}
   }
+
   function toggleSelectFriend(id: string) {
     selectedFriendIds = selectedFriendIds.includes(id)
       ? selectedFriendIds.filter((x) => x !== id)
       : [...selectedFriendIds, id];
   }
+
   function buildMyFriendLink(): string {
     const u = "desktop_user";
     const m = Math.round(totalMinutes);
@@ -129,6 +369,7 @@
     const tt = encodeURIComponent(topTracksList.slice(0, 8).map((tr) => `${tr.title} • ${tr.artist}`).join("||"));
     return `spitify://friend?u=${u}&n=Spitify&m=${m}&ta=${ta}&tt=${tt}`;
   }
+
   function addFriendFromInput() {
     const raw = friendQuery.trim();
     if (!raw) return;
@@ -143,7 +384,8 @@
         const id = u.toLowerCase();
         saveFriends([{ id, username: u, displayName: n, totalMinutes: m, topArtists: ta, topTracks: tt }, ...friends.filter((f) => f.id !== id)]);
         friendQuery = "";
-        statusBanner = `${n} aggiunto alle Amicizie`;
+        showAddFriendModal = false;
+        showToast(`${n} aggiunto alle Amicizie`);
         return;
       } catch {}
     }
@@ -153,12 +395,20 @@
     const displayName = isEmail ? clean.split("@")[0] : clean;
     saveFriends([{ id, username: displayName, displayName, email: isEmail ? clean : "", totalMinutes: 0, topArtists: [], topTracks: [] }, ...friends.filter((f) => f.id !== id)]);
     friendQuery = "";
-    statusBanner = `${displayName} aggiunto alle Amicizie`;
+    showAddFriendModal = false;
+    showToast(`${displayName} aggiunto alle Amicizie`);
   }
+
   async function copyMyFriendLink() {
     const link = buildMyFriendLink();
-    try { await navigator.clipboard.writeText(link); statusBanner = t("friends_link_copied"); } catch { statusBanner = link; }
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast(t("friends_link_copied"));
+    } catch {
+      showToast(link);
+    }
   }
+
   function partyParticipantsList(): PartyParticipant[] {
     const chosen = selectedFriendIds.length ? friends.filter((f) => selectedFriendIds.includes(f.id)) : friends;
     return [
@@ -182,60 +432,8 @@
       })),
     ];
   }
-  let syncOffsetSec = $state(0);
-  let showSettings = $state(false);
-  let settingsTab = $state<SettingsTab>("Audio");
-  let lyricsOpen = $state(false);
-  let lyricsLines = $state<LyricLine[]>([]);
-  let lyricsLoading = $state(false);
 
-  // 15-band Equalizer
-  let eqEnabled = $state(true);
-  let eqPreset = $state("Flat");
-  let eqGains = $state<number[]>([...EQ_PRESETS.Flat]);
-
-  // Autonomous manual metronome state (PC tab only; never synced to songs)
-  let metroRunning = $state(false);
-  let metroBpm = $state(120);
-  let metroBeats = $state(4);
-  let metroDiv = $state(1);
-  let metroSound = $state<ClickKind>("wood");
-  let metroLitBeat = $state(-1);
-  let tapTimes: number[] = [];
-  let pendulumDeg = $state(0);
-  let pendulumRaf: number | null = null;
-  let metroStartedMs = 0;
-
-  // Appearance toggles
-  let liquidGlassIntensity = $state(100);
-  let ambientGlow = $state(true);
-
-  // Remote state (stored inside Impostazioni -> Controllo Remoto)
-  let desktopInfo = $state<DesktopRemoteInfo | null>(null);
-  let qrSvg = $state<{ viewBox: string; path: string } | null>(null);
-  let refreshing = $state(false);
-  let remoteHint = $state("");
-  let remoteAddress = $state("");
-  let remoteDevices = $state<RemoteDevice[]>([]);
-  let remoteConnection = $state<RemoteConnection | null>(null);
-  let remoteStatus = $state<RemoteStatus | null>(null);
-  let remoteBusy = $state(false);
-
-  // Listening Stats (persisted in localStorage)
-  let totalMinutes = $state(0);
-  let trackStats = $state<Record<string, WrappedTrackStat>>({});
-  let artistStats = $state<Record<string, WrappedArtistStat>>({});
-  let albumStats = $state<Record<string, WrappedAlbumStat>>({});
-  let firstTrackStat = $state<WrappedTrackStat | null>(null);
-  let listeningHours = $state<number[]>([]);
-  let wrappedOpensCount = $state(1);
-  let wrappedMuted = $state(false);
-
-  let analysisTimer: number | null = null;
-  let pollTimer: number | null = null;
-  let lastStatAccumMs = 0;
-  let unlistenCmd: (() => void) | null = null;
-
+  // Stats persistence
   function loadPersistedStats() {
     try {
       const raw = localStorage.getItem(STATS_KEY);
@@ -251,9 +449,7 @@
           wrappedOpensCount = parsed.wrappedOpensCount;
         }
       }
-    } catch {
-      // ignore corrupted stats
-    }
+    } catch {}
   }
 
   function savePersistedStats() {
@@ -266,85 +462,72 @@
           artistStats,
           albumStats,
           firstTrackStat,
-          listeningHours: listeningHours.slice(-240),
+          listeningHours: listeningHours.slice(-300),
           wrappedOpensCount,
         }),
       );
-    } catch {
-      // ignore quota errors
-    }
+    } catch {}
   }
 
-  function openWrappedOverlay() {
-    const openedFlagKey = `spitify.desktop.wrappedOpened.${currentYear}`;
-    if (!localStorage.getItem(openedFlagKey)) {
-      localStorage.setItem(openedFlagKey, "1");
-      wrappedOpensCount = Math.max(1, wrappedOpensCount + (wrappedOpensCount > 1 ? 1 : 0));
-      savePersistedStats();
-    }
-    showWrapped = true;
-  }
-
-  function recordListeningSlice(track: Track, secondsDelta: number, isNewPlay: boolean) {
-    const mins = secondsDelta / 60;
-    const now = Date.now();
-    const peakMonthLabel = new Date(now).toLocaleDateString("it-IT", { month: "long" });
+  function recordListeningSlice(track: Track, deltaSec: number, isNewPlay = false) {
+    const mins = deltaSec / 60;
+    const nowMs = Date.now();
     totalMinutes += mins;
-    const key = track.videoId || `${track.artist}|${track.title}`;
-    const curT: WrappedTrackStat = trackStats[key] ?? {
-      videoId: key,
+
+    const tk = track.videoId || `${track.title}::${track.artist}`;
+    const prevT = trackStats[tk];
+    const nextT: WrappedTrackStat = {
+      videoId: track.videoId,
       title: track.title,
       artist: track.artist,
       album: track.album || "",
-      artworkUrl: track.artworkUrl ?? null,
-      plays: 0,
-      minutes: 0,
-      peakMonthLabel,
-      firstPlayedMs: now,
+      artworkUrl: track.artworkUrl ?? prevT?.artworkUrl ?? null,
+      plays: (prevT?.plays ?? 0) + (isNewPlay ? 1 : 0),
+      minutes: (prevT?.minutes ?? 0) + mins,
+      firstPlayedMs: prevT?.firstPlayedMs ?? nowMs,
     };
-    curT.plays += isNewPlay ? 1 : 0;
-    curT.minutes += mins;
-    if (!curT.artworkUrl && track.artworkUrl) curT.artworkUrl = track.artworkUrl;
-    if (!curT.album && track.album) curT.album = track.album;
-    if (!curT.peakMonthLabel) curT.peakMonthLabel = peakMonthLabel;
-    trackStats = { ...trackStats, [key]: curT };
+    trackStats = { ...trackStats, [tk]: nextT };
+    if (!firstTrackStat) firstTrackStat = nextT;
 
-    if (!firstTrackStat) {
-      firstTrackStat = { ...curT, firstPlayedMs: curT.firstPlayedMs ?? now };
-    }
-
-    const artistName = track.artist.trim() || "Artista";
-    const curA: WrappedArtistStat = artistStats[artistName] ?? {
-      name: artistName,
-      plays: 0,
-      minutes: 0,
-      artworkUrl: track.artworkUrl ?? null,
+    const artistName = (track.artist || "Artista sconosciuto").trim();
+    const ak = artistName.toLowerCase();
+    const prevA = artistStats[ak];
+    artistStats = {
+      ...artistStats,
+      [ak]: {
+        name: prevA?.name ?? artistName,
+        plays: (prevA?.plays ?? 0) + (isNewPlay ? 1 : 0),
+        minutes: (prevA?.minutes ?? 0) + mins,
+        artworkUrl: prevA?.artworkUrl ?? track.artworkUrl ?? null,
+      },
     };
-    curA.plays += isNewPlay ? 1 : 0;
-    curA.minutes += mins;
-    if (!curA.artworkUrl && track.artworkUrl) curA.artworkUrl = track.artworkUrl;
-    artistStats = { ...artistStats, [artistName]: curA };
 
-    const albName = track.album?.trim();
-    if (albName && albName !== "Libreria Desktop") {
-      const aKey = `${artistName.toLowerCase()}|${albName.toLowerCase()}`;
-      const curAlb: WrappedAlbumStat = albumStats[aKey] ?? {
-        album: albName,
-        artist: artistName,
-        artworkUrl: track.artworkUrl ?? null,
-        plays: 0,
-        minutes: 0,
+    const albumName = (track.album || "").trim();
+    if (albumName && albumName !== "Libreria Desktop") {
+      const albKey = `${albumName.toLowerCase()}::${ak}`;
+      const prevAlb = albumStats[albKey];
+      albumStats = {
+        ...albumStats,
+        [albKey]: {
+          album: prevAlb?.album ?? albumName,
+          artist: prevAlb?.artist ?? artistName,
+          plays: (prevAlb?.plays ?? 0) + (isNewPlay ? 1 : 0),
+          minutes: (prevAlb?.minutes ?? 0) + mins,
+          artworkUrl: prevAlb?.artworkUrl ?? track.artworkUrl ?? null,
+        },
       };
-      curAlb.plays += isNewPlay ? 1 : 0;
-      curAlb.minutes += mins;
-      if (!curAlb.artworkUrl && track.artworkUrl) curAlb.artworkUrl = track.artworkUrl;
-      albumStats = { ...albumStats, [aKey]: curAlb };
     }
 
     if (isNewPlay) {
-      listeningHours = [...listeningHours.slice(-239), new Date(now).getHours()];
+      listeningHours = [...listeningHours.slice(-299), new Date().getHours()];
     }
     savePersistedStats();
+  }
+
+  function openWrappedOverlay() {
+    wrappedOpensCount += 1;
+    savePersistedStats();
+    showWrapped = true;
   }
 
   const topTracksList = $derived(
@@ -357,34 +540,53 @@
     Object.values(albumStats).sort((a, b) => b.minutes - a.minutes || b.plays - a.plays),
   );
 
+  const allLibraryTracks = $derived.by(() => {
+    const seen = new Set<string>();
+    const merged: Track[] = [];
+    const list =
+      libraryFilter === "preferiti"
+        ? likedTracks
+        : libraryFilter === "offline"
+          ? offlineTracks
+          : libraryFilter === "locali"
+            ? localTracks
+            : [...likedTracks, ...offlineTracks, ...localTracks];
+    for (const item of list) {
+      if (!seen.has(item.videoId)) {
+        seen.add(item.videoId);
+        merged.push(item);
+      }
+    }
+    return merged;
+  });
+
   function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-      const id = window.setTimeout(() => reject(new Error(`${label}: timeout`)), ms);
+    return new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error(`${label}: timeout`)), ms);
       promise.then(
-        (v) => { window.clearTimeout(id); resolve(v); },
-        (e) => { window.clearTimeout(id); reject(e); },
+        (v) => { window.clearTimeout(timer); resolve(v); },
+        (e) => { window.clearTimeout(timer); reject(e); },
       );
     });
   }
 
-  function updateQr(url?: string) {
+  function updateQr(url?: string | null) {
     if (!url) { qrSvg = null; return; }
     try { qrSvg = generateQrSvgPath(url, 2); } catch { qrSvg = null; }
   }
 
   onMount(() => {
     loadPersistedStats();
-    // Never block startup UI on network: load remote info & home picks asynchronously.
     void refreshDesktopInfo(false);
-    void loadInitialHomePicks();
+    void loadInitialHomeFeed();
 
     pollTimer = window.setInterval(() => {
       void refreshDesktopInfo(false);
       void pushSnapshot();
       if (remoteConnection) void pollRemoteStatus();
-    }, 2000);
+    }, 2200);
 
-    analysisTimer = window.setInterval(() => {
+    statTimer = window.setInterval(() => {
       if (playing && current) {
         const now = performance.now();
         if (lastStatAccumMs > 0) {
@@ -395,114 +597,131 @@
       } else {
         lastStatAccumMs = 0;
       }
-    }, 180);
+    }, 300);
 
-    if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
-      void listen<{ cmd?: string; positionMs?: number; volume?: number; index?: number }>(
-        "desktop-remote-command",
-        (ev) => {
-          const p = ev.payload ?? {};
-          switch (p.cmd) {
-            case "play":
-              if (current) {
-                audioEngine.resume();
-                void audio?.play().then(() => { playing = true; void pushSnapshot(); }).catch(() => {});
-              } else if (queue.length) {
-                void playFromQueue(queue, Math.max(0, queueIndex));
-              } else if (homePicks.length) {
-                void playFromQueue(homePicks, 0);
-              }
-              break;
-            case "pause":
-              audio?.pause();
-              playing = false;
-              void pushSnapshot();
-              break;
-            case "toggle":
-              togglePlay();
-              break;
-            case "next":
-              playNext();
-              break;
-            case "previous":
-              playPrev();
-              break;
-            case "seek":
-              if (typeof p.positionMs === "number" && audio) {
-                const sec = Math.max(0, p.positionMs / 1000);
-                audio.currentTime = sec;
-                playhead = sec;
-                void pushSnapshot();
-              }
-              break;
-            case "volume":
-              if (typeof p.volume === "number" && audio) {
-                volume = Math.max(0, Math.min(1, p.volume));
-                audio.volume = volume;
-                void pushSnapshot();
-              }
-              break;
-            case "playIndex":
-              if (typeof p.index === "number" && p.index >= 0 && p.index < queue.length) {
-                void playFromQueue(queue, p.index);
-              }
-              break;
+    unlistenCmd = subscribeRemoteCommands((p) => {
+      switch (p.cmd) {
+        case "play":
+          if (current) {
+            audioEngine.resume();
+            void audio?.play().then(() => { playing = true; void pushSnapshot(); }).catch(() => {});
+          } else if (queue.length) {
+            void playFromQueue(queue, Math.max(0, queueIndex));
+          } else if (homePicks.length) {
+            void playFromQueue(homePicks, 0);
           }
-        },
-      ).then((fn) => (unlistenCmd = fn)).catch(() => {});
-    }
+          break;
+        case "pause":
+          audio?.pause();
+          playing = false;
+          void pushSnapshot();
+          break;
+        case "toggle":
+          togglePlay();
+          break;
+        case "next":
+          playNext();
+          break;
+        case "previous":
+          playPrev();
+          break;
+        case "seek":
+          if (typeof p.positionMs === "number" && audio) {
+            const sec = Math.max(0, p.positionMs / 1000);
+            audio.currentTime = sec;
+            playhead = sec;
+            void pushSnapshot();
+          }
+          break;
+        case "volume":
+          if (typeof p.volume === "number" && audio) {
+            volume = Math.max(0, Math.min(1, p.volume));
+            audio.volume = volume;
+            void pushSnapshot();
+          }
+          break;
+        case "playIndex":
+          if (typeof p.index === "number" && p.index >= 0 && p.index < queue.length) {
+            void playFromQueue(queue, p.index);
+          }
+          break;
+      }
+    });
   });
 
   onDestroy(() => {
     if (pollTimer !== null) window.clearInterval(pollTimer);
-    if (analysisTimer !== null) window.clearInterval(analysisTimer);
+    if (statTimer !== null) window.clearInterval(statTimer);
+    if (statusTimer !== null) window.clearTimeout(statusTimer);
     if (pendulumRaf !== null) cancelAnimationFrame(pendulumRaf);
     metronomeEngine.stop();
     unlistenCmd?.();
   });
 
-  async function loadInitialHomePicks() {
+  async function loadInitialHomeFeed() {
+    loadingHome = true;
     try {
-      const picks = await withTimeout(
-        invoke<Track[]>("search_music", { query: "Top Hits Italia" }),
-        4500,
-        "Catalogo Home",
-      );
-      if (picks.length > 0 && homePicks.length === 0) homePicks = picks.slice(0, 12);
-    } catch {
-      // Offline / firewall fallback stays immediate and quiet
-    }
-  }
-
-  async function refreshDesktopInfo(force: boolean) {
-    try {
-      const info = await withTimeout(
-        invoke<DesktopRemoteInfo>("get_desktop_remote_info", { forceRefresh: force }),
-        2500,
-        "Server LAN",
-      );
-      desktopInfo = info;
-      updateQr(info?.wsUrl);
-    } catch {
-      // Safe local fallback if outside Tauri preview
-    }
-  }
-
-  async function refreshAllNonBlocking() {
-    if (refreshing) return;
-    refreshing = true;
-    try {
-      await Promise.allSettled([
-        refreshDesktopInfo(true),
-        pushSnapshot(),
-        loadInitialHomePicks(),
-        remoteConnection ? pollRemoteStatus() : Promise.resolve(),
+      const [hits, disc] = await Promise.allSettled([
+        withTimeout(callBackend<Track[]>("search_music", { query: "Top Hits Italia 2026", kind: "songs" }), 6000, "Home"),
+        withTimeout(callBackend<Track[]>("search_music", { query: "Nuove uscite musica italiana pop rock", kind: "songs" }), 6000, "Scopri"),
       ]);
-      remoteHint = desktopInfo?.serverReady ? "Stato aggiornato" : "Modalità locale attiva";
-      window.setTimeout(() => (remoteHint = ""), 2200);
-    } finally {
-      refreshing = false;
+      if (hits.status === "fulfilled" && hits.value.length > 0) {
+        homePicks = hits.value.slice(0, 18);
+      }
+      if (disc.status === "fulfilled" && disc.value.length > 0) {
+        discoverPicks = disc.value.slice(0, 14);
+      }
+    } catch {} finally {
+      loadingHome = false;
     }
+  }
+
+  async function loadMusicGenre(genreQuery: string) {
+    musicGenre = genreQuery;
+    loadingMusic = true;
+    try {
+      const res = await withTimeout(
+        callBackend<Track[]>("search_music", { query: genreQuery, kind: "songs" }),
+        6500,
+        "Musica",
+      );
+      musicTracks = res;
+    } catch {
+      musicTracks = homePicks;
+    } finally {
+      loadingMusic = false;
+    }
+  }
+
+  async function loadPodcasts(topic = "Podcast Italia") {
+    loadingPodcasts = true;
+    try {
+      const res = await withTimeout(
+        callBackend<Track[]>("search_music", { query: topic, kind: "podcasts" }),
+        6500,
+        "Podcast",
+      );
+      podcastTracks = res;
+    } catch {
+      podcastTracks = [];
+    } finally {
+      loadingPodcasts = false;
+    }
+  }
+
+  function selectHomeChip(chip: HomeChip) {
+    tab = "Home";
+    homeChip = chip;
+    if (chip === "musica" && musicTracks.length === 0) {
+      void loadMusicGenre(musicGenre);
+    } else if (chip === "podcast" && podcastTracks.length === 0) {
+      void loadPodcasts("Podcast Italia");
+    }
+  }
+
+  function openSearchOverlay() {
+    showSearchModal = true;
+    window.setTimeout(() => searchInputEl?.focus(), 40);
   }
 
   async function runSearch(e?: Event) {
@@ -510,60 +729,79 @@
     const q = query.trim();
     if (!q || searching) return;
     searching = true;
-    statusBanner = "";
     try {
-      searchResults = await withTimeout(invoke<Track[]>("search_music", { query: q }), 6000, "Ricerca");
-      if (!searchResults.length) statusBanner = "Nessun brano trovato per questa ricerca.";
+      searchResults = await withTimeout(
+        callBackend<Track[]>("search_music", { query: q, kind: searchKind }),
+        7000,
+        "Ricerca",
+      );
+      if (searchResults.length === 0) showToast(`Nessun risultato per "${q}"`);
     } catch (err) {
-      statusBanner = String(err);
+      showToast(`Ricerca non riuscita: ${String(err)}`);
     } finally {
       searching = false;
     }
   }
 
   async function playFromQueue(list: Track[], index: number) {
-    const track = list[index];
-    if (!track || !audio) return;
+    if (!list.length || index < 0 || index >= list.length) return;
     queue = [...list];
     queueIndex = index;
+    const track = list[index];
     current = track;
     playhead = 0;
     duration = 0;
-    audioEngine.resetDetection();
-    recordListeningSlice(track, 1, true);
+    resolvingStream = true;
+    recordListeningSlice(track, 0.01, true);
     void loadLyricsFor(track);
 
     try {
-      let src = track.localUrl;
-      if (!src) {
+      let srcUrl = track.localUrl;
+      if (!srcUrl && isDownloaded(track.videoId)) {
+        const cached = await getOfflineBlobUrl(track.videoId);
+        if (cached) srcUrl = cached;
+      }
+      if (!srcUrl) {
         const res = await withTimeout(
-          invoke<{ url: string; mimeType: string }>("resolve_stream", { videoId: track.videoId }),
-          7000,
-          "Stream Audio",
+          callBackend<{ url: string; mimeType: string }>("resolve_stream", { videoId: track.videoId }),
+          9000,
+          "Stream",
         );
-        src = res.url;
+        srcUrl = res.url;
       }
       audio.crossOrigin = "anonymous";
-      audio.src = src;
+      audio.src = srcUrl;
       audio.volume = volume;
       audioEngine.ensureConnected(audio);
-      audioEngine.setEqualizer(eqEnabled, eqGains);
       audioEngine.resume();
+      audioEngine.setEqualizer(eqEnabled, eqGains);
       await audio.play();
       playing = true;
       void pushSnapshot();
     } catch (err) {
-      statusBanner = `Riproduzione non avviata: ${err}`;
       playing = false;
+      showToast(`Impossibile riprodurre "${track.title}": ${String(err)}`);
+    } finally {
+      resolvingStream = false;
+    }
+  }
+
+  function playInfiniteRadio() {
+    const pool = [...homePicks, ...discoverPicks, ...likedTracks, ...offlineTracks, ...localTracks];
+    if (pool.length > 0) {
+      const idx = Math.floor(Math.random() * Math.min(pool.length, 6));
+      void playFromQueue(pool, idx);
+    } else {
+      showToast("Caricamento Radio infinita…");
+      void loadInitialHomeFeed().then(() => {
+        if (homePicks.length > 0) void playFromQueue(homePicks, 0);
+      });
     }
   }
 
   function togglePlay() {
-    if (!audio) return;
     if (!current) {
-      if (queue.length) void playFromQueue(queue, Math.max(0, queueIndex));
-      else if (library.length) void playFromQueue(library, 0);
-      else if (homePicks.length) void playFromQueue(homePicks, 0);
+      playInfiniteRadio();
       return;
     }
     if (audio.paused) {
@@ -578,7 +816,11 @@
   }
 
   function playNext() {
-    if (queueIndex + 1 < queue.length) void playFromQueue(queue, queueIndex + 1);
+    if (queueIndex + 1 < queue.length) {
+      void playFromQueue(queue, queueIndex + 1);
+    } else if (homePicks.length > 0) {
+      void playFromQueue(homePicks, 0);
+    }
   }
 
   function playPrev() {
@@ -600,10 +842,12 @@
       artist: "File Locale PC",
       album: "Libreria Desktop",
       localUrl: URL.createObjectURL(file),
+      isOffline: true,
     }));
-    library = [...added, ...library];
+    localTracks = [...added, ...localTracks];
     tab = "Libreria";
-    if (!current) void playFromQueue(library, 0);
+    showToast(`${added.length} file aggiunti alla Libreria`);
+    if (!current) void playFromQueue(localTracks, 0);
   }
 
   async function loadLyricsFor(track: Track) {
@@ -611,11 +855,11 @@
     lyricsLines = [];
     try {
       const res = await withTimeout(
-        invoke<{ syncedLyrics?: string | null; plainLyrics?: string | null }>("fetch_lyrics", {
+        callBackend<{ syncedLyrics?: string | null; plainLyrics?: string | null }>("fetch_lyrics", {
           title: track.title,
           artist: track.artist,
         }),
-        4500,
+        5000,
         "Testi",
       );
       if (res.syncedLyrics) {
@@ -655,6 +899,7 @@
     return idx;
   });
 
+  // Equalizer
   function applyEqPreset(name: string) {
     const arr = EQ_PRESETS[name];
     if (!arr) return;
@@ -674,6 +919,19 @@
   function toggleEqEnabled(next: boolean) {
     eqEnabled = next;
     audioEngine.setEqualizer(eqEnabled, eqGains);
+  }
+
+  // Autonomous Manual Metronome (40-240 BPM)
+  function tempoMarking(bpm: number): string {
+    if (bpm < 60) return "Largo";
+    if (bpm <= 65) return "Larghetto";
+    if (bpm <= 75) return "Adagio";
+    if (bpm <= 107) return "Andante";
+    if (bpm <= 119) return "Moderato";
+    if (bpm <= 139) return "Allegro";
+    if (bpm <= 167) return "Vivace";
+    if (bpm <= 200) return "Presto";
+    return "Prestissimo";
   }
 
   function toggleMetronome() {
@@ -711,61 +969,72 @@
 
   function tapTempo() {
     const now = performance.now();
-    tapTimes = [...tapTimes.filter((t) => now - t < 2500), now];
+    tapTimes = [...tapTimes.filter((ts) => now - ts < 2500), now];
     if (tapTimes.length >= 2) {
-      const spans = [];
+      const spans: number[] = [];
       for (let i = 1; i < tapTimes.length; i++) spans.push(tapTimes[i] - tapTimes[i - 1]);
       const avg = spans.reduce((a, b) => a + b, 0) / spans.length;
       if (avg > 180) onBpmChange(Math.round(60000 / avg));
     }
   }
 
+  // LAN Remote Control (Phone <-> PC)
+  async function refreshDesktopInfo(force: boolean) {
+    try {
+      const info = await withTimeout(
+        callBackend<DesktopRemoteInfo>("get_desktop_remote_info", { forceRefresh: force }),
+        2500,
+        "Server LAN",
+      );
+      desktopInfo = info;
+      updateQr(info?.wsUrl);
+    } catch {}
+  }
+
   async function pushSnapshot() {
     try {
-      await invoke("sync_desktop_playback_state", {
+      await callBackend("sync_desktop_playback_state", {
         snapshot: {
           playing,
           title: current?.title ?? "",
           artist: current?.artist ?? "",
           album: current?.album ?? "",
-          positionMs: Math.round((playhead || 0) * 1000),
-          durationMs: Math.round((duration || 0) * 1000),
+          positionMs: Math.round(playhead * 1000),
+          durationMs: Math.round(duration * 1000),
           volume,
-          queue: queue.map((t) => ({ title: t.title, artist: t.artist })),
+          queue: queue.map((tr) => ({ title: tr.title, artist: tr.artist })),
+          queueIndex,
         },
       });
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 
   async function regenerateToken() {
     try {
-      desktopInfo = await withTimeout(invoke<DesktopRemoteInfo>("regenerate_desktop_remote_token"), 2500, "Token");
+      desktopInfo = await withTimeout(callBackend<DesktopRemoteInfo>("regenerate_desktop_remote_token"), 2500, "Token");
       updateQr(desktopInfo?.wsUrl);
       remoteHint = "Nuovo token generato";
-    } catch (e) {
-      remoteHint = String(e);
-    }
+      window.setTimeout(() => (remoteHint = ""), 2200);
+    } catch {}
   }
 
   async function copyWsUrl() {
     if (!desktopInfo?.wsUrl) return;
     try {
       await navigator.clipboard.writeText(desktopInfo.wsUrl);
-      remoteHint = "URL WebSocket copiato";
-    } catch {
-      remoteHint = "Copia non riuscita";
-    }
+      remoteHint = "URL WebSocket copiato negli appunti";
+      window.setTimeout(() => (remoteHint = ""), 2200);
+    } catch {}
   }
 
   async function scanAndroidDevices() {
     remoteBusy = true;
     try {
-      remoteDevices = await withTimeout(invoke<RemoteDevice[]>("discover_remote_devices"), 3500, "Ricerca LAN");
-      remoteHint = remoteDevices.length ? `${remoteDevices.length} telefoni trovati` : "Nessun telefono trovato sulla LAN";
-    } catch (e) {
-      remoteHint = String(e);
+      remoteDevices = await withTimeout(callBackend<RemoteDevice[]>("discover_remote_devices"), 3500, "Scansione Wi-Fi");
+      if (!remoteDevices.length) remoteHint = "Nessun telefono trovato. Verifica di essere sulla stessa rete Wi-Fi.";
+      else remoteHint = `${remoteDevices.length} dispositivi Android trovati`;
+    } catch {
+      remoteHint = "Scansione LAN non disponibile";
     } finally {
       remoteBusy = false;
     }
@@ -775,12 +1044,12 @@
     remoteBusy = true;
     try {
       remoteConnection = await withTimeout(
-        invoke<RemoteConnection>("pair_remote_device", { address: addr, deviceName: desktopInfo?.deviceName ?? "Spitify PC" }),
+        callBackend<RemoteConnection>("pair_remote_device", { address: addr, deviceName: desktopInfo?.deviceName ?? "Spitify PC" }),
         4500,
         "Abbinamento",
       );
+      remoteHint = `Connesso a ${remoteConnection.name}`;
       await pollRemoteStatus();
-      remoteHint = `Abbinato a ${remoteConnection.name}`;
     } catch (e) {
       remoteHint = String(e);
     } finally {
@@ -792,44 +1061,36 @@
     if (!remoteConnection) return;
     try {
       remoteStatus = await withTimeout(
-        invoke<RemoteStatus>("get_remote_status", { address: remoteConnection.address, token: remoteConnection.token }),
+        callBackend<RemoteStatus>("get_remote_status", { address: remoteConnection.address, token: remoteConnection.token }),
         2500,
-        "Stato telefono",
+        "Stato Android",
       );
-    } catch {
-      // keep stale state until reconnect
-    }
+    } catch {}
   }
 
   async function sendToAndroid(command: string, extra: Record<string, unknown> = {}) {
     if (!remoteConnection) return;
     try {
-      await invoke("control_remote", {
-        address: remoteConnection.address,
-        token: remoteConnection.token,
-        command,
-        ...extra,
-      });
+      await withTimeout(
+        callBackend("control_remote", { address: remoteConnection.address, token: remoteConnection.token, command, ...extra }),
+        2500,
+        "Comando Android",
+      );
       await pollRemoteStatus();
-    } catch (e) {
-      remoteHint = String(e);
-    }
+    } catch {}
   }
 
-  async function openExternal(url: string) {
-    try { await invoke("open_external_url", { url }); } catch { /* ignore */ }
-  }
-
-  function fmtTime(s: number) {
-    if (!Number.isFinite(s) || s < 0) return "0:00";
+  function fmtTime(sec: number): string {
+    const s = Math.max(0, Math.floor(sec || 0));
     const m = Math.floor(s / 60);
-    const sec = Math.floor(s % 60);
-    return `${m}:${String(sec).padStart(2, "0")}`;
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, "0")}`;
   }
+
+  const progressPct = $derived(duration > 0 ? Math.min(100, (playhead / duration) * 100) : 0);
 </script>
 
 <div class="app-canvas">
-  <!-- Hidden shared audio element wired to 15-band Web Audio EQ -->
   <audio
     bind:this={audio}
     ontimeupdate={() => (playhead = audio?.currentTime || 0)}
@@ -839,591 +1100,1108 @@
     onpause={() => { playing = false; void pushSnapshot(); }}
   ></audio>
 
-  <!-- TOP BAR -->
-  <header class="topbar">
-    <button type="button" class="brand-mark" style="background:transparent;border:0;padding:0;" onclick={() => (tab = "Home")}>
-      <div class="brand-badge">S</div>
-      <span>Spitify</span>
-    </button>
+  {#if statusBanner}
+    <div class="status-toast" role="status">{statusBanner}</div>
+  {/if}
 
-    <form class="search-bar glass-pill" onsubmit={runSearch}>
-      <span>⌕</span>
-      <input bind:value={query} placeholder="Cerca brani, artisti o album su Spitify…" aria-label="Cerca musica" />
-      <button type="submit" class="btn-primary" disabled={searching || !query.trim()}>
-        {searching ? "Cerco…" : "Cerca"}
-      </button>
-    </form>
+  <!-- ANDROID-IDENTICAL TOP HEADER (Home left; Download, Cerca, Profilo circles right) -->
+  <header class="topbar-wrap">
+    <div class="topbar-row">
+      <h1 class="topbar-title">{tab}</h1>
+      <div class="topbar-actions">
+        <button class="header-circle-btn" onclick={() => (showDownloadsModal = true)} aria-label="Download offline" title="Download offline">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M5 20h14v-2H5v2zm7-18v11.17l3.59-3.58L17 11l-5 5-5-5 1.41-1.41L11 13.17V2h1z"/>
+          </svg>
+          {#if offlineTracks.length > 0}<span class="badge-dot"></span>{/if}
+        </button>
 
-    <div style="display: flex; align-items: center; gap: 10px;">
-      <button class="btn-glass" onclick={() => void refreshAllNonBlocking()} disabled={refreshing}>
-        {refreshing ? "Aggiorno…" : "↻ Aggiorna"}
-      </button>
-      <button
-        class="profile-btn"
-        onclick={() => (showProfileSheet = true)}
-        title="Profilo Spitify & Wrapped"
-        aria-label="Apri menu profilo"
-      >
-        G
-      </button>
+        <button class="header-circle-btn" onclick={openSearchOverlay} aria-label="Cerca" title="Cerca brani, artisti, podcast">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.8-3.8" />
+          </svg>
+        </button>
+
+        <button class="header-circle-btn profile-ring" onclick={() => (showProfileSheet = true)} aria-label="Profilo" title="Profilo, Wrapped e Impostazioni">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+          </svg>
+        </button>
+      </div>
     </div>
+
+    <!-- 5 FULL-WIDTH HOME FILTER CHIPS (Tutti | Musica | Podcast | Amici | Wrapped) -->
+    {#if tab === "Home"}
+      <div class="chips-strip" role="tablist" aria-label="Filtri Home">
+        {#each [
+          ["tutti", t("chip_all")],
+          ["musica", t("chip_music")],
+          ["podcast", t("chip_podcasts")],
+          ["amici", t("chip_friends")],
+          ["wrapped", t("chip_wrapped")],
+        ] as [chipId, chipLabel]}
+          <button
+            role="tab"
+            aria-selected={homeChip === chipId}
+            class="home-chip-btn"
+            class:wrapped-chip={chipId === "wrapped"}
+            class:active={homeChip === chipId}
+            onclick={() => selectHomeChip(chipId as HomeChip)}
+          >
+            {chipLabel}
+          </button>
+        {/each}
+      </div>
+    {/if}
   </header>
 
-  <!-- MAIN CONTENT -->
+  <!-- MAIN SCROLLABLE WORKSPACE -->
   <main class="main-scroll">
-    {#if statusBanner}
-      <div class="glass-panel row-between" style="padding: 10px 16px; margin-bottom: 14px; border-color: rgba(255,209,102,0.4);">
-        <span style="font-size: 13px;">{statusBanner}</span>
-        <button class="btn-glass" style="height: 30px;" onclick={() => (statusBanner = "")}>OK</button>
-      </div>
-    {/if}
+    <div class="main-inner">
+      {#if tab === "Home"}
+        {#if homeChip === "tutti"}
+          <!-- Dynamic Greeting & Date (1:1 Android) -->
+          <section class="greeting-block">
+            <h2 class="greeting-title">{dynamicGreeting}</h2>
+            <p class="greeting-date">{formattedDateLabel}</p>
+          </section>
 
-    {#if tab === "Home"}
-      <div class="glass-panel" style="display: flex; gap: 6px; padding: 6px; margin-bottom: 16px; border-radius: 22px; width: 100%; box-sizing: border-box;">
-        <button class="btn-glass" style="flex: 1; padding: 0 10px; border-radius: 16px; font-weight: 800; background: {homeChip === 'tutti' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "tutti")}>{t("chip_all")}</button>
-        <button class="btn-glass" style="flex: 1; padding: 0 10px; border-radius: 16px; font-weight: 800; background: {homeChip === 'musica' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "musica")}>{t("chip_music")}</button>
-        <button class="btn-glass" style="flex: 1; padding: 0 10px; border-radius: 16px; font-weight: 800; background: {homeChip === 'podcast' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "podcast")}>{t("chip_podcasts")}</button>
-        <button class="btn-glass" style="flex: 1; padding: 0 10px; border-radius: 16px; font-weight: 800; background: {homeChip === 'amici' ? 'rgba(224,109,122,0.34)' : 'transparent'};" onclick={() => (homeChip = "amici")}>{t("chip_friends")}</button>
-        <button
-          style="flex: 1.15; height: 36px; padding: 0 12px; border-radius: 16px; font-weight: 900; color: #fff; cursor: pointer; border: {homeChip === 'wrapped' ? '0' : '1.5px solid transparent'}; background: {homeChip === 'wrapped' ? 'linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F)' : 'linear-gradient(#0E1018, #0E1018) padding-box, linear-gradient(110deg, #00E5FF, #7C3AED, #FF2E93, #FFD23F) border-box'};"
-          onclick={() => (homeChip = "wrapped")}
-        >{t("chip_wrapped")}</button>
-      </div>
-      {#if homeChip === "amici"}
-        <section style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px;">
-          <div class="row-between">
-            <h1 style="margin: 0;">{t("friends_title")}</h1>
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <button class="btn-primary" style="width: 38px; height: 38px; padding: 0; border-radius: 999px;" onclick={() => (showAddFriendModal = true)} title={t("friends_add")}>＋</button>
-              {#if friends.length}
-                <button class="btn-glass" onclick={() => { friendsSelectMode = !friendsSelectMode; if (!friendsSelectMode) selectedFriendIds = []; }}>
-                  {friendsSelectMode ? t("friends_done") : t("friends_select")}
+          <!-- Radio Infinita Hero Card (1:1 Android) -->
+          <section class="infinite-hero">
+            {#if homePicks[0]?.artworkUrl}
+              <div class="infinite-hero-bg" style="background-image: url('{homePicks[0].artworkUrl}');"></div>
+            {/if}
+            <div class="infinite-hero-scrim"></div>
+            <div class="infinite-hero-content">
+              <span class="made-for-you-pill">✦ CREATO PER TE</span>
+              <h2>Radio infinita</h2>
+              <p>Una radio infinita modellata sui tuoi ascolti</p>
+              <button class="btn-primary" style="margin-top: 8px;" onclick={playInfiniteRadio}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                Riproduci
+              </button>
+            </div>
+          </section>
+
+          <!-- Accesso Rapido Section with Exact Android Gradient Cards -->
+          <section class="home-section-card">
+            <div class="section-heading-row">
+              <h3 class="section-heading">Accesso rapido</h3>
+            </div>
+            <div class="quick-tiles-grid">
+              <button
+                class="quick-tile tile-liked"
+                onclick={() => {
+                  if (likedTracks.length > 0) void playFromQueue(likedTracks, 0);
+                  else { tab = "Libreria"; libraryFilter = "preferiti"; showToast("Tocca il cuore su qualsiasi brano per salvarlo qui"); }
+                }}
+              >
+                <div class="quick-tile-art">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="quick-tile-title">Brani che ti piacciono</div>
+                  <div class="quick-tile-sub">{likedTracks.length ? `${likedTracks.length} brani` : "La tua raccolta"}</div>
+                </div>
+              </button>
+
+              <button
+                class="quick-tile tile-discover"
+                onclick={() => {
+                  const pool = discoverPicks.length ? discoverPicks : homePicks;
+                  if (pool.length) void playFromQueue(pool, 0);
+                  else void loadInitialHomeFeed();
+                }}
+              >
+                <div class="quick-tile-art">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2.19 12.19L6 18l3.81-8.19L18 6l-3.81 8.19zM12 10.9c-.61 0-1.1.49-1.1 1.1s.49 1.1 1.1 1.1 1.1-.49 1.1-1.1-.49-1.1-1.1-1.1z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="quick-tile-title">Scopri</div>
+                  <div class="quick-tile-sub">CREATO PER TE</div>
+                </div>
+              </button>
+
+              <button
+                class="quick-tile tile-mix"
+                onclick={() => {
+                  const pool = [...discoverPicks, ...homePicks].sort(() => Math.random() - 0.5);
+                  if (pool.length) void playFromQueue(pool, 0);
+                  else void loadInitialHomeFeed();
+                }}
+              >
+                <div class="quick-tile-art">
+                  <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="quick-tile-title">Mix Scoperte</div>
+                  <div class="quick-tile-sub">Nuove scoperte</div>
+                </div>
+              </button>
+
+              <button
+                class="quick-tile tile-downloads"
+                onclick={() => (showDownloadsModal = true)}
+              >
+                <div class="quick-tile-art">
+                  <svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M5 20h14v-2H5v2zm7-18v11.17l3.59-3.58L17 11l-5 5-5-5 1.41-1.41L11 13.17V2h1z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="quick-tile-title">Download offline</div>
+                  <div class="quick-tile-sub">{offlineTracks.length} salvati sul PC</div>
+                </div>
+              </button>
+
+              <button
+                class="quick-tile tile-jam"
+                onclick={() => (showJamModal = true)}
+              >
+                <div class="quick-tile-art">
+                  <svg width="38" height="38" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="quick-tile-title">Spitify Jam</div>
+                  <div class="quick-tile-sub">Ascolta con gli amici</div>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <!-- Il tuo suono (Android 3-row multi-column track shelf expanded for widescreen) -->
+          <section class="home-section-card">
+            <div class="section-heading-row">
+              <div>
+                <h3 class="section-heading">Il tuo suono</h3>
+                <div class="track-sub" style="margin-top: 2px;">Brani scelti in linea con i tuoi gusti</div>
+              </div>
+              <button class="btn-glass" onclick={() => void loadInitialHomeFeed()}>Aggiorna</button>
+            </div>
+
+            {#if loadingHome && homePicks.length === 0}
+              <p class="track-sub" style="padding: 18px 0;">Caricamento selezioni da YouTube Music…</p>
+            {:else if homePicks.length > 0}
+              <div class="track-shelf-grid">
+                {#each homePicks.slice(0, 9) as track, idx (track.videoId)}
+                  <div
+                    class="track-row-item"
+                    class:playing-now={current?.videoId === track.videoId}
+                    onclick={() => void playFromQueue(homePicks, idx)}
+                    onkeydown={(e) => { if (e.key === "Enter") void playFromQueue(homePicks, idx); }}
+                    role="button"
+                    tabindex="0"
+                  >
+                    <div class="track-row-art">
+                      {#if track.artworkUrl}<img src={track.artworkUrl} alt={track.title} loading="lazy" />{:else}♪{/if}
+                    </div>
+                    <div style="min-width: 0; flex: 1;">
+                      <div class="track-title" style="color: {current?.videoId === track.videoId ? 'var(--primary)' : ''};">{track.title}</div>
+                      <div class="track-sub">{track.artist}</div>
+                    </div>
+                    <button
+                      class="btn-glass-circle"
+                      style="width: 34px; height: 34px; background: transparent; border-color: transparent; color: {isLiked(track.videoId) ? 'var(--accent)' : 'var(--muted)'};"
+                      onclick={(e) => toggleLike(track, e)}
+                      aria-label="Mi piace"
+                    >
+                      {isLiked(track.videoId) ? "♥" : "♡"}
+                    </button>
+                    <button
+                      class="btn-glass-circle"
+                      style="width: 34px; height: 34px; background: transparent; border-color: transparent; color: {isDownloaded(track.videoId) ? 'var(--primary)' : 'var(--muted)'};"
+                      onclick={(e) => void downloadTrackOffline(track, e)}
+                      aria-label="Scarica offline"
+                      title={isDownloaded(track.videoId) ? "Salvato offline" : "Scarica offline"}
+                    >
+                      {downloadingIds[track.videoId] ? "…" : isDownloaded(track.videoId) ? "✓" : "↓"}
+                    </button>
+                  </div>
+                {/each}
+              </div>
+            {:else}
+              <div class="row-between" style="padding: 12px 0;">
+                <span class="track-sub">Connessione catalogo non raggiunta. Apri Cerca o riproduci file locali.</span>
+                <button class="btn-primary" onclick={openSearchOverlay}>Cerca brani</button>
+              </div>
+            {/if}
+          </section>
+
+          <!-- Scopri musica widescreen grid -->
+          {#if discoverPicks.length > 0}
+            <section class="home-section-card">
+              <div class="section-heading-row">
+                <div>
+                  <h3 class="section-heading">Scopri musica</h3>
+                  <div class="track-sub" style="margin-top: 2px;">Nuove uscite e consigli personalizzati</div>
+                </div>
+              </div>
+              <div class="cards-grid">
+                {#each discoverPicks.slice(0, 12) as track, idx (track.videoId)}
+                  <button class="track-card" onclick={() => void playFromQueue(discoverPicks, idx)}>
+                    <div class="art-box">
+                      {#if track.artworkUrl}<img src={track.artworkUrl} alt={track.title} loading="lazy" />{:else}♫{/if}
+                    </div>
+                    <div class="track-title">{track.title}</div>
+                    <div class="track-sub">{track.artist}</div>
+                  </button>
+                {/each}
+              </div>
+            </section>
+          {/if}
+
+        {:else if homeChip === "musica"}
+          <section class="home-section-card">
+            <div class="section-heading-row" style="flex-wrap: wrap;">
+              <div>
+                <p class="eyebrow">ESPLORA GENERI</p>
+                <h2 class="section-heading">Musica</h2>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                {#each ["Top Hits Italia", "Pop Internazionale", "Hip-Hop Rap", "Rock Classico", "Indie Italia", "Colonne Sonore", "Elettronica Chill"] as genre}
+                  <button
+                    class="btn-glass"
+                    class:active-pill={musicGenre === genre}
+                    onclick={() => void loadMusicGenre(genre)}
+                  >
+                    {genre}
+                  </button>
+                {/each}
+              </div>
+            </div>
+
+            {#if loadingMusic}
+              <p class="track-sub" style="padding: 20px 0;">Caricamento {musicGenre}…</p>
+            {:else if musicTracks.length > 0}
+              <div class="cards-grid">
+                {#each musicTracks as track, idx (track.videoId)}
+                  <button class="track-card" onclick={() => void playFromQueue(musicTracks, idx)}>
+                    <div class="art-box">
+                      {#if track.artworkUrl}<img src={track.artworkUrl} alt={track.title} loading="lazy" />{:else}♪{/if}
+                    </div>
+                    <div class="track-title">{track.title}</div>
+                    <div class="track-sub">{track.artist}</div>
+                  </button>
+                {/each}
+              </div>
+            {:else}
+              <p class="track-sub">Nessun brano trovato per questo genere.</p>
+            {/if}
+          </section>
+
+        {:else if homeChip === "podcast"}
+          <section class="home-section-card">
+            <div class="section-heading-row" style="flex-wrap: wrap;">
+              <div>
+                <p class="eyebrow">EPISODI E SHOW</p>
+                <h2 class="section-heading">Podcast</h2>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                {#each ["Podcast Italia", "Podcast Storia e Scienza", "Podcast Tecnologia", "Podcast Musica", "Podcast True Crime"] as topic}
+                  <button class="btn-glass" onclick={() => void loadPodcasts(topic)}>{topic.replace("Podcast ", "")}</button>
+                {/each}
+              </div>
+            </div>
+
+            {#if loadingPodcasts}
+              <p class="track-sub" style="padding: 20px 0;">Ricerca episodi podcast…</p>
+            {:else if podcastTracks.length > 0}
+              <div class="cards-grid">
+                {#each podcastTracks as ep, idx (ep.videoId)}
+                  <button class="track-card" onclick={() => void playFromQueue(podcastTracks, idx)}>
+                    <div class="art-box">
+                      {#if ep.artworkUrl}<img src={ep.artworkUrl} alt={ep.title} loading="lazy" />{:else}🎙{/if}
+                    </div>
+                    <div class="track-title">{ep.title}</div>
+                    <div class="track-sub">{ep.artist}</div>
+                  </button>
+                {/each}
+              </div>
+            {:else}
+              <p class="track-sub">Seleziona un argomento o cerca un podcast con il pulsante Cerca in alto.</p>
+            {/if}
+          </section>
+
+        {:else if homeChip === "amici"}
+          <section class="home-section-card" style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="row-between" style="flex-wrap: wrap;">
+              <div>
+                <p class="eyebrow">SOCIAL & PARTY</p>
+                <h2 class="section-heading">{t("friends_title")}</h2>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                {#if friends.length}
+                  <button class="btn-glass" onclick={() => { friendsSelectMode = !friendsSelectMode; if (!friendsSelectMode) selectedFriendIds = []; }}>
+                    {friendsSelectMode ? t("friends_done") : t("friends_select")}
+                  </button>
+                {/if}
+                <button class="btn-glass" onclick={() => void copyMyFriendLink()}>{t("friends_share_link")}</button>
+                <button class="btn-primary" onclick={() => (showAddFriendModal = true)}>+ {t("friends_add")}</button>
+              </div>
+            </div>
+
+            {#if friends.length === 0}
+              <div style="padding: 34px 20px; text-align: center; border-radius: 20px; background: var(--surface);">
+                <p style="color: var(--muted); margin: 0 0 16px;">{t("friends_empty")}</p>
+                <button class="btn-primary" onclick={() => (showAddFriendModal = true)}>+ {t("friends_add")}</button>
+              </div>
+            {:else}
+              <div class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));">
+                {#each friends as fr (fr.id)}
+                  {@const sel = selectedFriendIds.includes(fr.id)}
+                  <button
+                    class="track-card"
+                    style="flex-direction: row; align-items: center; gap: 12px; border-color: {sel ? 'var(--primary)' : ''}; background: {sel ? 'var(--primary-container)' : ''};"
+                    onclick={() => friendsSelectMode ? toggleSelectFriend(fr.id) : (showWrappedParty = true)}
+                  >
+                    <div style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #9e4747, #5c2a28); display: grid; place-items: center; font-weight: 900; font-size: 18px; color: #fff; flex-shrink: 0;">
+                      {fr.displayName.slice(0, 1).toUpperCase()}
+                    </div>
+                    <div style="flex: 1; min-width: 0;">
+                      <div class="track-title">{fr.displayName}</div>
+                      <div class="track-sub">@{fr.username}{fr.totalMinutes ? ` • ${fr.totalMinutes} min` : ""}</div>
+                    </div>
+                    {#if friendsSelectMode}
+                      <span style="font-weight: 900; color: var(--primary);">{sel ? "✓" : "○"}</span>
+                    {/if}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+              <button class="btn-glass" style="height: 50px; justify-content: center; font-size: 14px;" onclick={() => (showJamModal = true)}>
+                {t("friends_start_jam")}
+              </button>
+              <button
+                style="height: 50px; border: 0; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #ff2e93); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;"
+                onclick={() => (showWrappedParty = true)}
+              >
+                {t("friends_start_party")}
+              </button>
+            </div>
+          </section>
+
+        {:else if homeChip === "wrapped"}
+          <section class="home-section-card" style="display: flex; flex-direction: column; gap: 18px;">
+            <div>
+              <p class="eyebrow">SPITIFY WRAPPED {currentYear}</p>
+              <h2 class="section-heading">{t("wrapped_in_music", { year: currentYear })}</h2>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+              <div style="padding: 24px; border-radius: 24px; background: linear-gradient(135deg, #2d1b4e, #7c3aed 48%, #ff2e93); border: 1px solid rgba(255,255,255,0.18); display: flex; flex-direction: column; justify-content: space-between; gap: 16px;">
+                <div>
+                  <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; opacity: 0.9;">SPITIFY WRAPPED {currentYear}</span>
+                  <h3 style="margin: 8px 0 6px; font-size: 28px; color: #fff;">{t("wrapped_your_wrapped", { year: currentYear })}</h3>
+                  <p style="margin: 0; color: rgba(255,255,255,0.88); font-size: 14px;">{t("wrapped_sub")}</p>
+                </div>
+                <button class="btn-primary" style="background: #fff; color: #141111; align-self: flex-start;" onclick={openWrappedOverlay}>
+                  {t("wrapped_cta")} →
                 </button>
-              {/if}
+              </div>
+
+              <div style="padding: 24px; border-radius: 24px; background: linear-gradient(135deg, #1b1736, #4338ca 52%, #ec4899); border: 1px solid rgba(255,255,255,0.18); display: flex; flex-direction: column; justify-content: space-between; gap: 16px;">
+                <div>
+                  <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; opacity: 0.9;">CLASSIFICA AMICI</span>
+                  <h3 style="margin: 8px 0 6px; font-size: 28px; color: #fff;">{t("wrapped_party")}</h3>
+                  <p style="margin: 0; color: rgba(255,255,255,0.88); font-size: 14px;">{t("party_welcome_sub", { year: currentYear })}</p>
+                </div>
+                <button class="btn-primary" style="background: #fff; color: #141111; align-self: flex-start;" onclick={() => (showWrappedParty = true)}>
+                  {t("friends_start_party")} →
+                </button>
+              </div>
+            </div>
+
+            {#if topTracksList.length > 0}
+              <div>
+                <h3 style="margin: 4px 0 12px; font-size: 18px;">{t("wrapped_top_songs", { year: currentYear })}</h3>
+                <div class="track-shelf-grid">
+                  {#each topTracksList.slice(0, 6) as tr, idx}
+                    <button
+                      class="track-row-item"
+                      onclick={() => void playFromQueue([{ videoId: tr.videoId, title: tr.title, artist: tr.artist, album: tr.album, artworkUrl: tr.artworkUrl }], 0)}
+                    >
+                      <strong style="width: 24px; color: var(--primary);">#{idx + 1}</strong>
+                      <div class="track-row-art">
+                        {#if tr.artworkUrl}<img src={tr.artworkUrl} alt={tr.title} />{:else}♪{/if}
+                      </div>
+                      <div style="min-width: 0; flex: 1;">
+                        <div class="track-title">{tr.title}</div>
+                        <div class="track-sub">{tr.artist} • {tr.plays} play</div>
+                      </div>
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+          </section>
+        {/if}
+
+      {:else if tab === "Statistiche"}
+        <section class="home-section-card">
+          <div class="section-heading-row" style="flex-wrap: wrap;">
+            <div>
+              <p class="eyebrow">ANALISI ASCOLTI</p>
+              <h2 class="section-heading">Le tue Statistiche</h2>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button class="btn-glass" onclick={() => (showWrappedParty = true)}>Wrapped Party</button>
+              <button class="btn-primary" onclick={openWrappedOverlay}>Apri Spitify Wrapped {currentYear}</button>
             </div>
           </div>
 
-          {#if !friends.length}
-            <div class="glass-panel" style="padding: 28px; text-align: center;">
-              <p style="color: var(--muted); margin: 0 0 14px;">{t("friends_empty")}</p>
-              <button class="btn-primary" onclick={() => (showAddFriendModal = true)}>＋ {t("friends_add")}</button>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
+            <div class="glass-panel" style="padding: 20px; border-radius: 20px;">
+              <p class="eyebrow">MINUTI ASCOLTATI</p>
+              <strong style="font-size: 34px; color: var(--primary);">{Math.round(totalMinutes)} min</strong>
+            </div>
+            <div class="glass-panel" style="padding: 20px; border-radius: 20px;">
+              <p class="eyebrow">BRANI TRACCIATI</p>
+              <strong style="font-size: 34px;">{topTracksList.length}</strong>
+            </div>
+            <div class="glass-panel" style="padding: 20px; border-radius: 20px;">
+              <p class="eyebrow">ARTISTA #1</p>
+              <strong style="font-size: 22px;">{topArtistsList[0]?.name ?? "Nessuno ancora"}</strong>
+            </div>
+          </div>
+
+          <h3 style="margin: 0 0 12px; font-size: 18px;">Top Brani</h3>
+          {#if topTracksList.length > 0}
+            <div class="track-shelf-grid">
+              {#each topTracksList.slice(0, 12) as tr, idx}
+                <button
+                  class="track-row-item"
+                  onclick={() => void playFromQueue([{ videoId: tr.videoId, title: tr.title, artist: tr.artist, album: tr.album, artworkUrl: tr.artworkUrl }], 0)}
+                >
+                  <strong style="width: 28px; color: var(--primary);">#{idx + 1}</strong>
+                  <div class="track-row-art">
+                    {#if tr.artworkUrl}<img src={tr.artworkUrl} alt={tr.title} />{:else}♪{/if}
+                  </div>
+                  <div style="min-width: 0; flex: 1;">
+                    <div class="track-title">{tr.title}</div>
+                    <div class="track-sub">{tr.artist} • {tr.plays} play • {tr.minutes.toFixed(1)} min</div>
+                  </div>
+                </button>
+              {/each}
             </div>
           {:else}
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-              {#each friends as fr (fr.id)}
-                {@const isSel = selectedFriendIds.includes(fr.id)}
+            <p class="track-sub">Riproduci qualsiasi brano dalla Home o da Cerca per popolare le tue statistiche in tempo reale.</p>
+          {/if}
+        </section>
+
+      {:else if tab === "Libreria"}
+        <section class="home-section-card">
+          <div class="section-heading-row" style="flex-wrap: wrap;">
+            <div>
+              <p class="eyebrow">RACCOLTA & OFFLINE</p>
+              <h2 class="section-heading">La tua Libreria</h2>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              {#each [
+                ["tutti", "Tutti"],
+                ["preferiti", `Mi piace (${likedTracks.length})`],
+                ["offline", `Offline (${offlineTracks.length})`],
+                ["locali", `File PC (${localTracks.length})`],
+              ] as [fId, fLbl]}
                 <button
-                  class="glass-panel row-between"
-                  style="padding: 14px 16px; text-align: left; cursor: pointer; width: 100%; border-color: {isSel ? 'rgba(224,109,122,0.7)' : 'rgba(255,255,255,0.14)'};"
-                  onclick={() => { if (friendsSelectMode) toggleSelectFriend(fr.id); }}
+                  class="btn-glass"
+                  class:active-pill={libraryFilter === fId}
+                  onclick={() => (libraryFilter = fId as typeof libraryFilter)}
                 >
-                  <div>
-                    <strong style="display: block;">{fr.displayName}</strong>
-                    <span class="track-sub">@{fr.username}{fr.totalMinutes > 0 ? ` • ${Math.round(fr.totalMinutes).toLocaleString("it-IT")} min` : ""}</span>
-                  </div>
-                  {#if friendsSelectMode}
-                    <span style="width: 24px; height: 24px; border-radius: 999px; border: 2px solid {isSel ? '#E06D7A' : 'rgba(255,255,255,0.4)'}; background: {isSel ? '#E06D7A' : 'transparent'}; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 13px;">{isSel ? "✓" : ""}</span>
-                  {:else}
-                    <span style="opacity: 0.6; font-size: 12px;" role="button" tabindex="0" onclick={(e) => { e.stopPropagation(); saveFriends(friends.filter((x) => x.id !== fr.id)); }} onkeydown={() => {}}>✕</span>
-                  {/if}
+                  {fLbl}
                 </button>
               {/each}
+              <label class="btn-primary" style="height: 38px; padding: 0 16px;">
+                ＋ File Locali
+                <input type="file" accept="audio/*" multiple hidden onchange={chooseLocalFiles} />
+              </label>
             </div>
-          {/if}
-
-          <div style="display: flex; gap: 10px; margin-top: 8px;">
-            <button class="btn-glass" style="flex: 1; height: 46px; font-weight: 800;" onclick={() => { showSettings = true; settingsTab = "Controllo Remoto"; }}>{t("friends_start_jam")}</button>
-            {#if isWrappedPartySeason}
-              <button
-                style="flex: 1; height: 46px; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px; background: linear-gradient(120deg, #3B1D8E, #7C3AED, #FF2E93); color: #fff; font-weight: 900; cursor: pointer;"
-                onclick={() => (showWrappedParty = true)}
-              >{t("friends_start_party")}</button>
-            {/if}
-          </div>
-        </section>
-      {:else if homeChip === "wrapped"}
-        <section style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px;">
-          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
-            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(124,58,237,0.4);" onclick={() => (showWrappedParty = true)}>
-              <strong>Wrapped Party</strong>
-            </button>
-            <button class="glass-panel" style="padding: 18px; text-align: left; cursor: pointer; border-color: rgba(255,46,147,0.4);" onclick={() => { if (homePicks.length) void playFromQueue(homePicks, 0); else openWrappedOverlay(); }}>
-              <strong>{t("wrapped_top_songs", { year: currentYear })}</strong>
-            </button>
           </div>
 
-          <div
-            class="glass-panel"
-            style="padding: 28px; border-radius: 28px; background: linear-gradient(130deg, rgba(20,24,38,0.9), rgba(124,58,237,0.72), rgba(255,46,147,0.68), rgba(255,77,45,0.62)); border-color: rgba(255,255,255,0.38);"
-          >
-            <p class="eyebrow" style="color: rgba(255,255,255,0.9);">SPITIFY WRAPPED {currentYear}</p>
-            <h1 style="margin: 6px 0 8px;">Il tuo Wrapped {currentYear}</h1>
-            <p style="margin: 0 0 18px; color: rgba(255,255,255,0.88);">Rivivi il tuo anno su Spitify.</p>
-            <button
-              style="height: 40px; padding: 0 24px; border: 0; border-radius: 999px; background: #fff; color: #000; font-weight: 900; cursor: pointer;"
-              onclick={openWrappedOverlay}
-            >{t("wrapped_cta")}</button>
-          </div>
-
-          {#if homePicks.length}
-            <h2 style="margin: 6px 0 0;">{t("wrapped_for_you")}</h2>
+          {#if allLibraryTracks.length > 0}
             <div class="cards-grid">
-              {#each homePicks.slice(0, 8) as track, i}
-                <button class="track-card glass-panel" onclick={() => void playFromQueue(homePicks, i)}>
+              {#each allLibraryTracks as track, i (track.videoId)}
+                <button class="track-card" onclick={() => void playFromQueue(allLibraryTracks, i)}>
                   <div class="art-box">
-                    {#if track.artworkUrl}<img src={track.artworkUrl} alt="" />{:else}♪{/if}
+                    {#if track.artworkUrl}<img src={track.artworkUrl} alt={track.title} />{:else}♫{/if}
                   </div>
                   <div class="track-title">{track.title}</div>
-                  <div class="track-sub">{track.artist}</div>
+                  <div class="track-sub">{track.artist}{isDownloaded(track.videoId) || track.localUrl ? " • Offline" : ""}</div>
                 </button>
               {/each}
+            </div>
+          {:else}
+            <div style="padding: 36px 20px; text-align: center; border-radius: 20px; background: var(--surface);">
+              <h3 style="margin: 0 0 6px;">La tua libreria è ancora vuota</h3>
+              <p class="track-sub" style="margin: 0 0 16px;">Salva brani nei Mi piace, scaricali per l'ascolto offline o carica MP3, FLAC e WAV dal tuo computer.</p>
+              <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button class="btn-primary" onclick={openSearchOverlay}>Cerca musica</button>
+                <label class="btn-glass">
+                  ＋ Aggiungi file audio dal PC
+                  <input type="file" accept="audio/*" multiple hidden onchange={chooseLocalFiles} />
+                </label>
+              </div>
             </div>
           {/if}
         </section>
-      {:else}
-      <section class="hero-glass glass-panel">
-        <div>
-          <p class="eyebrow">SPITIFY DESKTOP • LIQUID GLASS</p>
-          <h1>Musica ad alta fedeltà,<br />sempre con te.</h1>
-          <p>
-            {t("hero_desc")}
-          </p>
-          <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
-            <label class="btn-primary" style="display: inline-flex; align-items: center;">
-              ＋ Aggiungi Audio Locale
-              <input type="file" accept="audio/*" multiple hidden onchange={chooseLocalFiles} />
-            </label>
-            <button class="btn-glass" onclick={() => (tab = "Metronomo")}>Apri Metronomo</button>
-            <button class="btn-glass" onclick={() => { showSettings = true; settingsTab = "Controllo Remoto"; }}>
-              Collega Telefono
-            </button>
+
+      {:else if tab === "Metronomo"}
+        <!-- AUTONOMOUS MANUAL METRONOME ONLY (40-240 BPM, ZERO SONG SYNC) -->
+        <section class="home-section-card" style="max-width: 820px; margin: 0 auto;">
+          <div class="section-heading-row" style="flex-wrap: wrap;">
+            <div>
+              <p class="eyebrow">METRONOMO MANUALE AUTONOMO</p>
+              <div style="display: flex; align-items: baseline; gap: 12px;">
+                <h2 style="margin: 0; font-size: 46px; font-weight: 800; letter-spacing: -0.03em;">{metroBpm} <span style="font-size: 20px; color: var(--primary);">BPM</span></h2>
+                <span class="made-for-you-pill">{tempoMarking(metroBpm)}</span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button class="btn-glass" onclick={tapTempo}>Tap Tempo</button>
+              {#if metroRunning}
+                <button class="btn-glass" onclick={() => metronomeEngine.alignNow()}>Allinea ora</button>
+              {/if}
+              <button class="btn-primary" onclick={toggleMetronome}>
+                {metroRunning ? "■ Ferma" : "▶ Avvia Metronomo"}
+              </button>
+            </div>
           </div>
-        </div>
-        <div class="art-box" style="width: 150px; border-radius: 28px; flex-shrink: 0;">♪</div>
-      </section>
 
-      {#if searchResults.length}
-        <div class="row-between" style="margin: 18px 0 10px;">
-          <div><p class="eyebrow">RISULTATI RICERCA</p><h2 style="margin:0;">{query}</h2></div>
-          <button class="btn-glass" onclick={() => (searchResults = [])}>Pulisci</button>
-        </div>
-        <div class="cards-grid">
-          {#each searchResults as track, i}
-            <button class="track-card glass-panel" onclick={() => void playFromQueue(searchResults, i)}>
-              <div class="art-box">
-                {#if track.artworkUrl}<img src={track.artworkUrl} alt="" />{:else}♫{/if}
-              </div>
-              <div class="track-title">{track.title}</div>
-              <div class="track-sub">{track.artist}</div>
-            </button>
-          {/each}
-        </div>
-      {/if}
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 14px 0 22px;">
+            <div style="height: 118px; display: flex; align-items: flex-end; justify-content: center;">
+              <div style="width: 6px; height: 102px; border-radius: 99px; background: linear-gradient(180deg, var(--primary), #ffffff); transform-origin: bottom center; transform: rotate({pendulumDeg}deg);"></div>
+            </div>
+            <div class="led-row">
+              {#each Array(metroBeats) as _, idx}
+                <div class="led-dot" class:accent={idx === 0} class:lit={metroLitBeat === idx && metroRunning}></div>
+              {/each}
+            </div>
+          </div>
 
-      {#if homePicks.length}
-        <div class="row-between" style="margin: 22px 0 10px;">
-          <div><p class="eyebrow">CONSIGLIATI OGGI</p><h2 style="margin:0;">Selezioni Popolari</h2></div>
-        </div>
-        <div class="cards-grid">
-          {#each homePicks as track, i}
-            <button class="track-card glass-panel" onclick={() => void playFromQueue(homePicks, i)}>
-              <div class="art-box">
-                {#if track.artworkUrl}<img src={track.artworkUrl} alt="" />{:else}♪{/if}
-              </div>
-              <div class="track-title">{track.title}</div>
-              <div class="track-sub">{track.artist}</div>
-            </button>
-          {/each}
-        </div>
-      {:else if !searchResults.length && !library.length}
-        <div class="glass-panel" style="padding: 26px; text-align: center;">
-          <p class="eyebrow">PRONTO ALL'ASCOLTO</p>
-          <h3 style="margin: 4px 0;">Cerca un brano in alto oppure carica file audio dal PC</h3>
-          <p style="color: var(--muted); margin: 0;">Avvio istantaneo anche offline grazie alla libreria locale e al motore Web Audio.</p>
-        </div>
-      {/if}
-
-      {/if}
-    {:else if tab === "Statistiche"}
-      <div class="row-between" style="margin-bottom: 16px;">
-        <div><p class="eyebrow">ANALISI ASCOLTI PC</p><h1 style="margin:0;">Le tue Statistiche</h1></div>
-        <button class="btn-primary" onclick={openWrappedOverlay}>Apri Spitify Wrapped {currentYear}</button>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px;">
-        <div class="glass-panel" style="padding: 20px;">
-          <p class="eyebrow">MINUTI ASCOLTATI</p>
-          <strong style="font-size: 32px; color: var(--accent);">{Math.round(totalMinutes)} min</strong>
-        </div>
-        <div class="glass-panel" style="padding: 20px;">
-          <p class="eyebrow">BRANI TRACCIATI</p>
-          <strong style="font-size: 32px;">{topTracksList.length}</strong>
-        </div>
-        <div class="glass-panel" style="padding: 20px;">
-          <p class="eyebrow">ARTISTA #1</p>
-          <strong style="font-size: 22px;">{topArtistsList[0]?.name ?? "Nessuno ancora"}</strong>
-        </div>
-      </div>
-
-      <div class="glass-panel" style="padding: 20px;">
-        <p class="eyebrow">TOP BRANI</p>
-        {#if topTracksList.length}
-          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-            {#each topTracksList.slice(0, 10) as t, idx}
-              <div class="row-between" style="padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.05);">
-                <span><strong style="color: var(--accent);">#{idx + 1}</strong> {t.title} — <span style="color: var(--muted);">{t.artist}</span></span>
-                <span style="color: var(--muted); font-size: 13px;">{t.plays} play • {t.minutes.toFixed(1)} min</span>
-              </div>
+          <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 14px;">
+            {#each [-5, -1, 1, 5] as delta}
+              <button class="btn-glass" style="min-width: 54px;" onclick={() => onBpmChange(metroBpm + delta)}>
+                {delta > 0 ? `+${delta}` : delta}
+              </button>
             {/each}
           </div>
-        {:else}
-          <p style="color: var(--muted);">Ascolta qualsiasi traccia per vedere le statistiche qui in tempo reale.</p>
-        {/if}
-      </div>
 
-    {:else if tab === "Libreria"}
-      <div class="row-between" style="margin-bottom: 16px;">
-        <div><p class="eyebrow">RACCOLTA LOCALE & CODA</p><h1 style="margin:0;">La tua Libreria</h1></div>
-        <label class="btn-primary" style="display: inline-flex; align-items: center;">
-          ＋ Carica File Audio
-          <input type="file" accept="audio/*" multiple hidden onchange={chooseLocalFiles} />
-        </label>
-      </div>
-      {#if library.length}
-        <div class="cards-grid">
-          {#each library as track, i}
-            <button class="track-card glass-panel" onclick={() => void playFromQueue(library, i)}>
-              <div class="art-box">♫</div>
-              <div class="track-title">{track.title}</div>
-              <div class="track-sub">{track.artist}</div>
-            </button>
-          {/each}
-        </div>
-      {:else}
-        <div class="glass-panel" style="padding: 36px; text-align: center;">
-          <h3>Nessun file locale caricato</h3>
-          <p style="color: var(--muted);">Seleziona MP3, FLAC o WAV dal tuo computer per ascoltarli offline con l'Equalizzatore a 15 bande.</p>
-        </div>
+          <input
+            class="slider-clean"
+            type="range"
+            min="40"
+            max="240"
+            value={metroBpm}
+            oninput={(e) => onBpmChange(Number((e.currentTarget as HTMLInputElement).value))}
+          />
+
+          <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px;">
+            <div>
+              <p class="eyebrow">Misura</p>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                {#each [[2, "2/4"], [3, "3/4"], [4, "4/4"], [5, "5/4"], [6, "6/8"], [7, "7/8"], [12, "12/8"]] as [b, label]}
+                  <button
+                    class="btn-glass"
+                    class:active-pill={metroBeats === Number(b)}
+                    style="height: 34px; padding: 0 12px;"
+                    onclick={() => { metroBeats = Number(b); onBpmChange(metroBpm); }}
+                  >
+                    {label}
+                  </button>
+                {/each}
+              </div>
+            </div>
+
+            <div>
+              <p class="eyebrow">Suddivisioni</p>
+              <div style="display: flex; gap: 6px;">
+                {#each [[1, "¼"], [2, "⅛"], [3, "⅜"], [4, "⅟₁₆"]] as [d, lbl]}
+                  <button
+                    class="btn-glass"
+                    class:active-pill={metroDiv === Number(d)}
+                    style="height: 34px; padding: 0 12px;"
+                    onclick={() => { metroDiv = Number(d); onBpmChange(metroBpm); }}
+                  >
+                    {lbl}
+                  </button>
+                {/each}
+              </div>
+            </div>
+
+            <div>
+              <p class="eyebrow">Suono Click</p>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                {#each [["wood", "Legno"], ["beep", "Beep"], ["rimshot", "Rimshot"], ["cowbell", "Cowbell"]] as [id, label]}
+                  <button
+                    class="btn-glass"
+                    class:active-pill={metroSound === id}
+                    style="height: 34px; padding: 0 12px;"
+                    onclick={() => { metroSound = id as ClickKind; onBpmChange(metroBpm); }}
+                  >
+                    {label}
+                  </button>
+                {/each}
+              </div>
+            </div>
+          </div>
+        </section>
       {/if}
-
-    {:else if tab === "Metronomo"}
-      <div class="glass-panel" style="padding: 28px; max-width: 760px; margin: 0 auto;">
-        <div class="row-between" style="margin-bottom: 18px;">
-          <div>
-            <p class="eyebrow">METRONOMO MANUALE AUTONOMO • WEB AUDIO</p>
-            <h1 style="margin:0;">{metroBpm} BPM</h1>
-          </div>
-          <div style="display: flex; gap: 10px;">
-            <button class="btn-glass" onclick={tapTempo}>Tap Tempo</button>
-            {#if metroRunning}
-              <button class="btn-glass" onclick={() => metronomeEngine.alignNow()}>Allinea ora</button>
-            {/if}
-            <button class="btn-primary" onclick={toggleMetronome}>
-              {metroRunning ? "■ Ferma" : "▶ Avvia Metronomo"}
-            </button>
-          </div>
-        </div>
-
-        <!-- Visual Pendulum & LEDs -->
-        <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px 0 20px;">
-          <div style="height: 110px; display: flex; align-items: flex-end; justify-content: center;">
-            <div style="width: 6px; height: 96px; border-radius: 99px; background: linear-gradient(180deg, var(--accent), #fff); transform-origin: bottom center; transform: rotate({pendulumDeg}deg);"></div>
-          </div>
-          <div class="led-row">
-            {#each Array(metroBeats) as _, idx}
-              <div class="led-dot" class:accent={idx === 0} class:lit={metroLitBeat === idx && metroRunning}></div>
-            {/each}
-          </div>
-        </div>
-
-        <input
-          class="slider-clean"
-          type="range"
-          min="40"
-          max="240"
-          value={metroBpm}
-          oninput={(e) => onBpmChange(Number((e.currentTarget as HTMLInputElement).value))}
-        />
-
-        <div style="display: flex; gap: 14px; flex-wrap: wrap; margin-top: 18px;">
-          <div>
-            <span class="eyebrow">Metro</span>
-            <div style="display: flex; gap: 6px;">
-              {#each [[2, "2/4"], [3, "3/4"], [4, "4/4"], [5, "5/4"], [6, "6/8"]] as [b, label]}
-                <button class="btn-glass" style="height: 32px; background: {metroBeats === b ? 'rgba(224,109,122,0.28)' : ''};" onclick={() => { metroBeats = Number(b); onBpmChange(metroBpm); }}>
-                  {label}
-                </button>
-              {/each}
-            </div>
-          </div>
-          <div>
-            <span class="eyebrow">Suddivisioni</span>
-            <div style="display: flex; gap: 6px;">
-              {#each [[1, "¼"], [2, "⅛"], [3, "⅜"], [4, "⅟₁₆"]] as [d, lbl]}
-                <button class="btn-glass" style="height: 32px; background: {metroDiv === d ? 'rgba(224,109,122,0.28)' : ''};" onclick={() => { metroDiv = Number(d); onBpmChange(metroBpm); }}>
-                  {lbl}
-                </button>
-              {/each}
-            </div>
-          </div>
-          <div>
-            <span class="eyebrow">Suono</span>
-            <div style="display: flex; gap: 6px;">
-              {#each [["wood", "Legno"], ["beep", "Beep"], ["rimshot", "Rimshot"], ["cowbell", "Cowbell"]] as [id, label]}
-                <button class="btn-glass" style="height: 32px; background: {metroSound === id ? 'rgba(224,109,122,0.28)' : ''};" onclick={() => { metroSound = id as ClickKind; onBpmChange(metroBpm); }}>
-                  {label}
-                </button>
-              {/each}
-            </div>
-          </div>
-        </div>
-      </div>
-    {/if}
+    </div>
   </main>
 
-  <!-- FLOATING LIQUID GLASS MINI PLAYER & NAVIGATION PILL -->
+  <!-- FLOATING TRANSLUCENT LIQUID GLASS MINI PLAYER + BOTTOM NAVIGATION (1:1 ANDROID) -->
   <div class="floating-dock">
     {#if current}
       <div
-        class="mini-player glass-panel"
+        class="mini-player"
         onclick={() => (playerOpen = true)}
         onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") playerOpen = true; }}
         role="button"
         tabindex="0"
       >
         <div class="mini-art">
-          {#if current.artworkUrl}<img src={current.artworkUrl} alt="" />{:else}♫{/if}
+          {#if current.artworkUrl}<img src={current.artworkUrl} alt={current.title} />{:else}♫{/if}
         </div>
         <div style="min-width: 0; flex: 1;">
           <div class="track-title">{current.title}</div>
-          <div class="track-sub">{current.artist} • {fmtTime(playhead)} / {fmtTime(duration)}</div>
+          <div class="track-sub">{current.artist}{resolvingStream ? " • Caricamento…" : ""}</div>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;" onclick={(e) => e.stopPropagation()} role="none">
-          <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={playPrev} aria-label="Precedente">⏮</button>
-          <button class="btn-primary" onclick={togglePlay}>{playing ? "❚❚" : "▶"}</button>
-          <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={playNext} aria-label="Successivo">⏭</button>
+          <button class="mini-play-circle" onclick={togglePlay} aria-label={playing ? "Pausa" : "Riproduci"}>
+            {#if playing}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+            {:else}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            {/if}
+          </button>
+          <button class="btn-glass-circle" style="width: 38px; height: 38px; background: transparent; border-color: transparent;" onclick={playNext} aria-label="Successivo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+        </div>
+        <div class="mini-progress-track">
+          <div class="mini-progress-fill" style="width: {progressPct}%;"></div>
         </div>
       </div>
     {/if}
 
     <nav class="bottom-nav glass-pill" aria-label="Navigazione principale">
-      {#each [["Home", "⌂"], ["Statistiche", "◔"], ["Libreria", "▤"], ["Metronomo", "◷"]] as [name, icon]}
-        <button class="nav-pill-btn" class:active={tab === name} onclick={() => (tab = name as MainTab)}>
-          <span>{icon}</span>
-          <span>{name}</span>
-        </button>
-      {/each}
+      <button class="nav-pill-btn" class:active={tab === "Home"} onclick={() => (tab = "Home")}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="nav-pill-btn" class:active={tab === "Statistiche"} onclick={() => (tab = "Statistiche")}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+        <span>Statistiche</span>
+      </button>
+      <button class="nav-pill-btn" class:active={tab === "Libreria"} onclick={() => (tab = "Libreria")}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
+        <span>Libreria</span>
+      </button>
+      <button class="nav-pill-btn" class:active={tab === "Metronomo"} onclick={() => (tab = "Metronomo")}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6l3.6 17.2c.1.4-.2.8-.7.8H6.1c-.5 0-.8-.4-.7-.8L9 3zm3 4-1.5 9.5h3L12 7z"/></svg>
+        <span>Metronomo</span>
+      </button>
     </nav>
   </div>
 
-  <!-- FULL SCREEN PLAYER OVERLAY WITH SYNCED LYRICS & EQUALIZER -->
+  <!-- WIDESCREEN SPLIT FULLSCREEN PLAYER (Left: Cover + Controls, Right: Synced Lyrics + Equalizer) -->
   {#if playerOpen && current}
-    <div class="overlay-full" style="padding: 22px 28px;" role="dialog" aria-label="Lettore Spitify">
+    <div class="overlay-full" style="padding: 20px 28px;" role="dialog" aria-label="Lettore Spitify">
       {#if ambientGlow && current.artworkUrl}
         <div
           style="
             position: fixed;
-            inset: -40px;
+            inset: -48px;
             background-image: url('{current.artworkUrl}');
             background-size: cover;
             background-position: center;
-            filter: blur(60px) brightness(0.38) saturate(1.4);
+            filter: blur(68px) brightness(0.30) saturate(1.35);
             z-index: -1;
           "
         ></div>
       {/if}
 
-      <div style="width: min(980px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 40px;">
-        <div class="row-between">
-          <button class="btn-glass" onclick={() => (playerOpen = false)}>⌄ Riduci</button>
-          <div style="display: flex; gap: 8px;">
-            <button
-              class="btn-glass-circle"
-              style="width: 40px; height: 40px; font-weight: 800;"
-              onclick={() => (lyricsOpen = !lyricsOpen)}
-              title="Testi Vocali"
-            >
-              ”
+      <div style="width: min(1240px, 100%); margin: 0 auto 16px;" class="row-between">
+        <button class="btn-glass" onclick={() => (playerOpen = false)}>⌄ Riduci</button>
+        <div style="display: flex; gap: 8px;">
+          <button
+            class="btn-glass"
+            class:active-pill={isLiked(current.videoId)}
+            onclick={() => current && toggleLike(current)}
+          >
+            {isLiked(current.videoId) ? "♥ Nei Mi piace" : "♡ Mi piace"}
+          </button>
+          <button
+            class="btn-glass"
+            class:active-pill={isDownloaded(current.videoId)}
+            onclick={() => current && void downloadTrackOffline(current)}
+          >
+            {downloadingIds[current.videoId] ? "Download…" : isDownloaded(current.videoId) ? "✓ Salvato offline" : "↓ Scarica offline"}
+          </button>
+        </div>
+      </div>
+
+      <div class="player-widescreen-grid">
+        <!-- LEFT PANE: Artwork & Main Transport Controls -->
+        <section class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px;">
+          <div class="art-box" style="border-radius: 22px; box-shadow: 0 22px 48px rgba(0,0,0,0.48);">
+            {#if current.artworkUrl}<img src={current.artworkUrl} alt={current.title} />{:else}♪{/if}
+          </div>
+
+          <div>
+            <p class="eyebrow">IN RIPRODUZIONE</p>
+            <h2 style="margin: 2px 0 4px; font-size: 24px; line-height: 1.18;">{current.title}</h2>
+            <p class="track-sub" style="font-size: 15px; margin: 0;">{current.artist}</p>
+          </div>
+
+          <div>
+            <input
+              class="slider-clean"
+              type="range"
+              min="0"
+              max={duration || 1}
+              step="0.25"
+              value={playhead}
+              oninput={(e) => { if (audio) audio.currentTime = Number((e.currentTarget as HTMLInputElement).value); }}
+            />
+            <div class="row-between" style="font-size: 12px; color: var(--muted); margin-top: 4px;">
+              <span>{fmtTime(playhead)}</span>
+              <span>{fmtTime(duration)}</span>
+            </div>
+          </div>
+
+          <div class="row-between" style="justify-content: center; gap: 16px;">
+            <button class="btn-glass-circle" onclick={playPrev} aria-label="Precedente">⏮</button>
+            <button class="btn-primary" style="height: 52px; padding: 0 30px; font-size: 15px;" onclick={togglePlay}>
+              {playing ? "❚❚ Pausa" : "▶ Riproduci"}
             </button>
-          </div>
-        </div>
-
-        <!-- Upper Player Card (Cover + Synced Lyrics + Transport) -->
-        <div class="glass-panel" style="padding: 24px; display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 22px; align-items: center;">
-          <div class="art-box" style="border-radius: 24px;">
-            {#if current.artworkUrl}<img src={current.artworkUrl} alt="" />{:else}♪{/if}
+            <button class="btn-glass-circle" onclick={playNext} aria-label="Successivo">⏭</button>
           </div>
 
-          <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
-            {#if lyricsOpen}
-              <div style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 6px;">
-                {#if lyricsLoading}
-                  <p style="color: var(--muted);">Caricamento testi vocali…</p>
-                {:else if lyricsLines.length}
-                  {#each lyricsLines as line, i}
-                    <button
-                      style="text-align: left; border: 0; background: transparent; cursor: pointer; font-size: {i === activeLyricIdx ? '19px' : '15px'}; font-weight: {i === activeLyricIdx ? 800 : 500}; color: {i === activeLyricIdx ? '#fff' : 'rgba(255,255,255,0.45)'}; transition: all 0.16s ease;"
-                      onclick={() => { if (audio) audio.currentTime = line.timeSec; }}
-                    >
-                      {line.text}
-                    </button>
-                  {/each}
-                {:else}
-                  <p style="color: var(--muted);">Testo non trovato per questo brano.</p>
-                {/if}
-              </div>
-            {:else}
-              <div>
-                <p class="eyebrow">IN RIPRODUZIONE</p>
-                <h1 style="margin: 4px 0 6px; font-size: 28px;">{current.title}</h1>
-                <p style="color: var(--muted); margin: 0; font-size: 16px;">{current.artist}</p>
-              </div>
-            {/if}
-
-            <div>
-              <input
-                class="slider-clean"
-                type="range"
-                min="0"
-                max={duration || 1}
-                step="0.25"
-                value={playhead}
-                oninput={(e) => { if (audio) audio.currentTime = Number((e.currentTarget as HTMLInputElement).value); }}
-              />
-              <div class="row-between" style="font-size: 12px; color: var(--muted);">
-                <span>{fmtTime(playhead)}</span>
-                <span>{fmtTime(duration)}</span>
-              </div>
-            </div>
-
-            <div class="row-between">
-              <div style="display: flex; gap: 10px; align-items: center;">
-                <button class="btn-glass-circle" onclick={playPrev}>⏮</button>
-                <button class="btn-primary" style="height: 46px; padding: 0 26px; font-size: 16px;" onclick={togglePlay}>
-                  {playing ? "❚❚ Pausa" : "▶ Riproduci"}
-                </button>
-                <button class="btn-glass-circle" onclick={playNext}>⏭</button>
-              </div>
-              <div style="display: flex; align-items: center; gap: 8px; width: 150px;">
-                <span style="font-size: 12px; color: var(--muted);">Vol</span>
-                <input
-                  class="slider-clean"
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.02"
-                  value={volume}
-                  oninput={(e) => {
-                    volume = Number((e.currentTarget as HTMLInputElement).value);
-                    if (audio) audio.volume = volume;
-                  }}
-                />
-              </div>
-            </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="track-sub">Volume</span>
+            <input
+              class="slider-clean"
+              type="range"
+              min="0"
+              max="1"
+              step="0.02"
+              value={volume}
+              oninput={(e) => {
+                volume = Number((e.currentTarget as HTMLInputElement).value);
+                if (audio) audio.volume = volume;
+              }}
+            />
+            <span class="track-sub" style="width: 38px; text-align: right;">{Math.round(volume * 100)}%</span>
           </div>
-        </div>
+        </section>
 
-        <!-- CLEAN LIQUID GLASS EQUALIZER CARD BELOW PLAYER -->
-        <section class="glass-panel" style="padding: 22px;">
-          <div class="row-between" style="margin-bottom: 12px;">
-            <div>
-              <p class="eyebrow">AUDIO ENGINE • 15 BANDE</p>
-              <h2 style="margin: 0;">Equalizzatore</h2>
-            </div>
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-              <input type="checkbox" checked={eqEnabled} onchange={(e) => toggleEqEnabled((e.currentTarget as HTMLInputElement).checked)} />
-              <strong>{eqEnabled ? "Attivo" : "Disattivato"}</strong>
-            </label>
-          </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-            {#each Object.keys(EQ_PRESETS) as pName}
+        <!-- RIGHT PANE: Synced Lyrics & 15-Band Equalizer -->
+        <section class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px; min-height: 460px;">
+          <div class="row-between" style="flex-wrap: wrap;">
+            <div style="display: flex; gap: 8px;">
               <button
                 class="btn-glass"
-                style="height: 32px; background: {eqPreset === pName ? 'rgba(224,109,122,0.26)' : ''}; border-color: {eqPreset === pName ? 'var(--accent)' : ''};"
-                onclick={() => applyEqPreset(pName)}
+                class:active-pill={playerRightTab === "lyrics"}
+                onclick={() => (playerRightTab = "lyrics")}
               >
-                {pName}
+                Testi Sincronizzati
               </button>
-            {/each}
-          </div>
-          <div class="eq-grid" style="opacity: {eqEnabled ? 1 : 0.45};">
-            {#each EQ_BAND_FREQS as hz, idx}
-              <div class="eq-col">
-                <span>{eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}</span>
-                <input
-                  type="range"
-                  min="-12"
-                  max="12"
-                  step="0.5"
-                  value={eqGains[idx]}
-                  disabled={!eqEnabled}
-                  oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))}
-                />
-                <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
+              <button
+                class="btn-glass"
+                class:active-pill={playerRightTab === "eq"}
+                onclick={() => (playerRightTab = "eq")}
+              >
+                Equalizzatore 15 Bande
+              </button>
+            </div>
+
+            {#if playerRightTab === "lyrics"}
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <button class="btn-glass" style="height: 30px; padding: 0 10px; font-size: 12px;" onclick={() => (syncOffsetSec = +(syncOffsetSec - 0.5).toFixed(1))}>-0.5s</button>
+                <span class="track-sub">{syncOffsetSec === 0 ? "Sync 0s" : `${syncOffsetSec > 0 ? "+" : ""}${syncOffsetSec}s`}</span>
+                <button class="btn-glass" style="height: 30px; padding: 0 10px; font-size: 12px;" onclick={() => (syncOffsetSec = +(syncOffsetSec + 0.5).toFixed(1))}>+0.5s</button>
               </div>
-            {/each}
+            {:else}
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 700;">
+                <input type="checkbox" checked={eqEnabled} onchange={(e) => toggleEqEnabled((e.currentTarget as HTMLInputElement).checked)} />
+                <span>{eqEnabled ? "EQ Attivo" : "EQ Disattivato"}</span>
+              </label>
+            {/if}
           </div>
+
+          {#if playerRightTab === "lyrics"}
+            <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 4px; max-height: 520px;">
+              {#if lyricsLoading}
+                <p class="track-sub">Ricerca testi sincronizzati su LRCLIB…</p>
+              {:else if lyricsLines.length > 0}
+                {#each lyricsLines as line, i}
+                  <button
+                    style="text-align: left; border: 0; background: transparent; cursor: pointer; font-size: {i === activeLyricIdx ? '24px' : '17px'}; font-weight: {i === activeLyricIdx ? 800 : 600}; color: {i === activeLyricIdx ? '#ffffff' : 'rgba(247,241,240,0.42)'}; line-height: 1.35; transition: all 0.16s ease;"
+                    onclick={() => { if (audio) audio.currentTime = line.timeSec; }}
+                  >
+                    {line.text}
+                  </button>
+                {/each}
+              {:else}
+                <p class="track-sub">Testo sincronizzato non trovato per "{current.title}".</p>
+              {/if}
+            </div>
+          {:else}
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                {#each Object.keys(EQ_PRESETS) as pName}
+                  <button
+                    class="btn-glass"
+                    class:active-pill={eqPreset === pName}
+                    style="height: 32px; padding: 0 12px;"
+                    onclick={() => applyEqPreset(pName)}
+                  >
+                    {pName}
+                  </button>
+                {/each}
+              </div>
+              <div class="eq-grid" style="opacity: {eqEnabled ? 1 : 0.45};">
+                {#each EQ_BAND_FREQS as hz, idx}
+                  <div class="eq-col">
+                    <span>{eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}</span>
+                    <input
+                      type="range"
+                      min="-12"
+                      max="12"
+                      step="0.5"
+                      value={eqGains[idx]}
+                      oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))}
+                    />
+                    <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
+                  </div>
+                {/each}
+              </div>
+            </div>
+          {/if}
         </section>
       </div>
     </div>
   {/if}
 
-  <!-- LIQUID GLASS PROFILE SHEET (Squared Bottom + Rounded Top Corners, Wrapped ABOVE Impostazioni) -->
+  <!-- SEARCH OVERLAY (Opened via Header Search Circle) -->
+  {#if showSearchModal}
+    <div class="overlay-full" style="padding: 24px 28px;" role="dialog" aria-label="Cerca su Spitify">
+      <div style="width: min(1040px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px;">
+        <div class="row-between">
+          <h2 style="margin: 0; font-size: 26px;">Cerca</h2>
+          <button class="btn-glass-circle" onclick={() => (showSearchModal = false)} aria-label="Chiudi ricerca">✕</button>
+        </div>
+
+        <form onsubmit={runSearch} style="display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 18px; border-radius: 999px; background: var(--surface-high); border: 1px solid rgba(255,240,238,0.14);">
+          <input
+            bind:this={searchInputEl}
+            bind:value={query}
+            placeholder="Cerca brani, artisti, album o podcast…"
+            style="flex: 1; background: transparent; border: 0; outline: none; font-size: 15px;"
+          />
+          <button type="submit" class="btn-primary" style="height: 38px;" disabled={searching}>
+            {searching ? "Ricerca…" : "Cerca"}
+          </button>
+        </form>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-glass" class:active-pill={searchKind === "songs"} onclick={() => (searchKind = "songs")}>Brani</button>
+          <button class="btn-glass" class:active-pill={searchKind === "podcasts"} onclick={() => (searchKind = "podcasts")}>Podcast</button>
+          {#each ["Daft Punk", "Måneskin", "Lazza", "Hans Zimmer", "Coldplay"] as quickQ}
+            <button class="btn-glass" onclick={() => { query = quickQ; void runSearch(); }}>{quickQ}</button>
+          {/each}
+        </div>
+
+        {#if searchResults.length > 0}
+          <div class="track-shelf-grid">
+            {#each searchResults as track, i (track.videoId)}
+              <div
+                class="track-row-item"
+                onclick={() => { showSearchModal = false; void playFromQueue(searchResults, i); }}
+                onkeydown={(e) => { if (e.key === "Enter") { showSearchModal = false; void playFromQueue(searchResults, i); } }}
+                role="button"
+                tabindex="0"
+              >
+                <div class="track-row-art">
+                  {#if track.artworkUrl}<img src={track.artworkUrl} alt={track.title} />{:else}♫{/if}
+                </div>
+                <div style="min-width: 0; flex: 1;">
+                  <div class="track-title">{track.title}</div>
+                  <div class="track-sub">{track.artist}</div>
+                </div>
+                <button class="btn-glass-circle" style="width: 34px; height: 34px; background: transparent; border-color: transparent;" onclick={(e) => toggleLike(track, e)} aria-label="Mi piace">
+                  {isLiked(track.videoId) ? "♥" : "♡"}
+                </button>
+                <button class="btn-glass-circle" style="width: 34px; height: 34px; background: transparent; border-color: transparent;" onclick={(e) => void downloadTrackOffline(track, e)} aria-label="Scarica offline">
+                  {downloadingIds[track.videoId] ? "…" : isDownloaded(track.videoId) ? "✓" : "↓"}
+                </button>
+              </div>
+            {/each}
+          </div>
+        {:else if !searching}
+          <p class="track-sub">Digita un brano o un artista e premi Invio per cercare e ascoltare subito.</p>
+        {/if}
+      </div>
+    </div>
+  {/if}
+
+  <!-- DOWNLOADS & OFFLINE OVERLAY -->
+  {#if showDownloadsModal}
+    <div class="overlay-full" style="padding: 24px 28px;" role="dialog" aria-label="Download offline">
+      <div style="width: min(920px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 16px;">
+        <div class="row-between">
+          <div>
+            <p class="eyebrow">ASCOLTO OFFLINE</p>
+            <h2 style="margin: 0; font-size: 26px;">Download ({offlineTracks.length})</h2>
+          </div>
+          <button class="btn-glass-circle" onclick={() => (showDownloadsModal = false)} aria-label="Chiudi Download">✕</button>
+        </div>
+
+        {#if offlineTracks.length > 0}
+          <div class="track-shelf-grid">
+            {#each offlineTracks as tr, idx (tr.videoId)}
+              <div
+                class="track-row-item"
+                onclick={() => { showDownloadsModal = false; void playFromQueue(offlineTracks, idx); }}
+                onkeydown={(e) => { if (e.key === "Enter") { showDownloadsModal = false; void playFromQueue(offlineTracks, idx); } }}
+                role="button"
+                tabindex="0"
+              >
+                <div class="track-row-art">
+                  {#if tr.artworkUrl}<img src={tr.artworkUrl} alt={tr.title} />{:else}♫{/if}
+                </div>
+                <div style="min-width: 0; flex: 1;">
+                  <div class="track-title">{tr.title}</div>
+                  <div class="track-sub">{tr.artist} • Pronto offline</div>
+                </div>
+                <button
+                  class="btn-glass"
+                  style="height: 30px; padding: 0 10px; font-size: 12px;"
+                  onclick={(e) => { e.stopPropagation(); void removeOfflineTrack(tr.videoId); }}
+                >
+                  Rimuovi
+                </button>
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <div class="home-section-card" style="text-align: center; padding: 32px;">
+            <h3 style="margin: 0 0 6px;">Nessun brano scaricato offline</h3>
+            <p class="track-sub" style="margin: 0;">Tocca l'icona ↓ su qualsiasi brano in Home, in Cerca o nel lettore per salvarlo offline sul PC.</p>
+          </div>
+        {/if}
+      </div>
+    </div>
+  {/if}
+
+  <!-- JAM MODAL -->
+  {#if showJamModal}
+    <div class="sheet-backdrop" onclick={() => (showJamModal = false)} role="none">
+      <div class="profile-bottom-sheet" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showJamModal = false; }} role="dialog" tabindex="-1" aria-label="Spitify Jam">
+        <div class="row-between" style="margin-bottom: 14px;">
+          <div>
+            <p class="eyebrow">ASCOLTA INSIEME</p>
+            <h2 style="margin: 0;">Spitify Jam</h2>
+          </div>
+          <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={() => (showJamModal = false)}>✕</button>
+        </div>
+
+        <div style="padding: 14px 16px; border-radius: 18px; background: var(--surface); margin-bottom: 14px;" class="row-between">
+          <div>
+            <div class="track-sub">CODICE STANZA</div>
+            <strong style="font-size: 20px; letter-spacing: 0.08em; color: var(--primary);">{jamRoomCode}</strong>
+          </div>
+          <button
+            class="btn-primary"
+            style="height: 38px;"
+            onclick={async () => {
+              const link = `spitify://jam?code=${jamRoomCode}`;
+              try { await navigator.clipboard.writeText(link); showToast("Link stanza Jam copiato!"); } catch { showToast(link); }
+            }}
+          >
+            Copia Link
+          </button>
+        </div>
+
+        {#if friends.length > 0}
+          <p class="eyebrow" style="margin-bottom: 8px;">{t("jam_invite_friends")}</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+            {#each friends as fr (fr.id)}
+              <button class="btn-glass" onclick={() => showToast(`Invito Jam ${jamRoomCode} inviato a ${fr.displayName}`)}>
+                {fr.displayName}
+              </button>
+            {/each}
+          </div>
+        {/if}
+
+        <div style="display: flex; gap: 8px;">
+          <input
+            bind:value={jamInviteQuery}
+            placeholder={t("friends_search_hint")}
+            style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
+          />
+          <button class="btn-primary" onclick={() => { if (jamInviteQuery.trim()) { showToast(`Invito Jam pronto per ${jamInviteQuery.trim()}`); jamInviteQuery = ""; } }}>
+            {t("jam_invite")}
+          </button>
+        </div>
+      </div>
+    </div>
+  {/if}
+
+  <!-- PROFILE BOTTOM SHEET (1:1 Android) -->
   {#if showProfileSheet}
     <div class="sheet-backdrop" onclick={() => (showProfileSheet = false)} role="none">
-      <div
-        class="glass-panel profile-bottom-sheet"
-        onclick={(e) => e.stopPropagation()}
-        onkeydown={(e) => { if (e.key === "Escape") showProfileSheet = false; }}
-        role="dialog"
-        tabindex="-1"
-        aria-label="Menu Profilo"
-      >
+      <div class="profile-bottom-sheet" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showProfileSheet = false; }} role="dialog" tabindex="-1" aria-label="Profilo Spitify">
         <div class="row-between" style="margin-bottom: 16px;">
           <div style="display: flex; align-items: center; gap: 12px;">
-            <div class="profile-btn" style="width: 48px; height: 48px; font-size: 18px;">G</div>
+            <div class="header-circle-btn profile-ring" style="width: 46px; height: 46px;">S</div>
             <div>
-              <strong>Profilo Spitify</strong>
-              <div class="track-sub">Sviluppato da Gabribu</div>
+              <div style="font-weight: 800; font-size: 16px;">Spitify Desktop</div>
+              <div class="track-sub">{Math.round(totalMinutes)} min ascoltati • {likedTracks.length} Mi piace</div>
             </div>
           </div>
           <button class="btn-glass-circle" style="width: 36px; height: 36px;" onclick={() => (showProfileSheet = false)}>✕</button>
         </div>
 
-        <!-- Il tuo Spitify Wrapped RIGHT ABOVE Impostazioni -->
-        <button
-          class="wrapped-card-gradient"
-          style="margin-bottom: 10px;"
-          onclick={() => { showProfileSheet = false; openWrappedOverlay(); }}
-        >
+        <button class="wrapped-card-gradient" onclick={() => { showProfileSheet = false; openWrappedOverlay(); }}>
           <div>
-            <strong style="font-size: 16px; display: block;">Il tuo Spitify Wrapped</strong>
-            <span style="font-size: 12px; opacity: 0.9;">Rivivi il tuo 2026 in musica</span>
+            <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em;">SPITIFY WRAPPED {currentYear}</div>
+            <div style="font-size: 18px; font-weight: 800;">Il tuo Spitify Wrapped</div>
+            <div style="font-size: 12px; opacity: 0.9;">Rivivi il tuo anno in musica e sfida gli amici</div>
           </div>
-          <span class="glass-pill" style="padding: 4px 12px; font-weight: 800; background: rgba(0,0,0,0.28);">2026</span>
+          <span style="font-size: 20px; font-weight: 900;">→</span>
         </button>
 
-        <button
-          class="btn-glass"
-          style="width: 100%; height: 48px; border-radius: 16px; justify-content: space-between; margin-bottom: 8px;"
-          onclick={() => { showProfileSheet = false; showSettings = true; }}
-        >
-          <span>⚙ Impostazioni</span>
-          <span style="color: var(--muted);">Audio • Controllo Remoto • Info</span>
-        </button>
-
-        <button
-          class="btn-glass"
-          style="width: 100%; height: 46px; border-radius: 16px; justify-content: space-between;"
-          onclick={() => { showProfileSheet = false; tab = "Statistiche"; }}
-        >
-          <span>◔ Statistiche d'ascolto</span>
-          <span style="color: var(--muted);">{Math.round(totalMinutes)} min</span>
-        </button>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; showSettings = true; settingsTab = "Audio"; }}>
+            ⚙ Impostazioni
+          </button>
+          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; showSettings = true; settingsTab = "Controllo Remoto"; }}>
+            📱 Controllo Remoto Telefono ↔ PC
+          </button>
+          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; showJamModal = true; }}>
+            👥 Party d'Ascolto (Jam)
+          </button>
+          <button class="btn-glass" style="height: 46px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; tab = "Statistiche"; }}>
+            ◔ Statistiche di ascolto
+          </button>
+        </div>
       </div>
     </div>
   {/if}
 
-  <!-- SPITIFY WRAPPED MODAL -->
+  <!-- SPITIFY WRAPPED 3D OVERLAY -->
   {#if showWrapped}
     <WrappedOverlay
       {totalMinutes}
@@ -1454,48 +2232,28 @@
       }}
       onTogglePlayPause={togglePlay}
       onPlayTrack={(stat) => {
-        const match = [...homePicks, ...library, ...searchResults].find((t) => t.videoId === stat.videoId);
+        const match = [...homePicks, ...discoverPicks, ...likedTracks, ...offlineTracks, ...localTracks].find((tr) => tr.videoId === stat.videoId);
         if (match) {
           void playFromQueue([match], 0);
         } else if (stat.videoId && !stat.videoId.startsWith("local-")) {
-          void playFromQueue(
-            [{
-              videoId: stat.videoId,
-              title: stat.title,
-              artist: stat.artist,
-              album: stat.album ?? "",
-              artworkUrl: stat.artworkUrl ?? null,
-            }],
-            0,
-          );
+          void playFromQueue([{ videoId: stat.videoId, title: stat.title, artist: stat.artist, album: stat.album ?? "", artworkUrl: stat.artworkUrl ?? null }], 0);
         }
       }}
       onPlayTopPlaylist={(stats) => {
         const tracks = stats
-          .map((st) =>
-            [...homePicks, ...library, ...searchResults].find((t) => t.videoId === st.videoId) ??
-            (st.videoId && !st.videoId.startsWith("local-")
-              ? {
-                  videoId: st.videoId,
-                  title: st.title,
-                  artist: st.artist,
-                  album: st.album ?? "",
-                  artworkUrl: st.artworkUrl ?? null,
-                }
-              : null),
-          )
-          .filter((t): t is Track => Boolean(t));
+          .map((st) => ({ videoId: st.videoId, title: st.title, artist: st.artist, album: st.album ?? "", artworkUrl: st.artworkUrl ?? null }))
+          .filter((tr) => Boolean(tr.videoId));
         if (tracks.length > 0) void playFromQueue(tracks, 0);
       }}
     />
   {/if}
 
-  <!-- IMPOSTAZIONI (Audio, Aspetto, Controllo Remoto inside Settings, Informazioni) -->
+  <!-- IMPOSTAZIONI (Audio, Aspetto, Controllo Remoto, Informazioni) -->
   {#if showSettings}
     <div class="overlay-full" style="padding: 26px;" role="dialog" aria-label="Impostazioni Spitify">
-      <div style="width: min(880px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px;">
+      <div style="width: min(920px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px;">
         <div class="row-between">
-          <div><p class="eyebrow">PREFERENZE & SISTEMA</p><h1 style="margin:0;">Impostazioni</h1></div>
+          <div><p class="eyebrow">PREFERENZE & SISTEMA</p><h2 style="margin: 0; font-size: 28px;">Impostazioni</h2></div>
           <button class="btn-glass-circle" onclick={() => (showSettings = false)} aria-label="Chiudi Impostazioni">✕</button>
         </div>
 
@@ -1503,7 +2261,7 @@
           {#each ["Audio", "Aspetto", "Controllo Remoto", "Informazioni"] as tName}
             <button
               class="btn-glass"
-              style="background: {settingsTab === tName ? 'rgba(110,247,178,0.22)' : ''}; border-color: {settingsTab === tName ? 'var(--accent)' : ''};"
+              class:active-pill={settingsTab === tName}
               onclick={() => (settingsTab = tName as SettingsTab)}
             >
               {tName}
@@ -1515,8 +2273,8 @@
           <div class="glass-panel" style="padding: 24px;">
             <div class="row-between" style="margin-bottom: 14px;">
               <div>
-                <h2 style="margin:0;">Equalizzatore Grafico 15 Bande</h2>
-                <p class="track-sub">Attivo su file locali e stream attraverso la pipeline Web Audio</p>
+                <h3 style="margin: 0;">Equalizzatore Grafico 15 Bande</h3>
+                <p class="track-sub">Attivo su streaming YouTube Music, file offline e file locali</p>
               </div>
               <button class="btn-primary" onclick={() => toggleEqEnabled(!eqEnabled)}>
                 {eqEnabled ? "Disattiva EQ" : "Attiva EQ"}
@@ -1524,7 +2282,7 @@
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
               {#each Object.keys(EQ_PRESETS) as pName}
-                <button class="btn-glass" onclick={() => applyEqPreset(pName)}>{pName}</button>
+                <button class="btn-glass" class:active-pill={eqPreset === pName} onclick={() => applyEqPreset(pName)}>{pName}</button>
               {/each}
             </div>
             <div class="eq-grid">
@@ -1540,7 +2298,7 @@
 
         {:else if settingsTab === "Aspetto"}
           <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-            <h2 style="margin:0;">Stile Liquid Glass</h2>
+            <h3 style="margin: 0;">Stile Liquid Glass</h3>
             <label class="row-between">
               <span>Bagliore copertina nel lettore</span>
               <input type="checkbox" bind:checked={ambientGlow} />
@@ -1552,60 +2310,44 @@
           </div>
 
         {:else if settingsTab === "Controllo Remoto"}
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
-            <!-- Telefono -> PC (QR Code & LAN WebSocket) -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px;">
+            <!-- Telefono -> PC -->
             <div class="glass-panel" style="padding: 22px;">
               <p class="eyebrow">CONTROLLA IL PC DAL TELEFONO</p>
-              <h2 style="margin: 2px 0 12px;">QR Code & Indirizzo LAN</h2>
+              <h3 style="margin: 2px 0 12px;">QR Code & Indirizzo LAN</h3>
               {#if qrSvg}
-                <div style="background: #fff; padding: 14px; border-radius: 18px; width: 200px; margin: 0 auto 14px;">
+                <div style="background: #fff; padding: 14px; border-radius: 18px; width: 196px; margin: 0 auto 14px;">
                   <svg viewBox={qrSvg.viewBox} style="width: 100%; display: block;">
-                    <path d={qrSvg.path} fill="#0b0d12" />
+                    <path d={qrSvg.path} fill="#141111" />
                   </svg>
                 </div>
               {/if}
               <div style="font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px;">
+                <div>Stato server: <strong style="color: {desktopInfo?.serverReady ? '#86efac' : 'var(--primary)'};">{desktopInfo?.serverReady ? "Pronto su Wi-Fi / LAN" : (desktopInfo?.serverError ?? "Avvio…")}</strong></div>
                 <div>IP LAN: <strong style="color: #fff;">{desktopInfo?.lanIp ?? "127.0.0.1"}:{desktopInfo?.port ?? 8767}</strong></div>
-                <div>Token: <strong style="color: var(--accent);">{desktopInfo?.token ?? "---"}</strong></div>
+                <div>Token: <strong style="color: var(--primary);">{desktopInfo?.token ?? "---"}</strong></div>
                 <div>Telefoni connessi: <strong>{desktopInfo?.connectedClients ?? 0}</strong></div>
                 <div style="word-break: break-all;">{desktopInfo?.wsUrl ?? "Avvio server WebSocket…"}</div>
               </div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;">
-                <button class="btn-primary" onclick={() => void copyWsUrl()}>Copia URL</button>
+                <button class="btn-primary" style="height: 36px;" onclick={() => void copyWsUrl()}>Copia URL</button>
                 <button class="btn-glass" onclick={() => void regenerateToken()}>Rigenera Token</button>
-                <button class="btn-glass" onclick={() => void refreshAllNonBlocking()}>Aggiorna</button>
+                <button class="btn-glass" disabled={refreshing} onclick={() => { refreshing = true; void refreshDesktopInfo(true).finally(() => (refreshing = false)); }}>Aggiorna IP</button>
               </div>
-              <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.12);">
-                <p class="eyebrow" style="margin-bottom: 8px;">{t("jam_invite_friends")}</p>
-                {#if friends.length}
-                  <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
-                    {#each friends as fr (fr.id)}
-                      <button class="btn-glass" style="height: 30px; font-size: 12px;" onclick={() => { statusBanner = `Invito Jam inviato a ${fr.displayName}`; }}>
-                        {fr.displayName}
-                      </button>
-                    {/each}
-                  </div>
-                {/if}
-                <div style="display: flex; gap: 8px;">
-                  <input class="glass-pill" style="flex: 1; padding: 6px 12px; border-radius: 12px; background: rgba(255,255,255,0.06);" bind:value={jamInviteQuery} placeholder={t("friends_search_hint")} />
-                  <button class="btn-primary" onclick={() => { if (jamInviteQuery.trim()) { statusBanner = `Invito Jam pronto per ${jamInviteQuery.trim()}`; jamInviteQuery = ""; } }}>{t("jam_invite")}</button>
-                </div>
-              </div>
-              {#if remoteHint}<p style="color: var(--accent); font-size: 13px; margin: 10px 0 0;">{remoteHint}</p>{/if}
+              {#if remoteHint}<p style="color: var(--primary); font-size: 13px; margin: 10px 0 0;">{remoteHint}</p>{/if}
             </div>
 
-            <!-- PC -> Telefono (Scoperta & Controlli) -->
+            <!-- PC -> Telefono -->
             <div class="glass-panel" style="padding: 22px;">
               <p class="eyebrow">CONTROLLA IL TELEFONO DAL PC</p>
-              <h2 style="margin: 2px 0 12px;">Dispositivi Android su Rete Locale</h2>
+              <h3 style="margin: 2px 0 12px;">Dispositivi Android su Wi-Fi</h3>
               <div style="display: flex; gap: 8px; margin-bottom: 10px;">
                 <input
-                  class="glass-pill"
-                  style="flex: 1; padding: 8px 14px; border-radius: 12px; background: rgba(255,255,255,0.06);"
+                  style="flex: 1; padding: 9px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
                   bind:value={remoteAddress}
                   placeholder="http://192.168.1.x:8765"
                 />
-                <button class="btn-primary" disabled={remoteBusy || !remoteAddress.trim()} onclick={() => void pairAndroid(remoteAddress)}>
+                <button class="btn-primary" style="height: 38px;" disabled={remoteBusy || !remoteAddress.trim()} onclick={() => void pairAndroid(remoteAddress)}>
                   Collega
                 </button>
               </div>
@@ -1614,19 +2356,19 @@
               </button>
 
               {#each remoteDevices as dev}
-                <div class="row-between" style="padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.05); margin-bottom: 8px;">
-                  <span>{dev.name} ({dev.address})</span>
+                <div class="row-between" style="padding: 8px 12px; border-radius: 12px; background: var(--surface); margin-bottom: 8px;">
+                  <span style="font-size: 13px;">{dev.name} ({dev.address})</span>
                   <button class="btn-glass" style="height: 30px;" onclick={() => void pairAndroid(dev.address)}>Abbina</button>
                 </div>
               {/each}
 
               {#if remoteConnection && remoteStatus}
-                <div style="padding: 14px; border-radius: 16px; background: rgba(110,247,178,0.09); border: 1px solid rgba(110,247,178,0.3); margin-top: 8px;">
+                <div style="padding: 14px; border-radius: 16px; background: rgba(92, 42, 40, 0.45); border: 1px solid rgba(232, 184, 178, 0.32); margin-top: 8px;">
                   <strong>{remoteStatus.title || "In pausa"}</strong>
                   <div class="track-sub" style="margin-bottom: 10px;">{remoteStatus.artist}</div>
                   <div style="display: flex; gap: 8px;">
                     <button class="btn-glass" onclick={() => void sendToAndroid("previous")}>⏮</button>
-                    <button class="btn-primary" onclick={() => void sendToAndroid(remoteStatus?.playing ? "pause" : "play")}>
+                    <button class="btn-primary" style="height: 38px;" onclick={() => void sendToAndroid(remoteStatus?.playing ? "pause" : "play")}>
                       {remoteStatus.playing ? "Pausa" : "Play"}
                     </button>
                     <button class="btn-glass" onclick={() => void sendToAndroid("next")}>⏭</button>
@@ -1639,35 +2381,41 @@
         {:else}
           <div class="glass-panel" style="padding: 26px;">
             <p class="eyebrow">SPITIFY DESKTOP v5.9.4</p>
-            <h2 style="margin: 4px 0 6px;">Sviluppato da Gabribu</h2>
-            <p style="color: var(--muted); margin: 0 0 18px;">
+            <h3 style="margin: 4px 0 8px;">Sviluppato da Gabribu</h3>
+            <p style="color: var(--muted); margin: 0 0 18px; line-height: 1.55;">
               {t("about_desc")}
             </p>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-              <button class="btn-primary" onclick={() => void openExternal("https://spitify-website.vercel.app/")}>Sito Web</button>
-            </div>
+            <button class="btn-primary" onclick={() => openExternalUrl("https://spitify-website.vercel.app/")}>Sito Web</button>
           </div>
         {/if}
       </div>
     </div>
   {/if}
 
+  <!-- ADD FRIEND MODAL -->
   {#if showAddFriendModal}
-    <div style="position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,0.62); display: flex; align-items: center; justify-content: center; padding: 20px;">
-      <div class="glass-panel" style="width: min(460px, 100%); padding: 22px; display: flex; flex-direction: column; gap: 12px;">
-        <div class="row-between">
-          <h2 style="margin: 0;">{t("friends_add")}</h2>
-          <button class="btn-glass" onclick={() => (showAddFriendModal = false)}>✕</button>
+    <div class="sheet-backdrop" onclick={() => (showAddFriendModal = false)} role="none">
+      <div class="profile-bottom-sheet" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showAddFriendModal = false; }} role="dialog" tabindex="-1" aria-label="Aggiungi amico">
+        <div class="row-between" style="margin-bottom: 12px;">
+          <h3 style="margin: 0;">{t("friends_add")}</h3>
+          <button class="btn-glass-circle" style="width: 34px; height: 34px;" onclick={() => (showAddFriendModal = false)}>✕</button>
         </div>
-        <input class="glass-pill" style="padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,0.06);" bind:value={friendQuery} placeholder={t("friends_search_hint")} />
-        <button class="btn-primary" onclick={addFriendFromInput}>{t("friends_add")}</button>
-        <button style="height: 44px; border: 0; border-radius: 999px; background: #fff; color: #000; font-weight: 900; cursor: pointer;" onclick={() => void copyMyFriendLink()}>
-          {t("friends_share_link")}
-        </button>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <input
+            style="padding: 11px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
+            bind:value={friendQuery}
+            placeholder={t("friends_search_hint")}
+          />
+          <button class="btn-primary" onclick={addFriendFromInput}>{t("friends_add")}</button>
+          <button class="btn-glass" style="height: 44px; justify-content: center;" onclick={() => void copyMyFriendLink()}>
+            {t("friends_share_link")}
+          </button>
+        </div>
       </div>
     </div>
   {/if}
 
+  <!-- WRAPPED PARTY OVERLAY (5 stages + hanging V-ribbon medals) -->
   {#if showWrappedParty}
     <WrappedPartyOverlay
       year={currentYear}

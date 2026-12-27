@@ -1,15 +1,23 @@
 :root {
   color-scheme: dark;
-  --bg: #080b12;
-  --glass: rgba(255, 255, 255, 0.075);
-  --glass-strong: rgba(18, 22, 34, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --glass-highlight: rgba(255, 255, 255, 0.28);
+  /* Exact Android Spitify Warm Dark Material 3 + Liquid Glass Palette (Md3SchemeBuilder.kt) */
+  --bg: #141111;
+  --surface-lowest: #0e0b0c;
+  --surface-low: #1b1616;
+  --surface: #221c1c;
+  --surface-high: #2b2223;
+  --surface-highest: #362a2b;
+  --primary: #e8b8b2;
+  --on-primary: #2d1413;
+  --primary-container: #5c2a28;
+  --on-primary-container: #fce4e1;
   --accent: #e06d7a;
-  --accent-2: #76b8ff;
-  --accent-3: #e879f9;
-  --text: #f7f9ff;
-  --muted: #98a4be;
+  --crimson: #9e4747;
+  --text: #f7f1f0;
+  --muted: #b6a4a2;
+  --border-subtle: rgba(255, 240, 238, 0.08);
+  --glass-border: rgba(255, 244, 242, 0.22);
+  --glass-highlight: rgba(255, 248, 246, 0.30);
 }
 
 * {
@@ -25,6 +33,7 @@ html, body {
   color: var(--text);
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   user-select: none;
+  -webkit-font-smoothing: antialiased;
 }
 
 button, input {
@@ -39,224 +48,516 @@ button, input {
   width: 100vw;
   height: 100vh;
   background:
-    radial-gradient(circle at 14% 12%, rgba(224, 109, 122, 0.18), transparent 40%),
-    radial-gradient(circle at 86% 14%, rgba(118, 184, 255, 0.18), transparent 42%),
-    radial-gradient(circle at 52% 94%, rgba(232, 121, 249, 0.12), transparent 45%),
-    #07090f;
+    radial-gradient(ellipse 68% 42% at 18% 0%, rgba(158, 71, 71, 0.14), transparent 65%),
+    radial-gradient(ellipse 56% 36% at 88% 4%, rgba(124, 62, 54, 0.10), transparent 62%),
+    var(--bg);
 }
 
+/* Warm Liquid Glass Surfaces matching Android Spitify */
 .glass-panel {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.045));
+  background: linear-gradient(155deg, rgba(46, 36, 36, 0.72), rgba(26, 20, 20, 0.84));
   backdrop-filter: blur(26px) saturate(165%);
   -webkit-backdrop-filter: blur(26px) saturate(165%);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 18px 42px rgba(0, 0, 0, 0.34);
-  border-radius: 24px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 242, 0.10), 0 14px 36px rgba(0, 0, 0, 0.34);
+  border-radius: 26px;
 }
 
 .glass-pill {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 16px 36px rgba(0, 0, 0, 0.42);
+  background: linear-gradient(160deg, rgba(44, 34, 34, 0.44), rgba(20, 15, 15, 0.56));
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 18px 42px rgba(0, 0, 0, 0.48);
   border-radius: 999px;
 }
 
-.topbar {
-  height: 70px;
-  padding: 14px 26px 8px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  z-index: 10;
+/* Android-identical Top Header (Home left, Download/Search/Profile circles right) */
+.topbar-wrap {
+  position: relative;
+  z-index: 20;
+  padding: 16px 28px 10px;
+  background: linear-gradient(180deg, rgba(20, 17, 17, 0.96) 72%, rgba(20, 17, 17, 0.0));
 }
 
-.brand-mark {
+.topbar-row {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.topbar-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.topbar-actions {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 800;
-  font-size: 19px;
-  letter-spacing: -0.02em;
-  cursor: pointer;
 }
 
-.brand-badge {
-  width: 34px;
-  height: 34px;
-  border-radius: 12px;
+.header-circle-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 240, 238, 0.08);
+  background: rgba(54, 42, 43, 0.72);
+  color: var(--text);
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #9e4747, #e06d7a);
-  color: #f5ecec;
-  font-weight: 900;
-  font-size: 16px;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-.search-bar {
-  flex: 1;
-  max-width: 560px;
-  margin-inline: auto;
-  height: 44px;
-  padding: 0 6px 0 16px;
+.header-circle-btn:hover {
+  transform: scale(1.06);
+  background: rgba(76, 56, 56, 0.88);
+  border-color: rgba(232, 184, 178, 0.35);
+}
+
+.header-circle-btn.profile-ring {
+  background: linear-gradient(145deg, #632f2c, #422020);
+  border: 1.5px solid rgba(232, 184, 178, 0.55);
+  color: var(--on-primary-container);
+}
+
+.badge-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 8px rgba(232, 184, 178, 0.8);
+}
+
+/* Exact Android 5 Full-Width Home Filter Chips */
+.chips-strip {
+  max-width: 1440px;
+  margin: 14px auto 0;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(34, 27, 27, 0.92);
+  border: 1px solid rgba(255, 240, 238, 0.06);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.home-chip-btn {
+  height: 38px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: #d8c7c5;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
   display: flex;
   align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.home-chip-btn:hover {
+  background: rgba(255, 240, 238, 0.06);
+  color: #fff;
+}
+
+.home-chip-btn.active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 800;
+}
+
+/* Wrapped chip: ONLY fluo gradient border when unselected; full fluo fill when active */
+.home-chip-btn.wrapped-chip {
+  position: relative;
+  color: #ffffff;
+  font-weight: 800;
+  background:
+    linear-gradient(rgba(18, 15, 19, 0.92), rgba(18, 15, 19, 0.92)) padding-box,
+    linear-gradient(90deg, #00e5ff, #8b5cf6, #ff2e93, #ffd166) border-box;
+  border: 1.8px solid transparent;
+}
+
+.home-chip-btn.wrapped-chip.active {
+  background: linear-gradient(90deg, #00e5ff, #8b5cf6, #ff2e93, #ffd166);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 18px rgba(255, 46, 147, 0.34);
+}
+
+/* Main Content Scroll Area */
+.main-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 28px 214px;
+}
+
+.main-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.main-scroll::-webkit-scrollbar { width: 8px; }
+.main-scroll::-webkit-scrollbar-thumb { background: rgba(255, 240, 238, 0.14); border-radius: 8px; }
+
+/* Dynamic Greeting matching Android */
+.greeting-block {
+  margin: 10px 0 18px;
+}
+
+.greeting-title {
+  margin: 0;
+  font-size: clamp(32px, 3.2vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  line-height: 1.08;
+}
+
+.greeting-date {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Radio Infinita Hero Card (1:1 Android) */
+.infinite-hero {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  min-height: 232px;
+  padding: 26px 28px;
+  margin-bottom: 18px;
+  background: var(--surface-low);
+  border: 1px solid rgba(255, 240, 238, 0.07);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.infinite-hero-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.34;
+  transform: scale(1.04);
+  filter: saturate(0.95);
+  z-index: 0;
+}
+
+.infinite-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(24, 18, 18, 0.88) 0%, rgba(30, 22, 22, 0.56) 55%, rgba(24, 18, 18, 0.35) 100%),
+    linear-gradient(180deg, rgba(158, 71, 71, 0.22) 0%, rgba(27, 22, 22, 0.65) 60%, #1b1616 100%);
+  z-index: 1;
+}
+
+.infinite-hero-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
 }
 
-.search-bar input {
-  flex: 1;
-  background: transparent;
-  border: 0;
-  outline: none;
-  font-size: 14px;
+.made-for-you-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(232, 184, 178, 0.16);
+  color: #f4d6d2;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
+.infinite-hero h2 {
+  margin: 2px 0 0;
+  font-size: clamp(28px, 2.8vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.infinite-hero p {
+  margin: 0;
+  font-size: 15px;
+  color: #dccbc9;
+  max-width: 560px;
+}
+
+/* Primary Buttons (Warm Rose Pill matching Android Riproduci) */
 .btn-primary {
-  height: 36px;
-  padding: 0 16px;
+  height: 44px;
+  padding: 0 22px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(135deg, #9e4747, #e06d7a);
-  color: #04130c;
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 800;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   transition: transform 0.14s ease, filter 0.14s ease;
 }
 
-.btn-primary:hover { transform: scale(1.03); filter: brightness(1.05); }
-.btn-primary:disabled { opacity: 0.55; cursor: default; transform: none; }
+.btn-primary:hover { transform: scale(1.03); filter: brightness(1.06); }
+.btn-primary:disabled { opacity: 0.5; cursor: default; transform: none; }
 
 .btn-glass {
   height: 38px;
-  padding: 0 15px;
+  padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 240, 238, 0.14);
+  background: rgba(54, 42, 43, 0.66);
   color: var(--text);
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
 .btn-glass:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.30);
+  background: rgba(74, 56, 56, 0.85);
+  border-color: rgba(232, 184, 178, 0.35);
+}
+
+.btn-glass.active-pill {
+  background: var(--primary-container);
+  border-color: rgba(232, 184, 178, 0.45);
+  color: var(--on-primary-container);
 }
 
 .btn-glass-circle {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06));
+  border: 1px solid rgba(255, 240, 238, 0.14);
+  background: rgba(54, 42, 43, 0.72);
   backdrop-filter: blur(20px);
   display: grid;
   place-items: center;
   cursor: pointer;
-  font-size: 18px;
-  color: #fff;
+  color: var(--text);
   transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
 }
 
 .btn-glass-circle:hover {
   transform: scale(1.06);
-  border-color: var(--accent);
-  background: rgba(110, 247, 178, 0.22);
+  border-color: var(--primary);
+  background: rgba(92, 42, 40, 0.82);
 }
 
-.profile-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: linear-gradient(135deg, rgba(110, 247, 178, 0.28), rgba(118, 184, 255, 0.28));
+/* Home Section Card Wrapper (Accesso rapido, Il tuo suono, etc.) */
+.home-section-card {
+  background: var(--surface-low);
+  border: 1px solid rgba(255, 240, 238, 0.06);
+  border-radius: 26px;
+  padding: 20px 22px 22px;
+  margin-bottom: 18px;
+}
+
+.section-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.section-heading {
+  margin: 0;
+  font-size: 22px;
   font-weight: 800;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
-
-.main-scroll {
-  flex: 1;
-  overflow-y: auto;
-  padding: 10px 28px 158px;
-}
-
-.main-scroll::-webkit-scrollbar { width: 8px; }
-.main-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 8px; }
 
 .eyebrow {
   margin: 0 0 4px;
   font-size: 11px;
-  letter-spacing: 0.11em;
-  font-weight: 700;
+  letter-spacing: 0.10em;
+  font-weight: 800;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--primary);
 }
 
-.hero-glass {
-  padding: 28px;
+/* Accesso Rapido Gradient Tiles (Exact Android look, expanded for PC widescreen) */
+.quick-tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 14px;
+}
+
+.quick-tile {
+  border: 1px solid rgba(255, 240, 238, 0.08);
+  border-radius: 20px;
+  padding: 12px;
+  text-align: left;
+  cursor: pointer;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 11px;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.quick-tile:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.07);
+}
+
+.quick-tile.tile-liked { background: #5e2e2b; }
+.quick-tile.tile-discover { background: #4c4322; }
+.quick-tile.tile-mix { background: #413438; }
+.quick-tile.tile-downloads { background: #362728; }
+.quick-tile.tile-jam { background: #3e2736; }
+
+.quick-tile-art {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+}
+
+.tile-liked .quick-tile-art { background: linear-gradient(135deg, #d89a93, #91534e); }
+.tile-discover .quick-tile-art { background: linear-gradient(135deg, #beb064, #766c36); }
+.tile-mix .quick-tile-art { background: linear-gradient(135deg, #a49298, #66575d); }
+.tile-downloads .quick-tile-art { background: linear-gradient(135deg, #a6787a, #5c3a3c); }
+.tile-jam .quick-tile-art { background: linear-gradient(135deg, #b57ea6, #653a5a); }
+
+.quick-tile-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff6f5;
+  line-height: 1.22;
+}
+
+.quick-tile-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 242, 240, 0.72);
+  margin-top: 2px;
+}
+
+/* 3-Column Android Track Shelf ("Il tuo suono") */
+.track-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 8px 16px;
+}
+
+.track-row-item {
+  display: flex;
   align-items: center;
-  gap: 24px;
-  margin-bottom: 22px;
-  background:
-    radial-gradient(circle at 80% 30%, rgba(110, 247, 178, 0.20), transparent 52%),
-    linear-gradient(155deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
 }
 
-.hero-glass h1 {
-  margin: 4px 0 8px;
-  font-size: clamp(26px, 3vw, 38px);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+.track-row-item:hover {
+  background: rgba(255, 240, 238, 0.06);
 }
 
-.hero-glass p {
-  margin: 0;
-  color: var(--muted);
-  max-width: 540px;
+.track-row-item.playing-now {
+  background: rgba(92, 42, 40, 0.55);
 }
 
+.track-row-art {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-high);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.track-row-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Widescreen Cards Grid */
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 14px;
 }
 
 .track-card {
-  padding: 14px;
+  padding: 12px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 10px;
   text-align: left;
-  transition: transform 0.16s ease, border-color 0.16s ease;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid rgba(255, 240, 238, 0.06);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
 }
 
 .track-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(110, 247, 178, 0.5);
+  background: var(--surface-high);
+  border-color: rgba(232, 184, 178, 0.30);
 }
 
 .art-box {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
-  background: linear-gradient(135deg, #1b2234, #283652);
+  background: linear-gradient(135deg, #2d2122, #463132);
   display: grid;
   place-items: center;
-  font-size: 36px;
-  color: var(--accent);
+  font-size: 32px;
+  color: var(--primary);
 }
 
 .art-box img {
@@ -265,91 +566,179 @@ button, input {
   object-fit: cover;
 }
 
-.track-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.track-sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track-title {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
+.track-sub {
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Floating Translucent Water-Refraction Liquid Glass Dock (1:1 Android) */
 .floating-dock {
   position: fixed;
   left: 50%;
   bottom: 16px;
   transform: translateX(-50%);
-  width: min(920px, calc(100vw - 32px));
+  width: min(760px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
   gap: 10px;
-  z-index: 30;
+  z-index: 35;
   pointer-events: none;
 }
 
 .floating-dock > * { pointer-events: auto; }
 
 .mini-player {
-  padding: 10px 16px;
+  position: relative;
+  overflow: hidden;
+  padding: 10px 14px 12px;
+  border-radius: 26px;
+  background: linear-gradient(155deg, rgba(46, 36, 36, 0.56), rgba(20, 15, 15, 0.68));
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 18px 44px rgba(0, 0, 0, 0.52);
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 13px;
   cursor: pointer;
 }
 
+.mini-progress-track {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 3px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: rgba(255, 240, 238, 0.14);
+  overflow: hidden;
+}
+
+.mini-progress-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 99px;
+  transition: width 0.2s linear;
+}
+
 .mini-art {
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   border-radius: 12px;
   overflow: hidden;
-  background: #1c2436;
+  background: var(--surface-high);
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  color: var(--primary);
 }
 
 .mini-art img { width: 100%; height: 100%; object-fit: cover; }
 
+.mini-play-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--primary);
+  color: var(--on-primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease;
+}
+
+.mini-play-circle:hover { transform: scale(1.07); }
+
+/* Bottom Nav Pill: Genuine Translucent Liquid Glass like Android SM-S938B */
 .bottom-nav {
   align-self: center;
-  padding: 6px 10px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  width: min(560px, 100%);
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
 }
 
 .nav-pill-btn {
-  border: 0;
+  height: 50px;
+  border: 1px solid transparent;
   background: transparent;
-  padding: 9px 18px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--muted);
+  color: rgba(247, 241, 240, 0.86);
   cursor: pointer;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.nav-pill-btn:hover {
+  background: rgba(255, 244, 242, 0.08);
+  color: #ffffff;
 }
 
 .nav-pill-btn.active {
-  background: rgba(110, 247, 178, 0.22);
-  color: var(--accent);
+  background: linear-gradient(160deg, rgba(255, 244, 242, 0.20), rgba(255, 244, 242, 0.07));
+  border-color: rgba(255, 248, 246, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  color: #ffffff;
 }
 
-/* Fullscreen Modal / Player / Wrapped / Profile Sheet */
+/* Fullscreen Overlays (Widescreen Split Player, Search, Downloads, Settings) */
 .overlay-full {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  background: rgba(8, 10, 16, 0.92);
-  backdrop-filter: blur(42px) saturate(160%);
-  -webkit-backdrop-filter: blur(42px) saturate(160%);
+  z-index: 55;
+  background: rgba(16, 13, 13, 0.94);
+  backdrop-filter: blur(44px) saturate(165%);
+  -webkit-backdrop-filter: blur(44px) saturate(165%);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.player-widescreen-grid {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+  flex: 1;
+}
+
+@media (max-width: 900px) {
+  .player-widescreen-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
-  background: rgba(4, 6, 12, 0.62);
+  z-index: 65;
+  background: rgba(8, 6, 6, 0.66);
+  backdrop-filter: blur(10px);
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -360,6 +749,9 @@ button, input {
   border-radius: 28px 28px 0 0;
   border-bottom: 0;
   padding: 20px 22px 26px;
+  background: #1d1717;
+  border: 1px solid rgba(255, 240, 238, 0.12);
+  box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.55);
   animation: sheetRise 0.24s cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 
@@ -384,7 +776,7 @@ button, input {
 
 .slider-clean {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--primary);
   cursor: pointer;
 }
 
@@ -397,8 +789,8 @@ button, input {
 
 .eq-grid {
   display: grid;
-  grid-template-columns: repeat(15, minmax(36px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(15, minmax(34px, 1fr));
+  gap: 6px;
   overflow-x: auto;
   padding: 10px 4px;
 }
@@ -415,32 +807,51 @@ button, input {
 .eq-col input[type="range"] {
   writing-mode: vertical-lr;
   direction: rtl;
-  height: 126px;
-  accent-color: var(--accent);
+  height: 132px;
+  accent-color: var(--primary);
 }
 
 .led-row {
   display: flex;
   gap: 12px;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .led-dot {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 240, 238, 0.12);
+  border: 1px solid rgba(255, 240, 238, 0.20);
   transition: transform 0.08s ease, background 0.08s ease;
 }
 
 .led-dot.lit {
-  background: var(--accent);
-  box-shadow: 0 0 18px var(--accent);
+  background: var(--primary);
+  box-shadow: 0 0 18px rgba(232, 184, 178, 0.85);
   transform: scale(1.22);
 }
 
 .led-dot.accent.lit {
   background: #ffd166;
   box-shadow: 0 0 22px #ffd166;
+}
+
+/* Toast Status Pill */
+.status-toast {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(46, 30, 30, 0.92);
+  border: 1px solid rgba(232, 184, 178, 0.42);
+  color: #fff6f5;
+  font-size: 13px;
+  font-weight: 700;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
