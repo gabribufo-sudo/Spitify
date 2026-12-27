@@ -38,7 +38,7 @@
 
 Spitify is a fast, native music client for Android, Windows, macOS, and Linux developed by Gabribu. Built with Material 3 Expressive and Liquid Glass UI, it gives you a clean, fluid design that adapts to your music.
 
-Enjoy high-fidelity music streaming, real-time synced lyrics, a 15-band Equalizer with AutoEQ headphone presets, a precision manual Metronome (40–240 BPM, Tap Tempo, free time signatures), Wrapped & Wrapped Party with friends leaderboard, Friends, Jam listen-together sessions, offline listening, Bit-Perfect USB DAC output, and bidirectional Phone <-> PC Remote Control.
+Enjoy high-fidelity music streaming, real-time synced lyrics, a 15-band Equalizer with AutoEQ headphone presets, a precision manual Metronome (20–800+ BPM, Tap Tempo, free time signatures), Wrapped & Wrapped Party with friends leaderboard, Friends, Jam listen-together sessions, offline listening, Bit-Perfect USB DAC output, and bidirectional Phone <-> PC Remote Control.
 
 ---
 
@@ -100,7 +100,7 @@ Enjoy high-fidelity music streaming, real-time synced lyrics, a 15-band Equalize
 - Wrapped & Wrapped Party with friends leaderboard
 - Friends list, invite links & real-time Jam sessions
 - Bidirectional Phone <-> PC Remote Control over LAN (QR code pairing)
-- Precision manual Metronome (40–240 BPM, Tap Tempo & free time signatures)
+- Precision manual Metronome (20–800+ BPM, Tap Tempo & free time signatures)
 - Built-in Last.fm scrobbler & Discord Rich Presence
 - Export and share lyrics as aesthetic quote cards
 

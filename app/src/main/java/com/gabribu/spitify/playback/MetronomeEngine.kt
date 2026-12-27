@@ -8,7 +8,6 @@ import com.gabribu.spitify.ui.player.BeatMode
 import com.gabribu.spitify.ui.player.ClickSound
 import com.gabribu.spitify.ui.player.Subdivision
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.PI
 import kotlin.math.exp
@@ -19,23 +18,20 @@ import kotlin.math.sin
  * Hardware-locked cyclic PCM metronome (`AudioTrack.MODE_STREAM` @ `44,100 Hz` mono 16-bit).
  *
  * Pre-renders a single exact measure cycle (`totalCycleSamples = samplesPerBeat * beatsPerBar`):
- * - Sample `0` (Beat 1 accent): crystalline `1200 Hz` click (`35 ms`, fast exponential decay)
- * - Exact multiples `b * samplesPerBeat` (`2, 3, 4...`): secondary `800 Hz` click (`30 ms`)
+ * - Sample `0` (Beat 1 accent): crystalline `1200 Hz` click (up to `35 ms`, fast exponential decay)
+ * - Exact multiples `b * samplesPerBeat` (`2, 3, 4...`): secondary `800 Hz` click (up to `30 ms`)
  * - Exact zero silence between clicks.
  *
  * Feeding chunks directly out of that pre-computed cycle into `AudioTrack.WRITE_BLOCKING`
- * on a `THREAD_PRIORITY_URGENT_AUDIO` thread guarantees zero drift at ANY BPM (40-240) and
+ * on a `THREAD_PRIORITY_URGENT_AUDIO` thread guarantees zero drift at ANY BPM (10..800+ BPM) and
  * ANY meter (2/4..12/8), without hitting Android `MODE_STATIC` shared-memory size caps.
  */
 internal class MetronomeEngine {
     private val running = AtomicBoolean(false)
-    private val resetCursorFlag = AtomicBoolean(false)
-    private val resetTargetSample = AtomicInteger(0)
     private val lastBeatIdx = AtomicLong(-1L)
 
     @Volatile private var audioTrack: AudioTrack? = null
     @Volatile private var audioThread: Thread? = null
-    @Volatile private var activeConfig: LoopConfig? = null
 
     private data class LoopConfig(
         val bpm: Double,
@@ -48,7 +44,7 @@ internal class MetronomeEngine {
     )
 
     fun samplesPerBeat(bpm: Double): Int =
-        (SAMPLE_RATE_HZ * 60.0 / bpm.coerceIn(40.0, 240.0)).roundToInt().coerceAtLeast(8_820)
+        (SAMPLE_RATE_HZ * 60.0 / bpm.coerceIn(10.0, 6_000.0)).roundToInt().coerceAtLeast(441)
 
     /** Free-running cyclic hardware PCM loop (used by MetronomeScreen). */
     fun startLoop(
@@ -62,7 +58,7 @@ internal class MetronomeEngine {
     ) {
         stop()
         val cfg = LoopConfig(
-            bpm = bpm.coerceIn(40.0, 240.0),
+            bpm = bpm.coerceIn(10.0, 6_000.0),
             beatsPerBar = beatsPerBar.coerceIn(1, 16),
             subdivision = subdivision,
             clickSound = clickSound,
@@ -70,22 +66,7 @@ internal class MetronomeEngine {
             onBeat = onBeat,
             onError = onError,
         )
-        activeConfig = cfg
         launchCyclicStream(cfg)
-    }
-
-    /** Instantly re-anchors the hardware PCM cycle back to sample `0` (Beat `1`) on tap. */
-    fun alignNow() {
-        val cfg = activeConfig ?: return
-        if (!running.get()) {
-            launchCyclicStream(cfg)
-            return
-        }
-        resetTargetSample.set(0)
-        resetCursorFlag.set(true)
-        lastBeatIdx.set(0L)
-        runCatching { audioTrack?.pause(); audioTrack?.flush(); audioTrack?.play() }
-        cfg.onBeat?.invoke(0, true)
     }
 
     fun stop() {
@@ -160,10 +141,10 @@ internal class MetronomeEngine {
         runCatching { track.setVolume(AudioTrack.getMaxVolume()) }
         audioTrack = track
         running.set(true)
-        resetCursorFlag.set(false)
         lastBeatIdx.set(-1L)
 
-        val chunkSamples = minOf(512, maxOf(128, minBufBytes / 4))
+        // Keep chunk size <= samplesPerBeat so beat crossings stay exact even at 800+ BPM
+        val chunkSamples = minOf(512, maxOf(128, minBufBytes / 4), spb.coerceAtLeast(64))
         val chunk = ShortArray(chunkSamples)
 
         audioThread = Thread({
@@ -172,9 +153,6 @@ internal class MetronomeEngine {
             try {
                 track.play()
                 while (running.get() && !Thread.currentThread().isInterrupted) {
-                    if (resetCursorFlag.compareAndSet(true, false)) {
-                        cursor = resetTargetSample.get().coerceIn(0, totalSamples - 1)
-                    }
                     // Notify UI beat LED strictly on exact sample-domain beat crossings
                     val beatIdx = (cursor / spb).coerceIn(0, (cfg.beatsPerBar - 1).coerceAtLeast(0))
                     if (beatIdx.toLong() != lastBeatIdx.get()) {
@@ -215,9 +193,9 @@ internal class MetronomeEngine {
 
     /**
      * Synthesizes one exact 16-bit mono PCM measure cycle at 44,100 Hz:
-     * - Beat 1 (sample 0): 1200 Hz, 35 ms crystalline click (or timbre variation)
-     * - Beats 2..N (exact `b * samplesPerBeat`): 800 Hz, 30 ms secondary click
-     * - Exact zero silence between clicks.
+     * - Beat 1 (sample 0): 1200 Hz, up to 35 ms crystalline click (or timbre variation)
+     * - Beats 2..N (exact `b * samplesPerBeat`): 800 Hz, up to 30 ms secondary click
+     * - Clamps click envelope to 85% of beat/subdivision span so clicks stay crisp at 800+ BPM.
      */
     private fun synthesizeCyclePcm16(
         samplesPerBeat: Int,
@@ -242,22 +220,26 @@ internal class MetronomeEngine {
             ClickSound.COWBELL -> 680.0
         }
 
+        val subsPerBeat = subdivision.divisions.coerceIn(1, 4)
+        val maxClickSamples = ((samplesPerBeat.toDouble() / subsPerBeat) * 0.85).roundToInt().coerceAtLeast(24)
+
         fun stampClick(startSample: Int, freqHz: Double, durationMs: Int, gain: Double, decaySec: Double) {
-            val len = ((SAMPLE_RATE_HZ * durationMs) / 1000.0).roundToInt()
-            val attackSamples = (SAMPLE_RATE_HZ * 0.0012).roundToInt().coerceAtLeast(1)
+            val rawLen = ((SAMPLE_RATE_HZ * durationMs) / 1000.0).roundToInt().coerceAtLeast(24)
+            val len = minOf(rawLen, maxClickSamples)
+            val effectiveDecay = decaySec * (len.toDouble() / rawLen.toDouble())
+            val attackSamples = minOf((SAMPLE_RATE_HZ * 0.0012).roundToInt().coerceAtLeast(1), len / 4).coerceAtLeast(1)
             for (i in 0 until len) {
                 val idx = startSample + i
                 if (idx >= totalSamples) break
                 val t = i.toDouble() / SAMPLE_RATE_HZ
                 val attack = if (i < attackSamples) i.toDouble() / attackSamples else 1.0
-                val env = attack * exp(-t / decaySec)
+                val env = attack * exp(-t / effectiveDecay)
                 val tone = sin(2.0 * PI * freqHz * t) * 0.82 + sin(4.0 * PI * freqHz * t) * 0.18
                 val mixed = (samples[idx] / 32767.0) + tone * env * gain
                 samples[idx] = (mixed.coerceIn(-0.98, 0.98) * 32767.0).roundToInt().toShort()
             }
         }
 
-        val subsPerBeat = subdivision.divisions.coerceIn(1, 4)
         for (b in 0 until beatsPerBar) {
             val beatStart = b * samplesPerBeat
             val mode = beatModes.getOrNull(b) ?: if (b == 0) BeatMode.ACCENT else BeatMode.NORMAL

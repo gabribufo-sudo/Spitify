@@ -930,7 +930,7 @@ internal class TapTempoDetector {
         val nowNs = SystemClock.elapsedRealtimeNanos()
         if (lastTapNs > 0) {
             val intervalMs = (nowNs - lastTapNs) / 1_000_000L
-            if (intervalMs in 200L..3000L) { // 20-300 BPM range
+            if (intervalMs in 75L..3000L) { // 20-800 BPM range
                 intervals.add(intervalMs)
                 if (intervals.size > 16) intervals.removeAt(0)
                 // Calculate BPM from median of recent intervals for robustness
@@ -947,7 +947,7 @@ internal class TapTempoDetector {
             }
         }
         lastTapNs = nowNs
-        return emaBpm.roundToInt().coerceIn(20, 300)
+        return emaBpm.roundToInt().coerceIn(20, 800)
     }
 
     fun getPrecisionMetrics(): PrecisionMetrics {
@@ -974,7 +974,7 @@ internal class TapTempoDetector {
         val cv = if (medianInterval > 0) (deviations.average() / medianInterval).toFloat() else 1f
         val stability = (1.0f - cv.coerceIn(0f, 1f)).coerceIn(0f, 1f)
         return PrecisionMetrics(
-            currentBpm = emaBpm.roundToInt().coerceIn(20, 300),
+            currentBpm = emaBpm.roundToInt().coerceIn(20, 800),
             averageDeviationMs = avgDeviation,
             stability = stability,
             tapCount = intervals.size + 1,
@@ -989,7 +989,7 @@ internal class TapTempoDetector {
         emaBpm = 120.0
     }
 
-    fun currentBpm(): Int = emaBpm.roundToInt().coerceIn(20, 300)
+    fun currentBpm(): Int = emaBpm.roundToInt().coerceIn(20, 800)
 }
 
 /**

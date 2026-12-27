@@ -79,12 +79,13 @@ button, input {
 .topbar-wrap {
   position: relative;
   z-index: 20;
-  padding: 16px 28px 10px;
+  padding: 16px 32px 10px;
   background: linear-gradient(180deg, rgba(20, 17, 17, 0.96) 72%, rgba(20, 17, 17, 0.0));
 }
 
 .topbar-row {
-  max-width: 1440px;
+  width: 100%;
+  max-width: 1920px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -145,7 +146,8 @@ button, input {
 
 /* Exact Android 5 Full-Width Home Filter Chips */
 .chips-strip {
-  max-width: 1440px;
+  width: 100%;
+  max-width: 1920px;
   margin: 14px auto 0;
   padding: 5px;
   border-radius: 999px;
@@ -200,16 +202,17 @@ button, input {
   box-shadow: 0 4px 18px rgba(255, 46, 147, 0.34);
 }
 
-/* Main Content Scroll Area */
+/* Main Content Scroll Area — expanded harmoniously for full PC widescreen */
 .main-scroll {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 6px 28px 214px;
+  padding: 6px 32px 214px;
 }
 
 .main-inner {
-  max-width: 1440px;
+  width: 100%;
+  max-width: 1920px;
   margin: 0 auto;
 }
 
@@ -416,11 +419,17 @@ button, input {
   color: var(--primary);
 }
 
-/* Accesso Rapido Gradient Tiles (Exact Android look, expanded for PC widescreen) */
+/* Accesso Rapido Gradient Tiles (Exact Android look, expanded across full PC width) */
 .quick-tiles-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1120px) {
+  .quick-tiles-grid {
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  }
 }
 
 .quick-tile {
@@ -718,19 +727,203 @@ button, input {
 }
 
 .player-widescreen-grid {
-  width: min(1240px, 100%);
+  width: min(1560px, 100%);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+  grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
   gap: 24px;
   align-items: stretch;
   flex: 1;
+  min-height: 0;
+}
+
+.player-art-box {
+  width: min(100%, 340px);
+  max-height: 38vh;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 22px;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
 }
 
 @media (max-width: 900px) {
   .player-widescreen-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* 2-Column Side-by-Side Desktop Metronome Layout */
+.metronome-two-col {
+  display: grid;
+  grid-template-columns: minmax(340px, 0.92fr) minmax(420px, 1.18fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 920px) {
+  .metronome-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bpm-clickable-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 22px;
+  border-radius: 22px;
+  border: 1px solid rgba(232, 184, 178, 0.16);
+  background: rgba(54, 42, 43, 0.35);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.bpm-clickable-btn:hover {
+  background: rgba(92, 42, 40, 0.50);
+  border-color: rgba(232, 184, 178, 0.45);
+  transform: scale(1.02);
+}
+
+.metro-step-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 240, 238, 0.14);
+  background: rgba(54, 42, 43, 0.78);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.metro-step-btn:hover {
+  background: rgba(92, 42, 40, 0.85);
+  border-color: rgba(232, 184, 178, 0.45);
+}
+
+.metro-step-btn:active {
+  transform: scale(0.92);
+  background: var(--primary-container);
+}
+
+/* Material 3 White-Thumb Themed Switch (1:1 Android Switch fix) */
+.spitify-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  padding: 4px;
+  border: 1.5px solid rgba(255, 240, 238, 0.28);
+  background: var(--surface-highest);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.spitify-switch[aria-checked="true"] {
+  background: var(--crimson);
+  border-color: rgba(232, 184, 178, 0.55);
+}
+
+.spitify-switch-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+  transform: translateX(0);
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.spitify-switch[aria-checked="true"] .spitify-switch-thumb {
+  transform: translateX(22px);
+}
+
+.metro-flash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(232, 184, 178, 0.34), rgba(158, 71, 71, 0.18));
+  transition: opacity 0.14s ease-out;
+}
+
+.metro-start-btn {
+  width: 100%;
+  height: 58px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 244, 242, 0.22);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: transform 0.14s ease, filter 0.14s ease, background 0.18s ease;
+}
+
+.metro-start-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.metro-start-btn.running {
+  background: #7f2328;
+  color: #ffe3e3;
+  border-color: rgba(255, 180, 180, 0.34);
+}
+
+.beat-led-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 240, 238, 0.18);
+  background: var(--surface-highest);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  gap: 2px;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 13px;
+  transition: transform 0.08s ease, background 0.1s ease, box-shadow 0.1s ease;
+}
+
+.beat-led-btn.accent-mode {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.beat-led-btn.mute-mode {
+  background: rgba(34, 27, 27, 0.65);
+  color: rgba(182, 164, 162, 0.45);
+}
+
+.beat-led-btn.lit {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 0 22px rgba(232, 184, 178, 0.85);
+  transform: scale(1.18);
+}
+
+.beat-led-btn.accent-mode.lit {
+  background: #ffd166;
+  color: #221608;
+  box-shadow: 0 0 26px rgba(255, 209, 102, 0.9);
 }
 
 .sheet-backdrop {

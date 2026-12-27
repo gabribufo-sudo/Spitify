@@ -393,12 +393,13 @@ export class DesktopAudioEngine {
 }
 
 export type ClickKind = "wood" | "beep" | "rimshot" | "cowbell";
+export type BeatMode = "accent" | "normal" | "mute";
 
 /**
  * Hardware-locked cyclic Web Audio metronome (`AudioBufferSourceNode` with `loop = true`).
  * Pre-renders a single exact measure cycle at `ctx.sampleRate` (`totalCycleSamples = samplesPerBeat * beatsPerBar`):
- * - Sample `0` (Beat 1 accent): crystalline `1200 Hz` click (`35 ms`)
- * - Exact multiples `b * samplesPerBeat`: secondary `800 Hz` click (`30 ms`)
+ * - Supports 10..800+ BPM (safely clamped up to 6000 BPM in hardware audio synthesis)
+ * - Clamps click envelope to 85% of the beat/subdivision span so clicks stay sharp at 800+ BPM
  * - Exact zero silence between clicks — physically impossible to drift.
  */
 export class DesktopMetronomeEngine {
@@ -411,6 +412,7 @@ export class DesktopMetronomeEngine {
   private beatsPerBar = 4;
   private divisions = 1;
   private sound: ClickKind = "wood";
+  private beatModes: BeatMode[] = [];
   private lastBeatIdx = -1;
   private beatCb: ((beat: number, accent: boolean) => void) | null = null;
 
@@ -420,35 +422,46 @@ export class DesktopMetronomeEngine {
     divisions: number,
     sound: ClickKind,
     onBeat: (beat: number, accent: boolean) => void,
+    beatModes: BeatMode[] = [],
   ) {
     this.stop();
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.ctx = new AudioCtx();
     void this.ctx.resume().catch(() => {});
-    this.bpm = Math.max(40, Math.min(240, bpm));
+    this.bpm = Math.max(10, Math.min(6000, bpm));
     this.beatsPerBar = Math.max(1, beatsPerBar);
     this.divisions = Math.max(1, divisions);
     this.sound = sound;
+    this.beatModes = [...beatModes];
     this.beatCb = onBeat;
     this.running = true;
     this.launchCyclicBuffer();
   }
 
-  alignNow() {
-    if (!this.running || !this.ctx) return;
-    this.launchCyclicBuffer();
-    this.beatCb?.(0, true);
-  }
-
-  updateParams(bpm: number, beatsPerBar: number, divisions: number, sound: ClickKind) {
-    const nextBpm = Math.max(40, Math.min(240, bpm));
+  updateParams(
+    bpm: number,
+    beatsPerBar: number,
+    divisions: number,
+    sound: ClickKind,
+    beatModes: BeatMode[] = this.beatModes,
+  ) {
+    const nextBpm = Math.max(10, Math.min(6000, bpm));
     const nextBeats = Math.max(1, beatsPerBar);
     const nextDiv = Math.max(1, divisions);
-    const changed = nextBpm !== this.bpm || nextBeats !== this.beatsPerBar || nextDiv !== this.divisions || sound !== this.sound;
+    const modesChanged =
+      beatModes.length !== this.beatModes.length ||
+      beatModes.some((m, i) => m !== this.beatModes[i]);
+    const changed =
+      nextBpm !== this.bpm ||
+      nextBeats !== this.beatsPerBar ||
+      nextDiv !== this.divisions ||
+      sound !== this.sound ||
+      modesChanged;
     this.bpm = nextBpm;
     this.beatsPerBar = nextBeats;
     this.divisions = nextDiv;
     this.sound = sound;
+    this.beatModes = [...beatModes];
     if (changed && this.running && this.ctx) {
       this.launchCyclicBuffer();
     }
@@ -485,7 +498,7 @@ export class DesktopMetronomeEngine {
     }
 
     const sr = this.ctx.sampleRate || 44100;
-    const spb = Math.max(1, Math.round((sr * 60) / this.bpm));
+    const spb = Math.max(441, Math.round((sr * 60) / this.bpm));
     const totalSamples = spb * this.beatsPerBar;
     const buffer = this.ctx.createBuffer(1, totalSamples, sr);
     const data = buffer.getChannelData(0);
@@ -494,15 +507,18 @@ export class DesktopMetronomeEngine {
       this.sound === "wood" ? 1200 : this.sound === "beep" ? 1560 : this.sound === "rimshot" ? 1780 : 1040;
     const normalFreq =
       this.sound === "wood" ? 800 : this.sound === "beep" ? 1040 : this.sound === "rimshot" ? 1120 : 680;
+    const maxClickSamples = Math.max(24, Math.floor((spb / this.divisions) * 0.85));
 
     const stamp = (start: number, freq: number, ms: number, gain: number, decay: number) => {
-      const len = Math.round((sr * ms) / 1000);
-      const atk = Math.max(1, Math.round(sr * 0.0012));
+      const rawLen = Math.max(24, Math.round((sr * ms) / 1000));
+      const len = Math.min(rawLen, maxClickSamples);
+      const effectiveDecay = decay * (len / rawLen);
+      const atk = Math.max(1, Math.min(Math.round(sr * 0.0012), Math.floor(len / 4)));
       for (let i = 0; i < len; i++) {
         const idx = start + i;
         if (idx >= totalSamples) break;
         const t = i / sr;
-        const env = (i < atk ? i / atk : 1) * Math.exp(-t / decay);
+        const env = (i < atk ? i / atk : 1) * Math.exp(-t / effectiveDecay);
         const tone = Math.sin(2 * Math.PI * freq * t) * 0.82 + Math.sin(4 * Math.PI * freq * t) * 0.18;
         data[idx] = Math.max(-0.98, Math.min(0.98, data[idx] + tone * env * gain));
       }
@@ -510,8 +526,9 @@ export class DesktopMetronomeEngine {
 
     for (let b = 0; b < this.beatsPerBar; b++) {
       const base = b * spb;
-      if (b === 0) stamp(base, accentFreq, 35, 0.94, 0.009);
-      else stamp(base, normalFreq, 30, 0.72, 0.008);
+      const mode: BeatMode = this.beatModes[b] ?? (b === 0 ? "accent" : "normal");
+      if (mode === "accent") stamp(base, accentFreq, 35, 0.94, 0.009);
+      else if (mode === "normal") stamp(base, normalFreq, 30, 0.72, 0.008);
       if (this.divisions > 1) {
         for (let s = 1; s < this.divisions; s++) {
           stamp(Math.round(base + (s * spb) / this.divisions), 600, 18, 0.34, 0.005);
@@ -532,6 +549,7 @@ export class DesktopMetronomeEngine {
 
     const cycleSec = totalSamples / sr;
     const beatSec = spb / sr;
+    const pollMs = Math.max(4, Math.min(10, Math.floor((beatSec * 1000) / 3)));
     this.watchTimer = window.setInterval(() => {
       if (!this.running || !this.ctx) return;
       const elapsed = Math.max(0, this.ctx.currentTime - this.startedAt);
@@ -541,6 +559,6 @@ export class DesktopMetronomeEngine {
         this.lastBeatIdx = beatIdx;
         this.beatCb?.(beatIdx, beatIdx === 0);
       }
-    }, 10);
+    }, pollMs);
   }
 }

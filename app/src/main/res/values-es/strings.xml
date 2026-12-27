@@ -1532,5 +1532,5 @@
     <string name="jam_collab_desc">Cualquiera en la sala puede reproducir, pausar y cambiar canciones</string>
     <string name="jam_host_only_desc">Solo t\u00fa controlas la reproducci\u00f3n; los invitados escuchan sincronizados</string>
     <string name="stats_yesterday">Ayer</string>
-    <string name="about_description">Streaming musical de alta fidelidad, letras sincronizadas en tiempo real, Ecualizador de 15 bandas, Metr&#243;nomo manual de precisi&#243;n (40&#8211;240 BPM), Wrapped y Wrapped Party con ranking de amigos, Amigos, Jam, escucha sin conexi&#243;n y Control Remoto Tel&#233;fono &lt;-&gt; PC.</string>
+    <string name="about_description">Streaming musical de alta fidelidad, letras sincronizadas en tiempo real, Ecualizador de 15 bandas, Metr&#243;nomo manual de precisi&#243;n (20&#8211;800+ BPM), Wrapped y Wrapped Party con ranking de amigos, Amigos, Jam, escucha sin conexi&#243;n y Control Remoto Tel&#233;fono &lt;-&gt; PC.</string>
 </resources>

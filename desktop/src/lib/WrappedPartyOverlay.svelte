@@ -242,14 +242,14 @@
       <div class="party-brand">
         <svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true">
           <defs>
-            <linearGradient id="spitifyPartyGrad" x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id="spitifyPartyGrad" gradientUnits="userSpaceOnUse" x1="12" y1="12" x2="88" y2="88">
               <stop offset="0%" stop-color="#00E5FF" />
               <stop offset="48%" stop-color="#7C3AED" />
               <stop offset="100%" stop-color="#FF2E93" />
             </linearGradient>
           </defs>
           {#each [[18,12],[34,27],[50,42],[66,27],[82,12]] as [x, h]}
-            <line x1={x} y1={50 - h} x2={x} y2={50 + h} stroke="url(#spitifyPartyGrad)" stroke-width="9" stroke-linecap="round" />
+            <rect x={x - 4.5} y={50 - h} width="9" height={h * 2} rx="4.5" fill="url(#spitifyPartyGrad)" />
           {/each}
         </svg>
         <strong>{t("wrapped_party")}</strong>
@@ -260,9 +260,16 @@
     {#if step === "welcome"}
       <div class="party-center">
         <div class="welcome-orb">
-          <svg width="46" height="46" viewBox="0 0 100 100">
+          <svg width="46" height="46" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <linearGradient id="spitifyPartyOrbGrad" gradientUnits="userSpaceOnUse" x1="12" y1="12" x2="88" y2="88">
+                <stop offset="0%" stop-color="#00E5FF" />
+                <stop offset="48%" stop-color="#7C3AED" />
+                <stop offset="100%" stop-color="#FF2E93" />
+              </linearGradient>
+            </defs>
             {#each [[18,12],[34,27],[50,42],[66,27],[82,12]] as [x, h]}
-              <line x1={x} y1={50 - h} x2={x} y2={50 + h} stroke="url(#spitifyPartyGrad)" stroke-width="9" stroke-linecap="round" />
+              <rect x={x - 4.5} y={50 - h} width="9" height={h * 2} rx="4.5" fill="url(#spitifyPartyOrbGrad)" />
             {/each}
           </svg>
         </div>

@@ -1165,5 +1165,5 @@
     <string name="jam_collab_desc">Anyone in room can play, pause, seek, and change songs</string>
     <string name="jam_host_only_desc">Only you control playback; guests listen along in real-time sync</string>
     <string name="stats_yesterday">Yesterday</string>
-    <string name="about_description">고음질 음악 스트리밍, 실시간 싱크 가사, 15밴드 이퀄라이저, 정밀 수동 메트로놈(40&#8211;240 BPM), 친구 순위 Wrapped &amp; Wrapped Party, 친구, Jam, 오프라인 재생, 휴대폰 &lt;-&gt; PC 원격 제어.</string>
+    <string name="about_description">고음질 음악 스트리밍, 실시간 싱크 가사, 15밴드 이퀄라이저, 정밀 수동 메트로놈(20&#8211;800+ BPM), 친구 순위 Wrapped &amp; Wrapped Party, 친구, Jam, 오프라인 재생, 휴대폰 &lt;-&gt; PC 원격 제어.</string>
 </resources>

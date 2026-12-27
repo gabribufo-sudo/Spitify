@@ -12,6 +12,7 @@
     DesktopMetronomeEngine,
     EQ_BAND_FREQS,
     EQ_PRESETS,
+    type BeatMode,
     type ClickKind,
   } from "./lib/audioEngine";
   import WrappedOverlay, {
@@ -135,6 +136,8 @@
   let showSettings = $state(false);
   let settingsTab = $state<SettingsTab>("Audio");
   const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth() + 1;
+  const isWrappedPartySeason = currentMonth === 12 || currentMonth === 1 || currentMonth === 2;
 
   // Friends & Jam
   let friends = $state<DesktopFriend[]>(loadJson(FRIENDS_KEY, []));
@@ -155,17 +158,27 @@
   let eqPreset = $state("Flat");
   let eqGains = $state<number[]>([...EQ_PRESETS.Flat]);
 
-  // Autonomous Manual Metronome (40-240 BPM, zero song sync)
+  // Autonomous Manual Metronome (20-800 BPM + unlimited custom numeric input, zero song sync)
   let metroRunning = $state(false);
   let metroBpm = $state(120);
   let metroBeats = $state(4);
   let metroDiv = $state(1);
   let metroSound = $state<ClickKind>("wood");
+  let metroBeatModes = $state<BeatMode[]>(["accent", "normal", "normal", "normal"]);
   let metroLitBeat = $state(-1);
+  let metroFlashEnabled = $state(false);
+  let metroFlashOpacity = $state(0);
+  let showBpmModal = $state(false);
+  let bpmInputText = $state("120");
+  let bpmInputError = $state(false);
+  let bpmInputEl = $state<HTMLInputElement | null>(null);
   let tapTimes: number[] = [];
+  let tapInfo = $state("");
   let pendulumDeg = $state(0);
   let pendulumRaf: number | null = null;
   let metroStartedMs = 0;
+  let stepHoldTimer: number | null = null;
+  let flashTimer: number | null = null;
 
   // Appearance
   let ambientGlow = $state(true);
@@ -653,6 +666,8 @@
     if (pollTimer !== null) window.clearInterval(pollTimer);
     if (statTimer !== null) window.clearInterval(statTimer);
     if (statusTimer !== null) window.clearTimeout(statusTimer);
+    if (stepHoldTimer !== null) window.clearTimeout(stepHoldTimer);
+    if (flashTimer !== null) window.clearTimeout(flashTimer);
     if (pendulumRaf !== null) cancelAnimationFrame(pendulumRaf);
     metronomeEngine.stop();
     unlistenCmd?.();
@@ -921,7 +936,7 @@
     audioEngine.setEqualizer(eqEnabled, eqGains);
   }
 
-  // Autonomous Manual Metronome (40-240 BPM)
+  // Autonomous Manual Metronome (20-800 BPM slider/tap/hold + unlimited numeric input)
   function tempoMarking(bpm: number): string {
     if (bpm < 60) return "Largo";
     if (bpm <= 65) return "Larghetto";
@@ -931,50 +946,164 @@
     if (bpm <= 139) return "Allegro";
     if (bpm <= 167) return "Vivace";
     if (bpm <= 200) return "Presto";
-    return "Prestissimo";
+    if (bpm <= 399) return "Prestissimo";
+    return "Ultra";
+  }
+
+  function triggerMetroFlash() {
+    if (!metroFlashEnabled) return;
+    metroFlashOpacity = 0.85;
+    if (flashTimer !== null) window.clearTimeout(flashTimer);
+    flashTimer = window.setTimeout(() => {
+      metroFlashOpacity = 0;
+    }, 110);
   }
 
   function toggleMetronome() {
     metroRunning = !metroRunning;
     if (metroRunning) {
       metroStartedMs = performance.now();
-      metronomeEngine.start(metroBpm, metroBeats, metroDiv, metroSound, (beatIdx) => {
-        metroLitBeat = beatIdx;
-      });
+      metronomeEngine.start(
+        metroBpm,
+        metroBeats,
+        metroDiv,
+        metroSound,
+        (beatIdx) => {
+          metroLitBeat = beatIdx;
+          triggerMetroFlash();
+        },
+        metroBeatModes,
+      );
       const stepPendulum = () => {
         if (!metroRunning) {
           pendulumDeg = 0;
           return;
         }
         const elapsed = performance.now() - metroStartedMs;
-        const beatMs = 60000 / metroBpm;
+        const beatMs = 60000 / Math.max(10, metroBpm);
         const phase = (elapsed % (2 * beatMs)) / beatMs;
-        pendulumDeg = Math.sin(phase * Math.PI) * 24;
+        pendulumDeg = Math.sin(phase * Math.PI) * 25;
         pendulumRaf = requestAnimationFrame(stepPendulum);
       };
       pendulumRaf = requestAnimationFrame(stepPendulum);
     } else {
       metronomeEngine.stop();
       metroLitBeat = -1;
+      metroFlashOpacity = 0;
       pendulumDeg = 0;
     }
   }
 
-  function onBpmChange(nextBpm: number) {
-    metroBpm = Math.max(40, Math.min(240, nextBpm));
+  function syncRunningMetronome() {
     if (metroRunning) {
-      metronomeEngine.updateParams(metroBpm, metroBeats, metroDiv, metroSound);
+      metronomeEngine.updateParams(metroBpm, metroBeats, metroDiv, metroSound, metroBeatModes);
     }
+  }
+
+  function onBpmChange(nextBpm: number, capAtSliderMax = false) {
+    const rounded = Math.round(nextBpm);
+    metroBpm = capAtSliderMax
+      ? Math.max(20, Math.min(800, rounded))
+      : Math.max(10, rounded);
+    syncRunningMetronome();
+  }
+
+  function applyStepBpm(delta: number) {
+    const next = metroBpm + delta;
+    if (delta > 0 && metroBpm <= 800) {
+      metroBpm = Math.min(800, next);
+    } else {
+      metroBpm = Math.max(10, next);
+    }
+    syncRunningMetronome();
+  }
+
+  function startStepHold(step: number) {
+    stopStepHold();
+    applyStepBpm(step);
+    let ticks = 0;
+    const schedule = (waitMs: number) => {
+      stepHoldTimer = window.setTimeout(() => {
+        const mult =
+          Math.abs(step) >= 5 && ticks >= 14
+            ? 4
+            : Math.abs(step) >= 5 && ticks >= 6
+              ? 2
+              : ticks >= 14
+                ? 2
+                : 1;
+        applyStepBpm(step * mult);
+        ticks += 1;
+        schedule(ticks >= 14 ? 35 : ticks >= 6 ? 65 : 115);
+      }, waitMs);
+    };
+    schedule(360);
+  }
+
+  function stopStepHold() {
+    if (stepHoldTimer !== null) {
+      window.clearTimeout(stepHoldTimer);
+      stepHoldTimer = null;
+    }
+  }
+
+  function openBpmModal() {
+    bpmInputText = String(metroBpm);
+    bpmInputError = false;
+    showBpmModal = true;
+    window.setTimeout(() => {
+      bpmInputEl?.focus();
+      bpmInputEl?.select();
+    }, 30);
+  }
+
+  function applyCustomBpm(e?: Event) {
+    e?.preventDefault();
+    const parsed = Number.parseInt(String(bpmInputText ?? "").trim(), 10);
+    if (Number.isFinite(parsed) && parsed >= 10) {
+      onBpmChange(parsed, false);
+      showBpmModal = false;
+      bpmInputError = false;
+    } else {
+      bpmInputError = true;
+    }
+  }
+
+  function selectMetroBeats(b: number) {
+    metroBeats = b;
+    metroBeatModes = Array.from({ length: b }, (_, i) => (i === 0 ? "accent" : "normal"));
+    syncRunningMetronome();
+  }
+
+  function cycleMetroBeatMode(idx: number) {
+    const next = [...metroBeatModes];
+    const cur = next[idx] ?? (idx === 0 ? "accent" : "normal");
+    next[idx] = cur === "accent" ? "normal" : cur === "normal" ? "mute" : "accent";
+    metroBeatModes = next;
+    syncRunningMetronome();
   }
 
   function tapTempo() {
     const now = performance.now();
-    tapTimes = [...tapTimes.filter((ts) => now - ts < 2500), now];
+    tapTimes = [...tapTimes.filter((ts) => now - ts < 3000), now].slice(-12);
     if (tapTimes.length >= 2) {
       const spans: number[] = [];
-      for (let i = 1; i < tapTimes.length; i++) spans.push(tapTimes[i] - tapTimes[i - 1]);
-      const avg = spans.reduce((a, b) => a + b, 0) / spans.length;
-      if (avg > 180) onBpmChange(Math.round(60000 / avg));
+      for (let i = 1; i < tapTimes.length; i++) {
+        const dt = tapTimes[i] - tapTimes[i - 1];
+        if (dt >= 75 && dt <= 3000) spans.push(dt);
+      }
+      if (spans.length > 0) {
+        const sorted = [...spans].sort((a, b) => a - b);
+        const median =
+          sorted.length % 2 === 0
+            ? (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2
+            : sorted[Math.floor(sorted.length / 2)];
+        const bpmDetected = Math.max(20, Math.min(800, Math.round(60000 / median)));
+        onBpmChange(bpmDetected, true);
+        const avgDev = spans.reduce((acc, v) => acc + Math.abs(v - median), 0) / spans.length;
+        const stability = Math.max(0, Math.min(100, Math.round((1 - avgDev / Math.max(1, median)) * 100)));
+        tapInfo = `Deviazione ±${Math.round(avgDev)} ms • Stabilità ${stability}%`;
+      }
     }
   }
 
@@ -1099,6 +1228,10 @@
     onplay={() => { playing = true; void pushSnapshot(); }}
     onpause={() => { playing = false; void pushSnapshot(); }}
   ></audio>
+
+  {#if metroFlashEnabled && metroFlashOpacity > 0}
+    <div class="metro-flash-overlay" style="opacity: {metroFlashOpacity};" aria-hidden="true"></div>
+  {/if}
 
   {#if statusBanner}
     <div class="status-toast" role="status">{statusBanner}</div>
@@ -1432,27 +1565,43 @@
           </section>
 
         {:else if homeChip === "amici"}
-          <section class="home-section-card" style="display: flex; flex-direction: column; gap: 16px;">
+          <section class="home-section-card" style="display: flex; flex-direction: column; gap: 18px;">
+            <!-- WhatsApp-style Amicizie header matching Android FriendsScreen -->
             <div class="row-between" style="flex-wrap: wrap;">
               <div>
-                <p class="eyebrow">SOCIAL & PARTY</p>
+                <p class="eyebrow">SOCIAL &amp; PARTY</p>
                 <h2 class="section-heading">{t("friends_title")}</h2>
               </div>
-              <div style="display: flex; gap: 8px; align-items: center;">
-                {#if friends.length}
-                  <button class="btn-glass" onclick={() => { friendsSelectMode = !friendsSelectMode; if (!friendsSelectMode) selectedFriendIds = []; }}>
-                    {friendsSelectMode ? t("friends_done") : t("friends_select")}
-                  </button>
-                {/if}
-                <button class="btn-glass" onclick={() => void copyMyFriendLink()}>{t("friends_share_link")}</button>
-                <button class="btn-primary" onclick={() => (showAddFriendModal = true)}>+ {t("friends_add")}</button>
+              <div style="display: flex; gap: 10px; align-items: center;">
+                <button
+                  class="header-circle-btn"
+                  style="width: 42px; height: 42px; background: var(--primary-container); color: var(--on-primary-container); font-size: 22px; font-weight: 800;"
+                  onclick={() => (showAddFriendModal = true)}
+                  aria-label={t("friends_add")}
+                  title={t("friends_add")}
+                >
+                  +
+                </button>
+                <button
+                  class="btn-glass"
+                  class:active-pill={friendsSelectMode}
+                  onclick={() => { friendsSelectMode = !friendsSelectMode; if (!friendsSelectMode) selectedFriendIds = []; }}
+                >
+                  {friendsSelectMode ? t("friends_done") : t("friends_select")}
+                </button>
+                <button class="btn-glass" onclick={() => void copyMyFriendLink()}>
+                  {t("friends_share_link")}
+                </button>
               </div>
             </div>
 
             {#if friends.length === 0}
-              <div style="padding: 34px 20px; text-align: center; border-radius: 20px; background: var(--surface);">
+              <div style="padding: 36px 20px; text-align: center; border-radius: 20px; background: var(--surface);">
                 <p style="color: var(--muted); margin: 0 0 16px;">{t("friends_empty")}</p>
-                <button class="btn-primary" onclick={() => (showAddFriendModal = true)}>+ {t("friends_add")}</button>
+                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                  <button class="btn-primary" onclick={() => (showAddFriendModal = true)}>+ {t("friends_add")}</button>
+                  <button class="btn-glass" onclick={() => void copyMyFriendLink()}>{t("friends_share_link")}</button>
+                </div>
               </div>
             {:else}
               <div class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));">
@@ -1478,16 +1627,18 @@
               </div>
             {/if}
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
-              <button class="btn-glass" style="height: 50px; justify-content: center; font-size: 14px;" onclick={() => (showJamModal = true)}>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 4px;">
+              <button class="btn-glass" style="height: 52px; justify-content: center; font-size: 14.5px;" onclick={() => (showJamModal = true)}>
                 {t("friends_start_jam")}
               </button>
-              <button
-                style="height: 50px; border: 0; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #ff2e93); color: #fff; font-weight: 800; font-size: 14px; cursor: pointer;"
-                onclick={() => (showWrappedParty = true)}
-              >
-                {t("friends_start_party")}
-              </button>
+              {#if isWrappedPartySeason}
+                <button
+                  style="height: 52px; border: 0; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #ff2e93); color: #fff; font-weight: 800; font-size: 14.5px; cursor: pointer;"
+                  onclick={() => (showWrappedParty = true)}
+                >
+                  {t("friends_start_party")}
+                </button>
+              {/if}
             </div>
           </section>
 
@@ -1656,105 +1807,197 @@
         </section>
 
       {:else if tab === "Metronomo"}
-        <!-- AUTONOMOUS MANUAL METRONOME ONLY (40-240 BPM, ZERO SONG SYNC) -->
-        <section class="home-section-card" style="max-width: 820px; margin: 0 auto;">
-          <div class="section-heading-row" style="flex-wrap: wrap;">
-            <div>
+        <!-- AUTONOMOUS MANUAL METRONOME — 2-COLUMN WIDESCREEN LAYOUT (UP TO 800+ BPM, ZERO SONG SYNC) -->
+        <div class="metronome-two-col">
+          <!-- LEFT COLUMN: Pendulum + Clickable Beat LEDs -->
+          <section class="home-section-card" style="margin-bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 20px; padding: 26px;">
+            <div style="text-align: center;">
               <p class="eyebrow">METRONOMO MANUALE AUTONOMO</p>
-              <div style="display: flex; align-items: baseline; gap: 12px;">
-                <h2 style="margin: 0; font-size: 46px; font-weight: 800; letter-spacing: -0.03em;">{metroBpm} <span style="font-size: 20px; color: var(--primary);">BPM</span></h2>
-                <span class="made-for-you-pill">{tempoMarking(metroBpm)}</span>
-              </div>
+              <h2 class="section-heading">Pendolo &amp; Battiti</h2>
+              <p class="track-sub" style="margin: 4px 0 0;">Studio indipendente • fino a 800+ BPM</p>
             </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-              <button class="btn-glass" onclick={tapTempo}>Tap Tempo</button>
-              {#if metroRunning}
-                <button class="btn-glass" onclick={() => metronomeEngine.alignNow()}>Allinea ora</button>
-              {/if}
-              <button class="btn-primary" onclick={toggleMetronome}>
-                {metroRunning ? "■ Ferma" : "▶ Avvia Metronomo"}
-              </button>
-            </div>
-          </div>
 
-          <div style="display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 14px 0 22px;">
-            <div style="height: 118px; display: flex; align-items: flex-end; justify-content: center;">
-              <div style="width: 6px; height: 102px; border-radius: 99px; background: linear-gradient(180deg, var(--primary), #ffffff); transform-origin: bottom center; transform: rotate({pendulumDeg}deg);"></div>
-            </div>
-            <div class="led-row">
-              {#each Array(metroBeats) as _, idx}
-                <div class="led-dot" class:accent={idx === 0} class:lit={metroLitBeat === idx && metroRunning}></div>
+            <!-- Pyramid + Oscillating Pendulum SVG matching Android Canvas -->
+            <svg viewBox="0 0 260 220" style="width: min(100%, 280px); height: 220px; overflow: visible;" aria-hidden="true">
+              <polygon
+                points="68,200 192,200 152,22 108,22"
+                fill="rgba(54, 42, 43, 0.52)"
+                stroke="rgba(232, 184, 178, 0.30)"
+                stroke-width="2"
+              />
+              {#each [0, 1, 2, 3, 4, 5, 6] as stepIdx}
+                {@const sy = 56 + stepIdx * 18}
+                <line x1="112" y1={sy} x2="148" y2={sy} stroke="rgba(182, 164, 162, 0.30)" stroke-width="1.2" />
               {/each}
-            </div>
-          </div>
+              <g transform="rotate({pendulumDeg} 130 28)">
+                <line x1="130" y1="28" x2="130" y2="178" stroke="#e8b8b2" stroke-width="4.5" stroke-linecap="round" />
+                <circle cx="130" cy="178" r="18" fill="rgba(232, 184, 178, 0.28)" />
+                <circle cx="130" cy="178" r="11" fill="#e8b8b2" />
+              </g>
+              <circle cx="130" cy="28" r="5" fill="#fce4e1" />
+            </svg>
 
-          <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 14px;">
-            {#each [-5, -1, 1, 5] as delta}
-              <button class="btn-glass" style="min-width: 54px;" onclick={() => onBpmChange(metroBpm + delta)}>
-                {delta > 0 ? `+${delta}` : delta}
-              </button>
-            {/each}
-          </div>
-
-          <input
-            class="slider-clean"
-            type="range"
-            min="40"
-            max="240"
-            value={metroBpm}
-            oninput={(e) => onBpmChange(Number((e.currentTarget as HTMLInputElement).value))}
-          />
-
-          <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px;">
-            <div>
-              <p class="eyebrow">Misura</p>
-              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                {#each [[2, "2/4"], [3, "3/4"], [4, "4/4"], [5, "5/4"], [6, "6/8"], [7, "7/8"], [12, "12/8"]] as [b, label]}
+            <div style="width: 100%; text-align: center;">
+              <p class="track-sub" style="margin: 0 0 12px;">Battiti della misura (clicca per modificare l'accento)</p>
+              <div class="led-row">
+                {#each Array(metroBeats) as _, idx}
+                  {@const mode = metroBeatModes[idx] ?? (idx === 0 ? "accent" : "normal")}
                   <button
-                    class="btn-glass"
-                    class:active-pill={metroBeats === Number(b)}
-                    style="height: 34px; padding: 0 12px;"
-                    onclick={() => { metroBeats = Number(b); onBpmChange(metroBpm); }}
+                    class="beat-led-btn"
+                    class:accent-mode={mode === "accent"}
+                    class:mute-mode={mode === "mute"}
+                    class:lit={metroLitBeat === idx && metroRunning}
+                    onclick={() => cycleMetroBeatMode(idx)}
+                    aria-label="Battito {idx + 1}: {mode}"
                   >
-                    {label}
+                    <span>{idx + 1}</span>
+                    <span style="font-size: 9px; opacity: 0.85;">{mode === "accent" ? "⚡" : mode === "mute" ? "✕" : "•"}</span>
                   </button>
                 {/each}
               </div>
             </div>
+          </section>
 
-            <div>
-              <p class="eyebrow">Suddivisioni</p>
-              <div style="display: flex; gap: 6px;">
-                {#each [[1, "¼"], [2, "⅛"], [3, "⅜"], [4, "⅟₁₆"]] as [d, lbl]}
+          <!-- RIGHT COLUMN: BPM (clickable unlimited + hold steppers + 20-800 slider), Tap Tempo, Misure, Suono, Switches, Full-Width Start/Stop -->
+          <section class="home-section-card" style="margin-bottom: 0; display: flex; flex-direction: column; gap: 18px; padding: 26px;">
+            <!-- Clickable BPM Display -->
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+              <button
+                class="bpm-clickable-btn"
+                onclick={openBpmModal}
+                aria-label="BPM attuale {metroBpm}, clicca per inserire qualsiasi velocità"
+                title="Clicca per digitare qualsiasi BPM senza limiti"
+              >
+                <div style="display: flex; align-items: baseline; gap: 10px;">
+                  <span style="font-size: 62px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums;">{metroBpm}</span>
+                  <span style="font-size: 20px; font-weight: 800; color: var(--primary);">BPM</span>
+                  <span style="font-size: 16px; color: var(--primary); opacity: 0.8;" aria-hidden="true">✎</span>
+                </div>
+                <span class="made-for-you-pill">{tempoMarking(metroBpm)}</span>
+                <span class="track-sub" style="font-size: 11.5px; margin-top: 2px;">Clicca il numero per digitare qualsiasi BPM</span>
+              </button>
+
+              <!-- -5, -1, +1, +5 with progressive hold acceleration -->
+              <div style="display: flex; justify-content: center; gap: 14px; margin-top: 4px;">
+                {#each [-5, -1, 1, 5] as delta}
                   <button
-                    class="btn-glass"
-                    class:active-pill={metroDiv === Number(d)}
-                    style="height: 34px; padding: 0 12px;"
-                    onclick={() => { metroDiv = Number(d); onBpmChange(metroBpm); }}
+                    class="metro-step-btn"
+                    onpointerdown={() => startStepHold(delta)}
+                    onpointerup={stopStepHold}
+                    onpointerleave={stopStepHold}
+                    onpointercancel={stopStepHold}
+                    onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); applyStepBpm(delta); } }}
+                    aria-label="Varia BPM di {delta > 0 ? `+${delta}` : delta}"
                   >
-                    {lbl}
+                    {delta > 0 ? `+${delta}` : delta}
                   </button>
                 {/each}
+              </div>
+
+              <!-- 20-800 BPM Slider -->
+              <div style="width: 100%; margin-top: 4px;">
+                <input
+                  class="slider-clean"
+                  type="range"
+                  min="20"
+                  max="800"
+                  value={Math.max(20, Math.min(800, metroBpm))}
+                  oninput={(e) => onBpmChange(Number((e.currentTarget as HTMLInputElement).value), true)}
+                  aria-label="Cursore BPM 20-800"
+                />
+                <div class="row-between" style="font-size: 11.5px; color: var(--muted); margin-top: 2px;">
+                  <span>20 BPM</span>
+                  <span>800 BPM</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAP TEMPO up to 800 BPM -->
+            <button
+              class="btn-glass"
+              style="width: 100%; height: 50px; border-radius: 18px; justify-content: center; flex-direction: column; gap: 2px; background: rgba(92, 42, 40, 0.45); border-color: rgba(232, 184, 178, 0.28);"
+              onclick={tapTempo}
+            >
+              <span style="font-weight: 800; font-size: 14px; letter-spacing: 0.04em;">TAP TEMPO</span>
+              <span style="font-size: 11px; color: var(--muted);">{tapInfo || "Clicca ripetutamente a tempo (fino a 800 BPM)"}</span>
+            </button>
+
+            <!-- Misure, Suddivisioni & Suono Click -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+              <div>
+                <p class="eyebrow">Misura</p>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  {#each [[2, "2/4"], [3, "3/4"], [4, "4/4"], [5, "5/4"], [6, "6/8"], [7, "7/8"], [12, "12/8"]] as [b, label]}
+                    <button
+                      class="btn-glass"
+                      class:active-pill={metroBeats === Number(b)}
+                      style="height: 34px; padding: 0 12px;"
+                      onclick={() => selectMetroBeats(Number(b))}
+                    >
+                      {label}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+
+              <div>
+                <p class="eyebrow">Suddivisioni</p>
+                <div style="display: flex; gap: 6px;">
+                  {#each [[1, "¼"], [2, "⅛"], [3, "⅜"], [4, "⅟₁₆"]] as [d, lbl]}
+                    <button
+                      class="btn-glass"
+                      class:active-pill={metroDiv === Number(d)}
+                      style="height: 34px; padding: 0 12px;"
+                      onclick={() => { metroDiv = Number(d); syncRunningMetronome(); }}
+                    >
+                      {lbl}
+                    </button>
+                  {/each}
+                </div>
               </div>
             </div>
 
             <div>
               <p class="eyebrow">Suono Click</p>
-              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
                 {#each [["wood", "Legno"], ["beep", "Beep"], ["rimshot", "Rimshot"], ["cowbell", "Cowbell"]] as [id, label]}
                   <button
                     class="btn-glass"
                     class:active-pill={metroSound === id}
-                    style="height: 34px; padding: 0 12px;"
-                    onclick={() => { metroSound = id as ClickKind; onBpmChange(metroBpm); }}
+                    style="height: 38px; justify-content: center;"
+                    onclick={() => { metroSound = id as ClickKind; syncRunningMetronome(); }}
                   >
                     {label}
                   </button>
                 {/each}
               </div>
             </div>
-          </div>
-        </section>
+
+            <!-- White-Thumb Themed Switch for Beat Flash -->
+            <div class="row-between" style="padding: 10px 14px; border-radius: 16px; background: var(--surface);">
+              <span style="font-size: 14px; font-weight: 600;">⚡ Flash schermo sul battito</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={metroFlashEnabled}
+                aria-label="Flash schermo sul battito"
+                class="spitify-switch"
+                onclick={() => (metroFlashEnabled = !metroFlashEnabled)}
+              >
+                <span class="spitify-switch-thumb"></span>
+              </button>
+            </div>
+
+            <!-- Full-Width Start/Stop Metronome Button (NO Allinea ora) -->
+            <button
+              class="metro-start-btn"
+              class:running={metroRunning}
+              onclick={toggleMetronome}
+            >
+              <span>{metroRunning ? "❚❚ FERMA METRONOMO" : "▶ AVVIA METRONOMO"}</span>
+            </button>
+          </section>
+        </div>
       {/if}
     </div>
   </main>
@@ -1831,7 +2074,7 @@
         ></div>
       {/if}
 
-      <div style="width: min(1240px, 100%); margin: 0 auto 16px;" class="row-between">
+      <div style="width: min(1560px, 100%); margin: 0 auto 14px;" class="row-between">
         <button class="btn-glass" onclick={() => (playerOpen = false)}>⌄ Riduci</button>
         <div style="display: flex; gap: 8px;">
           <button
@@ -1853,15 +2096,15 @@
 
       <div class="player-widescreen-grid">
         <!-- LEFT PANE: Artwork & Main Transport Controls -->
-        <section class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px;">
-          <div class="art-box" style="border-radius: 22px; box-shadow: 0 22px 48px rgba(0,0,0,0.48);">
+        <section class="glass-panel" style="padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+          <div class="art-box player-art-box">
             {#if current.artworkUrl}<img src={current.artworkUrl} alt={current.title} />{:else}♪{/if}
           </div>
 
           <div>
             <p class="eyebrow">IN RIPRODUZIONE</p>
-            <h2 style="margin: 2px 0 4px; font-size: 24px; line-height: 1.18;">{current.title}</h2>
-            <p class="track-sub" style="font-size: 15px; margin: 0;">{current.artist}</p>
+            <h2 style="margin: 2px 0 4px; font-size: 22px; line-height: 1.18;">{current.title}</h2>
+            <p class="track-sub" style="font-size: 14px; margin: 0;">{current.artist}</p>
           </div>
 
           <div>
@@ -1882,14 +2125,14 @@
 
           <div class="row-between" style="justify-content: center; gap: 16px;">
             <button class="btn-glass-circle" onclick={playPrev} aria-label="Precedente">⏮</button>
-            <button class="btn-primary" style="height: 52px; padding: 0 30px; font-size: 15px;" onclick={togglePlay}>
+            <button class="btn-primary" style="height: 50px; padding: 0 28px; font-size: 15px;" onclick={togglePlay}>
               {playing ? "❚❚ Pausa" : "▶ Riproduci"}
             </button>
             <button class="btn-glass-circle" onclick={playNext} aria-label="Successivo">⏭</button>
           </div>
 
           <div style="display: flex; align-items: center; gap: 10px;">
-            <span class="track-sub">Volume</span>
+            <span class="track-sub" style="flex-shrink: 0;">Volume</span>
             <input
               class="slider-clean"
               type="range"
@@ -1907,7 +2150,7 @@
         </section>
 
         <!-- RIGHT PANE: Synced Lyrics & 15-Band Equalizer -->
-        <section class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px; min-height: 460px;">
+        <section class="glass-panel" style="padding: 22px; display: flex; flex-direction: column; gap: 16px; min-height: 460px;">
           <div class="row-between" style="flex-wrap: wrap;">
             <div style="display: flex; gap: 8px;">
               <button
@@ -1933,10 +2176,19 @@
                 <button class="btn-glass" style="height: 30px; padding: 0 10px; font-size: 12px;" onclick={() => (syncOffsetSec = +(syncOffsetSec + 0.5).toFixed(1))}>+0.5s</button>
               </div>
             {:else}
-              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 700;">
-                <input type="checkbox" checked={eqEnabled} onchange={(e) => toggleEqEnabled((e.currentTarget as HTMLInputElement).checked)} />
+              <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700;">
                 <span>{eqEnabled ? "EQ Attivo" : "EQ Disattivato"}</span>
-              </label>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={eqEnabled}
+                  aria-label="Attiva Equalizzatore"
+                  class="spitify-switch"
+                  onclick={() => toggleEqEnabled(!eqEnabled)}
+                >
+                  <span class="spitify-switch-thumb"></span>
+                </button>
+              </div>
             {/if}
           </div>
 
@@ -2299,10 +2551,19 @@
         {:else if settingsTab === "Aspetto"}
           <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
             <h3 style="margin: 0;">Stile Liquid Glass</h3>
-            <label class="row-between">
+            <div class="row-between">
               <span>Bagliore copertina nel lettore</span>
-              <input type="checkbox" bind:checked={ambientGlow} />
-            </label>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={ambientGlow}
+                aria-label="Bagliore copertina nel lettore"
+                class="spitify-switch"
+                onclick={() => (ambientGlow = !ambientGlow)}
+              >
+                <span class="spitify-switch-thumb"></span>
+              </button>
+            </div>
             <div>
               <div class="row-between"><span>Intensità vetro traslucido</span><span>{liquidGlassIntensity}%</span></div>
               <input class="slider-clean" type="range" min="40" max="100" bind:value={liquidGlassIntensity} />
@@ -2411,6 +2672,49 @@
             {t("friends_share_link")}
           </button>
         </div>
+      </div>
+    </div>
+  {/if}
+
+  <!-- UNLIMITED CUSTOM BPM MODAL -->
+  {#if showBpmModal}
+    <div class="sheet-backdrop" style="align-items: center;" onclick={() => (showBpmModal = false)} role="none">
+      <div
+        class="glass-panel"
+        style="width: min(420px, calc(100vw - 32px)); padding: 24px;"
+        onclick={(e) => e.stopPropagation()}
+        onkeydown={(e) => { if (e.key === "Escape") showBpmModal = false; }}
+        role="dialog"
+        tabindex="-1"
+        aria-label="Imposta BPM manuale"
+      >
+        <form onsubmit={applyCustomBpm} style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="row-between">
+            <div>
+              <p class="eyebrow">VELOCITÀ LIBERA</p>
+              <h3 style="margin: 0; font-size: 22px;">Imposta BPM</h3>
+            </div>
+            <button type="button" class="btn-glass-circle" style="width: 34px; height: 34px;" onclick={() => (showBpmModal = false)}>✕</button>
+          </div>
+          <p class="track-sub" style="margin: 0;">Inserisci qualsiasi velocità desiderata (min. 10 BPM, nessun limite massimo).</p>
+          <input
+            bind:this={bpmInputEl}
+            type="number"
+            min="10"
+            step="1"
+            bind:value={bpmInputText}
+            oninput={() => (bpmInputError = false)}
+            placeholder="Es. 120, 480, 950…"
+            style="padding: 13px 16px; border-radius: 16px; border: 1.5px solid {bpmInputError ? '#ff6b6b' : 'rgba(232, 184, 178, 0.35)'}; background: var(--surface); font-size: 22px; font-weight: 800; text-align: center;"
+          />
+          {#if bpmInputError}
+            <span style="font-size: 12px; color: #ff8080;">Inserisci un numero intero ≥ 10 BPM.</span>
+          {/if}
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px;">
+            <button type="button" class="btn-glass" onclick={() => (showBpmModal = false)}>Annulla</button>
+            <button type="submit" class="btn-primary">Applica BPM</button>
+          </div>
+        </form>
       </div>
     </div>
   {/if}

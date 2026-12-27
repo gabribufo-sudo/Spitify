@@ -1165,5 +1165,5 @@
     <string name="jam_collab_desc">Anyone in room can play, pause, seek, and change songs</string>
     <string name="jam_host_only_desc">Only you control playback; guests listen along in real-time sync</string>
     <string name="stats_yesterday">Yesterday</string>
-    <string name="about_description">Стриминг музыки высокого качества, синхронизированные тексты в реальном времени, 15-полосный эквалайзер, точный ручной метроном (40&#8211;240 BPM), Wrapped и Wrapped Party с рейтингом друзей, Друзья, Jam, офлайн-прослушивание и управление Телефон &lt;-&gt; ПК.</string>
+    <string name="about_description">Стриминг музыки высокого качества, синхронизированные тексты в реальном времени, 15-полосный эквалайзер, точный ручной метроном (20&#8211;800+ BPM), Wrapped и Wrapped Party с рейтингом друзей, Друзья, Jam, офлайн-прослушивание и управление Телефон &lt;-&gt; ПК.</string>
 </resources>

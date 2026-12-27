@@ -1595,5 +1595,5 @@
     <string name="jam_collab_desc">Anyone in room can play, pause, seek, and change songs</string>
     <string name="jam_host_only_desc">Only you control playback; guests listen along in real-time sync</string>
     <string name="stats_yesterday">Yesterday</string>
-    <string name="about_description">高保真音乐流媒体、实时同步歌词、15段均衡器、精准手动节拍器（40&#8211;240 BPM）、含好友排行榜的 Wrapped 与 Wrapped Party、好友、Jam、离线收听以及手机 &lt;-&gt; 电脑远程控制。</string>
+    <string name="about_description">高保真音乐流媒体、实时同步歌词、15段均衡器、精准手动节拍器（20&#8211;800+ BPM）、含好友排行榜的 Wrapped 与 Wrapped Party、好友、Jam、离线收听以及手机 &lt;-&gt; 电脑远程控制。</string>
 </resources>

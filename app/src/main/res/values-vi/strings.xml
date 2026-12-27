@@ -1479,5 +1479,5 @@
     <string name="jam_collab_desc">Anyone in room can play, pause, seek, and change songs</string>
     <string name="jam_host_only_desc">Only you control playback; guests listen along in real-time sync</string>
     <string name="stats_yesterday">Yesterday</string>
-    <string name="about_description">Phát nhạc trực tuyến chất lượng cao, lời đồng bộ thời gian thực, Equalizer 15 băng tần, Metronome thủ công chính xác (40&#8211;240 BPM), Wrapped &amp; Wrapped Party cùng bảng xếp hạng bạn bè, Bạn bè, Jam, nghe offline và Điều khiển từ xa Điện thoại &lt;-&gt; PC.</string>
+    <string name="about_description">Phát nhạc trực tuyến chất lượng cao, lời đồng bộ thời gian thực, Equalizer 15 băng tần, Metronome thủ công chính xác (20&#8211;800+ BPM), Wrapped &amp; Wrapped Party cùng bảng xếp hạng bạn bè, Bạn bè, Jam, nghe offline và Điều khiển từ xa Điện thoại &lt;-&gt; PC.</string>
 </resources>

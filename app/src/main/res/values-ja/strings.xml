@@ -1165,5 +1165,5 @@
     <string name="jam_collab_desc">Anyone in room can play, pause, seek, and change songs</string>
     <string name="jam_host_only_desc">Only you control playback; guests listen along in real-time sync</string>
     <string name="stats_yesterday">Yesterday</string>
-    <string name="about_description">高音質ストリーミング、リアルタイム同期歌詞、15バンドイコライザー、高精度手動メトロノーム（40&#8211;240 BPM）、フレンドランキング付き Wrapped &amp; Wrapped Party、フレンド、Jam、オフライン再生、スマホ &lt;-&gt; PC リモートコントロール。</string>
+    <string name="about_description">高音質ストリーミング、リアルタイム同期歌詞、15バンドイコライザー、高精度手動メトロノーム（20&#8211;800+ BPM）、フレンドランキング付き Wrapped &amp; Wrapped Party、フレンド、Jam、オフライン再生、スマホ &lt;-&gt; PC リモートコントロール。</string>
 </resources>

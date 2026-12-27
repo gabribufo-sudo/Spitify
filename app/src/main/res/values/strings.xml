@@ -1842,5 +1842,5 @@
     <string name="jam_collab_desc">Anyone in room can play, pause, seek, and change songs</string>
     <string name="jam_host_only_desc">Only you control playback; guests listen along in real-time sync</string>
     <string name="stats_yesterday">Yesterday</string>
-    <string name="about_description">High-fidelity music streaming, real-time synced lyrics, 15-band Equalizer, precision manual Metronome (40&#8211;240 BPM), Wrapped &amp; Wrapped Party with friends leaderboard, Friends, Jam, offline listening, and Phone &lt;-&gt; PC Remote Control.</string>
+    <string name="about_description">High-fidelity music streaming, real-time synced lyrics, 15-band Equalizer, precision manual Metronome (20&#8211;800+ BPM), Wrapped &amp; Wrapped Party with friends leaderboard, Friends, Jam, offline listening, and Phone &lt;-&gt; PC Remote Control.</string>
 </resources>

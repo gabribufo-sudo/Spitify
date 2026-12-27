@@ -1165,5 +1165,5 @@
     <string name="jam_collab_desc">Alle im Raum k\u00f6nnen abspielen, pausieren und Songs wechseln</string>
     <string name="jam_host_only_desc">Nur du steuerst die Wiedergabe; G\u00e4ste h\u00f6ren synchron mit</string>
     <string name="stats_yesterday">Gestern</string>
-    <string name="about_description">Hi-Fi-Musikstreaming, synchronisierte Songtexte in Echtzeit, 15-Band-Equalizer, pr&#228;zises manuelles Metronom (40&#8211;240 BPM), Wrapped &amp; Wrapped Party mit Freunde-Rangliste, Freunde, Jam, Offline-Wiedergabe und Smartphone &lt;-&gt; PC Fernsteuerung.</string>
+    <string name="about_description">Hi-Fi-Musikstreaming, synchronisierte Songtexte in Echtzeit, 15-Band-Equalizer, pr&#228;zises manuelles Metronom (20&#8211;800+ BPM), Wrapped &amp; Wrapped Party mit Freunde-Rangliste, Freunde, Jam, Offline-Wiedergabe und Smartphone &lt;-&gt; PC Fernsteuerung.</string>
 </resources>
