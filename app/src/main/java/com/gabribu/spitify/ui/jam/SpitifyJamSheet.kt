@@ -741,19 +741,27 @@ fun SpitifyJamSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .clip(CircleShape)
-                                        .background(if (p.isHost) LimeAccent else MaterialTheme.colorScheme.primary),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = p.name.firstOrNull()?.uppercase() ?: "L",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (p.isHost) DarkTeal else Color.White,
+                                if (p.userId == uiState.myUserId && !uiState.selfAvatarUrl.isNullOrBlank()) {
+                                    com.gabribu.spitify.ui.friends.FriendAvatar(
+                                        displayName = p.name,
+                                        avatarUrl = uiState.selfAvatarUrl,
+                                        size = 22.dp,
                                     )
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clip(CircleShape)
+                                            .background(if (p.isHost) LimeAccent else MaterialTheme.colorScheme.primary),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = p.name.firstOrNull()?.uppercase() ?: "L",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (p.isHost) DarkTeal else Color.White,
+                                        )
+                                    }
                                 }
                                 Text(
                                     text = p.name,

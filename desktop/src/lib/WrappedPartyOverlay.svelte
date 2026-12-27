@@ -46,7 +46,8 @@
   let step = $state<Step>("welcome");
   let savedParties = $state<SavedParty[]>(loadSaved());
   let filterFinished = $state(false);
-  let hostName = $state("Tu");
+  let hostName = $state("");
+  let failedAvatars = $state<Record<string, boolean>>({});
   let editingHost = $state(false);
   let partyTitle = $state("");
   let editingTitle = $state(false);
@@ -66,13 +67,15 @@
   }
 
   const selfBase = $derived(participants.find((p) => p.isSelf) ?? participants[0] ?? {
-    id: "self", displayName: hostName, username: "tu", totalMinutes: 0, topTracks: [], topArtists: [], isSelf: true,
+    id: "self", displayName: "Tu", username: "tu", avatarUrl: null, totalMinutes: 0, topTracks: [], topArtists: [], isSelf: true,
   });
+
+  const resolvedHostName = $derived(hostName.trim() || selfBase.displayName || "Tu");
 
   const activeParticipants = $derived.by(() => {
     const friendsPool = allFriends.length ? allFriends : participants.filter((p) => !p.isSelf);
     const chosen = friendsPool.filter((f) => selectedIds.includes(f.id));
-    return [{ ...selfBase, displayName: hostName || "Tu", isSelf: true }, ...chosen];
+    return [{ ...selfBase, displayName: resolvedHostName, isSelf: true }, ...chosen];
   });
 
   const sorted = $derived([...activeParticipants].sort((a, b) => b.totalMinutes - a.totalMinutes));
@@ -285,15 +288,21 @@
       <div class="party-center">
         <h1 style="margin: 0 0 24px; font-size: 28px; text-align: center;">{t("party_you_are_host")}</h1>
         <div class="host-ring">
-          <div class="party-avatar" style="width: 108px; height: 108px; font-size: 36px;">{initials(hostName)}</div>
+          <div class="party-avatar" style="width: 108px; height: 108px; font-size: 36px;">
+            {#if selfBase.avatarUrl && !failedAvatars["host"]}
+              <img src={selfBase.avatarUrl} alt={resolvedHostName} onerror={() => (failedAvatars = { ...failedAvatars, host: true })} />
+            {:else}
+              {initials(resolvedHostName)}
+            {/if}
+          </div>
         </div>
         {#if editingHost}
           <div style="display: flex; gap: 8px; margin-top: 20px;">
-            <input class="party-input" bind:value={hostName} />
+            <input class="party-input" bind:value={hostName} placeholder={selfBase.displayName || "Tu"} />
             <button class="party-small-white" onclick={() => (editingHost = false)}>OK</button>
           </div>
         {:else}
-          <button class="name-pill" onclick={() => (editingHost = true)}>{hostName} ✎</button>
+          <button class="name-pill" onclick={() => { if (!hostName) hostName = resolvedHostName; editingHost = true; }}>{resolvedHostName} ✎</button>
         {/if}
         <div style="display: flex; gap: 12px; width: 100%; max-width: 380px; margin-top: 32px;">
           <button class="party-dark-btn" style="flex: 1;" onclick={() => (step = "welcome")}>{t("party_cancel")}</button>
@@ -313,7 +322,7 @@
               }}>OK</button>
             </div>
           {:else}
-            <button class="title-edit-btn" onclick={() => (editingTitle = true)}>{partyTitle || `Wrapped Party di ${hostName}`} ✎</button>
+            <button class="title-edit-btn" onclick={() => (editingTitle = true)}>{partyTitle || `Wrapped Party di ${resolvedHostName}`} ✎</button>
           {/if}
           <div class="counter-pill">{activeParticipants.length}/10</div>
         </div>
@@ -321,7 +330,13 @@
         <div class="lobby-avatars">
           {#each activeParticipants as p (p.id)}
             <div class="lobby-person">
-              <div class="party-avatar" style="width: 58px; height: 58px; font-size: 20px;">{initials(p.displayName)}</div>
+              <div class="party-avatar" style="width: 58px; height: 58px; font-size: 20px;">
+                {#if p.avatarUrl && !failedAvatars[p.id]}
+                  <img src={p.avatarUrl} alt={p.displayName} onerror={() => (failedAvatars = { ...failedAvatars, [p.id]: true })} />
+                {:else}
+                  {initials(p.displayName)}
+                {/if}
+              </div>
               <span>{p.displayName}</span>
             </div>
           {/each}
@@ -410,7 +425,7 @@
               <div class="podium-slot" class:first={rank === 1}>
                 <div class="avatar-medal-stack" style="width: {avSize + 18}px; height: {avSize + medSize + 18}px;">
                   <div class="party-avatar" style="width: {avSize}px; height: {avSize}px; font-size: {Math.round(avSize * 0.34)}px;">
-                    {#if person.avatarUrl}<img src={person.avatarUrl} alt={person.displayName} />{:else}{initials(person.displayName)}{/if}
+                    {#if person.avatarUrl && !failedAvatars[`podium-${person.id}`]}<img src={person.avatarUrl} alt={person.displayName} onerror={() => (failedAvatars = { ...failedAvatars, [`podium-${person.id}`]: true })} />{:else}{initials(person.displayName)}{/if}
                   </div>
                   <svg class="ribbon-medal-svg" width={avSize + 18} height={avSize + medSize + 18} viewBox="0 0 {avSize + 18} {avSize + medSize + 18}">
                     <defs>

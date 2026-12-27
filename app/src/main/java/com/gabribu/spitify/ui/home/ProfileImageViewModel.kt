@@ -5,10 +5,13 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gabribu.spitify.data.local.ProfileImagePreferences
+import com.gabribu.spitify.data.ytmusic.YtMusicAuthManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -16,8 +19,15 @@ import javax.inject.Inject
 @HiltViewModel
 class ProfileImageViewModel @Inject constructor(
     private val preferences: ProfileImagePreferences,
+    ytAuthManager: YtMusicAuthManager,
 ) : ViewModel() {
     val image = preferences.image
+    val ytConnection = ytAuthManager.connection
+
+    val effectiveProfileImage = kotlinx.coroutines.flow.combine(image, ytConnection) { custom, connection ->
+        custom ?: connection.photoUrl
+    }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
+
 
     fun setImage(uri: String?) {
         viewModelScope.launch {

@@ -1710,5 +1710,20 @@
     <string name="dl_device_permission_cta">Mostra tutti i brani sul dispositivo</string>
     <string name="dl_device_permission_sub">Consenti l\'accesso audio per elencare i brani in Music, Download e Spitify</string>
     <string name="dl_device_badge">Dispositivo</string>
+    <string name="unified_connect_title">Collega i tuoi account</string>
+    <string name="unified_connect_body">Collega con un tocco YouTube Music, Spotify e ListenBrainz. Accedendo a YouTube Music attivi automaticamente il backup completo per la sincronizzazione con il Computer.</string>
+    <string name="unified_connect_yt_sub">Foto profilo, libreria, playlist e backup automatico</string>
+    <string name="unified_connect_spotify_sub">Playlist, brani preferiti e video Canvas</string>
+    <string name="unified_connect_lb_sub">Statistiche di ascolto e scrobble sincronizzati</string>
+    <string name="unified_connect_btn">Collega</string>
+    <string name="unified_connect_skip">Salta per ora</string>
+    <string name="unified_connected_synced">Connesso e sincronizzato</string>
+    <string name="unified_auto_backup_active">Backup automatico attivo</string>
+    <string name="unified_auto_backup_title">Backup automatico account</string>
+    <string name="unified_auto_backup_sub_on">Salva in modo silenzioso foto profilo, playlist, preferiti, amicizie, statistiche e connettori per il Computer</string>
+    <string name="unified_auto_backup_sub_off">Accedi a YouTube Music o attiva l\'interruttore per sincronizzare profilo e servizi sul Computer</string>
+    <string name="unified_backup_now">Salva ora</string>
+    <string name="unified_backup_backing_up">Salvataggio…</string>
+    <string name="unified_backup_last_at">Ultimo backup: %1$s</string>
 </resources>
 

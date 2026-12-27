@@ -308,6 +308,8 @@ fun JamScreen(
                             },
                             onRemoveRoom = viewModel::removeSavedRoom,
                             showEmptyState = true,
+                            selfAvatarUrl = uiState.selfAvatarUrl,
+                            selfDisplayName = uiState.pendingDisplayName,
                         )
 
                         // Segmented Action Bar: Unisciti / Crea Stanza
@@ -1176,18 +1178,26 @@ fun JamScreen(
                                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Surface(
-                                                modifier = Modifier.size(36.dp),
-                                                shape = CircleShape,
-                                                color = if (p.isHost) jamAccentContainer else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Text(
-                                                        text = p.name.take(1).uppercase(),
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 14.sp,
-                                                        color = if (p.isHost) onJamAccentContainer else MaterialTheme.colorScheme.primary,
-                                                    )
+                                            if (p.userId == uiState.myUserId && !uiState.selfAvatarUrl.isNullOrBlank()) {
+                                                com.gabribu.spitify.ui.friends.FriendAvatar(
+                                                    displayName = p.name,
+                                                    avatarUrl = uiState.selfAvatarUrl,
+                                                    size = 36.dp,
+                                                )
+                                            } else {
+                                                Surface(
+                                                    modifier = Modifier.size(36.dp),
+                                                    shape = CircleShape,
+                                                    color = if (p.isHost) jamAccentContainer else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                                ) {
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Text(
+                                                            text = p.name.take(1).uppercase(),
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 14.sp,
+                                                            color = if (p.isHost) onJamAccentContainer else MaterialTheme.colorScheme.primary,
+                                                        )
+                                                    }
                                                 }
                                             }
 

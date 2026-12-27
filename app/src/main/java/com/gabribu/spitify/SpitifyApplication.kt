@@ -40,6 +40,7 @@ class SpitifyApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var innerTubeMusicApi: dagger.Lazy<com.gabribu.spitify.data.music.InnerTubeMusicApi>
     @Inject lateinit var ytMusicSyncManager: dagger.Lazy<com.gabribu.spitify.data.ytmusic.YtMusicSyncManager>
     @Inject lateinit var ytMusicHistorySyncManager: dagger.Lazy<com.gabribu.spitify.data.ytmusic.YtMusicHistorySyncManager>
+    @Inject lateinit var unifiedAccountBackupManager: dagger.Lazy<com.gabribu.spitify.data.backup.UnifiedAccountBackupManager>
     @Inject lateinit var likedSongsManager: dagger.Lazy<com.gabribu.spitify.data.playlist.LikedSongsManager>
     @Inject lateinit var trackDownloadManager: dagger.Lazy<com.gabribu.spitify.data.download.TrackDownloadManager>
     @Inject lateinit var discordPresenceManager: dagger.Lazy<com.gabribu.spitify.presence.DiscordPresenceManager>
@@ -132,6 +133,11 @@ class SpitifyApplication : Application(), ImageLoaderFactory {
             delay(OPTIONAL_STARTUP_DELAY_MS)
             runCatching { ytMusicHistorySyncManager.get().start() }
                 .onFailure { com.gabribu.spitify.diagnostics.AppLog.e("SpitifyStartup", "YT history sync startup disabled", it) }
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            delay(OPTIONAL_STARTUP_DELAY_MS)
+            runCatching { unifiedAccountBackupManager.get().start() }
+                .onFailure { com.gabribu.spitify.diagnostics.AppLog.e("SpitifyStartup", "Unified auto-backup startup disabled", it) }
         }
         // Reconcile public download directory & MediaStore with local database
         // asynchronously on startup so offline playback works immediately.

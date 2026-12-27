@@ -28,11 +28,11 @@ export async function callBackend<T>(cmd: string, args: Record<string, unknown> 
 }
 
 export function subscribeRemoteCommands(
-  handler: (payload: { cmd?: string; positionMs?: number; volume?: number; index?: number }) => void,
+  handler: (payload: { cmd?: string; positionMs?: number; volume?: number; index?: number; backup?: Record<string, unknown> }) => void,
 ): () => void {
   if (isTauriRuntime()) {
     let unlisten: (() => void) | null = null;
-    void listen<{ cmd?: string; positionMs?: number; volume?: number; index?: number }>(
+    void listen<{ cmd?: string; positionMs?: number; volume?: number; index?: number; backup?: Record<string, unknown> }>(
       "desktop-remote-command",
       (ev) => handler(ev.payload ?? {}),
     ).then((fn) => {

@@ -137,12 +137,23 @@ class SettingsViewModel @Inject constructor(
     private val autoMixPreferences: com.gabribu.spitify.playback.automix.api.AutoMixPreferences,
     private val lanRemoteServerProvider: com.gabribu.spitify.playback.remote.LanRemoteServer,
     val desktopRemoteClient: com.gabribu.spitify.playback.remote.DesktopRemoteClient,
+    private val unifiedAccountBackupManager: com.gabribu.spitify.data.backup.UnifiedAccountBackupManager,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
     private val appContext: android.content.Context get() = context
 
     val lanRemoteServer: LanRemoteServer = lanRemoteServerProvider
+    val unifiedBackupStatus: StateFlow<com.gabribu.spitify.data.backup.UnifiedAutoBackupStatus> =
+        unifiedAccountBackupManager.status
+
+    fun setUnifiedAutoBackupEnabled(enabled: Boolean) {
+        unifiedAccountBackupManager.setAutoBackupEnabled(enabled)
+    }
+
+    fun triggerUnifiedBackupNow() {
+        unifiedAccountBackupManager.triggerBackupAsync("settings_manual")
+    }
 
     val authState: StateFlow<com.gabribu.spitify.data.model.AuthState> = authRepository.authState
 

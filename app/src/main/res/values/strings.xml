@@ -1872,4 +1872,19 @@
     <string name="dl_device_permission_cta">Show all songs on device</string>
     <string name="dl_device_permission_sub">Allow audio access to list tracks in Music, Download &amp; Spitify</string>
     <string name="dl_device_badge">Device</string>
+    <string name="unified_connect_title">Connect your accounts</string>
+    <string name="unified_connect_body">Link YouTube Music, Spotify, and ListenBrainz in one tap. Signing into YouTube Music automatically activates full cross-device backup for your Computer.</string>
+    <string name="unified_connect_yt_sub">Profile photo, library, playlists &amp; automatic backup</string>
+    <string name="unified_connect_spotify_sub">Playlists, Liked Songs &amp; Canvas videos</string>
+    <string name="unified_connect_lb_sub">Synced listening stats &amp; scrobbles</string>
+    <string name="unified_connect_btn">Connect</string>
+    <string name="unified_connect_skip">Skip for now</string>
+    <string name="unified_connected_synced">Connected &amp; synced</string>
+    <string name="unified_auto_backup_active">Auto-backup active</string>
+    <string name="unified_auto_backup_title">Automatic account backup</string>
+    <string name="unified_auto_backup_sub_on">Silently saves profile photo, playlists, likes, friends, stats &amp; connectors for Computer sync</string>
+    <string name="unified_auto_backup_sub_off">Connect YouTube Music or turn on to auto-sync your profile and services to Desktop</string>
+    <string name="unified_backup_now">Back up now</string>
+    <string name="unified_backup_backing_up">Backing up…</string>
+    <string name="unified_backup_last_at">Last backup: %1$s</string>
 </resources>

@@ -54,6 +54,7 @@ data class JamUiState(
     val currentArtworkUrl: String? = null,
     val isPlaying: Boolean = false,
     val serverUrl: String = JamRepository.DEFAULT_JAM_SERVER_WS,
+    val selfAvatarUrl: String? = null,
 )
 
 @HiltViewModel
@@ -63,6 +64,8 @@ class SpitifyJamViewModel @Inject constructor(
     private val musicPlayer: MusicPlayer,
     private val settingsPreferences: SettingsPreferences,
     private val jamPlaybackSync: com.gabribu.spitify.playback.jam.JamPlaybackSync,
+    private val ytAuthManager: com.gabribu.spitify.data.ytmusic.YtMusicAuthManager,
+    private val profileImagePreferences: com.gabribu.spitify.data.local.ProfileImagePreferences,
 ) : ViewModel() {
 
     private val _pendingRoomCode = MutableStateFlow("")
@@ -118,8 +121,17 @@ class SpitifyJamViewModel @Inject constructor(
         combine(jamRepository.sessionState, _pendingRoomCode, _pendingDisplayName, _pendingRoomMode) { session, code, name, mode ->
             SessionInput(session, code, name, mode)
         },
-        combine(musicPlayer.listPlaybackState, settingsPreferences.settings) { playerState, settings ->
-            PlayerAndSettings(playerState, settings.jamServerUrl.ifBlank { JamRepository.DEFAULT_JAM_SERVER_WS })
+        combine(
+            musicPlayer.listPlaybackState,
+            settingsPreferences.settings,
+            ytAuthManager.connection,
+            profileImagePreferences.image,
+        ) { playerState, settings, yt, customImage ->
+            PlayerAndSettings(
+                playerState = playerState,
+                serverUrl = settings.jamServerUrl.ifBlank { JamRepository.DEFAULT_JAM_SERVER_WS },
+                selfAvatarUrl = customImage ?: yt.photoUrl?.takeIf { yt.isConnected && it.isNotBlank() },
+            )
         }
     ) { input, extra ->
         val session = input.session
@@ -158,6 +170,7 @@ class SpitifyJamViewModel @Inject constructor(
                 currentArtworkUrl = artworkUrl,
                 isPlaying = isPlaying,
                 serverUrl = extra.serverUrl,
+                selfAvatarUrl = extra.selfAvatarUrl,
             )
             is JamSessionState.Connecting -> JamUiState(
                 sessionState = session,
@@ -171,6 +184,7 @@ class SpitifyJamViewModel @Inject constructor(
                 currentArtworkUrl = artworkUrl,
                 isPlaying = isPlaying,
                 serverUrl = extra.serverUrl,
+                selfAvatarUrl = extra.selfAvatarUrl,
             )
             is JamSessionState.Error -> JamUiState(
                 sessionState = session,
@@ -183,6 +197,7 @@ class SpitifyJamViewModel @Inject constructor(
                 currentArtworkUrl = artworkUrl,
                 isPlaying = isPlaying,
                 serverUrl = extra.serverUrl,
+                selfAvatarUrl = extra.selfAvatarUrl,
             )
             JamSessionState.Disconnected -> JamUiState(
                 sessionState = session,
@@ -194,6 +209,7 @@ class SpitifyJamViewModel @Inject constructor(
                 currentArtworkUrl = artworkUrl,
                 isPlaying = isPlaying,
                 serverUrl = extra.serverUrl,
+                selfAvatarUrl = extra.selfAvatarUrl,
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), JamUiState())
@@ -208,14 +224,19 @@ class SpitifyJamViewModel @Inject constructor(
     private data class PlayerAndSettings(
         val playerState: ListPlaybackState,
         val serverUrl: String,
+        val selfAvatarUrl: String?,
     )
 
     init {
-        // Hydrate saved preferences
+        // Hydrate saved preferences & real YouTube Music display name
         viewModelScope.launch {
             settingsPreferences.settings.collect { settings ->
-                if (_pendingDisplayName.value == "Listener" && settings.jamDisplayName.isNotBlank()) {
-                    _pendingDisplayName.value = settings.jamDisplayName
+                val ytName = ytAuthManager.connection.value.let { if (it.isConnected) it.accountName else "" }
+                if (_pendingDisplayName.value == "Listener") {
+                    val preferred = ytName.ifBlank { settings.jamDisplayName }
+                    if (preferred.isNotBlank()) {
+                        _pendingDisplayName.value = preferred
+                    }
                 }
                 _pendingRoomMode.value = settings.jamRoomMode
             }

@@ -27,6 +27,8 @@ class YouTubeLoginViewModel @Inject constructor(
     private val syncManager: YtMusicSyncManager,
     private val sessionPreferences: com.gabribu.spitify.data.local.SessionPreferences,
     private val ytMusicPreferences: com.gabribu.spitify.data.ytmusic.YtMusicPreferences,
+    private val settingsPreferences: com.gabribu.spitify.data.local.SettingsPreferences,
+    private val unifiedAccountBackupManager: com.gabribu.spitify.data.backup.UnifiedAccountBackupManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(YouTubeLoginUiState())
@@ -108,7 +110,12 @@ class YouTubeLoginViewModel @Inject constructor(
                 val displayName = info?.accountName?.takeIf { it.isNotBlank() } ?: "Google account"
                 if (info != null) {
                     ytAuthManager.updateAccountIdentity(info.accountName, info.channelHandle, info.photoUrl)
+                    if (info.accountName.isNotBlank()) {
+                        runCatching { settingsPreferences.setJamDisplayName(info.accountName) }
+                    }
                 }
+                // Automatically enable & run silent full backup upon YouTube Music login.
+                unifiedAccountBackupManager.onYouTubeMusicLoggedIn()
                 _uiState.update { it.copy(verifying = false, connectedName = displayName) }
                 viewModelScope.launch {
                     runCatching { syncManager.syncNow("connected") }

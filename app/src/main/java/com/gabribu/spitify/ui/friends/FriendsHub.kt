@@ -106,7 +106,10 @@ import kotlinx.coroutines.launch
 class FriendsHubViewModel @Inject constructor(
     private val friendsRepository: FriendsRepository,
     private val jamRepository: JamRepository,
+    ytAuthManager: com.gabribu.spitify.data.ytmusic.YtMusicAuthManager,
 ) : ViewModel() {
+    val ytConnection = ytAuthManager.connection
+
     val friends: StateFlow<List<SpitifyFriendEntity>> = friendsRepository.friends
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
@@ -176,6 +179,9 @@ fun AmicizieTabContent(
     val friends by viewModel.friends.collectAsStateWithLifecycle()
     val savedJamRooms by viewModel.savedJamRooms.collectAsStateWithLifecycle()
     val activeJamRoomCode by viewModel.activeJamRoomCode.collectAsStateWithLifecycle()
+    val ytConnection by viewModel.ytConnection.collectAsStateWithLifecycle()
+    val selfAvatarUrl = ytConnection.photoUrl?.takeIf { ytConnection.isConnected && it.isNotBlank() }
+    val selfDisplayName = ytConnection.accountName.takeIf { ytConnection.isConnected && it.isNotBlank() } ?: "Tu"
     val context = LocalContext.current
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
@@ -210,20 +216,39 @@ fun AmicizieTabContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.friends_title),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.onSurface,
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        FriendAvatar(
+                            displayName = selfDisplayName,
+                            avatarUrl = selfAvatarUrl,
+                            size = 42.dp,
                         )
-                        if (selectionMode && selectedIds.isNotEmpty()) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(R.string.friends_selected_count, selectedIds.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold,
+                                text = stringResource(R.string.friends_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
+                            if (selectionMode && selectedIds.isNotEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.friends_selected_count, selectedIds.size),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            } else if (ytConnection.isConnected && ytConnection.accountName.isNotBlank()) {
+                                Text(
+                                    text = ytConnection.accountName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
 
@@ -285,6 +310,8 @@ fun AmicizieTabContent(
                     },
                     onRemoveRoom = { code -> viewModel.removeSavedJamRoom(code) },
                     showEmptyState = true,
+                    selfAvatarUrl = selfAvatarUrl,
+                    selfDisplayName = selfDisplayName,
                 )
             }
 

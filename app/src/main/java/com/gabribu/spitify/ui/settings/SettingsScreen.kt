@@ -489,6 +489,7 @@ fun SettingsScreen(
     val isLastFmConnected by viewModel.isLastFmConnected.collectAsStateWithLifecycle()
     val listenBrainzAccount by viewModel.listenBrainzAccount.collectAsStateWithLifecycle()
     val libreFmAccount by viewModel.libreFmAccount.collectAsStateWithLifecycle()
+    val unifiedBackupStatus by viewModel.unifiedBackupStatus.collectAsStateWithLifecycle()
     val scrobblerConnections by viewModel.scrobblerConnections.collectAsStateWithLifecycle()
     val hasApiKey by viewModel.hasApiKey.collectAsStateWithLifecycle()
     val lastFmAuthUrl by viewModel.lastFmAuthUrl.collectAsStateWithLifecycle()
@@ -882,6 +883,183 @@ fun SettingsScreen(
                     }
 
                     SettingsTab.CONNECTORS -> {
+                        item(key = "unified_quick_connect_card") {
+                            val connectedGreen = Color(0xFF4ADE80)
+                            val lastBackupFormatted = remember(unifiedBackupStatus.lastBackupAtMs) {
+                                if (unifiedBackupStatus.lastBackupAtMs > 0L) {
+                                    java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
+                                        .format(java.util.Date(unifiedBackupStatus.lastBackupAtMs))
+                                } else {
+                                    null
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(24.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        com.gabribu.spitify.ui.home.ProfileAvatar(
+                                            avatarUrl = ytConnection.photoUrl?.takeIf { ytConnection.isConnected },
+                                            displayName = ytConnection.accountName.takeIf { ytConnection.isConnected && it.isNotBlank() },
+                                            modifier = Modifier.size(48.dp),
+                                        )
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                text = ytConnection.accountName.takeIf { ytConnection.isConnected && it.isNotBlank() }
+                                                    ?: stringResource(R.string.unified_connect_title),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            val backupSummary = when {
+                                                unifiedBackupStatus.isBackingUp -> stringResource(R.string.unified_backup_backing_up)
+                                                unifiedBackupStatus.autoBackupEnabled && lastBackupFormatted != null ->
+                                                    "${stringResource(R.string.unified_auto_backup_active)} • ${stringResource(R.string.unified_backup_last_at, lastBackupFormatted)}"
+                                                unifiedBackupStatus.autoBackupEnabled ->
+                                                    stringResource(R.string.unified_auto_backup_active)
+                                                else -> stringResource(R.string.unified_auto_backup_sub_off)
+                                            }
+                                            Text(
+                                                text = backupSummary,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (unifiedBackupStatus.autoBackupEnabled) connectedGreen
+                                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        if (unifiedBackupStatus.autoBackupEnabled) {
+                                            TextButton(
+                                                onClick = { viewModel.triggerUnifiedBackupNow() },
+                                                enabled = !unifiedBackupStatus.isBackingUp,
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.unified_backup_now),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    @Composable
+                                    fun UnifiedConnectorStatusRow(
+                                        name: String,
+                                        subtitle: String,
+                                        connected: Boolean,
+                                        onClick: () -> Unit,
+                                    ) {
+                                        Surface(
+                                            onClick = onClick,
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            ) {
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                                    Text(
+                                                        text = subtitle,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                                Surface(
+                                                    shape = CircleShape,
+                                                    color = if (connected) connectedGreen.copy(alpha = 0.16f)
+                                                    else MaterialTheme.colorScheme.primaryContainer,
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                    ) {
+                                                        if (connected) {
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(7.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(connectedGreen),
+                                                            )
+                                                        }
+                                                        Text(
+                                                            text = stringResource(
+                                                                if (connected) R.string.unified_connected_synced
+                                                                else R.string.unified_connect_btn,
+                                                            ),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = if (connected) connectedGreen
+                                                            else MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            maxLines = 1,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    UnifiedConnectorStatusRow(
+                                        name = "YouTube Music",
+                                        subtitle = if (ytConnection.isConnected && ytConnection.accountName.isNotBlank()) {
+                                            ytConnection.accountName
+                                        } else {
+                                            stringResource(R.string.unified_connect_yt_sub)
+                                        },
+                                        connected = ytConnection.isConnected,
+                                        onClick = {
+                                            if (ytConnection.isConnected) activeTab = SettingsTab.YOUTUBE
+                                            else onOpenYouTubeLogin()
+                                        },
+                                    )
+                                    UnifiedConnectorStatusRow(
+                                        name = "Spotify",
+                                        subtitle = stringResource(R.string.unified_connect_spotify_sub),
+                                        connected = spotifyConnected,
+                                        onClick = {
+                                            if (spotifyConnected) activeTab = SettingsTab.SPOTIFY
+                                            else onOpenSpotifyLogin()
+                                        },
+                                    )
+                                    UnifiedConnectorStatusRow(
+                                        name = "ListenBrainz",
+                                        subtitle = if (listenBrainzAccount.connected && listenBrainzAccount.user.isNotBlank()) {
+                                            "@${listenBrainzAccount.user}"
+                                        } else {
+                                            stringResource(R.string.unified_connect_lb_sub)
+                                        },
+                                        connected = listenBrainzAccount.connected,
+                                        onClick = {
+                                            activeTab = SettingsTab.SCROBBLERS
+                                            activeScrobbler = ScrobblerSettingsPage.LISTENBRAINZ
+                                        },
+                                    )
+                                }
+                            }
+                        }
+
                         items(connectorSettingsTabs) { connector ->
                             SettingsConnectorBlock(
                                 title = if (connector == SettingsTab.YOUTUBE) {
@@ -2837,9 +3015,36 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_backup))
-                    SettingsGroup(rowCount = 2) { index, position ->
+                    val lastAutoBackupLabel = remember(unifiedBackupStatus.lastBackupAtMs) {
+                        if (unifiedBackupStatus.lastBackupAtMs > 0L) {
+                            java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
+                                .format(java.util.Date(unifiedBackupStatus.lastBackupAtMs))
+                        } else {
+                            null
+                        }
+                    }
+                    SettingsGroup(rowCount = 3) { index, position ->
                         when (index) {
-                            0 -> SettingsActionCard(
+                            0 -> SettingsToggleCard(
+                                icon = Icons.Rounded.CloudSync,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.unified_auto_backup_title),
+                                subtitle = if (unifiedBackupStatus.autoBackupEnabled) {
+                                    val base = stringResource(R.string.unified_auto_backup_sub_on)
+                                    if (lastAutoBackupLabel != null) {
+                                        "$base • ${stringResource(R.string.unified_backup_last_at, lastAutoBackupLabel)}"
+                                    } else {
+                                        base
+                                    }
+                                } else {
+                                    stringResource(R.string.unified_auto_backup_sub_off)
+                                },
+                                checked = unifiedBackupStatus.autoBackupEnabled,
+                                onCheckedChange = viewModel::setUnifiedAutoBackupEnabled,
+                                position = position,
+                            )
+                            1 -> SettingsActionCard(
                                 icon = Icons.Rounded.Backup,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -2852,7 +3057,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "backup.create"),
                             )
-                            1 -> SettingsActionCard(
+                            else -> SettingsActionCard(
                                 icon = Icons.Rounded.CloudDownload,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,

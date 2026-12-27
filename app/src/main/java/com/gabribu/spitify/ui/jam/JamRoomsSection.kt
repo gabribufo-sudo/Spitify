@@ -103,6 +103,8 @@ fun JamRoomsSection(
     onRemoveRoom: (String) -> Unit,
     modifier: Modifier = Modifier,
     showEmptyState: Boolean = false,
+    selfAvatarUrl: String? = null,
+    selfDisplayName: String? = null,
 ) {
     if (rooms.isEmpty() && !showEmptyState) return
 
@@ -234,6 +236,11 @@ fun JamRoomsSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        com.gabribu.spitify.ui.friends.FriendAvatar(
+                            displayName = selfDisplayName?.takeIf { it.isNotBlank() } ?: titleText,
+                            avatarUrl = selfAvatarUrl,
+                            size = 40.dp,
+                        )
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp),

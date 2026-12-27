@@ -4,6 +4,7 @@ import android.net.Uri
 import com.gabribu.spitify.data.local.SettingsPreferences
 import com.gabribu.spitify.data.repository.HomeRepository
 import com.gabribu.spitify.data.repository.LocalStatsRepository
+import com.gabribu.spitify.data.ytmusic.YtMusicAuthManager
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,8 @@ class FriendsRepository @Inject constructor(
     private val localStatsRepository: LocalStatsRepository,
     private val homeRepository: HomeRepository,
     private val settingsPreferences: SettingsPreferences,
+    private val ytAuthManager: YtMusicAuthManager,
+    private val profileImagePreferences: com.gabribu.spitify.data.local.ProfileImagePreferences,
 ) {
     val friends: Flow<List<SpitifyFriendEntity>> = friendDao.observeAll()
 
@@ -39,19 +42,24 @@ class FriendsRepository @Inject constructor(
 
     suspend fun loadSelfSnapshot(): SelfWrappedSnapshot = withContext(Dispatchers.IO) {
         val settings = settingsPreferences.settings.first()
+        val yt = ytAuthManager.connection.value
         val local = localStatsRepository.load()
         val minutes = (local.knownListeningMs / 60_000L).coerceAtLeast(
             local.stats.timerBaseSeconds / 60L,
         )
         val topArtists = local.topArtists.take(10).map { it.name }.filter { it.isNotBlank() }
         val topTracks = local.topTracks.take(10).map { "${it.name} • ${it.artist}" }.filter { it.isNotBlank() }
-        val name = settings.jamDisplayName.ifBlank { "Tu" }
+        val ytName = yt.accountName.takeIf { yt.isConnected && it.isNotBlank() }
+        val name = ytName ?: settings.jamDisplayName.takeIf { it.isNotBlank() && it != "Listener" } ?: "Tu"
+        val customImage = profileImagePreferences.image.first()
+        val avatarUrl = customImage ?: yt.photoUrl?.takeIf { yt.isConnected && it.isNotBlank() }
         SelfWrappedSnapshot(
-            username = normalizeFriendId(name),
+            username = normalizeFriendId(yt.channelHandle?.removePrefix("@")?.takeIf { yt.isConnected && it.isNotBlank() } ?: name),
             displayName = name,
             totalMinutes = minutes,
             topArtists = topArtists,
             topTracks = topTracks,
+            avatarUrl = avatarUrl,
         )
     }
 

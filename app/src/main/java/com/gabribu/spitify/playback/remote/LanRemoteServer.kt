@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.util.Log
+import com.gabribu.spitify.data.backup.UnifiedAccountBackupManager
 import com.gabribu.spitify.data.local.db.AppDatabase
 import com.gabribu.spitify.data.local.db.SavedPlaylistEntity
 import com.gabribu.spitify.playback.MusicPlayer
@@ -14,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.DatagramPacket
@@ -35,6 +37,7 @@ class LanRemoteServer @Inject constructor(
     private val musicPlayer: MusicPlayer,
     private val appScope: CoroutineScope,
     private val database: AppDatabase,
+    private val unifiedAccountBackupManager: dagger.Lazy<UnifiedAccountBackupManager>,
 ) {
     companion object {
         private const val TAG = "LanRemoteServer"
@@ -226,6 +229,7 @@ class LanRemoteServer @Inject constructor(
             method == "POST" && path == "/api/pair" -> pairDevice(request)
             method == "GET" && path == "/api/library/playlists" -> if (checkToken(requestToken)) getLocalPlaylists() else httpResponse(401, "Unauthorized")
             method == "POST" && path == "/api/library/merge" -> if (checkToken(requestToken)) mergeLibraries(request) else httpResponse(401, "Unauthorized")
+            method == "GET" && path == "/api/account-backup" -> if (checkToken(requestToken)) getAccountBackup() else httpResponse(401, "Unauthorized")
             else -> httpResponse(404, "Not Found")
         }
     }
@@ -355,6 +359,15 @@ class LanRemoteServer @Inject constructor(
         // In a real implementation, this would sync tracks from the remote device
         val json = """{"success": true, "merged_playlists": ${playlistIds.size}, "message": "Library merge initiated"}"""
         return httpResponse(200, json, "application/json")
+    }
+
+    private fun getAccountBackup(): String {
+        val payload = runCatching {
+            runBlocking(Dispatchers.IO) {
+                unifiedAccountBackupManager.get().getLatestBackupJsonString()
+            }
+        }.getOrElse { "{}" }
+        return httpResponse(200, payload, "application/json")
     }
 
     private fun httpResponse(code: Int, body: String, contentType: String = "text/plain"): String {

@@ -460,6 +460,9 @@ function createRemoteHub() {
             const val = JSON.parse(m.payload.toString("utf8"));
             if (val.cmd === "getState") {
               socket.write(encodeWsText(JSON.stringify({ type: "state", ...state.snapshot })));
+            } else if (val.cmd === "sync_account_backup" && val.backup && typeof val.backup === "object") {
+              saveUnifiedBackupToDisk(val.backup);
+              emitCommand(val);
             } else {
               emitCommand(val);
             }
@@ -595,6 +598,64 @@ const LOCAL_AUDIO_EXTS = new Map([
   [".aiff", { badge: "AIFF", mime: "audio/aiff" }],
   [".webm", { badge: "WEBM", mime: "audio/webm" }],
 ]);
+
+function unifiedBackupFilePath() {
+  const dir = path.join(os.homedir(), ".spitify");
+  try { fs.mkdirSync(dir, { recursive: true }); } catch {}
+  return path.join(dir, "unified-account-backup.json");
+}
+
+function readUnifiedBackupFromDisk() {
+  try {
+    const file = unifiedBackupFilePath();
+    if (!fs.existsSync(file)) return null;
+    const raw = fs.readFileSync(file, "utf8");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveUnifiedBackupToDisk(backupObj) {
+  try {
+    if (!backupObj || typeof backupObj !== "object") return false;
+    const file = unifiedBackupFilePath();
+    const tmp = `${file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(backupObj, null, 2), "utf8");
+    fs.renameSync(tmp, file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveYouTubeProfileByHandle(rawHandle) {
+  const clean = String(rawHandle || "").trim().replace(/^https?:\/\/(www\.|music\.)?youtube\.com\//i, "").replace(/^@/, "").split(/[/?#]/)[0].trim();
+  if (!clean) return { displayName: "", handle: "", avatarUrl: null };
+  try {
+    const resp = await fetch(`https://www.youtube.com/@${encodeURIComponent(clean)}`, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+        "Accept-Language": "it-IT,it;q=0.9,en;q=0.8",
+      },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!resp.ok) return { displayName: clean, handle: `@${clean}`, avatarUrl: null };
+    const html = await resp.text();
+    const imgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
+      || html.match(/<link\s+rel="image_src"\s+href="([^"]+)"/i);
+    const titleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i);
+    const avatarUrl = imgMatch ? imgMatch[1].replace(/&amp;/g, "&") : null;
+    const displayName = titleMatch ? titleMatch[1].replace(/&amp;/g, "&").replace(/ - YouTube$/i, "").trim() : clean;
+    return {
+      displayName: displayName || clean,
+      handle: `@${clean}`,
+      avatarUrl: avatarUrl && avatarUrl.startsWith("http") ? avatarUrl : null,
+    };
+  } catch {
+    return { displayName: clean, handle: `@${clean}`, avatarUrl: null };
+  }
+}
 
 function scanLocalDeviceDownloads(localFileRegistry, extraFolders = []) {
   const home = os.homedir();
@@ -838,6 +899,29 @@ export function spitifyDevApiPlugin() {
         try {
           const body = req.method === "POST" ? await readJsonBody(req) : {};
           switch (subPath) {
+            case "get_unified_backup": {
+              return sendJson(200, { backup: readUnifiedBackupFromDisk() });
+            }
+            case "save_unified_backup": {
+              const ok = saveUnifiedBackupToDisk(body.backup);
+              return sendJson(200, { ok });
+            }
+            case "resolve_yt_profile_handle": {
+              const profile = await resolveYouTubeProfileByHandle(body.handle);
+              return sendJson(200, profile);
+            }
+            case "pull_remote_account_backup": {
+              const addr = String(body.address || "").trim().replace(/\/+$/, "");
+              const base = addr.startsWith("http://") ? addr : `http://${addr}`;
+              const r = await fetch(`${base}/api/account-backup`, {
+                headers: { Authorization: `Bearer ${body.token}` },
+                signal: AbortSignal.timeout(6000),
+              });
+              if (!r.ok) return sendJson(502, { error: `Android HTTP ${r.status}` });
+              const backup = await r.json();
+              saveUnifiedBackupToDisk(backup);
+              return sendJson(200, { backup });
+            }
             case "scan_local_downloads": {
               const items = scanLocalDeviceDownloads(localFileRegistry, body.extraFolders || []);
               return sendJson(200, items);
@@ -880,12 +964,23 @@ export function spitifyDevApiPlugin() {
               const r = await fetch(`${base}/api/pair`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: body.deviceName || "Spitify Desktop" }),
+                body: JSON.stringify({ deviceName: body.deviceName || "Spitify Desktop" }),
                 signal: AbortSignal.timeout(5000),
               });
               if (!r.ok) return sendJson(502, { error: `Android HTTP ${r.status}` });
               const data = await r.json();
-              return sendJson(200, { name: "Spitify Android", address: base, token: data.token });
+              let backup = null;
+              try {
+                const br = await fetch(`${base}/api/account-backup`, {
+                  headers: { Authorization: `Bearer ${data.token}` },
+                  signal: AbortSignal.timeout(5000),
+                });
+                if (br.ok) {
+                  backup = await br.json();
+                  saveUnifiedBackupToDisk(backup);
+                }
+              } catch {}
+              return sendJson(200, { name: "Spitify Android", address: base, token: data.token, backup });
             }
             case "get_remote_status": {
               const r = await fetch(`${body.address}/api/status`, {

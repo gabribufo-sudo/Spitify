@@ -1187,6 +1187,26 @@
             void playFromQueue(queue, p.index);
           }
           break;
+        case "sync_account_backup":
+          if (p.backup && typeof p.backup === "object") {
+            const parsed = p.backup as any;
+            if (Array.isArray(parsed.likedTracks)) {
+              likedTracks = parsed.likedTracks;
+              localStorage.setItem(LIKED_KEY, JSON.stringify(likedTracks));
+            }
+            if (Array.isArray(parsed.friends)) {
+              saveFriends(parsed.friends);
+            }
+            if (Array.isArray(parsed.jamRooms)) {
+              persistJamRooms(parsed.jamRooms);
+            }
+            if (parsed.stats && typeof parsed.stats === "object") {
+              localStorage.setItem(STATS_KEY, JSON.stringify(parsed.stats));
+              loadPersistedStats();
+            }
+            showToast("Account sincronizzato dal telefono!");
+          }
+          break;
       }
     });
   });

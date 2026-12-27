@@ -245,10 +245,52 @@ internal fun formatTimer(totalSeconds: Long): String {
 }
 
 @Composable
-fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
+fun ProfileAvatar(
+    avatarUrl: String?,
+    modifier: Modifier = Modifier,
+    displayName: String? = null,
+) {
     val profileImageViewModel: ProfileImageViewModel = androidx.hilt.navigation.compose.hiltViewModel()
-    val customImage by profileImageViewModel.image.collectAsStateWithLifecycle()
-    val image = customImage ?: avatarUrl
+    val customImage by profileImageViewModel.effectiveProfileImage.collectAsStateWithLifecycle()
+    val ytConnection by profileImageViewModel.ytConnection.collectAsStateWithLifecycle()
+    val ytPhoto = ytConnection.photoUrl?.takeIf { ytConnection.isConnected && it.isNotBlank() }
+    val image = customImage?.takeIf { it.isNotBlank() }
+        ?: avatarUrl?.takeIf { it.isNotBlank() }
+        ?: ytPhoto
+    val effectiveName = displayName?.takeIf { it.isNotBlank() }
+        ?: ytConnection.accountName.takeIf { ytConnection.isConnected && it.isNotBlank() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    @Composable
+    fun AvatarFallback() {
+        if (!effectiveName.isNullOrBlank()) {
+            val (c1, c2) = com.gabribu.spitify.ui.stats.monogramGradientFor(effectiveName)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c1, c2))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = com.gabribu.spitify.ui.stats.artistInitials(effectiveName),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+        } else {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    Icons.Rounded.Person,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+
     Box(
         modifier = modifier
             .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
@@ -261,43 +303,24 @@ fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize(),
         ) {
             if (!image.isNullOrBlank()) {
+                val request = remember(image, context) {
+                    coil.request.ImageRequest.Builder(context)
+                        .data(image)
+                        .crossfade(true)
+                        .build()
+                }
                 SubcomposeAsyncImage(
-                    model = image,
-                    contentDescription = null,
+                    model = request,
+                    contentDescription = effectiveName,
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CircleShape),
                     contentScale = ContentScale.Crop,
-                    error = {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Icon(
-                                Icons.Rounded.Person,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    },
-                    loading = {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Icon(
-                                Icons.Rounded.Person,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    },
+                    error = { AvatarFallback() },
+                    loading = { AvatarFallback() },
                 )
             } else {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        Icons.Rounded.Person,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                AvatarFallback()
             }
         }
     }

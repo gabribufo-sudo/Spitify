@@ -298,6 +298,14 @@ private fun KeptShell(
                 onOpenYouTubeLogin = {
                     navController.navigate(Screen.YouTubeLogin.route)
                 },
+                onOpenSpotifyLogin = {
+                    navController.navigate(Screen.SpotifyLogin.route)
+                },
+                onOpenListenBrainzSettings = {
+                    navController.navigate(
+                        Screen.Settings.createRoute(com.gabribu.spitify.ui.settings.SettingsTab.SCROBBLERS.name),
+                    ) { launchSingleTop = true }
+                },
                 onReturnToHome = {
                     if (navController.currentDestination?.route != Screen.MainShell.route) {
                         navController.popBackStack(Screen.MainShell.route, inclusive = false)

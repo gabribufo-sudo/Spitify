@@ -187,9 +187,15 @@ import javax.inject.Inject
 class MainShellViewModel @Inject constructor(
     val ytAuthManager: com.gabribu.spitify.data.ytmusic.YtMusicAuthManager,
     val settingsPreferences: com.gabribu.spitify.data.local.SettingsPreferences,
+    spotifyPreferences: com.gabribu.spitify.data.spotify.SpotifyPreferences,
+    extraScrobblerPreferences: com.gabribu.spitify.data.scrobbler.ExtraScrobblerPreferences,
+    unifiedAccountBackupManager: com.gabribu.spitify.data.backup.UnifiedAccountBackupManager,
 ) : ViewModel() {
     val ytConnection = ytAuthManager.connection
     val settings = settingsPreferences.settings
+    val spotifyConnected = spotifyPreferences.isConnected
+    val listenBrainzAccount = extraScrobblerPreferences.account(com.gabribu.spitify.data.scrobbler.ExtraService.LISTENBRAINZ)
+    val unifiedBackupStatus = unifiedAccountBackupManager.status
 
     fun setSuppressYouTubeLoginPrompt(suppress: Boolean) {
         viewModelScope.launch {
@@ -258,6 +264,8 @@ fun MainShell(
     onOpenPodcasts: () -> Unit = {},
     onOpenPodcastShow: (String) -> Unit = {},
     onOpenYouTubeLogin: () -> Unit = {},
+    onOpenSpotifyLogin: () -> Unit = {},
+    onOpenListenBrainzSettings: () -> Unit = {},
     onReturnToHome: () -> Boolean = { false },
     pendingTabTarget: MainTab? = null,
     onConsumePendingTab: () -> Unit = {},
@@ -311,12 +319,18 @@ fun MainShell(
     var showAccountMenu by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
     val ytConnection by mainShellViewModel.ytConnection.collectAsStateWithLifecycle()
+    val spotifyConnected by mainShellViewModel.spotifyConnected.collectAsStateWithLifecycle(initialValue = false)
+    val listenBrainzAccount by mainShellViewModel.listenBrainzAccount.collectAsStateWithLifecycle(
+        initialValue = com.gabribu.spitify.data.scrobbler.ScrobblerAccount(),
+    )
+    val unifiedBackupStatus by mainShellViewModel.unifiedBackupStatus.collectAsStateWithLifecycle()
     val settings by mainShellViewModel.settings.collectAsStateWithLifecycle(initialValue = null)
     var promptDismissedThisSession by rememberSaveable { mutableStateOf(false) }
     var joinSupportDismissedThisSession by rememberSaveable { mutableStateOf(false) }
 
     val profileImageViewModel: com.gabribu.spitify.ui.home.ProfileImageViewModel = hiltViewModel()
-    val customProfileImage by profileImageViewModel.image.collectAsStateWithLifecycle()
+    val customProfileImage by profileImageViewModel.effectiveProfileImage.collectAsStateWithLifecycle()
+    val isCustomImageSet by profileImageViewModel.image.collectAsStateWithLifecycle()
     val profileImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
@@ -351,6 +365,7 @@ fun MainShell(
 
     if (shouldShowLoginPrompt) {
         var dontShowAgain by remember { mutableStateOf(false) }
+        val connectedGreen = Color(0xFF4ADE80)
         AlertDialog(
             onDismissRequest = {
                 if (dontShowAgain) mainShellViewModel.setSuppressYouTubeLoginPrompt(true)
@@ -358,30 +373,103 @@ fun MainShell(
             },
             shape = RoundedCornerShape(28.dp),
             containerColor = if (LocalLiquidGlass.current) {
-                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)
+                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
             } else {
                 MaterialTheme.colorScheme.surfaceContainerHigh
             },
             title = {
                 Text(
-                    text = stringResource(R.string.yt_login_prompt_title),
+                    text = stringResource(R.string.unified_connect_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = stringResource(R.string.yt_login_prompt_body),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = stringResource(R.string.unified_connect_body),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    @Composable
+                    fun QuickConnectorRow(
+                        name: String,
+                        subtitle: String,
+                        connected: Boolean,
+                        onConnect: () -> Unit,
+                    ) {
+                        Surface(
+                            onClick = {
+                                if (dontShowAgain) mainShellViewModel.setSuppressYouTubeLoginPrompt(true)
+                                promptDismissedThisSession = true
+                                onConnect()
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        subtitle,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (connected) connectedGreen.copy(alpha = 0.18f)
+                                    else MaterialTheme.colorScheme.primaryContainer,
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (connected) R.string.unified_connected_synced else R.string.unified_connect_btn,
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (connected) connectedGreen else MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    QuickConnectorRow(
+                        name = "YouTube Music",
+                        subtitle = stringResource(R.string.unified_connect_yt_sub),
+                        connected = ytConnection.isConnected,
+                        onConnect = onOpenYouTubeLogin,
+                    )
+                    QuickConnectorRow(
+                        name = "Spotify",
+                        subtitle = stringResource(R.string.unified_connect_spotify_sub),
+                        connected = spotifyConnected,
+                        onConnect = onOpenSpotifyLogin,
+                    )
+                    QuickConnectorRow(
+                        name = "ListenBrainz",
+                        subtitle = stringResource(R.string.unified_connect_lb_sub),
+                        connected = listenBrainzAccount.connected,
+                        onConnect = onOpenListenBrainzSettings,
+                    )
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable { dontShowAgain = !dontShowAgain }
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = 2.dp),
                     ) {
                         Checkbox(
                             checked = dontShowAgain,
@@ -390,7 +478,7 @@ fun MainShell(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.yt_login_prompt_dont_show),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 }
@@ -414,7 +502,7 @@ fun MainShell(
                         promptDismissedThisSession = true
                     },
                 ) {
-                    Text(stringResource(R.string.yt_login_prompt_dismiss))
+                    Text(stringResource(R.string.unified_connect_skip))
                 }
             },
         )
@@ -496,7 +584,7 @@ fun MainShell(
                             onOpenListeningStats = onOpenListeningStats,
                             onOpenFriends = onOpenFriends,
                             onOpenDownloads = onOpenDownloads,
-                            avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
+                            avatarUrl = customProfileImage,
                         )
                         MainTab.PLAYLISTS -> PlaylistScreen(
                             onOpenPlaylist = onOpenPlaylist,
@@ -682,7 +770,8 @@ fun MainShell(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         com.gabribu.spitify.ui.home.ProfileAvatar(
-                            avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
+                            avatarUrl = customProfileImage,
+                            displayName = ytConnection.accountName.takeIf { ytConnection.isConnected && it.isNotBlank() },
                             modifier = Modifier.size(54.dp),
                         )
                         Column(Modifier.weight(1f)) {
@@ -694,10 +783,20 @@ fun MainShell(
                                 maxLines = 1,
                             )
                             Text(
-                                text = if (ytConnection.isConnected) "YouTube Music connesso" else "Libreria locale",
+                                text = when {
+                                    ytConnection.isConnected && unifiedBackupStatus.autoBackupEnabled ->
+                                        "YouTube Music connesso • ${stringResource(R.string.unified_auto_backup_active)}"
+                                    ytConnection.isConnected -> "YouTube Music connesso"
+                                    else -> "Libreria locale"
+                                },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (ytConnection.isConnected && unifiedBackupStatus.autoBackupEnabled) {
+                                    Color(0xFF4ADE80)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         IconButton(onClick = { dismissSheet(null) }) {
@@ -709,7 +808,7 @@ fun MainShell(
                         TextButton(onClick = { profileImagePicker.launch(arrayOf("image/*")) }) {
                             Text("Cambia foto")
                         }
-                        if (customProfileImage != null) {
+                        if (isCustomImageSet != null) {
                             TextButton(onClick = { profileImageViewModel.resetImage(context) }) {
                                 Text("Ripristina")
                             }

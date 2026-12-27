@@ -715,6 +715,11 @@ fn handle_ws_client(mut stream: TcpStream, hub: DesktopRemoteHub, app: AppHandle
                         };
                         write_frame(&frame);
                     } else {
+                        if val.get("cmd").and_then(Value::as_str) == Some("sync_account_backup") {
+                            if let Some(backup) = val.get("backup") {
+                                let _ = save_unified_backup_disk(backup);
+                            }
+                        }
                         let _ = app.emit("desktop-remote-command", val);
                     }
                 }
@@ -1515,6 +1520,121 @@ fn scan_local_downloads(extra_folders: Option<Vec<String>>) -> Vec<LocalDeviceAu
     out
 }
 
+fn unified_backup_file_path() -> std::path::PathBuf {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    let dir = home.join(".spitify");
+    let _ = std::fs::create_dir_all(&dir);
+    dir.join("unified-account-backup.json")
+}
+
+fn read_unified_backup_disk() -> Option<Value> {
+    let file = unified_backup_file_path();
+    let raw = std::fs::read_to_string(file).ok()?;
+    serde_json::from_str::<Value>(&raw).ok()
+}
+
+fn save_unified_backup_disk(backup: &Value) -> Result<(), String> {
+    if !backup.is_object() {
+        return Err("Invalid backup payload".to_string());
+    }
+    let file = unified_backup_file_path();
+    let tmp = file.with_extension("json.tmp");
+    let serialized = serde_json::to_string_pretty(backup).map_err(|e| e.to_string())?;
+    std::fs::write(&tmp, serialized).map_err(|e| e.to_string())?;
+    if std::fs::rename(&tmp, &file).is_err() {
+        std::fs::copy(&tmp, &file).map_err(|e| e.to_string())?;
+        let _ = std::fs::remove_file(&tmp);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn get_unified_backup() -> Result<Value, String> {
+    Ok(json!({ "backup": read_unified_backup_disk() }))
+}
+
+#[tauri::command]
+async fn save_unified_backup(backup: Value) -> Result<Value, String> {
+    save_unified_backup_disk(&backup)?;
+    Ok(json!({ "ok": true }))
+}
+
+#[tauri::command]
+async fn pull_remote_account_backup(address: String, token: String) -> Result<Value, String> {
+    let address = validate_remote_address(&address)?;
+    let backup: Value = remote_json(
+        &address,
+        &token,
+        reqwest::Method::GET,
+        "/api/account-backup",
+        None,
+    )
+    .await?;
+    let _ = save_unified_backup_disk(&backup);
+    Ok(json!({ "backup": backup }))
+}
+
+#[tauri::command]
+async fn resolve_yt_profile_handle(handle: String) -> Result<Value, String> {
+    let trimmed = handle
+        .trim()
+        .trim_start_matches("https://www.youtube.com/")
+        .trim_start_matches("https://music.youtube.com/")
+        .trim_start_matches('@')
+        .split(&['/', '?', '#'][..])
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if trimmed.is_empty() {
+        return Ok(json!({ "displayName": "", "handle": "", "avatarUrl": Value::Null }));
+    }
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(7))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let url = format!("https://www.youtube.com/@{trimmed}");
+    let resp = client
+        .get(&url)
+        .header(
+            reqwest::header::USER_AGENT,
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+        )
+        .send()
+        .await;
+    if let Ok(r) = resp {
+        if r.status().is_success() {
+            if let Ok(html) = r.text().await {
+                let extract_meta = |prop: &str| -> Option<String> {
+                    let needle = format!("property=\"{prop}\" content=\"");
+                    let idx = html.find(&needle)?;
+                    let rest = &html[idx + needle.len()..];
+                    let end = rest.find('"')?;
+                    Some(rest[..end].replace("&amp;", "&"))
+                };
+                let avatar = extract_meta("og:image").filter(|u| u.starts_with("http"));
+                let title = extract_meta("og:title")
+                    .map(|s| s.trim_end_matches(" - YouTube").trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| trimmed.clone());
+                return Ok(json!({
+                    "displayName": title,
+                    "handle": format!("@{trimmed}"),
+                    "avatarUrl": avatar,
+                }));
+            }
+        }
+    }
+    Ok(json!({
+        "displayName": trimmed,
+        "handle": format!("@{trimmed}"),
+        "avatarUrl": Value::Null,
+    }))
+}
+
 fn main() {
     let hub = DesktopRemoteHub::new();
     let hub_for_setup = hub.clone();
@@ -1537,7 +1657,11 @@ fn main() {
             get_remote_queue,
             control_remote,
             open_external_url,
-            scan_local_downloads
+            scan_local_downloads,
+            get_unified_backup,
+            save_unified_backup,
+            pull_remote_account_backup,
+            resolve_yt_profile_handle
         ])
         .run(tauri::generate_context!())
         .expect("error while running Spitify Desktop");

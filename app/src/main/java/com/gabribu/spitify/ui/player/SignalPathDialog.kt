@@ -550,11 +550,10 @@ fun SignalPathDialog(
             }
 
             // 2. Second Liquid Glass Card — Dispositivi Connessi -> opens Collegamento Desktop directly
-            if (desktopRemoteState != null) {
+            if (desktopRemoteState?.connected == true) {
                 ConnectedDevicesLiquidCard(
                     glass = glass,
                     remoteState = desktopRemoteState,
-                    onScanDevices = onScanDevices,
                     onOpenDesktopRemote = {
                         onDismiss()
                         onOpenDesktopRemote()
@@ -569,7 +568,6 @@ fun SignalPathDialog(
 private fun ConnectedDevicesLiquidCard(
     glass: Boolean,
     remoteState: com.gabribu.spitify.playback.remote.DesktopRemoteState,
-    onScanDevices: () -> Unit,
     onOpenDesktopRemote: () -> Unit,
 ) {
     Surface(
@@ -599,111 +597,24 @@ private fun ConnectedDevicesLiquidCard(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    androidx.compose.material3.Icon(
-                        imageVector = Icons.Rounded.Devices,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.connected_devices_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = stringResource(R.string.connected_devices_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                androidx.compose.material3.IconButton(
-                    onClick = onScanDevices,
-                    enabled = !remoteState.discovering,
-                    modifier = Modifier.size(34.dp),
-                ) {
-                    androidx.compose.material3.Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Cerca dispositivi",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                androidx.compose.material3.Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-
-            // Local Android phone row
+            val pcName = remoteState.deviceName.ifBlank { "Computer Windows / Mac" }
+            val pcTrack = listOf(remoteState.title, remoteState.artist)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
+                .ifBlank { "Connesso via Wi-Fi / LAN" }
+            
             DeviceRowItem(
-                icon = Icons.Rounded.Smartphone,
-                title = stringResource(R.string.connected_devices_this_phone),
-                subtitle = if (!remoteState.connected) "In riproduzione locale" else "In standby • Controllo remoto attivo",
-                active = !remoteState.connected,
+                icon = Icons.Rounded.Computer,
+                title = pcName,
+                subtitle = pcTrack,
+                active = true,
                 onClick = onOpenDesktopRemote,
             )
-
-            // Active connected PC row
-            if (remoteState.connected) {
-                val pcName = remoteState.deviceName.ifBlank { "Computer Windows" }
-                val pcTrack = listOf(remoteState.title, remoteState.artist)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" • ")
-                    .ifBlank { "Connesso via Wi-Fi / LAN" }
-                DeviceRowItem(
-                    icon = Icons.Rounded.Computer,
-                    title = pcName,
-                    subtitle = pcTrack,
-                    active = true,
-                    onClick = onOpenDesktopRemote,
-                )
-            }
-
-            // Discovered PCs via mDNS / UDP Wi-Fi broadcast
-            remoteState.discovered
-                .filter { pc -> !remoteState.connected || pc.wsUrl != remoteState.wsUrl }
-                .forEach { pc ->
-                    DeviceRowItem(
-                        icon = Icons.Rounded.Computer,
-                        title = pc.name.ifBlank { "Computer su Wi-Fi" },
-                        subtitle = "Rilevato sulla stessa rete Wi-Fi • Tocca per gestire",
-                        active = false,
-                        onClick = onOpenDesktopRemote,
-                    )
-                }
-
-            if (remoteState.discovering) {
-                Text(
-                    text = stringResource(R.string.connected_devices_scanning),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            } else if (!remoteState.connected && remoteState.discovered.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.connected_devices_none),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }
+
+
 
 @Composable
 private fun DeviceRowItem(
