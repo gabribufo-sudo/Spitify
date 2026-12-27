@@ -9,18 +9,13 @@
     DesktopMetronomeEngine,
     EQ_BAND_FREQS,
     EQ_PRESETS,
-    INSTRUMENTS,
-    type ChordSnapshot,
     type ClickKind,
-    type DetectedInstrument,
-    type InstrumentId,
   } from "./lib/audioEngine";
   import WrappedOverlay, {
     type WrappedAlbumStat,
     type WrappedArtistStat,
     type WrappedTrackStat,
   } from "./lib/WrappedOverlay.svelte";
-  import ScoreOverlay from "./lib/ScoreOverlay.svelte";
   import { t } from "./lib/i18n";
 
   type Track = {
@@ -99,30 +94,8 @@
   let lyricsOpen = $state(false);
   let lyricsLines = $state<LyricLine[]>([]);
   let lyricsLoading = $state(false);
-  let activeScoreInstrument = $state<InstrumentId | null>(null);
-  let showDesktopFullScore = $state(false);
 
-  // Strumenti & Voce + 15-band Equalizer
-  let detectedInstruments = $state<DetectedInstrument[]>([]);
-  let instrumentLevels = $state<Record<InstrumentId, number>>({
-    vocals: 1,
-    drums: 1,
-    percussion: 1,
-    bass: 1,
-    guitar: 1,
-    piano: 1,
-    strings_synth: 1,
-    synth_lead: 1,
-    dj_deck: 1,
-  });
-  let liveChord = $state<ChordSnapshot>({
-    name: "Do",
-    rootIndex: 0,
-    quality: "",
-    notes: ["Do", "Mi", "Sol"],
-    guitarFrets: [0, 3, 2, 0, 1, 0],
-    pianoKeys: [0, 4, 7],
-  });
+  // 15-band Equalizer
   let eqEnabled = $state(true);
   let eqPreset = $state("Flat");
   let eqGains = $state<number[]>([...EQ_PRESETS.Flat]);
@@ -321,10 +294,6 @@
     analysisTimer = window.setInterval(() => {
       if (playing && current) {
         const res = audioEngine.sampleAnalysis();
-        if (res.instruments.length > 0) {
-          detectedInstruments = res.instruments;
-        }
-        liveChord = res.chord;
         if (smartSyncActive && res.estimatedBpm >= 60 && res.estimatedBpm <= 200) {
           const roundedBpm = Math.round(res.estimatedBpm);
           const nextMeter = res.estimatedMeter === 3 || res.estimatedMeter === 6 ? res.estimatedMeter : 4;
@@ -475,9 +444,7 @@
     current = track;
     playhead = 0;
     duration = 0;
-    detectedInstruments = [];
     audioEngine.resetDetection();
-    resetInstrumentGains();
     recordListeningSlice(track, 1, true);
     void loadLyricsFor(track);
 
@@ -602,18 +569,6 @@
     }
     return idx;
   });
-
-  function setInstrumentGain(id: InstrumentId, val: number) {
-    instrumentLevels = { ...instrumentLevels, [id]: val };
-    audioEngine.applyStemLevels(instrumentLevels);
-  }
-
-  function resetInstrumentGains() {
-    instrumentLevels = {
-      vocals: 1, drums: 1, percussion: 1, bass: 1, guitar: 1, piano: 1, strings_synth: 1, synth_lead: 1, dj_deck: 1,
-    };
-    audioEngine.applyStemLevels(instrumentLevels);
-  }
 
   function applyEqPreset(name: string) {
     const arr = EQ_PRESETS[name];
@@ -1035,6 +990,9 @@
           </div>
           <div style="display: flex; gap: 10px;">
             <button class="btn-glass" onclick={tapTempo}>Tap Tempo</button>
+            {#if metroRunning}
+              <button class="btn-glass" onclick={() => metronomeEngine.alignNow()}>Allinea ora</button>
+            {/if}
             <button class="btn-primary" onclick={() => toggleMetronome(false)}>
               {metroRunning ? "■ Ferma" : "▶ Avvia Metronomo"}
             </button>
@@ -1172,53 +1130,11 @@
           </div>
         </div>
 
-        <!-- Upper Player Card (Cover / Inline Upward-Fade White Classical Sheet + Transport) -->
-        <div class="glass-panel" style="padding: 24px; display: grid; grid-template-columns: {activeScoreInstrument ? '1fr' : 'minmax(220px, 320px) 1fr'}; gap: 22px; align-items: center;">
-          {#if !activeScoreInstrument}
-            <div class="art-box" style="border-radius: 24px;">
-              {#if current.artworkUrl}<img src={current.artworkUrl} alt="" />{:else}♪{/if}
-            </div>
-          {:else}
-            {@const meta = INSTRUMENTS.find((x) => x.id === activeScoreInstrument) ?? INSTRUMENTS[0]}
-            {@const isRhy = activeScoreInstrument === "drums" || activeScoreInstrument === "percussion" || activeScoreInstrument === "dj_deck"}
-            {@const isBas = activeScoreInstrument === "bass"}
-            {@const dbl = !isRhy && activeScoreInstrument === "piano"}
-            <div style="border-radius: 22px; background: linear-gradient(180deg, #ffffff 0%, #ffffff 78%, rgba(255,255,255,0.84) 100%); color: #111111; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;">
-              <div class="row-between">
-                <div>
-                  <strong style="font-size: 14px;">{meta.name}</strong>
-                  <span style="margin-left: 8px; font-size: 11px; opacity: 0.68;">{metroBpm} BPM • {metroBeats}/4</span>
-                </div>
-                <div style="display: flex; gap: 8px; align-items: center;">
-                  <button class="btn-glass-circle" style="width: 34px; height: 34px; color: {metroRunning ? '#fff' : '#111'}; background: {metroRunning ? '#c24157' : 'rgba(0,0,0,0.08)'};" onclick={() => toggleMetronome(true)} title="Metronomo">♩</button>
-                  <button style="border: 0; border-radius: 99px; background: #111; color: #fff; padding: 6px 12px; font-size: 11px; font-weight: 800; cursor: pointer;" onclick={() => (showDesktopFullScore = true)}>Foglio Intero & Condividi</button>
-                  <button class="btn-glass-circle" style="width: 30px; height: 30px; color: #111; background: rgba(0,0,0,0.08);" onclick={() => { activeScoreInstrument = null; showDesktopFullScore = false; }} title="Chiudi">✕</button>
-                </div>
-              </div>
-              <svg viewBox="0 0 760 {dbl ? 148 : 88}" style="width: 100%; height: {dbl ? '148px' : '88px'}; display: block;">
-                {#each [0, 1, 2, 3, 4] as l}
-                  <line x1="12" y1={18 + l * 10} x2="748" y2={18 + l * 10} stroke="#111" stroke-opacity="0.82" stroke-width="1.1" />
-                {/each}
-                {#if dbl}
-                  {#each [0, 1, 2, 3, 4] as l}
-                    <line x1="12" y1={86 + l * 10} x2="748" y2={86 + l * 10} stroke="#111" stroke-opacity="0.82" stroke-width="1.1" />
-                  {/each}
-                {/if}
-                <text x="18" y="54" font-family="Georgia, serif" font-size="44" fill="#111">{isRhy ? "‖" : isBas ? "𝄢" : "𝄞"}</text>
-                {#each [0, 1, 2, 3] as mIdx}
-                  {@const mx = 74 + mIdx * 168}
-                  {#each [0, 1, 2, 3] as b}
-                    {@const nx = mx + 42 * (b + 0.5)}
-                    {@const ny = 58 - (((liveChord.rootIndex * 7) / 12 + b * 2) % 8) * 5}
-                    <ellipse cx={nx} cy={ny} rx="6" ry="4.2" transform="rotate(-18 {nx} {ny})" fill="#111" />
-                    <line x1={nx + 5} y1={ny} x2={nx + 5} y2={ny - 26} stroke="#111" stroke-width="1.5" />
-                  {/each}
-                  <line x1={mx + 168} y1="18" x2={mx + 168} y2={dbl ? 126 : 58} stroke="#111" stroke-width="1.2" />
-                {/each}
-                <line x1={74 + ((playhead * Math.max(60, metroBpm)) / 60 % 16) * 42} y1="8" x2={74 + ((playhead * Math.max(60, metroBpm)) / 60 % 16) * 42} y2={dbl ? 136 : 68} stroke="#c24157" stroke-width="2.4" />
-              </svg>
-            </div>
-          {/if}
+        <!-- Upper Player Card (Cover + Synced Lyrics + Transport) -->
+        <div class="glass-panel" style="padding: 24px; display: grid; grid-template-columns: minmax(220px, 320px) 1fr; gap: 22px; align-items: center;">
+          <div class="art-box" style="border-radius: 24px;">
+            {#if current.artworkUrl}<img src={current.artworkUrl} alt="" />{:else}♪{/if}
+          </div>
 
           <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
             {#if lyricsOpen}
@@ -1289,151 +1205,49 @@
           </div>
         </div>
 
-        <!-- STRICTLY TWO LIQUID GLASS CARDS BELOW PLAYER (side-by-side on wide PC/Tablet) -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; align-items: start;">
-          <!-- CARD 1 LIQUID GLASS: REGOLATORE VOLUME (3-COLUMN VERTICAL FADERS) -->
-          <section class="glass-panel" style="padding: 22px;">
-            <div class="row-between" style="margin-bottom: 14px;">
-              <div>
-                <h2 style="margin: 0;">{t("volume_mixer")}</h2>
-                <div class="track-sub">
-                  {detectedInstruments.length
-                    ? `${detectedInstruments.length} sorgenti rilevate`
-                    : playing ? "Analisi tracce sonore in corso..." : "Avvia il brano per rilevare le tracce"}
-                </div>
-              </div>
-              {#if Object.values(instrumentLevels).some((v) => v < 0.99)}
-                <button class="btn-glass" onclick={resetInstrumentGains}>Ripristina 100</button>
-              {/if}
+        <!-- CLEAN LIQUID GLASS EQUALIZER CARD BELOW PLAYER -->
+        <section class="glass-panel" style="padding: 22px;">
+          <div class="row-between" style="margin-bottom: 12px;">
+            <div>
+              <p class="eyebrow">AUDIO ENGINE • 15 BANDE</p>
+              <h2 style="margin: 0;">Equalizzatore</h2>
             </div>
-
-            {#if !detectedInstruments.length}
-              <div style="padding: 18px; text-align: center; color: var(--muted); font-size: 13px;">
-                {playing ? "Rilevamento dinamico voce, strumenti e tracce DJ…" : "Premi Riproduci per rilevare solo le sorgenti realmente presenti"}
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input type="checkbox" checked={eqEnabled} onchange={(e) => toggleEqEnabled((e.currentTarget as HTMLInputElement).checked)} />
+              <strong>{eqEnabled ? "Attivo" : "Disattivato"}</strong>
+            </label>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+            {#each Object.keys(EQ_PRESETS) as pName}
+              <button
+                class="btn-glass"
+                style="height: 32px; background: {eqPreset === pName ? 'rgba(224,109,122,0.26)' : ''}; border-color: {eqPreset === pName ? 'var(--accent)' : ''};"
+                onclick={() => applyEqPreset(pName)}
+              >
+                {pName}
+              </button>
+            {/each}
+          </div>
+          <div class="eq-grid" style="opacity: {eqEnabled ? 1 : 0.45};">
+            {#each EQ_BAND_FREQS as hz, idx}
+              <div class="eq-col">
+                <span>{eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}</span>
+                <input
+                  type="range"
+                  min="-12"
+                  max="12"
+                  step="0.5"
+                  value={eqGains[idx]}
+                  disabled={!eqEnabled}
+                  oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))}
+                />
+                <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
               </div>
-            {:else}
-              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
-                {#each detectedInstruments as det (det.id)}
-                  {@const info = INSTRUMENTS.find((x) => x.id === det.id)!}
-                  {@const level = instrumentLevels[det.id] ?? 1}
-                  {@const isVocals = det.id === "vocals"}
-                  <div
-                    style="
-                      display: flex;
-                      flex-direction: column;
-                      align-items: center;
-                      gap: 8px;
-                      padding: 12px 8px;
-                      border-radius: 18px;
-                      background: rgba(255,255,255,0.06);
-                      border: 1px solid rgba(255,255,255,0.14);
-                    "
-                  >
-                    <strong style="font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;">{info.name}</strong>
-                    <span class="track-sub" style="font-weight: 800;">{Math.round(level * 100)}</span>
-                    <div style="height: 140px; display: flex; align-items: center; justify-content: center;">
-                      <input
-                        class="slider-clean"
-                        style="writing-mode: vertical-lr; direction: rtl; width: 22px; height: 132px; cursor: pointer;"
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="1"
-                        aria-label="{info.name}"
-                        value={Math.round(level * 100)}
-                        oninput={(e) => setInstrumentGain(det.id, Number((e.currentTarget as HTMLInputElement).value) / 100)}
-                      />
-                    </div>
-                    {#if !isVocals}
-                      <button
-                        class="btn-glass-circle"
-                        style="width: 38px; height: 38px; font-size: 22px; font-weight: 900;"
-                        onclick={() => (activeScoreInstrument = det.id)}
-                        title="Spartito {info.name}"
-                        aria-label="Spartito {info.name}"
-                      >
-                        ”
-                      </button>
-                    {:else}
-                      <div style="height: 38px;"></div>
-                    {/if}
-                  </div>
-                {/each}
-              </div>
-            {/if}
-          </section>
-
-          <!-- CARD 2 LIQUID GLASS: EQUALIZZATORE -->
-          <section class="glass-panel" style="padding: 22px;">
-            <div class="row-between" style="margin-bottom: 12px;">
-              <div>
-                <p class="eyebrow">AUDIO ENGINE • 15 BANDE</p>
-                <h2 style="margin: 0;">Equalizzatore</h2>
-              </div>
-              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                <input type="checkbox" checked={eqEnabled} onchange={(e) => toggleEqEnabled((e.currentTarget as HTMLInputElement).checked)} />
-                <strong>{eqEnabled ? "Attivo" : "Disattivato"}</strong>
-              </label>
-            </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-              {#each Object.keys(EQ_PRESETS) as pName}
-                <button
-                  class="btn-glass"
-                  style="height: 32px; background: {eqPreset === pName ? 'rgba(224,109,122,0.26)' : ''}; border-color: {eqPreset === pName ? 'var(--accent)' : ''};"
-                  onclick={() => applyEqPreset(pName)}
-                >
-                  {pName}
-                </button>
-              {/each}
-            </div>
-            <div class="eq-grid" style="opacity: {eqEnabled ? 1 : 0.45};">
-              {#each EQ_BAND_FREQS as hz, idx}
-                <div class="eq-col">
-                  <span>{eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}</span>
-                  <input
-                    type="range"
-                    min="-12"
-                    max="12"
-                    step="0.5"
-                    value={eqGains[idx]}
-                    disabled={!eqEnabled}
-                    oninput={(e) => setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))}
-                  />
-                  <span>{hz >= 1000 ? `${hz / 1000}k` : hz}</span>
-                </div>
-              {/each}
-            </div>
-          </section>
-        </div>
+            {/each}
+          </div>
+        </section>
       </div>
     </div>
-  {/if}
-
-  <!-- SYNCHRONIZED INSTRUMENT SCORE OVERLAY (♪) -->
-  {#if showDesktopFullScore && activeScoreInstrument && current}
-    <ScoreOverlay
-      instrumentId={activeScoreInstrument}
-      trackTitle={current.title}
-      trackArtist={current.artist}
-      artworkUrl={current.artworkUrl}
-      {playing}
-      {playhead}
-      {duration}
-      chord={liveChord}
-      bpm={metroBpm}
-      colorMode={scoreColorMode}
-      stavesMode={scoreStavesMode}
-      scrollDirection={scoreScrollDirection}
-      offsetSec={syncOffsetSec}
-      metronomeOn={metroRunning}
-      onToggleMetronome={() => toggleMetronome(true)}
-      onOffsetChange={(d) => (syncOffsetSec = Math.max(-3, Math.min(3, syncOffsetSec + d)))}
-      onTogglePlay={togglePlay}
-      onPrev={playPrev}
-      onNext={playNext}
-      onSeek={(s) => { if (audio) audio.currentTime = s; }}
-      onClose={() => (showDesktopFullScore = false)}
-    />
   {/if}
 
   <!-- LIQUID GLASS PROFILE SHEET (Squared Bottom + Rounded Top Corners, Wrapped ABOVE Impostazioni) -->

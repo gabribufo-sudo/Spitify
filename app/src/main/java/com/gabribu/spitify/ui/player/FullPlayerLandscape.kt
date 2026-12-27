@@ -563,15 +563,9 @@ internal fun FullPlayerLandscape(
 
             Spacer(Modifier.height(20.dp))
 
-            ProStudioInlineSection(
-                player = player,
-                state = state,
-                onOpenJam = onOpenJam,
-                sharedAnalyzer = sharedAnalyzer,
+            PlayerEqualizerSection(
                 onOpenFullEqualizer = onOpenEqualizer,
                 onOpenAutoEq = onOpenAutoEq,
-                onOpenInstrumentScore = onOpenInstrumentScore,
-                onAudioPermissionGranted = onAudioPermissionGranted,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 28.dp),

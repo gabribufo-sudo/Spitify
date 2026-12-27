@@ -723,7 +723,6 @@ internal fun FullPlayer(
     val smartPositionClock = remember { Media3PositionClock() }
     val smartAudioSessionId = player.currentAudioSessionId()
 
-    var activeInstrumentScore by remember(smartTrackKey) { mutableStateOf<com.gabribu.spitify.playback.InstrumentKind?>(null) }
     var audioPermissionGranted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(
@@ -952,7 +951,7 @@ internal fun FullPlayer(
             }
             // Lyrics too: its list claims vertical drags first, so swiping down
             // anywhere else (art pane, empty state, controls) closes the player.
-            .playerVerticalSwipe(enabled = currentTab != FullPlayerTab.QUEUE && activeInstrumentScore == null),
+            .playerVerticalSwipe(enabled = currentTab != FullPlayerTab.QUEUE),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val bgWidth = constraints.maxWidth.toFloat()
@@ -1697,7 +1696,6 @@ internal fun FullPlayer(
                                     onOpenEqualizer = { showEqualizer = true },
                                     onOpenAutoEq = { showAutoEq = true },
                                     onOpenJam = onOpenJam,
-                                    onOpenInstrumentScore = { activeInstrumentScore = it },
                                     onAudioPermissionGranted = { audioPermissionGranted = true },
                                     sharedAnalyzer = smartSessionAnalyzer,
                                     modifier = Modifier.fillMaxSize(),
@@ -1736,7 +1734,6 @@ internal fun FullPlayer(
                                     onOpenEqualizer = { showEqualizer = true },
                                     onOpenAutoEq = { showAutoEq = true },
                                     onOpenJam = onOpenJam,
-                                    onOpenInstrumentScore = { activeInstrumentScore = it },
                                     onAudioPermissionGranted = { audioPermissionGranted = true },
                                     sharedAnalyzer = smartSessionAnalyzer,
                                 )
@@ -1745,8 +1742,8 @@ internal fun FullPlayer(
                                 BoxWithConstraints(Modifier.fillMaxSize()) {
                                     val pageHeight = maxHeight
                                     val nowPlayingScroll = rememberScrollState()
-                                    LaunchedEffect(playerLyricsActive, activeInstrumentScore) {
-                                        if (playerLyricsActive || activeInstrumentScore != null) {
+                                    LaunchedEffect(playerLyricsActive) {
+                                        if (playerLyricsActive) {
                                             nowPlayingScroll.animateScrollTo(0)
                                         }
                                     }
@@ -1768,7 +1765,6 @@ internal fun FullPlayer(
                                     val sleeveAlpha by animateFloatAsState(
                                         targetValue = when {
                                             isFullBleedVideo || (showFullBleed && hasArtwork) -> 0f
-                                            activeInstrumentScore != null -> 0f
                                             playerLyricsActive && !isVideoActive -> if (showSleeveCanvas) 0.3f else 0f
                                             else -> 1f
                                         },
@@ -2039,6 +2035,9 @@ internal fun FullPlayer(
                                                     state = state,
                                                     player = player,
                                                     playerForeground = playerForeground,
+                                                    detectedBpm = smartBpm,
+                                                    beatsPerBar = smartMeter,
+                                                    firstBeatOffsetMs = smartFirstBeatOffsetMs,
                                                     onCloseLyrics = { onPlayerLyricsChange(false) },
                                                 )
                                                 PlayerInlineLyrics(
@@ -2058,28 +2057,6 @@ internal fun FullPlayer(
                                                 )
                                             }
                                         }
-
-                                        // Inline Classical White Sheet Music replacing the cover artwork slot
-                                        // (keeping title, seekbar, and transport controls visible right underneath).
-                                        InlineClassicalSheetSlot(
-                                            visible = activeInstrumentScore != null && !playerLyricsActive,
-                                            instrument = activeInstrumentScore,
-                                            player = player,
-                                            state = state,
-                                            bpm = smartBpm,
-                                            exactBpm = smartExactBpm,
-                                            beatsPerBar = smartMeter,
-                                            firstBeatOffsetMs = smartFirstBeatOffsetMs,
-                                            colorMode = proStudioSettings.lyricsScoreColorMode,
-                                            stavesMode = proStudioSettings.scoreStavesMode,
-                                            scrollDirection = proStudioSettings.scoreScrollDirection,
-                                            offsetMs = lyricsOffsetMs,
-                                            onSetOffsetMs = onSetLyricsOffsetMs,
-                                            onClose = { activeInstrumentScore = null },
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .padding(vertical = 8.dp),
-                                        )
 
                                         androidx.compose.animation.AnimatedVisibility(
                                             visible = seekOverlayDirection == SeekDirection.REWIND,
@@ -2352,18 +2329,9 @@ internal fun FullPlayer(
                                 }
                                 }
                                 if (!playerLyricsActive) {
-                                    ProStudioInlineSection(
-                                        player = player,
-                                        state = state,
-                                        onOpenJam = onOpenJam,
-                                        sharedAnalyzer = smartSessionAnalyzer,
+                                    PlayerEqualizerSection(
                                         onOpenFullEqualizer = { showEqualizer = true },
                                         onOpenAutoEq = { showAutoEq = true },
-                                        onOpenInstrumentScore = {
-                                            if (playerLyricsActive) onPlayerLyricsChange(false)
-                                            activeInstrumentScore = it
-                                        },
-                                        onAudioPermissionGranted = { audioPermissionGranted = true },
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = 20.dp)
@@ -2500,15 +2468,22 @@ private fun LyricsTopMiniControlsBar(
     player: MusicPlayer,
     playerForeground: Color,
     detectedBpm: Int = 120,
+    beatsPerBar: Int = 4,
+    firstBeatOffsetMs: Long = 0L,
     onCloseLyrics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val metronomeEngine = remember { com.gabribu.spitify.playback.MetronomeEngine() }
     var metronomeOn by remember { mutableStateOf(false) }
-    val safeBpm = detectedBpm.coerceIn(60, 200)
-    LaunchedEffect(metronomeOn, safeBpm, state.isPlaying, track.videoId) {
+    val safeBpm = detectedBpm.coerceIn(30, 300)
+    LaunchedEffect(metronomeOn, safeBpm, beatsPerBar, firstBeatOffsetMs, state.isPlaying, track.videoId) {
         if (metronomeOn && state.isPlaying) {
-            metronomeEngine.startSynced(player = player, bpm = safeBpm.toDouble())
+            metronomeEngine.startSynced(
+                player = player,
+                bpm = safeBpm.toDouble(),
+                beatsPerBar = beatsPerBar,
+                firstBeatOffsetMs = firstBeatOffsetMs,
+            )
         } else {
             metronomeEngine.stop()
         }
@@ -2562,7 +2537,25 @@ private fun LyricsTopMiniControlsBar(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // Compact Liquid Glass PCM Metronome toggle inside fullscreen lyrics
+            // Compact Liquid Glass PCM Metronome toggle + instant "Allinea ora" inside fullscreen lyrics
+            if (metronomeOn) {
+                Surface(
+                    onClick = hapticClick { metronomeEngine.alignNow() },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                    modifier = Modifier.height(32.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp)) {
+                        Text(
+                            text = "Allinea",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
             LiquidGlassSurface(
                 onClick = hapticClick { metronomeOn = !metronomeOn },
                 shape = CircleShape,

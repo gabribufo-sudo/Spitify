@@ -103,7 +103,7 @@ fun MetronomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val engine = remember { PrecisionMetronomeEngine() }
+    val engine = remember { com.gabribu.spitify.playback.MetronomeEngine() }
     val tapDetector = remember { TapTempoDetector() }
 
     // State variables
@@ -145,14 +145,13 @@ fun MetronomeScreen(
 
     LaunchedEffect(metronomeRunning, bpm, beatsPerBar, subdivision, clickSound, beatModes) {
         if (metronomeRunning) {
-            engine.start(
-                bpm = bpm,
+            engine.startLoop(
+                bpm = bpm.toDouble(),
                 beatsPerBar = beatsPerBar,
                 subdivision = subdivision,
                 clickSound = clickSound,
                 beatModes = beatModes,
-                syncToPlayer = false,
-                onBeatCallback = { beatIdx, isAccent ->
+                onBeat = { beatIdx, isAccent ->
                     mainHandler.post {
                         litBeat = beatIdx
                         beatPulseId++
@@ -858,46 +857,84 @@ fun MetronomeScreen(
                 }
             }
 
-            // 5. Pulsante Principale AVVIA / FERMA
-            Surface(
-                onClick = { metronomeRunning = !metronomeRunning },
-                shape = RoundedCornerShape(24.dp),
-                color = if (metronomeRunning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
-                border = if (liquidGlass) {
-                    androidx.compose.foundation.BorderStroke(
-                        0.8.dp,
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.34f),
-                                Color.White.copy(alpha = 0.08f),
-                            ),
-                        ),
-                    )
-                } else null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp),
+            // 5. Pulsante Principale AVVIA / FERMA + Allinea ora (riallinea campione 0 / battito 1)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    onClick = { metronomeRunning = !metronomeRunning },
+                    shape = RoundedCornerShape(24.dp),
+                    color = if (metronomeRunning) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+                    border = if (liquidGlass) {
+                        androidx.compose.foundation.BorderStroke(
+                            0.8.dp,
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.34f),
+                                    Color.White.copy(alpha = 0.08f),
+                                ),
+                            ),
+                        )
+                    } else null,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(64.dp),
                 ) {
-                    Icon(
-                        imageVector = if (metronomeRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = if (metronomeRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(28.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = androidx.compose.ui.res.stringResource(
-                            if (metronomeRunning) com.gabribu.spitify.R.string.metro_stop else com.gabribu.spitify.R.string.metro_start,
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (metronomeRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (metronomeRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = if (metronomeRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(28.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(
+                                if (metronomeRunning) com.gabribu.spitify.R.string.metro_stop else com.gabribu.spitify.R.string.metro_start,
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (metronomeRunning) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                if (metronomeRunning) {
+                    Surface(
+                        onClick = { engine.alignNow() },
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        border = if (liquidGlass) {
+                            androidx.compose.foundation.BorderStroke(
+                                0.8.dp,
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.34f),
+                                        Color.White.copy(alpha = 0.08f),
+                                    ),
+                                ),
+                            )
+                        } else null,
+                        modifier = Modifier.height(64.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "Allinea ora",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
 

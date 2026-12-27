@@ -176,15 +176,9 @@ internal fun ExpressiveNowPlaying(
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { artwork() }
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                         controls()
-                        ProStudioInlineSection(
-                            player = player,
-                            state = state,
-                            onOpenJam = onOpenJam,
-                            sharedAnalyzer = sharedAnalyzer,
+                        PlayerEqualizerSection(
                             onOpenFullEqualizer = onOpenEqualizer,
                             onOpenAutoEq = onOpenAutoEq,
-                            onOpenInstrumentScore = onOpenInstrumentScore,
-                            onAudioPermissionGranted = onAudioPermissionGranted,
                         )
                     }
                 }
@@ -196,15 +190,9 @@ internal fun ExpressiveNowPlaying(
                 ) {
                     artwork()
                     controls()
-                    ProStudioInlineSection(
-                        player = player,
-                        state = state,
-                        onOpenJam = onOpenJam,
-                        sharedAnalyzer = sharedAnalyzer,
+                    PlayerEqualizerSection(
                         onOpenFullEqualizer = onOpenEqualizer,
                         onOpenAutoEq = onOpenAutoEq,
-                        onOpenInstrumentScore = onOpenInstrumentScore,
-                        onAudioPermissionGranted = onAudioPermissionGranted,
                         modifier = Modifier.padding(top = 8.dp, bottom = 28.dp),
                     )
                 }

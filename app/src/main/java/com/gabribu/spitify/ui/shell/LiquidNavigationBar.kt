@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gabribu.spitify.ui.theme.LocalIsDarkTheme
+import com.gabribu.spitify.ui.theme.LocalLiquidGlassBackdrop
+import com.gabribu.spitify.ui.theme.liquidGlass
 import io.github.fletchmckee.liquid.LiquidState
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
@@ -148,6 +150,7 @@ private fun LiquidNavigationBarContent(
     val ink = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface
     val neutralInk = ink.copy(alpha = 0.92f)
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val sharedBackdrop = LocalLiquidGlassBackdrop.current
     val railHeight = if (compact) 58.dp else 62.dp
     val pressedScale = railHeight.value / (railHeight.value - 8f)
     val captionIndex = if (pressed) captionAtPress else safeSelected
@@ -270,16 +273,22 @@ private fun LiquidNavigationBarContent(
             val (lensLeftPx, lensWidthPx) = slotForVisualPosition(currentPosition())
             val lensWidthDp = with(density) { lensWidthPx.toDp() }
 
-            // Solid dark opaque bar so underlying Home content never bleeds through.
+            // Restored translucent Liquid Glass identical to MiniPlayer (zero unblurred frost=0 bleed-through)
             Box(
                 Modifier.matchParentSize()
-                    .background(surfaceColor, CircleShape)
+                    .then(
+                        if (sharedBackdrop != null) {
+                            Modifier.liquidGlass(sharedBackdrop, 0.5f, CircleShape, interactive = false)
+                        } else {
+                            Modifier.background(surfaceColor.copy(alpha = if (isDark) 0.78f else 0.84f), CircleShape)
+                        },
+                    )
                     .border(
                         0.8.dp,
                         Brush.verticalGradient(
                             listOf(
-                                Color.White.copy(alpha = if (isDark) 0.16f else 0.28f),
-                                Color.White.copy(alpha = if (isDark) 0.05f else 0.10f),
+                                Color.White.copy(alpha = if (isDark) 0.28f else 0.52f),
+                                Color.White.copy(alpha = if (isDark) 0.08f else 0.18f),
                             ),
                         ),
                         CircleShape,
@@ -399,15 +408,25 @@ internal fun LiquidNavigationPill(
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalIsDarkTheme.current
+    val sharedBackdrop = LocalLiquidGlassBackdrop.current
     Box(
         modifier.railShadow()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+            .then(
+                if (sharedBackdrop != null) {
+                    Modifier.liquidGlass(sharedBackdrop, 0.5f, CircleShape, interactive = false)
+                } else {
+                    Modifier.background(
+                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.78f else 0.84f),
+                        CircleShape,
+                    )
+                },
+            )
             .border(
                 0.8.dp,
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (isDark) 0.16f else 0.28f),
-                        Color.White.copy(alpha = if (isDark) 0.05f else 0.10f),
+                        Color.White.copy(alpha = if (isDark) 0.28f else 0.52f),
+                        Color.White.copy(alpha = if (isDark) 0.08f else 0.18f),
                     ),
                 ),
                 CircleShape,

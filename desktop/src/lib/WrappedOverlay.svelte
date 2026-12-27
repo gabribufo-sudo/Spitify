@@ -251,12 +251,45 @@
         foilBurstProgress = Math.min(1, foilBurstProgress + dt * 1.15);
       }
 
-      // Story timer progression
+      // Story timer progression + contextual slide soundtrack switch
       if (lastRenderedSlide !== currentIndex) {
         lastRenderedSlide = currentIndex;
         slideElapsedMs = 0;
         progress = 0;
         sfx.muted = isMuted;
+        const tracks = wState.tracks;
+        const firstT = wState.firstTrack;
+        const top1 = tracks[0] ?? firstT;
+        const top2 = tracks[1] ?? top1;
+        const top3 = tracks[2] ?? top2;
+        const topAlb = wState.albums[0];
+        const albumLead = topAlb
+          ? tracks.find((t) => t.album.toLowerCase() === topAlb.album.toLowerCase())
+            ?? tracks.find((t) => t.artist.toLowerCase() === topAlb.artist.toLowerCase())
+            ?? top2
+          : top2;
+        const art1 = wState.artists[0];
+        const art1Lead = art1 ? (tracks.find((t) => t.artist.toLowerCase() === art1.name.toLowerCase()) ?? top1) : top1;
+        const art2 = wState.artists[1];
+        const art2Lead = art2 ? (tracks.find((t) => t.artist.toLowerCase() === art2.name.toLowerCase()) ?? top2) : top3;
+        const slideTrack =
+          currentIndex === 1 ? firstT ?? top1
+          : currentIndex === 2 ? top2
+          : currentIndex === 3 ? top3
+          : currentIndex === 4 ? top1
+          : currentIndex === 5 ? albumLead
+          : currentIndex === 6 ? top2
+          : currentIndex === 7 ? art2Lead
+          : currentIndex === 8 ? art1Lead
+          : currentIndex === 9 ? top3
+          : currentIndex === 10 ? art1Lead
+          : top1;
+        if (slideTrack) {
+          const same = currentTrack &&
+            currentTrack.title.toLowerCase() === slideTrack.title.toLowerCase() &&
+            currentTrack.artist.toLowerCase() === slideTrack.artist.toLowerCase();
+          if (!same) onPlayTrack(slideTrack);
+        }
         if (currentIndex === 0) sfx.playOpenChime();
         else if (currentIndex === 4) sfx.playSpotlightZoom();
         else if (currentIndex === 9) sfx.playWarpRiser();

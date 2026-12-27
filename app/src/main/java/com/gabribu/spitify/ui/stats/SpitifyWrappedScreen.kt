@@ -360,11 +360,78 @@ class SpitifyWrappedViewModel @Inject constructor(
         }
     }
 
+    private var lastSlideTrackKey: String? = null
+    private var crossfadeJob: kotlinx.coroutines.Job? = null
+
+    fun playSoundtrackForSlide(slideIndex: Int) {
+        val st = _state.value
+        val tracks = st.tracks
+        val firstTrack = st.firstTrack
+        val top1 = tracks.getOrNull(0) ?: firstTrack ?: return
+        val top2 = tracks.getOrNull(1) ?: top1
+        val top3 = tracks.getOrNull(2) ?: top2
+        val topAlbum = st.topAlbum
+        val albumLead = if (topAlbum != null) {
+            tracks.firstOrNull { it.album.equals(topAlbum.album, ignoreCase = true) }
+                ?: tracks.firstOrNull { it.artist.equals(topAlbum.artist, ignoreCase = true) }
+                ?: top2
+        } else {
+            top2
+        }
+        val artist1Name = st.artists.firstOrNull()?.first
+        val artist1Lead = if (artist1Name != null) {
+            tracks.firstOrNull { it.artist.equals(artist1Name, ignoreCase = true) } ?: top1
+        } else {
+            top1
+        }
+        val artist2Name = st.artists.getOrNull(1)?.first
+        val artist2Lead = if (artist2Name != null) {
+            tracks.firstOrNull { it.artist.equals(artist2Name, ignoreCase = true) } ?: top2
+        } else {
+            top3
+        }
+
+        val target = when (slideIndex) {
+            1 -> firstTrack ?: top1
+            2 -> top2
+            3 -> top3
+            4 -> top1
+            5 -> albumLead
+            6 -> top2
+            7 -> artist2Lead
+            8 -> artist1Lead
+            9 -> top3
+            10 -> artist1Lead
+            11 -> top1
+            else -> top1
+        }
+        val targetKey = "${target.artist.lowercase()}|${target.title.lowercase()}"
+        if (lastSlideTrackKey == targetKey && soundtrackStarted) return
+        lastSlideTrackKey = targetKey
+        soundtrackStarted = true
+
+        // Soft volume crossfade between slides (respecting user mute state)
+        crossfadeJob?.cancel()
+        crossfadeJob = viewModelScope.launch {
+            if (!_muted.value && musicPlayer.state.value.isPlaying) {
+                for (step in 4 downTo 1) {
+                    musicPlayer.setAppVolume(step * 0.20f)
+                    kotlinx.coroutines.delay(45L)
+                }
+            }
+            playTrackRow(target)
+            if (!_muted.value) {
+                for (step in 1..5) {
+                    musicPlayer.setAppVolume(step * 0.20f)
+                    kotlinx.coroutines.delay(55L)
+                }
+            }
+        }
+    }
+
     fun startTopTrackSoundtrack() {
         if (soundtrackStarted) return
-        val top = _state.value.tracks.firstOrNull() ?: _state.value.firstTrack ?: return
-        soundtrackStarted = true
-        playTrackRow(top)
+        playSoundtrackForSlide(0)
     }
 
     internal fun playTrackRow(row: WrappedTrackRow) {
@@ -422,6 +489,8 @@ class SpitifyWrappedViewModel @Inject constructor(
     }
 
     fun stopSoundtrack() {
+        crossfadeJob?.cancel()
+        lastSlideTrackKey = null
         if (_muted.value) {
             musicPlayer.setAppVolume(1f)
         }
@@ -693,6 +762,7 @@ fun SpitifyWrappedScreen(
 
     LaunchedEffect(state.loading, currentIndex, showReplayHub) {
         if (state.loading || showReplayHub) return@LaunchedEffect
+        viewModel.playSoundtrackForSlide(currentIndex)
         when (currentIndex) {
             0 -> sfx.playOpenChime()
             4 -> sfx.playSpotlightZoom()

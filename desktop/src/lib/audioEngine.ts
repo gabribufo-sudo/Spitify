@@ -395,19 +395,23 @@ export class DesktopAudioEngine {
 export type ClickKind = "wood" | "beep" | "rimshot" | "cowbell";
 
 /**
- * Sample-accurate Web Audio lookahead metronome clocked strictly by AudioContext.currentTime
- * (zero setTimeout drift). Schedules click oscillators precisely in hardware DAC coordinates.
+ * Hardware-locked cyclic Web Audio metronome (`AudioBufferSourceNode` with `loop = true`).
+ * Pre-renders a single exact measure cycle at `ctx.sampleRate` (`totalCycleSamples = samplesPerBeat * beatsPerBar`):
+ * - Sample `0` (Beat 1 accent): crystalline `1200 Hz` click (`35 ms`)
+ * - Exact multiples `b * samplesPerBeat`: secondary `800 Hz` click (`30 ms`)
+ * - Exact zero silence between clicks — physically impossible to drift.
  */
 export class DesktopMetronomeEngine {
   private ctx: AudioContext | null = null;
+  private source: AudioBufferSourceNode | null = null;
+  private watchTimer: number | null = null;
   private running = false;
-  private timer: number | null = null;
-  private nextNoteTime = 0;
-  private step = 0;
+  private startedAt = 0;
   private bpm = 120;
   private beatsPerBar = 4;
   private divisions = 1;
   private sound: ClickKind = "wood";
+  private lastBeatIdx = -1;
   private beatCb: ((beat: number, accent: boolean) => void) | null = null;
 
   start(
@@ -426,75 +430,117 @@ export class DesktopMetronomeEngine {
     this.divisions = Math.max(1, divisions);
     this.sound = sound;
     this.beatCb = onBeat;
-    this.step = 0;
-    this.nextNoteTime = this.ctx.currentTime + 0.03;
     this.running = true;
+    this.launchCyclicBuffer();
+  }
 
-    const schedule = () => {
-      if (!this.running || !this.ctx) return;
-      const horizon = this.ctx.currentTime + 0.12;
-      const stepSec = 60 / (this.bpm * this.divisions);
-      while (this.nextNoteTime < horizon) {
-        const isMain = this.step % this.divisions === 0;
-        const beatIdx = Math.floor(this.step / this.divisions) % this.beatsPerBar;
-        const isAccent = isMain && beatIdx === 0;
-        this.scheduleClick(this.nextNoteTime, isAccent, isMain);
-        if (isMain) {
-          const delayMs = Math.max(0, (this.nextNoteTime - this.ctx.currentTime) * 1000);
-          window.setTimeout(() => {
-            if (this.running) this.beatCb?.(beatIdx, isAccent);
-          }, delayMs);
-        }
-        this.step++;
-        this.nextNoteTime += stepSec;
-      }
-      this.timer = window.setTimeout(schedule, 25);
-    };
-    schedule();
+  alignNow() {
+    if (!this.running || !this.ctx) return;
+    this.launchCyclicBuffer();
+    this.beatCb?.(0, true);
   }
 
   updateParams(bpm: number, beatsPerBar: number, divisions: number, sound: ClickKind) {
-    this.bpm = Math.max(30, Math.min(300, bpm));
-    this.beatsPerBar = Math.max(1, beatsPerBar);
-    this.divisions = Math.max(1, divisions);
+    const nextBpm = Math.max(30, Math.min(300, bpm));
+    const nextBeats = Math.max(1, beatsPerBar);
+    const nextDiv = Math.max(1, divisions);
+    const changed = nextBpm !== this.bpm || nextBeats !== this.beatsPerBar || nextDiv !== this.divisions || sound !== this.sound;
+    this.bpm = nextBpm;
+    this.beatsPerBar = nextBeats;
+    this.divisions = nextDiv;
     this.sound = sound;
+    if (changed && this.running && this.ctx) {
+      this.launchCyclicBuffer();
+    }
   }
 
   stop() {
     this.running = false;
-    if (this.timer !== null) {
-      window.clearTimeout(this.timer);
-      this.timer = null;
+    if (this.watchTimer !== null) {
+      window.clearInterval(this.watchTimer);
+      this.watchTimer = null;
+    }
+    if (this.source) {
+      try { this.source.stop(); } catch { /* noop */ }
+      try { this.source.disconnect(); } catch { /* noop */ }
+      this.source = null;
     }
     if (this.ctx) {
       void this.ctx.close().catch(() => {});
       this.ctx = null;
     }
+    this.lastBeatIdx = -1;
   }
 
-  private scheduleClick(time: number, accent: boolean, mainBeat: boolean) {
+  private launchCyclicBuffer() {
     if (!this.ctx) return;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const baseFreq =
-      this.sound === "wood"
-        ? accent ? 1520 : mainBeat ? 1040 : 1920
-        : this.sound === "beep"
-          ? accent ? 2000 : mainBeat ? 1200 : 2400
-          : this.sound === "rimshot"
-            ? accent ? 2400 : mainBeat ? 1600 : 2900
-            : accent ? 800 : mainBeat ? 640 : 1100;
-    osc.type = this.sound === "beep" ? "sine" : "triangle";
-    osc.frequency.setValueAtTime(baseFreq, time);
+    if (this.source) {
+      try { this.source.stop(); } catch { /* noop */ }
+      try { this.source.disconnect(); } catch { /* noop */ }
+      this.source = null;
+    }
+    if (this.watchTimer !== null) {
+      window.clearInterval(this.watchTimer);
+      this.watchTimer = null;
+    }
 
-    const amp = accent ? 0.85 : mainBeat ? 0.62 : 0.32;
-    gain.gain.setValueAtTime(0.001, time);
-    gain.gain.exponentialRampToValueAtTime(amp, time + 0.001);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.042);
+    const sr = this.ctx.sampleRate || 44100;
+    const spb = Math.max(1, Math.round((sr * 60) / this.bpm));
+    const totalSamples = spb * this.beatsPerBar;
+    const buffer = this.ctx.createBuffer(1, totalSamples, sr);
+    const data = buffer.getChannelData(0);
 
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(time);
-    osc.stop(time + 0.048);
+    const accentFreq =
+      this.sound === "wood" ? 1200 : this.sound === "beep" ? 1560 : this.sound === "rimshot" ? 1780 : 1040;
+    const normalFreq =
+      this.sound === "wood" ? 800 : this.sound === "beep" ? 1040 : this.sound === "rimshot" ? 1120 : 680;
+
+    const stamp = (start: number, freq: number, ms: number, gain: number, decay: number) => {
+      const len = Math.round((sr * ms) / 1000);
+      const atk = Math.max(1, Math.round(sr * 0.0012));
+      for (let i = 0; i < len; i++) {
+        const idx = start + i;
+        if (idx >= totalSamples) break;
+        const t = i / sr;
+        const env = (i < atk ? i / atk : 1) * Math.exp(-t / decay);
+        const tone = Math.sin(2 * Math.PI * freq * t) * 0.82 + Math.sin(4 * Math.PI * freq * t) * 0.18;
+        data[idx] = Math.max(-0.98, Math.min(0.98, data[idx] + tone * env * gain));
+      }
+    };
+
+    for (let b = 0; b < this.beatsPerBar; b++) {
+      const base = b * spb;
+      if (b === 0) stamp(base, accentFreq, 35, 0.94, 0.009);
+      else stamp(base, normalFreq, 30, 0.72, 0.008);
+      if (this.divisions > 1) {
+        for (let s = 1; s < this.divisions; s++) {
+          stamp(Math.round(base + (s * spb) / this.divisions), 600, 18, 0.34, 0.005);
+        }
+      }
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.loopStart = 0;
+    src.loopEnd = totalSamples / sr;
+    src.connect(this.ctx.destination);
+    this.startedAt = this.ctx.currentTime + 0.015;
+    src.start(this.startedAt);
+    this.source = src;
+    this.lastBeatIdx = -1;
+
+    const cycleSec = totalSamples / sr;
+    const beatSec = spb / sr;
+    this.watchTimer = window.setInterval(() => {
+      if (!this.running || !this.ctx) return;
+      const elapsed = Math.max(0, this.ctx.currentTime - this.startedAt);
+      const pos = elapsed % cycleSec;
+      const beatIdx = Math.min(this.beatsPerBar - 1, Math.floor(pos / beatSec));
+      if (beatIdx !== this.lastBeatIdx) {
+        this.lastBeatIdx = beatIdx;
+        this.beatCb?.(beatIdx, beatIdx === 0);
+      }
+    }, 10);
   }
 }
