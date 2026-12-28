@@ -240,6 +240,13 @@ internal class MetronomeEngine {
             }
         }
 
+        val subFreq = when (clickSound) {
+            ClickSound.WOOD -> 550.0
+            ClickSound.BEEP -> 720.0
+            ClickSound.RIMSHOT -> 780.0
+            ClickSound.COWBELL -> 480.0
+        }
+
         for (b in 0 until beatsPerBar) {
             val beatStart = b * samplesPerBeat
             val mode = beatModes.getOrNull(b) ?: if (b == 0) BeatMode.ACCENT else BeatMode.NORMAL
@@ -252,7 +259,7 @@ internal class MetronomeEngine {
                 val subStep = samplesPerBeat.toDouble() / subsPerBeat
                 for (s in 1 until subsPerBeat) {
                     val subStart = (beatStart + s * subStep).roundToInt()
-                    stampClick(subStart, freqHz = 600.0, durationMs = 18, gain = 0.34, decaySec = 0.005)
+                    stampClick(subStart, freqHz = subFreq, durationMs = 18, gain = 0.45, decaySec = 0.005)
                 }
             }
         }

@@ -384,12 +384,15 @@ fun MetronomeScreen(
                         )
                         MeasuresCard(
                             beatsPerBar = beatsPerBar,
-                            subdivision = subdivision,
                             liquidGlass = liquidGlass,
                             onSelectBeats = { b ->
                                 beatsPerBar = b
                                 beatModes = List(b) { i -> if (i == 0) BeatMode.ACCENT else BeatMode.NORMAL }
                             },
+                        )
+                        SubdivisionsCard(
+                            subdivision = subdivision,
+                            liquidGlass = liquidGlass,
                             onSelectSubdivision = { subdivision = it },
                         )
                         TrainingSoundCard(
@@ -442,12 +445,15 @@ fun MetronomeScreen(
                 )
                 MeasuresCard(
                     beatsPerBar = beatsPerBar,
-                    subdivision = subdivision,
                     liquidGlass = liquidGlass,
                     onSelectBeats = { b ->
                         beatsPerBar = b
                         beatModes = List(b) { i -> if (i == 0) BeatMode.ACCENT else BeatMode.NORMAL }
                     },
+                )
+                SubdivisionsCard(
+                    subdivision = subdivision,
+                    liquidGlass = liquidGlass,
                     onSelectSubdivision = { subdivision = it },
                 )
                 TrainingSoundCard(
@@ -949,10 +955,8 @@ private fun BpmStepButton(
 @Composable
 private fun MeasuresCard(
     beatsPerBar: Int,
-    subdivision: Subdivision,
     liquidGlass: Boolean,
     onSelectBeats: (Int) -> Unit,
-    onSelectSubdivision: (Subdivision) -> Unit,
 ) {
     Surface(
         modifier = Modifier
@@ -970,13 +974,26 @@ private fun MeasuresCard(
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = stringResource(R.string.metro_measures),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.metro_measures),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "TEMPO IN BATTUTA",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
 
             Row(
                 modifier = Modifier
@@ -996,10 +1013,10 @@ private fun MeasuresCard(
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
                         },
-                        modifier = Modifier.widthIn(min = 48.dp),
+                        modifier = Modifier.widthIn(min = 52.dp),
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -1016,17 +1033,64 @@ private fun MeasuresCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SubdivisionsCard(
+    subdivision: Subdivision,
+    liquidGlass: Boolean,
+    onSelectSubdivision: (Subdivision) -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassChrome(
+                RoundedCornerShape(28.dp),
+                enabled = liquidGlass,
+                preset = LiquidGlassPreset.Card,
+            ),
+        shape = RoundedCornerShape(28.dp),
+        color = liquidGlassContainerColor(
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            enabled = liquidGlass,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Suddivisioni",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "RITMO BATTITO",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf(
-                    Subdivision.QUARTER to "1/4",
-                    Subdivision.EIGHTH to "1/8",
-                    Subdivision.TRIPLET to "3/8",
-                    Subdivision.SIXTEENTH to "1/16",
-                ).forEach { (sub, label) ->
+                    Subdivision.QUARTER to ("1/4" to "1 colpo"),
+                    Subdivision.EIGHTH to ("1/8" to "2 ottavi"),
+                    Subdivision.TRIPLET to ("3/8" to "3 terzetti"),
+                    Subdivision.SIXTEENTH to ("1/16" to "4 sedicesimi"),
+                ).forEach { (sub, labels) ->
+                    val (code, desc) = labels
                     val selected = subdivision == sub
 
                     Surface(
@@ -1039,19 +1103,31 @@ private fun MeasuresCard(
                         },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Box(
-                            modifier = Modifier.padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
+                        Column(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                text = code,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                                 color = if (selected) {
                                     MaterialTheme.colorScheme.onSecondaryContainer
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
+                            )
+                            Text(
+                                text = desc,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 10.sp,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                },
+                                maxLines = 1,
                             )
                         }
                     }
