@@ -745,44 +745,6 @@ button {
   line-height: 1.5;
 }
 
-/* CHANGELOG */
-.changelog-card {
-  padding: 32px;
-}
-
-.changelog-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.changelog-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.changelog-list li {
-  display: flex;
-  gap: 14px;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.changelog-icon {
-  color: var(--primary);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.changelog-list strong {
-  color: var(--text-high);
-}
-
 /* FOOTER */
 .footer {
   display: flex;
