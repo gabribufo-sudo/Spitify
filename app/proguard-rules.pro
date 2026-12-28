@@ -255,6 +255,46 @@
 -keep class androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer { *; }
 -keep class androidx.media3.decoder.ffmpeg.FfmpegLibrary { *; }
 
+# ML Kit Barcode Scanning & Google Play Services CodeScanner / Vision
+-keep class com.google.mlkit.** { *; }
+-keepclassmembers class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
+
+-keep class com.google.android.gms.mlkit.** { *; }
+-keepclassmembers class com.google.android.gms.mlkit.** { *; }
+-dontwarn com.google.android.gms.mlkit.**
+
+-keep class com.google.android.gms.vision.** { *; }
+-keepclassmembers class com.google.android.gms.vision.** { *; }
+-dontwarn com.google.android.gms.vision.**
+
+-keep class com.google.android.gms.tasks.** { *; }
+-dontwarn com.google.android.gms.tasks.**
+
+# CameraX (androidx.camera)
+-keep class androidx.camera.** { *; }
+-keepclassmembers class androidx.camera.** { *; }
+-dontwarn androidx.camera.**
+
+# Network, WebSockets, Ktor, OkHttp, Retrofit & JSON Serialization
+-keep class okhttp3.** { *; }
+-keepclassmembers class okhttp3.** { *; }
+-keep class okio.** { *; }
+-keepclassmembers class okio.** { *; }
+-keep class retrofit2.** { *; }
+-keepclassmembers class retrofit2.** { *; }
+-keep class com.google.gson.** { *; }
+-keepclassmembers class com.google.gson.** { *; }
+-keep class com.squareup.moshi.** { *; }
+-keepclassmembers class com.squareup.moshi.** { *; }
+-keep class kotlinx.serialization.** { *; }
+-keepclassmembers class kotlinx.serialization.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn retrofit2.**
+-dontwarn com.google.gson.**
+-dontwarn com.squareup.moshi.**
+
 # Shrink and optimize, but do not rename classes/members. Spitify is open
 # source, so renaming hides nothing, and the scrambled single-letter names
 # (a.b.c) are what Huorong's static TrojanDropper/Android.Agent heuristic
