@@ -91,6 +91,36 @@ struct ContentView: View {
         .sheet(isPresented: $showSyncBackup) {
             SyncBackupView()
         }
+        .onAppear {
+            checkAppleUpdates()
+        }
+    }
+
+    private func checkAppleUpdates() {
+        guard let url = URL(string: "https://spitify-website.vercel.app/manifest.json") else { return }
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            guard let data = data,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let remoteVersion = json["version"] as? String else { return }
+            let currentVersion = "5.9.5"
+            if isNewerVersion(remoteVersion, currentVersion) {
+                DispatchQueue.main.async {
+                    showUpdateAlert = true
+                }
+            }
+        }.resume()
+    }
+
+    private func isNewerVersion(_ remote: String, _ current: String) -> Bool {
+        let rParts = remote.replacingOccurrences(of: "v", with: "").split(separator: ".").compactMap { Int($0) }
+        let cParts = current.replacingOccurrences(of: "v", with: "").split(separator: ".").compactMap { Int($0) }
+        for i in 0..<max(rParts.count, cParts.count) {
+            let r = i < rParts.count ? rParts[i] : 0
+            let c = i < cParts.count ? cParts[i] : 0
+            if r > c { return true }
+            if r < c { return false }
+        }
+        return false
     }
 
     // MARK: - Header

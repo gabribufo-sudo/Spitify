@@ -20,6 +20,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -190,6 +192,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MainShellViewModel @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     val ytAuthManager: com.gabribu.spitify.data.ytmusic.YtMusicAuthManager,
     val settingsPreferences: com.gabribu.spitify.data.local.SettingsPreferences,
     spotifyPreferences: com.gabribu.spitify.data.spotify.SpotifyPreferences,
@@ -216,26 +219,35 @@ class MainShellViewModel @Inject constructor(
     private fun checkForUpdates() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                val url = java.net.URL("https://api.github.com/repos/gabribufo-sudo/Spitify/releases/latest")
-                val connection = url.openConnection() as java.net.HttpURLConnection
-                connection.requestMethod = "GET"
-                connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
-                if (connection.responseCode == 200) {
-                    val response = connection.inputStream.bufferedReader().readText()
-                    val json = org.json.JSONObject(response)
-                    val tagName = json.optString("tag_name", "")
-                    val body = json.optString("body", "Nessuna nota di rilascio.")
-                    val cleanVersion = tagName.removePrefix("v")
-                    
-                    val currentVersion = com.gabribu.spitify.BuildConfig.VERSION_NAME
-                    if (cleanVersion.isNotEmpty() && cleanVersion != currentVersion && !currentVersion.endsWith("DEBUG")) {
-                        _latestVersion.value = cleanVersion
-                        _releaseNotes.value = body
-                        _hasUpdate.value = true
+                val appUpdateManager = com.google.android.play.core.appupdate.AppUpdateManagerFactory.create(context)
+                val appUpdateInfoTask = appUpdateManager.appUpdateInfo
+                appUpdateInfoTask.addOnSuccessListener { appUpdateInfo ->
+                    val availability = appUpdateInfo.updateAvailability()
+                    val currentVersionCode = try {
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                            context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+                        } else {
+                            @Suppress("DEPRECATION")
+                            context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
+                        }
+                    } catch (e: Exception) {
+                        0L
                     }
+
+                    val availableVersionCode = appUpdateInfo.availableVersionCode().toLong()
+
+                    if (availability == com.google.android.play.core.install.model.UpdateAvailability.UPDATE_AVAILABLE && availableVersionCode > currentVersionCode) {
+                        _latestVersion.value = "v${appUpdateInfo.availableVersionCode()}"
+                        _releaseNotes.value = "Nuova versione disponibile ufficialmente su Google Play Store."
+                        _hasUpdate.value = true
+                    } else {
+                        _hasUpdate.value = false
+                    }
+                }.addOnFailureListener {
+                    _hasUpdate.value = false
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                _hasUpdate.value = false
             }
         }
     }

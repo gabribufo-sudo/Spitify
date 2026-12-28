@@ -989,7 +989,7 @@ async fn fetch_lyrics(title: String, artist: String) -> Result<LyricsPayload, St
         });
     }
     let client = reqwest::Client::builder()
-        .user_agent("SpitifyDesktop/5.9.4")
+        .user_agent("SpitifyDesktop/5.9.5")
         .connect_timeout(Duration::from_secs(3))
         .timeout(Duration::from_secs(5))
         .build()

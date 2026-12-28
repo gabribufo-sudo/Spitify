@@ -455,6 +455,8 @@ dependencies {
     // QR Code generation & scanning for LAN pairing
     implementation("com.google.zxing:core:3.5.2")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // Google Play Store In-App Updates for Android
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

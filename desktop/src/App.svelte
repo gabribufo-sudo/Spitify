@@ -581,7 +581,7 @@
   function exportBackupJson() {
     const payload = {
       app: "Spitify Desktop",
-      version: "5.9.4",
+      version: "5.9.5",
       exportedAt: new Date().toISOString(),
       prefs: loadJson(PREFS_KEY, {}),
       likedTracks,
@@ -1138,11 +1138,80 @@
     try { qrSvg = generateQrSvgPath(url, 2); } catch { qrSvg = null; }
   }
 
+  const CURRENT_APP_VERSION = "5.9.5";
+  let desktopUpdateAvailable = $state(false);
+  let desktopUpdateVersion = $state("");
+  let desktopUpdateUrl = $state("");
+
+  function isNewerVersion(remoteVersion?: string | null, currentVersion?: string | null): boolean {
+    if (!remoteVersion || !currentVersion) return false;
+    const cleanRemote = remoteVersion.replace(/^v/, "").split("-")[0].trim();
+    const cleanCurrent = currentVersion.replace(/^v/, "").split("-")[0].trim();
+    const remoteParts = cleanRemote.split(".").map((n) => parseInt(n, 10) || 0);
+    const currentParts = cleanCurrent.split(".").map((n) => parseInt(n, 10) || 0);
+
+    for (let i = 0; i < Math.max(remoteParts.length, currentParts.length); i++) {
+      const r = remoteParts[i] || 0;
+      const c = currentParts[i] || 0;
+      if (r > c) return true;
+      if (r < c) return false;
+    }
+    return false;
+  }
+
+  async function checkPlatformSpecificUpdates() {
+    try {
+      const ua = navigator.userAgent.toLowerCase();
+      const platformStr = (navigator.platform || "").toLowerCase();
+      const isWin = ua.includes("windows") || platformStr.includes("win");
+      const isLinux = ua.includes("linux") || platformStr.includes("linux");
+      const isMac = ua.includes("mac") || platformStr.includes("mac");
+
+      if (isWin) {
+        const res = await fetch("https://displaycatalog.mp.microsoft.com/v7.0/products/9PJ17Q765V28?market=IT&languages=it-it");
+        if (res.ok) {
+          const data = await res.json();
+          const pkgVer = data?.Products?.[0]?.DisplaySkuAvailabilities?.[0]?.Sku?.Packages?.[0]?.PackageVersion;
+          if (pkgVer && isNewerVersion(pkgVer, CURRENT_APP_VERSION)) {
+            desktopUpdateVersion = pkgVer;
+            desktopUpdateUrl = "https://apps.microsoft.com/detail/9PJ17Q765V28";
+            desktopUpdateAvailable = true;
+          }
+        }
+      } else if (isLinux) {
+        const res = await fetch("https://flathub.org/api/v2/appstream/com.gabribu.spitify");
+        if (res.ok) {
+          const data = await res.json();
+          const remoteVer = data?.releases?.[0]?.version;
+          if (remoteVer && isNewerVersion(remoteVer, CURRENT_APP_VERSION)) {
+            desktopUpdateVersion = remoteVer;
+            desktopUpdateUrl = "https://flathub.org/apps/com.gabribu.spitify";
+            desktopUpdateAvailable = true;
+          }
+        }
+      } else if (isMac) {
+        const res = await fetch("https://spitify-website.vercel.app/manifest.json");
+        if (res.ok) {
+          const data = await res.json();
+          const remoteVer = data?.version;
+          if (remoteVer && isNewerVersion(remoteVer, CURRENT_APP_VERSION)) {
+            desktopUpdateVersion = remoteVer;
+            desktopUpdateUrl = "https://spitify-website.vercel.app";
+            desktopUpdateAvailable = true;
+          }
+        }
+      }
+    } catch {
+      desktopUpdateAvailable = false;
+    }
+  }
+
   onMount(() => {
     loadPersistedStats();
     void refreshDesktopInfo(false);
     void loadInitialHomeFeed();
     void refreshDeviceDownloads();
+    void checkPlatformSpecificUpdates();
 
     pollTimer = window.setInterval(() => {
       void refreshDesktopInfo(false);
@@ -3534,7 +3603,7 @@
                 <div class="settings-icon-badge">ℹ</div>
                 <div style="flex: 1; min-width: 0;">
                   <div class="track-title">Informazioni e sistema</div>
-                  <div class="track-sub">Spitify Desktop v5.9.4 • Gabribu • Sito Web</div>
+                  <div class="track-sub">Spitify Desktop v5.9.5 • Gabribu • Sito Web</div>
                 </div>
                 <span style="color: var(--muted); font-size: 18px;">›</span>
               </button>
@@ -4440,7 +4509,7 @@
 
         {:else}
           <div class="glass-panel" style="padding: 26px;">
-            <p class="eyebrow">SPITIFY DESKTOP v5.9.4</p>
+            <p class="eyebrow">SPITIFY DESKTOP v5.9.5</p>
             <h3 style="margin: 4px 0 8px;">Sviluppato da Gabribu</h3>
             <p style="color: var(--muted); margin: 0 0 18px; line-height: 1.55;">
               {t("about_desc")}
