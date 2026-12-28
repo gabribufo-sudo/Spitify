@@ -6,12 +6,12 @@
   color-scheme: dark;
 
   /* Spitify Official Warm Dark Palette (Md3SchemeBuilder.kt) */
-  --bg: #141111;
-  --surface-lowest: #0e0b0c;
-  --surface-low: #1b1616;
-  --surface: #221c1c;
-  --surface-high: #2b2223;
-  --surface-highest: #362a2b;
+  --bg: #1d1818;
+  --surface-lowest: #151112;
+  --surface-low: #221c1c;
+  --surface: #292222;
+  --surface-high: #322829;
+  --surface-highest: #3e3031;
 
   --primary: #e8b8b2;
   --on-primary: #2d1413;
@@ -20,16 +20,16 @@
   --accent: #e06d7a;
   --crimson: #9e4747;
   --emerald: #10b981;
-  --emerald-glow: rgba(16, 185, 129, 0.35);
+  --emerald-glow: rgba(16, 185, 129, 0.45);
 
   --text: #f7f1f0;
   --text-high: #ffffff;
-  --text-muted: #b6a4a2;
-  --text-subtle: #8a7876;
+  --text-muted: #c4b3b1;
+  --text-subtle: #988583;
 
-  --border-subtle: rgba(255, 240, 238, 0.10);
-  --glass-border: rgba(255, 244, 242, 0.22);
-  --glass-highlight: rgba(255, 248, 246, 0.30);
+  --border-subtle: rgba(255, 240, 238, 0.12);
+  --glass-border: rgba(255, 244, 242, 0.25);
+  --glass-highlight: rgba(255, 248, 246, 0.35);
   --glass-blur: 24px;
   --glass-opacity: 0.78;
 
@@ -86,9 +86,9 @@ button {
   z-index: -1;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 68% 42% at 18% 0%, rgba(158, 71, 71, 0.18), transparent 65%),
-    radial-gradient(ellipse 56% 36% at 88% 4%, rgba(224, 109, 122, 0.14), transparent 62%),
-    radial-gradient(ellipse 50% 50% at 50% 90%, rgba(16, 185, 129, 0.08), transparent 70%),
+    radial-gradient(ellipse 68% 42% at 18% 0%, rgba(175, 78, 78, 0.25), transparent 65%),
+    radial-gradient(ellipse 56% 36% at 88% 4%, rgba(232, 120, 133, 0.22), transparent 62%),
+    radial-gradient(ellipse 50% 50% at 50% 90%, rgba(16, 185, 129, 0.15), transparent 70%),
     var(--bg);
 }
 
@@ -96,7 +96,7 @@ button {
   position: absolute;
   border-radius: 50%;
   filter: blur(100px);
-  opacity: 0.45;
+  opacity: 0.55;
   animation: pulseGlow 12s ease-in-out infinite alternate;
 }
 
@@ -127,8 +127,8 @@ button {
 }
 
 @keyframes pulseGlow {
-  0% { transform: scale(0.9) translate(0, 0); opacity: 0.35; }
-  100% { transform: scale(1.15) translate(30px, -20px); opacity: 0.55; }
+  0% { transform: scale(0.9) translate(0, 0); opacity: 0.45; }
+  100% { transform: scale(1.15) translate(30px, -20px); opacity: 0.68; }
 }
 
 .particles {
