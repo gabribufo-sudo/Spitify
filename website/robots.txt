@@ -1,4 +1,4 @@
-# robots.txt for Spitify
+# robots.txt for Spitify Music / Spitify App
 User-agent: *
 Allow: /
 
