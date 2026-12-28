@@ -144,6 +144,8 @@ fun YouTubeLoginScreen(
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
                         clearCache(true)
                         clearHistory()
                         clearFormData()

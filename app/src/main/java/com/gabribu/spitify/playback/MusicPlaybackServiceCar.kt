@@ -52,10 +52,6 @@ import com.gabribu.spitify.playback.resolve.MetadataLog
 
 import com.gabribu.spitify.widget.ActiveMediaSessionHolder
 import com.gabribu.spitify.widget.WidgetUpdater
-import com.gabribu.spitify.widget.wave.WavePlaylistShortcut
-import com.gabribu.spitify.widget.wave.WaveWidgetActions
-import com.gabribu.spitify.widget.wave.WaveWidgetActionReceiver
-import com.gabribu.spitify.widget.wave.WaveWidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -123,7 +119,7 @@ internal fun MusicPlaybackService.loadCarLyrics(track: PlayableTrack, durationMs
                 manager.getAppWidgetIds(
                     android.content.ComponentName(
                         this@loadCarLyrics,
-                        com.gabribu.spitify.widget.LiveLyricsWidgetReceiver::class.java,
+                        com.gabribu.spitify.widget.ObsidianGlassWidgetReceiver::class.java,
                     ),
                 ).isNotEmpty()
             }.getOrDefault(false)

@@ -58,10 +58,6 @@ import com.gabribu.spitify.playback.resolve.MetadataLog
 
 import com.gabribu.spitify.widget.ActiveMediaSessionHolder
 import com.gabribu.spitify.widget.WidgetUpdater
-import com.gabribu.spitify.widget.wave.WavePlaylistShortcut
-import com.gabribu.spitify.widget.wave.WaveWidgetActions
-import com.gabribu.spitify.widget.wave.WaveWidgetActionReceiver
-import com.gabribu.spitify.widget.wave.WaveWidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -220,7 +216,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     }
     internal var notificationSignature = ""
     internal var widgetSignature = ""
-    internal var waveWidgetSignature = ""
     internal val carPrefs by lazy { getSharedPreferences("android_auto", MODE_PRIVATE) }
     internal var carLyricsOn = false
     // Android Auto no longer switches the phone to car mode, so ask it directly.
@@ -240,7 +235,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     @Volatile internal var isPlaybackForeground = false
     internal var artworkRequestKey = ""
     internal var notificationPalette = NotificationPalette.default()
-    internal var wavePlaylistShortcuts: List<WavePlaylistShortcut> = emptyList()
     internal var SpitifyObservedState: MusicPlayerState? = null
     internal var SpitifyObservedAtMs = 0L
     internal var castVolumeProvider: VolumeProviderCompat? = null
@@ -254,7 +248,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         // and the car shows no track until the app is opened.
         runCatching { musicPlayer.restoreSessionIfNeeded() }
             .onFailure { android.util.Log.w("MusicPlaybackService", "Session restore failed", it) }
-        WaveWidgetUpdater.setPlaybackServiceActive(true)
         val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
         playbackWakeLock = powerManager?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
@@ -370,10 +363,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             ActiveMediaSessionHolder.ownToken = null
         }
         notificationPalette = NotificationPalette.from(themeRepository.uiState.value.colorScheme)
-        scope.launch {
-            wavePlaylistShortcuts = loadWavePlaylistShortcuts()
-            publishWaveWidget(musicPlayer.state.value, force = true)
-        }
         scope.launch { scrobblerPreferences.settings.collect { settings = it } }
         scope.launch {
             themeRepository.uiState.collectLatest { theme ->
@@ -390,7 +379,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         }
         scope.launch {
             musicPlayer.state
-                .onEach(::detectWaveSeek)
                 // Position/buffer ticks arrive about 16 times per second for
                 // the seek bar. Notification, widget and MediaSession chrome
                 // do not need that cadence; Android extrapolates a playing
@@ -414,7 +402,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     publishNotification(state)
                     publishWidget(state)
                     publishOriginOsLyrics(state)
-                    publishWaveWidget(state)
                     publishCarBrowseState(state)
                     detectTransition(state)
                     themeRepository.updateNowPlayingArtwork(state.current?.title, state.current?.artist, state.current?.artworkUrl)
@@ -444,8 +431,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     ).forEach(::notifyChildrenChangedSafely)
                 }
                 notifyChildrenChangedSafely(OriginOsMusicCard.LIST_FAVORITE)
-                wavePlaylistShortcuts = loadWavePlaylistShortcuts()
-                publishWaveWidget(musicPlayer.state.value, force = true)
             }
         }
         scope.launch {
@@ -471,7 +456,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     notifyChildrenChangedSafely(AndroidAutoBrowseLibrary.SPEED_DIAL_ID)
                 }
                 publishNotification(musicPlayer.state.value, force = true)
-                publishWaveWidget(musicPlayer.state.value, force = true)
             }
         }
         carLyricsOn = carPrefs.getBoolean(KEY_CAR_LYRICS, false)
@@ -753,24 +737,14 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         // service on the isPlaying edge. If we do promote while active and the
         // system refuses, bail with START_NOT_STICKY as before.
         val state = musicPlayer.state.value
-        val fromWaveWidget = intent?.getBooleanExtra(
-            WaveWidgetActionReceiver.EXTRA_WAVE_WIDGET,
-            false,
-        ) == true
-        // Voice search (Google Assistant / Gemini "play X on Spitify") and
-        // media buttons arrive through startForegroundService while nothing
-        // plays yet. Not promoting them crashed the app ~5s later with
-        // ForegroundServiceDidNotStartInTimeException; if nothing ends up
-        // playing, demoteIfIdle() drops the notification again.
         val startsPlayback = intent?.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH ||
             intent?.action == Intent.ACTION_MEDIA_BUTTON
-        if (state.isPlaying || state.isBuffering || intent?.action == null || startsPlayback || state.current != null || fromWaveWidget) {
+        if (state.isPlaying || state.isBuffering || intent?.action == null || startsPlayback || state.current != null) {
             if (!promoteForPlayback()) return START_NOT_STICKY
         }
         when (intent?.action) {
             Intent.ACTION_MEDIA_BUTTON -> {
-                if (fromWaveWidget) handleWaveWidgetMediaButton(intent)
-                else androidx.media.session.MediaButtonReceiver.handleIntent(mediaSession, intent)
+                androidx.media.session.MediaButtonReceiver.handleIntent(mediaSession, intent)
             }
             MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> playAndroidAutoSearch(
                 intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty(), intent.extras,
@@ -848,7 +822,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         if (autoBrowserDelegate.isInitialized()) autoBrowser.disconnect()
         detectorJob?.cancel()
         artworkJob?.cancel()
-        WaveWidgetUpdater.setPlaybackServiceActive(false)
         if (isPlaybackForeground) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
             else @Suppress("DEPRECATION") stopForeground(true)

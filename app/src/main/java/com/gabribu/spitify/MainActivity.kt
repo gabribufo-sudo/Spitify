@@ -372,10 +372,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 return
             }
         }
-        if (intent.action == com.gabribu.spitify.widget.wave.WaveWidgetNavigation.ACTION_OPEN_NOW_PLAYING) {
-            com.gabribu.spitify.widget.wave.WaveWidgetNavigation.requestOpen()
-            return
-        }
         val uri = intent.data
         val isFriendDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && uri?.host == "friend") ||
             ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) &&

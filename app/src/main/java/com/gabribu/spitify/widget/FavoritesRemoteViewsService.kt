@@ -29,22 +29,24 @@ class FavoritesRemoteViewsFactory(private val context: Context) : RemoteViewsSer
 
     override fun onDataSetChanged() {
         runCatching {
-            val db = AppDatabase.getInstance(context)
-            val likedPlaylist = db.savedPlaylistDao().getById("liked_songs")
-            if (likedPlaylist != null && likedPlaylist.tracksJson.isNotBlank()) {
-                val array = JSONArray(likedPlaylist.tracksJson)
-                val list = mutableListOf<WidgetTrackItem>()
-                for (i in 0 until array.length()) {
-                    val obj = array.optJSONObject(i) ?: continue
-                    val title = obj.optString("name").ifBlank { obj.optString("title") }
-                    val artist = obj.optString("artist")
-                    val vid = obj.optString("videoId").ifBlank { obj.optString("url") }
-                    val art = obj.optString("image").ifBlank { obj.optString("artworkUrl") }
-                    if (title.isNotBlank()) {
-                        list.add(WidgetTrackItem(vid, title, artist, art))
+            kotlinx.coroutines.runBlocking {
+                val db = AppDatabase.getInstance(context)
+                val likedPlaylist = db.savedPlaylistDao().getNewestByMode("liked")
+                if (likedPlaylist != null && likedPlaylist.tracksJson.isNotBlank()) {
+                    val array = JSONArray(likedPlaylist.tracksJson)
+                    val list = mutableListOf<WidgetTrackItem>()
+                    for (i in 0 until array.length()) {
+                        val obj = array.optJSONObject(i) ?: continue
+                        val title = obj.optString("name").ifBlank { obj.optString("title") }
+                        val artist = obj.optString("artist")
+                        val vid = obj.optString("videoId").ifBlank { obj.optString("url") }
+                        val art = obj.optString("image").ifBlank { obj.optString("artworkUrl") }
+                        if (title.isNotBlank()) {
+                            list.add(WidgetTrackItem(vid, title, artist, art))
+                        }
                     }
+                    tracks = list
                 }
-                tracks = list
             }
         }
     }

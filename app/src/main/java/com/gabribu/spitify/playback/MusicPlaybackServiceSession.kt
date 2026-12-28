@@ -53,10 +53,6 @@ import com.gabribu.spitify.playback.resolve.MetadataLog
 
 import com.gabribu.spitify.widget.ActiveMediaSessionHolder
 import com.gabribu.spitify.widget.WidgetUpdater
-import com.gabribu.spitify.widget.wave.WavePlaylistShortcut
-import com.gabribu.spitify.widget.wave.WaveWidgetActions
-import com.gabribu.spitify.widget.wave.WaveWidgetActionReceiver
-import com.gabribu.spitify.widget.wave.WaveWidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -78,21 +74,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.math.abs
-
-
-
-internal fun MusicPlaybackService.handleWaveWidgetMediaButton(intent: Intent) {
-        @Suppress("DEPRECATION")
-        val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return
-        if (event.action != KeyEvent.ACTION_DOWN) return
-        when (event.keyCode) {
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-            KeyEvent.KEYCODE_HEADSETHOOK,
-            -> musicPlayer.togglePlayPause()
-            KeyEvent.KEYCODE_MEDIA_NEXT -> musicPlayer.next()
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> musicPlayer.previous()
-        }
-    }
 
 internal fun MusicPlaybackService.cleanTrackMetadata(title: String, artist: String): CleanTrackMetadata {
         if (title == cleanedSourceTitle && artist == cleanedSourceArtist) return cleanedMetadata
@@ -538,98 +519,6 @@ internal fun MusicPlaybackService.publishSessionQueue(session: MediaSessionCompa
             session.setQueueTitle(state.sourceLabel)
         }.onFailure { error ->
             android.util.Log.w("MusicPlaybackService", "Media session queue publish failed", error)
-        }
-    }
-
-internal suspend fun MusicPlaybackService.loadWavePlaylistShortcuts(): List<WavePlaylistShortcut> =
-        withContext(Dispatchers.IO) {
-            val playlists = try {
-                playlistRepository.getAll()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                android.util.Log.w("MusicPlaybackService", "Wave playlist shortcuts unavailable", error)
-                emptyList()
-            }
-            playlists
-                .asSequence()
-                .filter { playlist ->
-                    playlist.mode != LIKED_SONGS_MODE &&
-                        playlist.title.isNotBlank() &&
-                        (playlist.tracks.isNotEmpty() || (playlist.remoteTrackCount ?: 0) > 0)
-                }
-                .sortedWith(
-                    compareByDescending<SavedPlaylist> { it.isPinned }
-                        .thenByDescending { it.createdAtMillis },
-                )
-                .take(MAX_WAVE_USER_PLAYLISTS)
-                .map { playlist ->
-                    WavePlaylistShortcut(
-                        id = WaveWidgetActions.PLAYLIST_USER_PREFIX + playlist.id,
-                        title = playlist.title.trim(),
-                    )
-                }
-                .toList()
-        }
-
-    /**
-     * The service's main collector deliberately drops ordinary playing-position
-     * ticks. Watch the unfiltered stream only for a real discontinuity so a
-     * seek can reset the Wave widget's extrapolation anchor without restoring
-     * the high-frequency widget work that collector avoids.
-     */
-internal fun MusicPlaybackService.detectWaveSeek(state: MusicPlayerState) {
-        val nowMs = SystemClock.elapsedRealtime()
-        val previous = SpitifyObservedState
-        if (
-            previous != null &&
-            previous.current == state.current &&
-            previous.current != null &&
-            previous.isPlaying &&
-            state.isPlaying
-        ) {
-            val elapsedMs = (nowMs - SpitifyObservedAtMs).coerceAtLeast(0L)
-            val expectedAdvanceMs = (elapsedMs * previous.speed.coerceAtLeast(0f)).toLong()
-            val actualAdvanceMs = state.positionMs - previous.positionMs
-            if (abs(actualAdvanceMs - expectedAdvanceMs) >= WAVE_SEEK_DISCONTINUITY_MS) {
-                publishWaveWidget(state, force = true)
-            }
-        }
-        SpitifyObservedState = state
-        SpitifyObservedAtMs = nowMs
-    }
-
-internal fun MusicPlaybackService.publishWaveWidget(state: MusicPlayerState, force: Boolean = false) {
-        val track = state.current
-        val isLiked = track?.let(trackLikeController::isLiked) == true
-        val shortcuts = wavePlaylistShortcuts
-        val resolvedArtworkUri = artworkUrl ?: track?.artworkUrl
-        val bitmap = artworkBitmap
-        val signature = buildString {
-            append(track).append('|')
-            append(state.queue.hashCode()).append('|')
-            append(state.currentIndex).append('|')
-            append(state.isPlaying).append('|')
-            append(state.positionMs).append('|')
-            append(state.durationMs).append('|')
-            append(state.shuffleEnabled).append('|')
-            append(state.repeatMode).append('|')
-            append(isLiked).append('|')
-            append(resolvedArtworkUri).append('|')
-            append(bitmap?.let { System.identityHashCode(it) } ?: 0).append('|')
-            append(shortcuts.hashCode())
-        }
-        if (!force && signature == waveWidgetSignature) return
-        waveWidgetSignature = signature
-        scope.launch {
-            WaveWidgetUpdater.publish(
-                context = this@publishWaveWidget,
-                playerState = state,
-                isLiked = isLiked,
-                artworkUri = resolvedArtworkUri,
-                bitmap = bitmap,
-                playlists = shortcuts,
-            )
         }
     }
 

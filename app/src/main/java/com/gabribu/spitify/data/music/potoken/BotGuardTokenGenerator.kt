@@ -495,6 +495,8 @@ object BotGuardTokenGenerator {
                 val webView = WebView(context.applicationContext).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
                     // The same browser identity the jnn requests present.
                     settings.userAgentString = DESKTOP_USER_AGENT
                 }

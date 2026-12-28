@@ -502,20 +502,6 @@ fun PlayerHost(
             }
         }
     }
-    LaunchedEffect(Unit) {
-        com.gabribu.spitify.widget.wave.WaveWidgetNavigation.requests.collect { requestId ->
-            if (requestId <= 0L) return@collect
-            val hasTrack = viewModel.player.state.value.current != null ||
-                withTimeoutOrNull(2_000L) {
-                    viewModel.player.state.first { it.current != null }
-                    true
-                } == true
-            if (hasTrack && com.gabribu.spitify.widget.wave.WaveWidgetNavigation.consume(requestId)) {
-                currentTab = FullPlayerTab.NOW_PLAYING
-                expandPlayer()
-            }
-        }
-    }
     val miniPlayerInUse = state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer
     val miniPlayerVisible = miniPlayerInUse && !expanded
 
