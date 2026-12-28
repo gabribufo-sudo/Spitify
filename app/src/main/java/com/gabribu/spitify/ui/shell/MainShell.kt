@@ -98,6 +98,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1307,6 +1308,7 @@ private fun UpdateAvailableDialog(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
@@ -1367,6 +1369,7 @@ private fun JoinSupportDialog(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
