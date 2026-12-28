@@ -112,7 +112,59 @@
   });
 
   // ============================================================
+  // GITHUB RELEASES SYNC
+  // ============================================================
+  async function syncLatestRelease() {
+    try {
+      const res = await fetch(RELEASE_API, {
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) return;
+
+      const data = await res.json();
+      const tag = String(data.tag_name || `v${DEFAULT_VERSION}`);
+      const cleanVersion = tag.replace(/^v/i, "");
+      const assets = Array.isArray(data.assets) ? data.assets : [];
+
+      const badgeText = document.querySelector("#release-badge span:last-child");
+      if (badgeText) badgeText.textContent = `v${cleanVersion} • Ultima Release Ufficiale`;
+
+      const apkAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-universal.apk"));
+      const zipAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-windows-x64-portable.zip"));
+      const exeAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-windows-x64-setup.exe"));
+      const shaAsset = assets.find((a) => String(a.name || "") === "SHA256SUMS.txt");
+      const appImageAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-linux-x86_64.appimage"));
+      const debAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-linux-x86_64.deb"));
+      const dmgAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-macos-universal.dmg"));
+      const iosAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-ios-ipados.zip"));
+
+      const updateBtn = (id, asset) => {
+        const btn = document.getElementById(id);
+        if (asset && btn) {
+          btn.setAttribute("href", asset.browser_download_url);
+        }
+      };
+
+      updateBtn("btn-download-android", apkAsset);
+      updateBtn("btn-download-windows-portable", zipAsset);
+      updateBtn("btn-download-windows-installer", exeAsset);
+      updateBtn("btn-download-linux-appimage", appImageAsset);
+      updateBtn("btn-download-linux-deb", debAsset);
+      updateBtn("btn-download-apple-mac", dmgAsset);
+      updateBtn("btn-download-apple-ios", iosAsset);
+
+      const shaLink = document.getElementById("sha-link");
+      if (shaAsset && shaLink) {
+        shaLink.setAttribute("href", shaAsset.browser_download_url);
+      }
+    } catch (err) {
+      console.debug("Release sync fallback:", err);
+    }
+  }
+
+  // ============================================================
   // INIT
   // ============================================================
   createParticles();
+  syncLatestRelease();
 })();
