@@ -1231,47 +1231,6 @@ fun SettingsScreen(
                                                     valueRange = 0f..1f,
                                                 )
                                             }
-                                            if (desktopState.queue.isNotEmpty()) {
-                                                HorizontalDivider()
-                                                Text(
-                                                    "Coda PC (${desktopState.queue.size})",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                )
-                                                desktopState.queue.take(12).forEachIndexed { idx, qItem ->
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clip(RoundedCornerShape(10.dp))
-                                                            .clickable { desktopClient.playQueueIndex(idx) }
-                                                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                    ) {
-                                                        Text(
-                                                            "${idx + 1}.",
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                            modifier = Modifier.width(24.dp),
-                                                        )
-                                                        Column(Modifier.weight(1f)) {
-                                                            Text(
-                                                                qItem.title,
-                                                                style = MaterialTheme.typography.bodyMedium,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                            )
-                                                            if (qItem.artist.isNotBlank()) {
-                                                                Text(
-                                                                    qItem.artist,
-                                                                    style = MaterialTheme.typography.bodySmall,
-                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                    maxLines = 1,
-                                                                    overflow = TextOverflow.Ellipsis,
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
                                         } else {
                                             Text(
                                                 "Apri Spitify Desktop su Windows o Linux → Controllo Remoto / Dispositivi, poi scansiona il QR Code, cerca il PC o incolla il link.",

@@ -122,7 +122,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.9.5;
+				MARKETING_VERSION = 5.9.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gabribu.spitify;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -156,7 +156,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.9.5;
+				MARKETING_VERSION = 5.9.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gabribu.spitify;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

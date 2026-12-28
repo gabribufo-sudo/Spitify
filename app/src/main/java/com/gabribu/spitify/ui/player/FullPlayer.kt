@@ -2263,6 +2263,14 @@ internal fun FullPlayer(
                 showSignalPath = false
                 onOpenDesktopRemote()
             },
+            onSelectPhone = {
+                desktopRemoteClient?.pause()
+                player.resume()
+            },
+            onSelectComputer = {
+                player.pause()
+                desktopRemoteClient?.toggle()
+            },
         )
     }
     if (showAudioControls) {

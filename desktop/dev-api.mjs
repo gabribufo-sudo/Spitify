@@ -284,7 +284,7 @@ async function fetchLyrics(title, artist) {
     u.searchParams.set("track_name", t);
     u.searchParams.set("artist_name", a);
     const resp = await fetch(u, {
-      headers: { "User-Agent": "SpitifyDesktop/5.9.5" },
+      headers: { "User-Agent": "SpitifyDesktop/5.9.6" },
       signal: AbortSignal.timeout(5000),
     });
     if (resp.ok) {
@@ -296,7 +296,7 @@ async function fetchLyrics(title, artist) {
     const su = new URL("https://lrclib.net/api/search");
     su.searchParams.set("q", `${t} ${a}`.trim());
     const sresp = await fetch(su, {
-      headers: { "User-Agent": "SpitifyDesktop/5.9.5" },
+      headers: { "User-Agent": "SpitifyDesktop/5.9.6" },
       signal: AbortSignal.timeout(5000),
     });
     if (sresp.ok) {

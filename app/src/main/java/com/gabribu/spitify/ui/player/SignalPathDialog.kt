@@ -85,6 +85,8 @@ fun SignalPathDialog(
     desktopRemoteState: com.gabribu.spitify.playback.remote.DesktopRemoteState? = null,
     onScanDevices: () -> Unit = {},
     onOpenDesktopRemote: () -> Unit = {},
+    onSelectPhone: () -> Unit = {},
+    onSelectComputer: () -> Unit = {},
 ) {
     androidx.compose.runtime.LaunchedEffect(desktopRemoteState != null) {
         if (desktopRemoteState != null && !desktopRemoteState.discovering) {
@@ -549,29 +551,46 @@ fun SignalPathDialog(
                 }
             }
 
-            // 2. Second Liquid Glass Card — Dispositivi Connessi -> opens Collegamento Desktop directly
-            if (desktopRemoteState?.connected == true) {
-                ConnectedDevicesLiquidCard(
-                    glass = glass,
-                    remoteState = desktopRemoteState,
-                    onOpenDesktopRemote = {
-                        onDismiss()
-                        onOpenDesktopRemote()
-                    },
-                )
-            }
+            // 2. Second Liquid Glass Card — Selettore Dispositivi Stile Spotify Connect
+            SpotifyConnectDeviceSelectorCard(
+                glass = glass,
+                remoteState = desktopRemoteState,
+                onSelectPhone = {
+                    onDismiss()
+                    onSelectPhone()
+                },
+                onSelectComputer = {
+                    onDismiss()
+                    onSelectComputer()
+                },
+                onOpenConnectDesktop = {
+                    onDismiss()
+                    onOpenDesktopRemote()
+                },
+            )
         }
     }
 }
 
 @Composable
-private fun ConnectedDevicesLiquidCard(
+private fun SpotifyConnectDeviceSelectorCard(
     glass: Boolean,
-    remoteState: com.gabribu.spitify.playback.remote.DesktopRemoteState,
-    onOpenDesktopRemote: () -> Unit,
+    remoteState: com.gabribu.spitify.playback.remote.DesktopRemoteState?,
+    onSelectPhone: () -> Unit,
+    onSelectComputer: () -> Unit,
+    onOpenConnectDesktop: () -> Unit,
 ) {
+    val isConnected = remoteState?.connected == true
+    val pcSubtitle = if (isConnected && remoteState != null) {
+        listOf(remoteState.title, remoteState.artist)
+            .filter { it.isNotBlank() }
+            .joinToString(" • ")
+            .ifBlank { "Computer" }
+    } else {
+        "Collegamento Desktop"
+    }
+
     Surface(
-        onClick = onOpenDesktopRemote,
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (glass) 0.88f else 1f),
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -597,19 +616,40 @@ private fun ConnectedDevicesLiquidCard(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val pcName = remoteState.deviceName.ifBlank { "Computer Windows / Mac" }
-            val pcTrack = listOf(remoteState.title, remoteState.artist)
-                .filter { it.isNotBlank() }
-                .joinToString(" • ")
-                .ifBlank { "Connesso via Wi-Fi / LAN" }
-            
-            DeviceRowItem(
-                icon = Icons.Rounded.Computer,
-                title = pcName,
-                subtitle = pcTrack,
-                active = true,
-                onClick = onOpenDesktopRemote,
+            Text(
+                text = "DISPOSITIVI DISPONIBILI",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
             )
+
+            // 1. Questo dispositivo - Telefono
+            DeviceRowItem(
+                icon = Icons.Rounded.Smartphone,
+                title = "Questo dispositivo",
+                subtitle = "Telefono",
+                active = !isConnected,
+                onClick = onSelectPhone,
+            )
+
+            // 2. Computer (Caso A: Dispositivo connesso - Computer / Caso B: Collega un dispositivo - Collegamento Desktop)
+            if (isConnected) {
+                DeviceRowItem(
+                    icon = Icons.Rounded.Computer,
+                    title = "Dispositivo connesso",
+                    subtitle = pcSubtitle,
+                    active = true,
+                    onClick = onSelectComputer,
+                )
+            } else {
+                DeviceRowItem(
+                    icon = androidx.compose.material.icons.Icons.Rounded.Devices,
+                    title = "Collega un dispositivo",
+                    subtitle = "Collegamento Desktop",
+                    active = false,
+                    onClick = onOpenConnectDesktop,
+                )
+            }
         }
     }
 }

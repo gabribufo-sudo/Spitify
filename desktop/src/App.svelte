@@ -581,7 +581,7 @@
   function exportBackupJson() {
     const payload = {
       app: "Spitify Desktop",
-      version: "5.9.5",
+      version: "5.9.6",
       exportedAt: new Date().toISOString(),
       prefs: loadJson(PREFS_KEY, {}),
       likedTracks,
@@ -1138,7 +1138,7 @@
     try { qrSvg = generateQrSvgPath(url, 2); } catch { qrSvg = null; }
   }
 
-  const CURRENT_APP_VERSION = "5.9.5";
+  const CURRENT_APP_VERSION = "5.9.6";
   let desktopUpdateAvailable = $state(false);
   let desktopUpdateVersion = $state("");
   let desktopUpdateUrl = $state("");
@@ -3603,7 +3603,7 @@
                 <div class="settings-icon-badge">ℹ</div>
                 <div style="flex: 1; min-width: 0;">
                   <div class="track-title">Informazioni e sistema</div>
-                  <div class="track-sub">Spitify Desktop v5.9.5 • Gabribu • Sito Web</div>
+                  <div class="track-sub">Spitify Desktop v5.9.6 • Gabribu • Sito Web</div>
                 </div>
                 <span style="color: var(--muted); font-size: 18px;">›</span>
               </button>
@@ -4509,7 +4509,7 @@
 
         {:else}
           <div class="glass-panel" style="padding: 26px;">
-            <p class="eyebrow">SPITIFY DESKTOP v5.9.5</p>
+            <p class="eyebrow">SPITIFY DESKTOP v5.9.6</p>
             <h3 style="margin: 4px 0 8px;">Sviluppato da Gabribu</h3>
             <p style="color: var(--muted); margin: 0 0 18px; line-height: 1.55;">
               {t("about_desc")}

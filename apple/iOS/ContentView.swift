@@ -102,7 +102,7 @@ struct ContentView: View {
             guard let data = data,
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let remoteVersion = json["version"] as? String else { return }
-            let currentVersion = "5.9.5"
+            let currentVersion = "5.9.6"
             if isNewerVersion(remoteVersion, currentVersion) {
                 DispatchQueue.main.async {
                     showUpdateAlert = true

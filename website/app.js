@@ -1,5 +1,5 @@
 (() => {
-  const DEFAULT_VERSION = "5.9.5";
+  const DEFAULT_VERSION = "5.9.6";
 
   // ============================================================
   // PARTICLES BACKGROUND
