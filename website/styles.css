@@ -288,12 +288,8 @@ button {
   max-width: 780px;
   margin: 0 auto 36px;
   font-size: 17px;
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-
-.hero-lead strong {
   color: var(--text-high);
+  line-height: 1.6;
 }
 
 /* PLATFORM SELECTOR TABS */
