@@ -1,16 +1,23 @@
-# Spitify Apple Module (iOS, iPadOS, macOS)
+# Spitify Apple Ecosystem (`apple/`)
 
-This module contains the Apple ecosystem alignment for Spitify.
+Allineamento completo al 100% per l'ecosistema Apple (iOS, iPadOS, macOS) con estetica **3D Ultra-Liquid Glass** e parità di funzionalità rispetto ad `app/` (Android) e `desktop/` (Windows/Linux).
 
-## iPhone & iPad (Spitify iOS / iPadOS)
-- **Struttura identica all'app Android**:
-  - **Home**: `Tutti | Musica | Podcast | Amici | Wrapped`
-  - **Wrapped Party**: con medaglie appese al nastro viola-blu
-  - **Funzionalità**: Multi-Jam, Testi sincronizzati, Equalizzatore, Metronomo manuale fino a 800 BPM (*Minima, Semiminima, Croma, Semicroma*)
-  - **Sincronizzazione**: YouTube Music / Spotify / ListenBrainz con foto profilo reale e backup automatico
+## 1. iPhone e iPad (`apple/iOS/`) — Identica all'app Android Google Play
+- **Superfici 3D Ultra-Liquid Glass**: Vetrini traslucidi scuri con rifrazione, bagliore caldi rosso/salmone e bordo speculare 1dp.
+- **Home Navigation**: `Tutti | Musica | Podcast | Amici | Wrapped`
+- **Wrapped Party**: Medaglie sul nastro viola-blu e classifica ascolti amici.
+- **Multi-Jam**: Stanze d'ascolto condivise in tempo reale tra iPhone, iPad, Android, Mac e Windows.
+- **Testi Sincronizzati**: Centrati riga-per-riga con scorrimento fluido in tempo reale.
+- **Equalizzatore 15 Bande & AutoEQ**: Regolazione fine di guadagno, profili cuffie e normalizzazione.
+- **Metronomo Manuale di Precisione**: Fino a **800 BPM** con suddivisioni `1/4, 1/8, 3/8, 1/16`.
+- **Account & Backup**: Supporto YouTube Music, Spotify e ListenBrainz con foto profilo reale e backup automatico.
+- **Controllo Remoto Bidirezionale**: Connessione Wi-Fi bidirezionale tra iPhone/iPad ↔ Mac e Windows.
+- **Pacchetto Scaricabile**: `Spitify-v5.7.5-ios-ipados.zip`
 
-## Mac (Spitify macOS)
-- **Interfaccia identica a Desktop Widescreen**
-- **Controllo Remoto**: Controllo bidirezionale nella rete Wi-Fi locale tra Telefono Android ↔ Mac e iPhone/iPad ↔ Windows/Mac.
+## 2. Mac (`apple/macOS/`) — Identica alla versione Desktop Windows/Linux
+- **Widescreen 3D Liquid Glass UI**: Interfaccia Desktop avanzata basata sul motore Widescreen Spitify.
+- **Controllo Remoto Bidirezionale Wi-Fi**: Connessione diretta tra Telefono Android ↔ Mac e iPhone/iPad ↔ Mac/Windows.
+- **Pacchetto Scaricabile**: `Spitify-v5.7.5-macos-universal.dmg`
 
-Pronto per l'apertura e la compilazione in Xcode.
+---
+Tutti i pacchetti Apple sono generati e disponibili per il download diretto dal sito web ufficiale `spitify-website.vercel.app` e GitHub Releases.

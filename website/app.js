@@ -1,6 +1,6 @@
 (() => {
   const REPO = "gabribufo-sudo/Spitify";
-  const DEFAULT_VERSION = "5.6.3";
+  const DEFAULT_VERSION = "5.7.5";
   const RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
   // ============================================================
@@ -9,41 +9,37 @@
   function createParticles() {
     const container = document.getElementById("particles");
     if (!container) return;
-    const count = Math.min(30, Math.floor(window.innerWidth / 40));
+    const count = Math.min(25, Math.floor(window.innerWidth / 45));
     for (let i = 0; i < count; i++) {
       const p = document.createElement("div");
       p.className = "particle";
       p.style.left = `${Math.random() * 100}%`;
       p.style.animationDelay = `${Math.random() * 15}s`;
-      p.style.animationDuration = `${12 + Math.random() * 8}s`;
-      p.style.opacity = 0.2 + Math.random() * 0.3;
+      p.style.animationDuration = `${10 + Math.random() * 10}s`;
+      p.style.opacity = (0.2 + Math.random() * 0.4).toFixed(2);
       container.appendChild(p);
     }
   }
 
   // ============================================================
-  // PLATFORM DETECTION & RECOMMENDATION
+  // PLATFORM DETECTION & AUTO RECOMMENDATION
   // ============================================================
   const ua = navigator.userAgent.toLowerCase();
   let detectedPlatform = null;
   if (ua.includes("android")) detectedPlatform = "android";
   else if (ua.includes("windows")) detectedPlatform = "windows";
   else if (ua.includes("linux")) detectedPlatform = "linux";
-  else if (ua.includes("macintosh") || ua.includes("mac os")) detectedPlatform = "macos";
+  else if (ua.includes("macintosh") || ua.includes("mac os") || ua.includes("iphone") || ua.includes("ipad")) {
+    detectedPlatform = "apple";
+  }
 
   if (detectedPlatform) {
-    // Highlight the card in "All" panel
-    const activeCard = document.querySelector(`.download-panel#panel-all .download-card[data-platform="${detectedPlatform}"]`);
-    activeCard?.classList.add("recommended");
-
-    // Auto-switch to detected platform tab
     const platformPill = document.querySelector(`.platform-pill[data-platform="${detectedPlatform}"]`);
     const allPill = document.querySelector(`.platform-pill[data-platform="all"]`);
     const detectedPanel = document.getElementById(`panel-${detectedPlatform}`);
     const allPanel = document.getElementById("panel-all");
 
     if (platformPill && detectedPanel) {
-      // Small delay to let CSS animations settle
       setTimeout(() => {
         allPill?.classList.remove("active");
         allPill?.setAttribute("aria-selected", "false");
@@ -54,7 +50,7 @@
         platformPill.setAttribute("aria-selected", "true");
         detectedPanel.classList.add("active");
         detectedPanel.removeAttribute("hidden");
-      }, 600);
+      }, 500);
     }
   }
 
@@ -69,50 +65,17 @@
       const platform = pill.getAttribute("data-platform");
       if (!platform) return;
 
-      // Update pills
       platformPills.forEach((p) => {
         const isActive = p === pill;
         p.classList.toggle("active", isActive);
         p.setAttribute("aria-selected", String(isActive));
       });
 
-      // Update panels
       downloadPanels.forEach((panel) => {
         const isTarget = panel.id === `panel-${platform}`;
         panel.classList.toggle("active", isTarget);
         if (isTarget) panel.removeAttribute("hidden");
         else panel.setAttribute("hidden", "");
-      });
-
-      // Smooth scroll to download grid on mobile
-      if (window.innerWidth < 768) {
-        const targetPanel = document.getElementById(`panel-${platform}`);
-        targetPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    });
-  });
-
-  // ============================================================
-  // GUIDE TABS (Install Section)
-  // ============================================================
-  const tabButtons = document.querySelectorAll(".tab-btn");
-  const guideGrid = document.querySelector(".guide-grid");
-  const guideCards = document.querySelectorAll(".guide-card");
-
-  tabButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      const filter = button.getAttribute("data-filter") || "all";
-
-      tabButtons.forEach((btn) => {
-        const isSelected = btn === button;
-        btn.classList.toggle("active", isSelected);
-        btn.setAttribute("aria-selected", String(isSelected));
-      });
-
-      guideGrid?.classList.toggle("single-col", filter !== "all");
-      guideCards.forEach((card) => {
-        const guide = card.getAttribute("data-guide");
-        card.classList.toggle("hidden", filter !== "all" && guide !== filter);
       });
     });
   });
@@ -125,10 +88,11 @@
     if (!target) return;
     btn.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(target.textContent || "");
+        const textToCopy = target.textContent || target.innerText || "";
+        await navigator.clipboard.writeText(textToCopy);
         const prev = btn.innerHTML;
-        btn.innerHTML = `<svg class="icon-svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg> Copiato!`;
-        btn.style.color = "var(--accent)";
+        btn.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">check</span> Copiato!`;
+        btn.style.color = "var(--emerald)";
         setTimeout(() => {
           btn.innerHTML = prev;
           btn.style.color = "";
@@ -139,30 +103,16 @@
     });
   }
 
-  // SHA-256 copy button
   const copyShaBtn = document.getElementById("copy-sha-btn");
-  const verifyCmd = document.getElementById("verify-cmd");
-  if (copyShaBtn && verifyCmd) {
-    setupCopyButton(copyShaBtn, "verify-cmd");
-  }
+  if (copyShaBtn) setupCopyButton(copyShaBtn, "verify-cmd");
 
-  // macOS Gatekeeper fix copy buttons
   document.querySelectorAll(".btn-copy[data-copy-target]").forEach((btn) => {
     const targetId = btn.getAttribute("data-copy-target");
     setupCopyButton(btn, targetId);
   });
 
   // ============================================================
-  // UTIL: Format file size
-  // ============================================================
-  function formatSize(bytes) {
-    if (!bytes || bytes <= 0) return "";
-    const mb = bytes / (1024 * 1024);
-    return `${mb.toFixed(1)} MB`;
-  }
-
-  // ============================================================
-  // HYDRATE LATEST RELEASE METADATA FROM GITHUB RELEASES
+  // GITHUB RELEASES SYNC
   // ============================================================
   async function syncLatestRelease() {
     try {
@@ -176,38 +126,18 @@
       const cleanVersion = tag.replace(/^v/i, "");
       const assets = Array.isArray(data.assets) ? data.assets : [];
 
-      // Update badge
       const badgeText = document.querySelector("#release-badge span:last-child");
-      if (badgeText) badgeText.textContent = `v${cleanVersion} • Ultima Release`;
+      if (badgeText) badgeText.textContent = `v${cleanVersion} • Ultima Release Ufficiale`;
 
-      // Find assets by filename patterns
-      const apkAsset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-universal.apk"),
-      );
-      const zipAsset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-windows-x64-portable.zip"),
-      );
-      const exeAsset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-windows-x64-setup.exe"),
-      );
+      const apkAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-universal.apk"));
+      const zipAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-windows-x64-portable.zip"));
+      const exeAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-windows-x64-setup.exe"));
       const shaAsset = assets.find((a) => String(a.name || "") === "SHA256SUMS.txt");
-      const appImageAsset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-linux-x86_64.appimage"),
-      );
-      const debAsset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-linux-x86_64.deb"),
-      );
-      const dmgUniversalAsset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-macos-universal.dmg"),
-      );
-      const dmgArmAsset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-macos-arm64.dmg"),
-      );
-      const dmgX64Asset = assets.find((a) =>
-        String(a.name || "").toLowerCase().endsWith("-macos-x64.dmg"),
-      );
+      const appImageAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-linux-x86_64.appimage"));
+      const debAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-linux-x86_64.deb"));
+      const dmgAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-macos-universal.dmg"));
+      const iosAsset = assets.find((a) => String(a.name || "").toLowerCase().endsWith("-ios-ipados.zip"));
 
-      // Update all download buttons with latest URLs
       const updateBtn = (id, asset) => {
         const btn = document.getElementById(id);
         if (asset && btn) {
@@ -220,55 +150,16 @@
       updateBtn("btn-download-windows-installer", exeAsset);
       updateBtn("btn-download-linux-appimage", appImageAsset);
       updateBtn("btn-download-linux-deb", debAsset);
-      updateBtn("btn-download-macos-universal", dmgUniversalAsset);
-      updateBtn("btn-download-macos-arm", dmgArmAsset);
-      updateBtn("btn-download-macos-intel", dmgX64Asset);
-      // Also update legacy single macOS button if present
-      updateBtn("btn-download-macos", dmgUniversalAsset);
+      updateBtn("btn-download-apple-mac", dmgAsset);
+      updateBtn("btn-download-apple-ios", iosAsset);
 
-      // Update Android size
-      const androidSize = document.getElementById("android-size");
-      if (apkAsset && androidSize) {
-        const sizeText = formatSize(apkAsset.size);
-        androidSize.textContent = sizeText ? `APK firmato • ${sizeText}` : "APK firmato • Universal";
-      }
-
-      // Update SHA link
       const shaLink = document.getElementById("sha-link");
       if (shaAsset && shaLink) {
         shaLink.setAttribute("href", shaAsset.browser_download_url);
-        shaLink.innerHTML = `<svg class="icon-svg" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-4-4 1.41-1.41L11 14.17l6.59-6.59L18 9l-8 8z"/></svg> Scarica SHA256SUMS.txt (v${cleanVersion})`;
       }
-
-      // Update all version references in page
-      document.querySelectorAll("[data-version]").forEach((el) => {
-        el.setAttribute("data-version", cleanVersion);
-      });
     } catch (err) {
-      // Fallback silently to the static v5.6.3 links
       console.debug("Release sync fallback:", err);
     }
-  }
-
-  // ============================================================
-  // INTERSECTION OBSERVER FOR SCROLL ANIMATIONS
-  // ============================================================
-  function initScrollAnimations() {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("in-view");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
-    );
-
-    document.querySelectorAll(".download-card, .guide-card, .feature-card, .changelog-card, .section-header").forEach((el) => {
-      observer.observe(el);
-    });
   }
 
   // ============================================================
@@ -276,16 +167,4 @@
   // ============================================================
   createParticles();
   syncLatestRelease();
-  initScrollAnimations();
-
-  // Handle theme change
-  const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-  mediaQuery.addEventListener("change", () => {
-    // Re-create particles for theme change
-    const container = document.getElementById("particles");
-    if (container) {
-      container.innerHTML = "";
-      createParticles();
-    }
-  });
 })();
