@@ -1,4 +1,4 @@
-﻿package com.gabribu.spitify.ui.auth
+package com.gabribu.spitify.ui.auth
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -79,7 +79,7 @@ import androidx.compose.runtime.derivedStateOf
 import kotlin.math.abs
 
 /**
- * Spitify Login Screen — Original structure restored with Crimson/Ruby red palette.
+ * Spitify Login Screen � Original structure restored with Crimson/Ruby red palette.
  *
  * Classic login layout:
  *  - Deep crimson gradient background
@@ -104,13 +104,13 @@ fun LoginScreen(
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
 
-    // ── Crimson Liquid Glass backdrop source ──
+    // -- Crimson Liquid Glass backdrop source --
     val redGlassBackdrop = rememberLayerBackdrop {
         drawCrimsonBackground()
         drawContent()
     }
 
-    // ── Simple entrance animations ──
+    // -- Simple entrance animations --
     val logoScale by animateFloatAsState(
         targetValue = 1f,
         animationSpec = spring(dampingRatio = 0.8f, stiffness = 200f),
@@ -137,7 +137,7 @@ fun LoginScreen(
         }
     }
 
-    // ── Error handling ──
+    // -- Error handling --
     var restoreReadError by remember {
         mutableStateOf(
             if (com.gabribu.spitify.di.DataStoreModule.consumePrefsReset()) context.getString(R.string.login_prefs_reset) else null,
@@ -180,7 +180,7 @@ fun LoginScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        // ── Spitify Logo with Crimson Glow ──
+                        // -- Spitify Logo with Crimson Glow --
                         Box(
                             modifier = Modifier
                                 .graphicsLayer {
@@ -228,7 +228,7 @@ fun LoginScreen(
                             }
                         }
 
-                        // ── App Title ──
+                        // -- App Title --
                         androidx.compose.material3.Text(
                             text = stringResource(R.string.set_about_title),
                             style = MaterialTheme.typography.displaySmall,
@@ -242,7 +242,7 @@ fun LoginScreen(
                                 .padding(bottom = 4.dp),
                         )
 
-                        // ── Tagline ──
+                        // -- Tagline --
                         androidx.compose.material3.Text(
                             text = stringResource(R.string.login_tagline),
                             style = MaterialTheme.typography.bodyLarge,
@@ -257,8 +257,8 @@ fun LoginScreen(
                                 .padding(bottom = 32.dp),
                         )
 
-                        // ── Primary Button: Login with YouTube Music ──
-                        CrimsonLiquidGlassButton(
+                        // -- Primary Button: Login with YouTube Music --
+                        LiquidGlassLoginButton(
                             onClick = onLoginWithYouTube,
                             enabled = !isBusy,
                             modifier = Modifier
@@ -276,8 +276,8 @@ fun LoginScreen(
                             isPrimary = true,
                         )
 
-                        // ── Secondary Button: Continue as Guest ──
-                        CrimsonLiquidGlassButton(
+                        // -- Secondary Button: Continue as Guest --
+                        LiquidGlassLoginButton(
                             onClick = onContinueAsGuest,
                             enabled = !isBusy,
                             modifier = Modifier
@@ -295,7 +295,7 @@ fun LoginScreen(
                             isPrimary = false,
                         )
 
-                        // ── Guest description ──
+                        // -- Guest description --
                         androidx.compose.material3.Text(
                             text = stringResource(R.string.login_guest_desc),
                             style = MaterialTheme.typography.bodySmall,
@@ -307,9 +307,9 @@ fun LoginScreen(
                                 .padding(bottom = 16.dp),
                         )
 
-                        // ── Restore Backup Button ──
+                        // -- Restore Backup Button --
                         if (onRestoreBackupAndSignIn != null) {
-                            CrimsonLiquidGlassButton(
+                            LiquidGlassLoginButton(
                                 onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                                 enabled = !isBusy,
                                 modifier = Modifier
@@ -329,7 +329,7 @@ fun LoginScreen(
                             )
                         }
 
-                        // ── Downloads link ──
+                        // -- Downloads link --
                         if (onOpenDownloads != null) {
                             androidx.compose.material3.TextButton(
                                 onClick = onOpenDownloads,
@@ -348,7 +348,7 @@ fun LoginScreen(
                             }
                         }
 
-                        // ── Error display ──
+                        // -- Error display --
                         val visibleError = errorMessage ?: restoreReadError
                         if (visibleError != null) {
                             androidx.compose.material3.Text(
@@ -381,14 +381,13 @@ fun LoginScreen(
 }
 
 /**
- * Custom button with Crimson Liquid Glass aesthetic.
- * - Primary: Filled crimson with luminous red-white border
- * - Secondary: Outlined with red-white border and frosted glass fill
- * - Tonal: Subtle filled variant for tertiary actions
+ * Custom button with flat, rounded pill aesthetic.
+ * - Primary: Solid filled crimson without white borders.
+ * - Secondary/Tonal: Dark surface without shiny borders.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CrimsonLiquidGlassButton(
+fun LiquidGlassLoginButton(
     onClick: () -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
@@ -397,27 +396,6 @@ fun CrimsonLiquidGlassButton(
     isPrimary: Boolean = true,
     isTonal: Boolean = false,
 ) {
-    val isDark = LocalIsDarkTheme.current
-    val backdrop = LocalLiquidGlassBackdrop.current
-
-    // Glass surface for the button
-    val glassSurface = if (backdrop != null && com.gabribu.spitify.ui.theme.isLiquidGlassBackdropSupported()) {
-        Modifier
-            .drawInteractiveGlass(
-                isDark = isDark,
-                backdrop = backdrop,
-                luminanceAnimation = if (isPrimary) 0.8f else 0.4f,
-                shape = RoundedCornerShape(16.dp),
-                interaction = null,
-                highlight = Highlight(width = 1.5.dp),
-                blurScale = if (isPrimary) 0.85f else 1.1f,
-                minScrim = if (isPrimary) 0.25f else 0.15f,
-                maxScrim = if (isPrimary) 0.55f else 0.35f,
-            )
-    } else {
-        Modifier
-    }
-
     val buttonColors = if (isPrimary) {
         ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.45f),
@@ -429,33 +407,18 @@ fun CrimsonLiquidGlassButton(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         )
     } else {
-        ButtonDefaults.outlinedButtonColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = if (enabled) 0.1f else 0.05f),
-            contentColor = MaterialTheme.colorScheme.primary,
+        ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (enabled) 0.6f else 0.3f),
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-
-    // Custom border for outlined variant
-    val border = if (!isPrimary && !isTonal) {
-        androidx.compose.foundation.BorderStroke(
-            width = 1.5.dp,
-            brush = Brush.horizontalGradient(
-                colors = listOf(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                    Color.White.copy(alpha = 0.4f),
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                ),
-            ),
-        )
-    } else null
 
     Button(
         onClick = onClick,
         enabled = enabled,
         colors = buttonColors,
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier.then(glassSurface),
-        border = border,
+        shape = androidx.compose.foundation.shape.CircleShape,
+        modifier = modifier,
     ) {
         androidx.compose.foundation.layout.Row(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -476,6 +439,8 @@ fun CrimsonLiquidGlassButton(
         }
     }
 }
+
+
 
 /**
  * Draws the deep crimson background with subtle radial red glows.
@@ -555,5 +520,6 @@ fun ContentDrawScope.drawCrimsonBackground() {
         ),
     )
 }
+
 
 

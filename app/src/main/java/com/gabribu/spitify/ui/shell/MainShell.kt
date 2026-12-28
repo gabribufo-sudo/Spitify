@@ -98,6 +98,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -196,6 +200,44 @@ class MainShellViewModel @Inject constructor(
     val spotifyConnected = spotifyPreferences.isConnected
     val listenBrainzAccount = extraScrobblerPreferences.account(com.gabribu.spitify.data.scrobbler.ExtraService.LISTENBRAINZ)
     val unifiedBackupStatus = unifiedAccountBackupManager.status
+
+    private val _hasUpdate = MutableStateFlow(false)
+    val hasUpdate: StateFlow<Boolean> = _hasUpdate
+    private val _latestVersion = MutableStateFlow("")
+    val latestVersion: StateFlow<String> = _latestVersion
+    private val _releaseNotes = MutableStateFlow("")
+    val releaseNotes: StateFlow<String> = _releaseNotes
+
+    init {
+        checkForUpdates()
+    }
+
+    private fun checkForUpdates() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val url = java.net.URL("https://api.github.com/repos/gabribufo-sudo/Spitify/releases/latest")
+                val connection = url.openConnection() as java.net.HttpURLConnection
+                connection.requestMethod = "GET"
+                connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+                if (connection.responseCode == 200) {
+                    val response = connection.inputStream.bufferedReader().readText()
+                    val json = org.json.JSONObject(response)
+                    val tagName = json.optString("tag_name", "")
+                    val body = json.optString("body", "Nessuna nota di rilascio.")
+                    val cleanVersion = tagName.removePrefix("v")
+                    
+                    val currentVersion = com.gabribu.spitify.BuildConfig.VERSION_NAME
+                    if (cleanVersion.isNotEmpty() && cleanVersion != currentVersion && !currentVersion.endsWith("DEBUG")) {
+                        _latestVersion.value = cleanVersion
+                        _releaseNotes.value = body
+                        _hasUpdate.value = true
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
 
     fun setSuppressYouTubeLoginPrompt(suppress: Boolean) {
         viewModelScope.launch {
@@ -356,8 +398,22 @@ fun MainShell(
         )
     }
 
+    val hasUpdate by mainShellViewModel.hasUpdate.collectAsStateWithLifecycle()
+    val latestVersion by mainShellViewModel.latestVersion.collectAsStateWithLifecycle()
+    val releaseNotes by mainShellViewModel.releaseNotes.collectAsStateWithLifecycle()
+    var updateDismissedThisSession by rememberSaveable { mutableStateOf(false) }
+
+    if (hasUpdate && !updateDismissedThisSession && !shouldShowJoinSupport) {
+        UpdateAvailableDialog(
+            version = latestVersion,
+            releaseNotes = releaseNotes,
+            onDismiss = { updateDismissedThisSession = true }
+        )
+    }
+
     val shouldShowLoginPrompt = currentSettings != null &&
         !shouldShowJoinSupport &&
+        !hasUpdate &&
         !ytConnection.isConnected &&
         currentSettings.enabledHttpAddons.isEmpty() &&
         !currentSettings.suppressYouTubeLoginPrompt &&
@@ -1243,7 +1299,9 @@ private fun MainTab.icon(selected: Boolean = true): ImageVector = when (this) {
 }
 
 @Composable
-private fun JoinSupportDialog(
+private fun UpdateAvailableDialog(
+    version: String,
+    releaseNotes: String,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1257,128 +1315,106 @@ private fun JoinSupportDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Headphones,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = "Unisciti alla Community",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = "Sviluppato da Gabribu",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(28.dp),
-                ) {
+                Text(
+                    text = "Nuova versione disponibile ($version)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Chiudi",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
         },
         text = {
             Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // Parse and display release notes nicely.
+                androidx.compose.foundation.rememberScrollState().let { scrollState ->
+                    Text(
+                        text = releaseNotes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.verticalScroll(scrollState)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    openOfficialUrl(context, "https://play.google.com/store/apps/details?id=com.gabribu.spitify")
+                    onDismiss()
+                },
+                shape = CircleShape,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Vai al Play Store", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            }
+        },
+    )
+}
+
+@Composable
+private fun JoinSupportDialog(
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = {
+            Text(
+                text = "Unisciti alla community di Spitify",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = "Ricevi assistenza, scopri le nuove versioni e rimani aggiornato sulla community ufficiale Spitify.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(Modifier.height(2.dp))
-
-                // Official Spitify website
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            openOfficialUrl(context, "https://spitify-website.vercel.app/")
-                            onDismiss()
-                        },
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Row(
+                @Composable
+                fun CommunityButton(title: String, url: String) {
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .clip(CircleShape)
+                            .clickable {
+                                openOfficialUrl(context, url)
+                                onDismiss()
+                            },
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
+                        shape = CircleShape,
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(36.dp),
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Language,
-                                    contentDescription = "Sito Web",
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
+                            Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Sito Web",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "spitify-website.vercel.app",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(13.dp),
-                        )
                     }
                 }
-
+                
+                CommunityButton("Sito Web Ufficiale", "https://spitify-website.vercel.app/")
+                CommunityButton("Canale Telegram", "https://t.me/spitify")
+                CommunityButton("Server Discord", "https://discord.gg/spitify")
             }
         },
         confirmButton = {
             FilledTonalButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(14.dp),
+                shape = CircleShape,
             ) {
                 Text(
-                    text = "Chiudi",
+                    text = "Ok, grazie",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
