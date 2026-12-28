@@ -28,14 +28,14 @@
       "name": "Download Android",
       "short_name": "Android",
       "description": "Scarica Spitify per Android",
-      "url": "https://github.com/gabribufo-sudo/Spitify/releases/latest",
+      "url": "/#download",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
     },
     {
       "name": "Download Desktop",
       "short_name": "Desktop",
       "description": "Scarica Spitify per Windows, Linux, macOS",
-      "url": "https://github.com/gabribufo-sudo/Spitify/releases/latest",
+      "url": "/#download",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
     }
   ]
