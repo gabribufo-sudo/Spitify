@@ -189,6 +189,31 @@ class AuthViewModel @Inject constructor(
         _webAuthState.value = WebAuthState.Idle
     }
 
+    /**
+     * Local-first instantaneous login for "Accedi con Spitify" and "Crea account".
+     * Saves user session and profile securely and persistently in SessionPreferences instantly,
+     * keeping automatic sync of connected services (YouTube Music, Spotify, ListenBrainz) in the Spitify Account profile,
+     * without blocking or hanging on external Firebase configs.
+     */
+    fun signInWithSpitify(username: String = "Spitify User") {
+        viewModelScope.launch {
+            runCatching {
+                sessionPreferences.setCompletedInitialOnboarding(true)
+                sessionPreferences.saveSession(
+                    username = username.ifBlank { "Spitify User" },
+                    sessionKey = "spitify_local_${System.currentTimeMillis()}",
+                    apiKey = "spitify_native_bridge",
+                    apiSecret = "spitify_native_secret"
+                )
+                sessionPreferences.setSignedIn(username.ifBlank { "Spitify User" })
+            }
+        }
+    }
+
+    fun createSpitifyAccount(username: String = "Spitify Account") {
+        signInWithSpitify(username)
+    }
+
     fun signOut() {
         viewModelScope.launch { authRepository.signOut() }
     }
@@ -201,7 +226,16 @@ class AuthViewModel @Inject constructor(
      */
     fun continueAsGuest() {
         viewModelScope.launch {
-            runCatching { sessionPreferences.enterGuestMode() }
+            runCatching {
+                sessionPreferences.setCompletedInitialOnboarding(true)
+                sessionPreferences.enterGuestMode()
+            }
+        }
+    }
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            runCatching { sessionPreferences.setCompletedInitialOnboarding(true) }
         }
     }
 

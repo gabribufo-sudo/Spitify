@@ -32,8 +32,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:includeFontPadding="false"
-                android:text="In riproduzione"
-                android:textColor="#FFD97706"
+                android:text="Spitify • Recenti"
+                android:textColor="#FFFA586A"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -48,7 +48,7 @@
             android:maxLines="1"
             android:text="Nessun brano in riproduzione"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
@@ -59,12 +59,12 @@
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="Spitify Music"
+            android:text="Tocca per riprodurre"
             android:textColor="#CCFFFFFF"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Right: Recent Albums / Search -->
+    <!-- Right: 3 Rounded Cover Boxes of Recent Listens -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
@@ -76,17 +76,19 @@
             android:id="@+id/widget_lib_recent_1"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:contentDescription="@null"
+            android:background="@drawable/widget_circle"
+            android:contentDescription="Recente 1"
             android:scaleType="centerCrop"
-            android:src="@drawable/ic_launcher_logo_original" />
+            android:src="@drawable/widget_art_placeholder" />
 
         <ImageView
             android:id="@+id/widget_lib_recent_2"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginStart="6dp"
-            android:contentDescription="@null"
+            android:background="@drawable/widget_circle"
+            android:contentDescription="Recente 2"
             android:scaleType="centerCrop"
-            android:src="@drawable/ic_launcher_logo_liquid_glass" />
+            android:src="@drawable/widget_art_placeholder" />
     </LinearLayout>
 </LinearLayout>

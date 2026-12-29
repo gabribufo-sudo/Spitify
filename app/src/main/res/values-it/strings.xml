@@ -429,10 +429,10 @@
 
     <!-- Track details sheet -->
     <string name="details_play_track">Riproduci brano</string>
-    <string name="details_download">Scarica</string>
-    <string name="details_downloading">Download…</string>
-    <string name="details_downloaded">Scaricato</string>
-    <string name="details_not_downloaded">Non scaricato</string>
+    <string name="details_download">Salva offline</string>
+    <string name="details_downloading">Salvataggio offline…</string>
+    <string name="details_downloaded">Salvato offline</string>
+    <string name="details_not_downloaded">Non salvato offline</string>
     <string name="details_listening_stats">Statistiche di ascolto</string>
 
     <!-- Statistics screen -->
@@ -595,7 +595,7 @@
     <string name="pl_scrobble_auth_text">Per eliminare gli scrobble serve una chiave di sessione Last.fm, che questo metodo di accesso (chiave API + nome utente) non ottiene.</string>
     <string name="pl_scrobble_auth_ok">OK</string>
     <string name="pl_empty">Ancora nessuna playlist</string>
-    <string name="pl_download_all">Scarica tutti i brani</string>
+    <string name="pl_download_all">Salva offline tutti i brani</string>
     <string name="pl_make_local">Rendi disponibile offline</string>
     <string name="pl_change_cover">Cambia copertina</string>
     <string name="pl_export_title">Esporta playlist</string>

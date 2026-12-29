@@ -46,6 +46,10 @@ class QuickAccessWidgetReceiver : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_quick_access)
             views.setOnClickPendingIntent(R.id.widget_root, WidgetActions.openAppPending(context))
             views.setOnClickPendingIntent(
+                R.id.widget_quick_favorites,
+                navPending(context, REQ_FAVORITES, TARGET_FAVORITES),
+            )
+            views.setOnClickPendingIntent(
                 R.id.widget_quick_metronome,
                 navPending(context, REQ_METRONOME, TARGET_METRONOME),
             )

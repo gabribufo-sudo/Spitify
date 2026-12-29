@@ -86,7 +86,6 @@ class LaunchGateViewModel @Inject constructor(
     authRepository: com.gabribu.spitify.data.repository.AuthRepository,
     sessionPreferences: com.gabribu.spitify.data.local.SessionPreferences,
     ytAuthManager: com.gabribu.spitify.data.ytmusic.YtMusicAuthManager,
-    settingsPreferences: SettingsPreferences,
 ) : ViewModel() {
     sealed interface GateTarget {
         data object Loading : GateTarget
@@ -100,11 +99,11 @@ class LaunchGateViewModel @Inject constructor(
             sessionPreferences.session,
             sessionPreferences.guestMode,
             ytAuthManager.connection,
-            settingsPreferences.settings.map { it.enabledHttpAddons.isNotEmpty() }.distinctUntilChanged(),
-        ) { authState, session, guestMode, ytConnection, hasAddon ->
+            sessionPreferences.hasCompletedInitialOnboarding,
+        ) { authState, session, guestMode, ytConnection, hasCompletedOnboarding ->
             when {
                 !session.isLoaded || authState is AuthState.Unknown -> GateTarget.Loading
-                authState is AuthState.SignedIn || guestMode || ytConnection.isConnected || hasAddon -> GateTarget.MainShell
+                hasCompletedOnboarding || authState is AuthState.SignedIn || guestMode || ytConnection.isConnected -> GateTarget.MainShell
                 else -> GateTarget.Login
             }
         }.stateIn(
@@ -403,10 +402,14 @@ private fun RootNavHost(navController: NavHostController) {
                 onLoginWithYouTube = {
                     navController.navigate(Screen.YouTubeLogin.route)
                 },
+                onSignInWithSpitify = { username ->
+                    authViewModel.signInWithSpitify(username)
+                },
                 onContinueAsGuest = {
                     authViewModel.continueAsGuest()
                 },
                 onRestoreBackupAndSignIn = authViewModel::restoreBackupOnly,
+                onCompleteOnboarding = authViewModel::completeOnboarding,
                 onDismissError = authViewModel::dismissError,
                 errorMessage = restoreError,
                 isBusy = restoring,

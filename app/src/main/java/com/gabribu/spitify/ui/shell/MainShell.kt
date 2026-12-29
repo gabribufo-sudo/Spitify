@@ -403,9 +403,11 @@ fun MainShell(
         !joinSupportDismissedThisSession
 
     if (shouldShowJoinSupport) {
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            mainShellViewModel.setDismissedJoinSupportPrompt(true)
+        }
         JoinSupportDialog(
             onDismiss = {
-                mainShellViewModel.setDismissedJoinSupportPrompt(true)
                 joinSupportDismissedThisSession = true
             },
         )
@@ -1386,7 +1388,7 @@ private fun JoinSupportDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
-                text = "Unisciti alla community di Spitify",
+                text = "Unisciti alle community",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -1418,8 +1420,7 @@ private fun JoinSupportDialog(
                     }
                 }
                 
-                CommunityButton("Sito Web Ufficiale", "https://spitify-website.vercel.app/")
-                CommunityButton("Canale Telegram", "https://t.me/spitify")
+                CommunityButton("Canale Telegram", "https://t.me/spitify_official")
                 CommunityButton("Server Discord", "https://discord.gg/spitify")
             }
         },

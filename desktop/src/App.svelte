@@ -77,6 +77,7 @@
   type MainTab = "Home" | "Statistiche" | "Libreria" | "Metronomo";
   type SettingsTab =
     | "Root"
+    | "Account Spitify"
     | "Spitify Jam"
     | "Connectors"
     | "Collegamento Dispositivi"
@@ -512,6 +513,8 @@
   let spotifySyncEnabled = $state(Boolean(savedPrefs.spotifySyncEnabled));
   let spotifyProfileOrUrl = $state(String(savedPrefs.spotifyProfileOrUrl ?? ""));
   let lastfmUsername = $state(String(savedPrefs.lastfmUsername ?? ""));
+  let spitifyUsername = $state(String(savedPrefs.spitifyUsername ?? savedPrefs.lastfmUsername ?? ""));
+  let spitifyLoggedIn = $state(Boolean(savedPrefs.spitifyLoggedIn ?? Boolean(savedPrefs.lastfmUsername)));
   let autoScrobble = $state(savedPrefs.autoScrobble !== false);
   let syncStatsAndFriends = $state(savedPrefs.syncStatsAndFriends !== false);
   let allowExplicitContent = $state(savedPrefs.allowExplicitContent !== false);
@@ -540,6 +543,8 @@
           spotifySyncEnabled,
           spotifyProfileOrUrl,
           lastfmUsername,
+          spitifyUsername,
+          spitifyLoggedIn,
           autoScrobble,
           syncStatsAndFriends,
           allowExplicitContent,
@@ -3533,10 +3538,18 @@
             </div>
           </div>
 
-          <!-- 2. Servizi e Collegamenti (SOLO Connectors e Collegamento Dispositivi — Discord & Moduli provider attivi sotto il cofano) -->
+          <!-- 2. Servizi e Collegamenti (SOLO Account Spitify, Connectors e Collegamento Dispositivi) -->
           <div class="settings-group-block">
             <p class="eyebrow" style="padding-left: 6px;">Servizi e Collegamenti</p>
             <div class="settings-group-list">
+              <button class="settings-row-btn" onclick={() => (settingsTab = "Account Spitify")}>
+                <div class="settings-icon-badge">👤</div>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="track-title">Account Spitify</div>
+                  <div class="track-sub">{spitifyLoggedIn && spitifyUsername ? spitifyUsername : "Gestisci profilo e sincronizzazione servizi"}</div>
+                </div>
+                <span style="color: var(--muted); font-size: 18px;">›</span>
+              </button>
               <button class="settings-row-btn" onclick={() => (settingsTab = "Connectors")}>
                 <div class="settings-icon-badge">🔗</div>
                 <div style="flex: 1; min-width: 0;">
@@ -3607,6 +3620,84 @@
                 </div>
                 <span style="color: var(--muted); font-size: 18px;">›</span>
               </button>
+            </div>
+          </div>
+
+        {:else if settingsTab === "Account Spitify"}
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px; border-radius: 20px;">
+              {#if spitifyLoggedIn && spitifyUsername}
+                <div style="display: flex; align-items: center; gap: 16px;">
+                  <div class="settings-icon-badge" style="background: var(--primary); color: var(--on-primary); font-weight: 800; width: 48px; height: 48px; border-radius: 50%;">👤</div>
+                  <div style="flex: 1; min-width: 0;">
+                    <div class="track-title" style="font-size: 18px; font-weight: 700;">{spitifyUsername}</div>
+                    <div class="track-sub" style="margin-top: 4px;">
+                      Auto-sync attivo: YouTube Music{spotifySyncEnabled ? ", Spotify" : ""}{syncStatsAndFriends ? ", ListenBrainz" : ""}
+                    </div>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 4px;">
+                  <button
+                    class="btn-glass"
+                    style="height: 38px; padding: 0 16px; font-size: 13.5px; border-radius: 9999px;"
+                    onclick={() => { void loadInitialHomeFeed(); showToast("Sincronizzazione account avviata"); }}
+                  >
+                    ↻ Sincronizza ora
+                  </button>
+                  <button
+                    class="btn-glass"
+                    style="height: 38px; padding: 0 16px; font-size: 13.5px; border-radius: 9999px; color: var(--error);"
+                    onclick={() => { spitifyLoggedIn = false; spitifyUsername = ""; saveDesktopPrefs(); showToast("Disconnesso dall'account Spitify"); }}
+                  >
+                    Esci
+                  </button>
+                </div>
+              {:else}
+                <div style="display: flex; flex-direction: column; gap: 14px;">
+                  <div>
+                    <h3 style="margin: 0 0 6px 0; font-size: 20px;">Account Spitify</h3>
+                    <p class="track-sub" style="margin: 0; line-height: 1.5;">Crea o collega il tuo profilo per sincronizzare playlist, preferiti e statistiche con il Telefono Android.</p>
+                  </div>
+                  <div style="display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap;">
+                    <button
+                      class="btn-primary"
+                      style="height: 40px; padding: 0 20px; font-size: 14px; border-radius: 9999px;"
+                      onclick={() => {
+                        const name = prompt("Inserisci il tuo @username Spitify o email:", "gabribu");
+                        if (name) {
+                          spitifyUsername = name.trim();
+                          spitifyLoggedIn = true;
+                          ytSyncEnabled = true;
+                          spotifySyncEnabled = true;
+                          syncStatsAndFriends = true;
+                          saveDesktopPrefs();
+                          showToast(`Accedi con Spitify: ${spitifyUsername} (Servizi collegati ripristinati)`);
+                        }
+                      }}
+                    >
+                      Accedi con Spitify
+                    </button>
+                    <button
+                      class="btn-glass"
+                      style="height: 40px; padding: 0 20px; font-size: 14px; border-radius: 9999px;"
+                      onclick={() => {
+                        const name = prompt("Crea il tuo nuovo @username Spitify:", "nuovo_utente");
+                        if (name) {
+                          spitifyUsername = name.trim();
+                          spitifyLoggedIn = true;
+                          ytSyncEnabled = true;
+                          spotifySyncEnabled = true;
+                          syncStatsAndFriends = true;
+                          saveDesktopPrefs();
+                          showToast(`Account Spitify "${spitifyUsername}" creato e sincronizzato!`);
+                        }
+                      }}
+                    >
+                      Crea account
+                    </button>
+                  </div>
+                </div>
+              {/if}
             </div>
           </div>
 

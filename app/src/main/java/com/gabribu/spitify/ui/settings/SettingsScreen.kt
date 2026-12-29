@@ -550,6 +550,7 @@ fun SettingsScreen(
     var showStatsProviderDialog by remember { mutableStateOf(false) }
     var showCookieLoginDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showSpitifyProfileSheet by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
     var activeSettingDetail by remember { mutableStateOf<SettingDetailInfo?>(null) }
     val currentLanguage = remember(misc.appLanguageTag) { AppLanguage.fromTag(misc.appLanguageTag) }
@@ -749,6 +750,7 @@ fun SettingsScreen(
                 }
             }
 
+            val isLoggedIn = session.username.isNotBlank() && !session.username.equals("Guest User", ignoreCase = true)
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(
@@ -787,12 +789,27 @@ fun SettingsScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_group_services))
                                 // Provider Modules and Discord Rich Presence remain active under the hood without cluttering Settings.
-                                SettingsGroup(rowCount = 2) { index, position ->
+                                SettingsGroup(rowCount = 3) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
-                                            icon = SettingsTab.CONNECTORS.icon,
+                                            icon = Icons.Rounded.SwitchAccount,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = "Account Spitify",
+                                            subtitle = if (isLoggedIn) session.username else "Gestisci profilo e sincronizzazione servizi",
+                                            onClick = {
+                                                if (isLoggedIn) {
+                                                    showSpitifyProfileSheet = true
+                                                } else {
+                                                    onOpenYouTubeLogin()
+                                                }
+                                            },
+                                            position = position,
+                                        )
+                                        1 -> SettingsActionCard(
+                                            icon = SettingsTab.CONNECTORS.icon,
+                                            iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                             title = stringResource(R.string.settings_connectors),
                                             subtitle = stringResource(R.string.settings_connectors_sub),
                                             onClick = { activeTab = SettingsTab.CONNECTORS },
@@ -3920,6 +3937,95 @@ fun SettingsScreen(
         ) {
             Surface(shape = ExpressivePillShape, color = MaterialTheme.colorScheme.inverseSurface, tonalElevation = 6.dp) {
                 Text(msg, color = MaterialTheme.colorScheme.inverseOnSurface, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+            }
+        }
+    }
+
+    if (showSpitifyProfileSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val isLoggedIn = session.username.isNotBlank() && !session.username.equals("Guest User", ignoreCase = true)
+        ModalBottomSheet(
+            onDismissRequest = { showSpitifyProfileSheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 32.dp + safeDrawingBottomPadding()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text("Account Spitify", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.SwitchAccount,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(32.dp),
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (isLoggedIn) session.username else "Account Spitify (Ospite)",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val activeSyncs = mutableListOf<String>()
+                        if (ytSyncEnabled) activeSyncs.add("YouTube Music")
+                        if (spotifyConnected || misc.spotifyPlaylistsSyncEnabled) activeSyncs.add("Spotify")
+                        if (listenBrainzAccount.connected || isLastFmConnected) activeSyncs.add("ListenBrainz")
+                        val subtext = if (isLoggedIn) {
+                            if (activeSyncs.isNotEmpty()) "Auto-sync attivo: ${activeSyncs.joinToString(" • ")}" else "Auto-sync disattivo • Sincronizza tra Telefono e PC"
+                        } else {
+                            "Crea o collega il tuo profilo per sincronizzare con il Computer"
+                        }
+                        Text(
+                            subtext,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                
+                if (isLoggedIn) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.syncYouTubeNow()
+                                viewModel.showToast("Sincronizzazione account avviata")
+                                showSpitifyProfileSheet = false
+                            },
+                            shape = ExpressivePillShape,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Text("Sincronizza", style = MaterialTheme.typography.labelLarge)
+                        }
+                        FilledTonalIconButton(
+                            onClick = {
+                                viewModel.logOut {
+                                    viewModel.showToast("Disconnesso dall'account Spitify")
+                                    showSpitifyProfileSheet = false
+                                }
+                            },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(Icons.Rounded.Logout, contentDescription = "Esci dall'account")
+                        }
+                    }
+                }
             }
         }
     }

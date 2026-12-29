@@ -42,6 +42,7 @@ class SessionPreferences @Inject constructor(
         val SESSION_KEY = stringPreferencesKey("lw_sessionkey")
         val USERNAME = stringPreferencesKey("lw_username")
         val GUEST_MODE = booleanPreferencesKey("lw_guest_mode")
+        val HAS_COMPLETED_INITIAL_ONBOARDING = booleanPreferencesKey("lw_has_completed_initial_onboarding")
     }
 
     val session: StateFlow<SessionData> = dataStore.data
@@ -105,6 +106,19 @@ class SessionPreferences @Inject constructor(
                 it.remove(Keys.USERNAME)
             }
         }
+    }
+
+    val hasCompletedInitialOnboarding: StateFlow<Boolean> = dataStore.data
+        .recoverPreferences("SessionPreferences.hasCompletedInitialOnboarding")
+        .map { p -> p.readSafely(Keys.HAS_COMPLETED_INITIAL_ONBOARDING) ?: false }
+        .stateIn(
+            scope = externalScope,
+            started = SharingStarted.Eagerly,
+            initialValue = false,
+        )
+
+    suspend fun setCompletedInitialOnboarding(completed: Boolean) {
+        dataStore.edit { it[Keys.HAS_COMPLETED_INITIAL_ONBOARDING] = completed }
     }
 
     suspend fun exitGuestMode() {

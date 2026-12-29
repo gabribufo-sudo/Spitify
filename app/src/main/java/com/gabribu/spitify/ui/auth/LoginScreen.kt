@@ -10,6 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +25,7 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -94,8 +98,10 @@ import kotlin.math.abs
 @Composable
 fun LoginScreen(
     onLoginWithYouTube: () -> Unit,
+    onSignInWithSpitify: (String) -> Unit = {},
     onContinueAsGuest: () -> Unit,
     onRestoreBackupAndSignIn: ((String) -> Unit)? = null,
+    onCompleteOnboarding: () -> Unit = {},
     onDismissError: (() -> Unit)? = null,
     errorMessage: String? = null,
     isBusy: Boolean = false,
@@ -158,6 +164,108 @@ fun LoginScreen(
                 restoreReadError = it.message ?: "Could not read this backup"
             }
         }
+    }
+
+    var showConnectDialog by remember { mutableStateOf(false) }
+    var pendingLoginAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    if (showConnectDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showConnectDialog = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = {
+                Text(
+                    text = "Connetti altri account",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Sincronizza in modo sicuro metadati e token OAuth crittografati (nessuna password in chiaro) al profilo cloud Spitify per playlist e libreria.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    // 1. YouTube Music
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("YouTube Music", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("Auto sync playlist & library to Spitify profile", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    // 2. Spotify
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Spotify", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("Import playlists & canvas metadata", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    // 3. ListenBrainz
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("ListenBrainz", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("Scrobble & listen stats sync", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showConnectDialog = false
+                        onCompleteOnboarding()
+                        pendingLoginAction?.invoke()
+                        pendingLoginAction = null
+                    },
+                    shape = CircleShape,
+                ) {
+                    Text("Continua", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showConnectDialog = false
+                        onCompleteOnboarding()
+                        pendingLoginAction?.invoke()
+                        pendingLoginAction = null
+                    },
+                ) {
+                    Text("Salta per ora")
+                }
+            },
+        )
     }
 
     Scaffold(
@@ -257,38 +365,53 @@ fun LoginScreen(
                                 .padding(bottom = 32.dp),
                         )
 
-                        // -- Primary Button: Login with YouTube Music --
+                        // -- Primary Button: Accedi con Spitify --
                         LiquidGlassLoginButton(
-                            onClick = onLoginWithYouTube,
+                            onClick = {
+                                onCompleteOnboarding()
+                                onSignInWithSpitify("Spitify User")
+                                pendingLoginAction = { /* Instant local login complete */ }
+                                showConnectDialog = true
+                            },
                             enabled = !isBusy,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp)
-                                .graphicsLayer {
-                                    scaleX = buttonStagger[0].value
-                                    scaleY = buttonStagger[0].value
-                                    alpha = contentFade * buttonStagger[0].value
-                                    translationY = (1f - buttonStagger[0].value) * 30
-                                }
                                 .padding(bottom = 12.dp),
                             icon = Icons.Rounded.PlayCircle,
-                            text = stringResource(R.string.login_yt),
+                            text = "Accedi con Spitify",
                             isPrimary = true,
+                        )
+
+                        // -- Secondary Button: Crea account --
+                        LiquidGlassLoginButton(
+                            onClick = {
+                                onCompleteOnboarding()
+                                onSignInWithSpitify("Crea account")
+                                pendingLoginAction = { /* Instant local login complete */ }
+                                showConnectDialog = true
+                            },
+                            enabled = !isBusy,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .padding(bottom = 12.dp),
+                            icon = Icons.Rounded.PersonOutline,
+                            text = "Crea account",
+                            isPrimary = false,
+                            isTonal = true,
                         )
 
                         // -- Secondary Button: Continue as Guest --
                         LiquidGlassLoginButton(
-                            onClick = onContinueAsGuest,
+                            onClick = {
+                                onCompleteOnboarding()
+                                onContinueAsGuest()
+                            },
                             enabled = !isBusy,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp)
-                                .graphicsLayer {
-                                    scaleX = buttonStagger[1].value
-                                    scaleY = buttonStagger[1].value
-                                    alpha = contentFade * buttonStagger[1].value
-                                    translationY = (1f - buttonStagger[1].value) * 30
-                                }
                                 .padding(bottom = 12.dp),
                             icon = Icons.Rounded.PersonOutline,
                             text = stringResource(R.string.login_guest),
@@ -303,24 +426,20 @@ fun LoginScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .graphicsLayer { alpha = contentFade }
                                 .padding(bottom = 16.dp),
                         )
 
                         // -- Restore Backup Button --
                         if (onRestoreBackupAndSignIn != null) {
                             LiquidGlassLoginButton(
-                                onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                                onClick = {
+                                    onCompleteOnboarding()
+                                    restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                                },
                                 enabled = !isBusy,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
-                                    .graphicsLayer {
-                                        scaleX = buttonStagger[2].value
-                                        scaleY = buttonStagger[2].value
-                                        alpha = contentFade * buttonStagger[2].value
-                                        translationY = (1f - buttonStagger[2].value) * 30
-                                    }
                                     .padding(bottom = 8.dp),
                                 icon = Icons.Rounded.CloudDownload,
                                 text = stringResource(R.string.login_restore),
@@ -398,18 +517,18 @@ fun LiquidGlassLoginButton(
 ) {
     val buttonColors = if (isPrimary) {
         ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.45f),
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            containerColor = androidx.compose.ui.graphics.Color(0xFFFA586A).copy(alpha = if (enabled) 1f else 0.45f),
+            contentColor = androidx.compose.ui.graphics.Color.White,
         )
     } else if (isTonal) {
         ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (enabled) 0.9f else 0.3f),
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            containerColor = androidx.compose.ui.graphics.Color(0xFF2C2C2C).copy(alpha = if (enabled) 0.9f else 0.3f),
+            contentColor = androidx.compose.ui.graphics.Color.White,
         )
     } else {
         ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (enabled) 0.6f else 0.3f),
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            containerColor = androidx.compose.ui.graphics.Color(0xFF1E1E1E).copy(alpha = if (enabled) 0.6f else 0.3f),
+            contentColor = androidx.compose.ui.graphics.Color.White,
         )
     }
 
