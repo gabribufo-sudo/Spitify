@@ -379,6 +379,37 @@ class WrappedPartyViewModel @Inject constructor(
         }
     }
 
+    fun shareLink(context: Context) {
+        val snap = _state.value
+        val link = "https://spitify-website.vercel.app/wrapped-party?id=${snap.activePartyId ?: "party"}&year=${snap.year}&affinity=${snap.affinityPercent}"
+        val text = "🎉 Partecipa ed esplora il mio Wrapped Party su Spitify! 🎶\n$link"
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        context.startActivity(Intent.createChooser(intent, "Condividi Link Wrapped Party"))
+    }
+
+    fun shareVideoStory(context: Context) {
+        val snap = _state.value
+        if (snap.loading || snap.participants.isEmpty()) return
+        viewModelScope.launch {
+            val avatars = withContext(Dispatchers.IO) {
+                snap.participants.take(3).associate { p ->
+                    p.id to loadAvatarBitmap(context, p.avatarUrl)
+                }
+            }
+            val videoFile = WrappedPartyVideoStoryExporter.generateStoryVideo(context, snap, avatars)
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.provider", videoFile)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "video/mp4"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, "Condividi Video Storia Wrapped Party"))
+        }
+    }
+
     private fun readSavedParties(): List<SavedWrappedParty> {
         val raw = appContext.getSharedPreferences(PARTY_PREFS, Context.MODE_PRIVATE)
             .getString(PARTY_KEY, null) ?: return emptyList()
@@ -587,6 +618,8 @@ fun WrappedPartyScreen(
         }
     }
 
+    var showShareSheet by remember { mutableStateOf(false) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -732,13 +765,22 @@ fun WrappedPartyScreen(
                         WrappedPartyStep.PODIUM -> PartyPodiumStage(
                             state = state,
                             phaseProvider = { phase.floatValue },
-                            onShare = { viewModel.sharePoster(context) },
+                            onShare = { showShareSheet = true },
                             onFinishParty = { viewModel.markActivePartyFinished() },
                         )
                     }
                 }
             }
         }
+    }
+
+    if (showShareSheet) {
+        WrappedPartyShareBottomSheet(
+            onDismissRequest = { showShareSheet = false },
+            onShareVideo = { viewModel.shareVideoStory(context) },
+            onShareLink = { viewModel.shareLink(context) },
+            onSharePoster = { viewModel.sharePoster(context) },
+        )
     }
 
     if (editingHostName) {
@@ -2083,4 +2125,131 @@ private fun renderWrappedPartyPosterBitmap(
     titlePaint.textSize = 38f
     c.drawText("Spitify", 174f, 1264f, titlePaint)
     return bmp
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun WrappedPartyShareBottomSheet(
+    onDismissRequest: () -> Unit,
+    onShareVideo: () -> Unit,
+    onShareLink: () -> Unit,
+    onSharePoster: () -> Unit,
+) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        containerColor = Color(0xFF141326),
+        contentColor = Color.White,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = "Condividi Wrapped Party",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
+                color = Color.White,
+            )
+            Text(
+                text = "Scegli il formato che preferisci per condividere il tuo Wrapped Party:",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.7f),
+            )
+
+            // Option 1: Video 9:16
+            androidx.compose.material3.Surface(
+                onClick = {
+                    onDismissRequest()
+                    onShareVideo()
+                },
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF242240),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(Color(0xFFFF2E93), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Video Storia Animato (9:16 MP4)", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
+                        Text("Ideale per Instagram Stories, TikTok, WhatsApp e Telegram. Audio dal ritornello!", fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    }
+                }
+            }
+
+            // Option 2: Link
+            androidx.compose.material3.Surface(
+                onClick = {
+                    onDismissRequest()
+                    onShareLink()
+                },
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF242240),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(Color(0xFF00E5FF), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Share, contentDescription = null, tint = Color.Black)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Link Wrapped Party", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
+                        Text("Invia il link web per far accedere direttamente i tuoi amici", fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    }
+                }
+            }
+
+            // Option 3: Poster Image
+            androidx.compose.material3.Surface(
+                onClick = {
+                    onDismissRequest()
+                    onSharePoster()
+                },
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF242240),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(Color(0xFFFFD23F), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.Black)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Immagine Poster (PNG)", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
+                        Text("Immagine statica ad alta risoluzione con podio e affinità", fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+        }
+    }
 }
