@@ -364,6 +364,28 @@ class DesktopRemoteClient @Inject constructor(
     fun seek(positionMs: Long) = sendCommand("seek", JSONObject().put("positionMs", positionMs.coerceAtLeast(0L)))
     fun setVolume(volume: Float) = sendCommand("volume", JSONObject().put("volume", volume.coerceIn(0f, 1f)))
     fun playQueueIndex(index: Int) = sendCommand("playIndex", JSONObject().put("index", index.coerceAtLeast(0)))
+    fun playTrackOnPc(title: String, artist: String, videoId: String = "", album: String = "", artworkUrl: String = "") {
+        val extra = JSONObject().apply {
+            put("title", title)
+            put("artist", artist)
+            put("videoId", videoId)
+            put("album", album)
+            put("artworkUrl", artworkUrl)
+        }
+        sendCommand("play_track", extra)
+    }
+
+    fun addToPcQueue(title: String, artist: String, videoId: String = "", album: String = "", artworkUrl: String = "") {
+        val extra = JSONObject().apply {
+            put("title", title)
+            put("artist", artist)
+            put("videoId", videoId)
+            put("album", album)
+            put("artworkUrl", artworkUrl)
+        }
+        sendCommand("add_queue", extra)
+    }
+
     fun sendAccountBackup(backup: JSONObject) = sendCommand("sync_account_backup", JSONObject().put("backup", backup))
 
     private fun sendCommand(cmd: String, extra: JSONObject = JSONObject()) {

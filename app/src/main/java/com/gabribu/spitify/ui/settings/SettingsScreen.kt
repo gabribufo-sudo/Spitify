@@ -3,6 +3,9 @@
 import androidx.compose.material3.HorizontalDivider
 import com.gabribu.spitify.data.scrobbler.ExtraService
 import com.gabribu.spitify.data.local.SeekbarStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -1155,6 +1158,136 @@ fun SettingsScreen(
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.error,
                                             )
+                                        }
+                                    }
+                                }
+
+                                if (desktopState.connected) {
+                                    Spacer(Modifier.height(4.dp))
+                                    SectionLabel("Cerca e invia al PC")
+                                    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+                                    var pcSearchQuery by rememberSaveable { mutableStateOf("") }
+                                    var pcSearchResults by remember { mutableStateOf<List<com.gabribu.spitify.data.music.YouTubeMusicTrack>>(emptyList()) }
+                                    var isSearchingPc by remember { mutableStateOf(false) }
+
+                                    OutlinedTextField(
+                                        value = pcSearchQuery,
+                                        onValueChange = { q ->
+                                            pcSearchQuery = q
+                                            if (q.trim().length >= 2) {
+                                                isSearchingPc = true
+                                                coroutineScope.launch(Dispatchers.IO) {
+                                                    val res = runCatching { viewModel.innerTube.searchSongs(q.trim()) }.getOrDefault(emptyList())
+                                                    withContext(Dispatchers.Main) {
+                                                        pcSearchResults = res
+                                                        isSearchingPc = false
+                                                    }
+                                                }
+                                            } else {
+                                                pcSearchResults = emptyList()
+                                                isSearchingPc = false
+                                            }
+                                        },
+                                        placeholder = { Text("Cerca una canzone per il PC...") },
+                                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                                        trailingIcon = {
+                                            if (pcSearchQuery.isNotEmpty()) {
+                                                IconButton(onClick = { pcSearchQuery = ""; pcSearchResults = emptyList() }) {
+                                                    Icon(Icons.Rounded.Close, contentDescription = "Cancella")
+                                                }
+                                            }
+                                        },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+
+                                    if (isSearchingPc) {
+                                        androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                    }
+
+                                    if (pcSearchResults.isNotEmpty()) {
+                                        Card(
+                                            shape = CardOuterShape,
+                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                pcSearchResults.take(5).forEach { tr ->
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                    ) {
+                                                        Column(Modifier.weight(1f)) {
+                                                            Text(tr.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                            Text(tr.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                        }
+                                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                            FilledTonalButton(
+                                                                onClick = {
+                                                                    desktopClient.playTrackOnPc(tr.title, tr.artist, tr.videoId.orEmpty(), tr.album.orEmpty(), tr.artworkUrl.orEmpty())
+                                                                    viewModel.showToast("In riproduzione sul PC: ${tr.title}")
+                                                                },
+                                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                                            ) {
+                                                                Text("▶ Riproduci sul PC", style = MaterialTheme.typography.labelSmall)
+                                                            }
+                                                            OutlinedButton(
+                                                                onClick = {
+                                                                    desktopClient.addToPcQueue(tr.title, tr.artist, tr.videoId.orEmpty(), tr.album.orEmpty(), tr.artworkUrl.orEmpty())
+                                                                    viewModel.showToast("+ Coda PC: ${tr.title}")
+                                                                },
+                                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                                            ) {
+                                                                Text("+ Coda PC", style = MaterialTheme.typography.labelSmall)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Spacer(Modifier.height(4.dp))
+                                    SectionLabel("Coda PC (${desktopState.queue.size} brani)")
+                                    if (desktopState.queue.isEmpty()) {
+                                        Text(
+                                            "Nessun brano in coda sul PC",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 4.dp),
+                                        )
+                                    } else {
+                                        Card(
+                                            shape = CardOuterShape,
+                                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                desktopState.queue.forEachIndexed { idx, item ->
+                                                    Surface(
+                                                        onClick = { desktopClient.playQueueIndex(idx) },
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(12.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                        ) {
+                                                            Text("${idx + 1}.", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                                            Spacer(Modifier.width(10.dp))
+                                                            Column(Modifier.weight(1f)) {
+                                                                Text(item.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                                if (item.artist.isNotBlank()) {
+                                                                    Text(item.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                                }
+                                                            }
+                                                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }

@@ -500,21 +500,9 @@ fn spawn_desktop_remote_servers(hub: DesktopRemoteHub, app: AppHandle) {
         let mut last_error = None;
 
         for port in 8767..=8799 {
-            let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, port));
-            let socket_res = (|| -> Result<TcpListener, std::io::Error> {
-                use socket2::{Domain, Protocol, Socket, Type};
-                let socket = Socket::new(Domain::IPV4, Type::STREAM, Some(Protocol::TCP))?;
-                let _ = socket.set_reuse_address(true);
-                #[cfg(not(windows))]
-                let _ = socket.set_reuse_port(true);
-                socket.bind(&addr.into())?;
-                socket.listen(128)?;
-                Ok(socket.into())
-            })();
-
-            match socket_res {
-                Ok(listener) => {
-                    bound_listener = Some(listener);
+            match TcpListener::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, port))) {
+                Ok(l) => {
+                    bound_listener = Some(l);
                     bound_port = port;
                     break;
                 }

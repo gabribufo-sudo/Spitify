@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/friend", "destination": "/index.html" },
+    { "source": "/jam", "destination": "/index.html" },
+    { "source": "/wrapped-party", "destination": "/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

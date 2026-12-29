@@ -245,7 +245,7 @@ android {
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
-        versionCode = 94
+        versionCode = 95
         versionName = "5.9.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
