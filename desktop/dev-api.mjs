@@ -474,14 +474,34 @@ function createRemoteHub() {
     socket.on("error", () => state.clients.delete(socket));
   });
 
-  wsServer.on("error", (err) => {
-    state.serverReady = false;
-    state.serverError = err.message;
-  });
-  wsServer.listen(DESKTOP_WS_PORT, "0.0.0.0", () => {
-    state.serverReady = true;
-    state.serverError = null;
-  });
+  let boundWsPort = DESKTOP_WS_PORT;
+  const tryListenWs = (port) => {
+    if (port > 8799) {
+      state.serverReady = false;
+      state.serverError = "Porta 8767-8799 non disponibile";
+      return;
+    }
+    const onError = (err) => {
+      wsServer.removeListener("listening", onListening);
+      if (err.code === "EADDRINUSE") {
+        tryListenWs(port + 1);
+      } else {
+        state.serverReady = false;
+        state.serverError = err.message;
+      }
+    };
+    const onListening = () => {
+      wsServer.removeListener("error", onError);
+      boundWsPort = port;
+      state.wsPort = port;
+      state.serverReady = true;
+      state.serverError = null;
+    };
+    wsServer.once("error", onError);
+    wsServer.once("listening", onListening);
+    wsServer.listen({ port, host: "0.0.0.0", reuseAddress: true });
+  };
+  tryListenWs(DESKTOP_WS_PORT);
 
   // UDP LAN Discovery responder on port 8768
   const udp = dgram.createSocket({ type: "udp4", reuseAddr: true });
@@ -492,7 +512,7 @@ function createRemoteHub() {
         JSON.stringify({
           service: "spitify-desktop-remote",
           name: state.deviceName,
-          port: DESKTOP_WS_PORT,
+          port: state.wsPort || DESKTOP_WS_PORT,
           token: state.token,
         }),
       );

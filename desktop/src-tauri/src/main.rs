@@ -154,6 +154,7 @@ struct DesktopRemoteInner {
     server_error: Option<String>,
     proxy_port: u16,
     proxy_streams: HashMap<String, (String, String, String)>,
+    ws_port: u16,
 }
 
 #[derive(Clone)]
@@ -181,6 +182,7 @@ impl DesktopRemoteHub {
                 server_error: None,
                 proxy_port: 0,
                 proxy_streams: HashMap::new(),
+                ws_port: DESKTOP_WS_PORT,
             })),
         }
     }
@@ -222,12 +224,13 @@ impl DesktopRemoteHub {
             g.last_ip_refresh = Instant::now();
         }
         let ip = g.lan_ip.clone();
-        let ws_url = format!("ws://{ip}:{DESKTOP_WS_PORT}/?token={}", g.token);
-        let connect_url = format!("spitify://connect?ip={ip}&port={DESKTOP_WS_PORT}&token={}", g.token);
+        let port = g.ws_port;
+        let ws_url = format!("ws://{ip}:{port}/?token={}", g.token);
+        let connect_url = format!("spitify://connect?ip={ip}&port={port}&token={}", g.token);
         DesktopRemoteInfo {
             device_name: g.device_name.clone(),
             lan_ip: ip,
-            port: DESKTOP_WS_PORT,
+            port,
             discovery_port: DESKTOP_DISCOVERY_PORT,
             token: g.token.clone(),
             ws_url,
@@ -238,9 +241,10 @@ impl DesktopRemoteHub {
         }
     }
 
-    fn set_server_status(&self, ready: bool, error: Option<String>) {
+    fn set_server_status(&self, ready: bool, bound_port: u16, error: Option<String>) {
         let mut g = self.inner.lock().unwrap();
         g.server_ready = ready;
+        g.ws_port = bound_port;
         g.server_error = error;
     }
 
@@ -491,13 +495,46 @@ fn spawn_desktop_remote_servers(hub: DesktopRemoteHub, app: AppHandle) {
 
     let ws_hub = hub.clone();
     std::thread::spawn(move || {
-        let listener = match TcpListener::bind(SocketAddr::from((Ipv4Addr::UNSPECIFIED, DESKTOP_WS_PORT))) {
-            Ok(l) => {
-                ws_hub.set_server_status(true, None);
+        let mut bound_listener = None;
+        let mut bound_port = DESKTOP_WS_PORT;
+        let mut last_error = None;
+
+        for port in 8767..=8799 {
+            let addr = SocketAddr::from((Ipv4Addr::UNSPECIFIED, port));
+            let socket_res = (|| -> Result<TcpListener, std::io::Error> {
+                use socket2::{Domain, Protocol, Socket, Type};
+                let socket = Socket::new(Domain::IPV4, Type::STREAM, Some(Protocol::TCP))?;
+                let _ = socket.set_reuse_address(true);
+                #[cfg(not(windows))]
+                let _ = socket.set_reuse_port(true);
+                socket.bind(&addr.into())?;
+                socket.listen(128)?;
+                Ok(socket.into())
+            })();
+
+            match socket_res {
+                Ok(listener) => {
+                    bound_listener = Some(listener);
+                    bound_port = port;
+                    break;
+                }
+                Err(err) => {
+                    last_error = Some(err);
+                }
+            }
+        }
+
+        let listener = match bound_listener {
+            Some(l) => {
+                ws_hub.set_server_status(true, bound_port, None);
                 l
             }
             Err(err) => {
-                ws_hub.set_server_status(false, Some(format!("Porta {DESKTOP_WS_PORT} non disponibile: {err}")));
+                let msg = format!(
+                    "Porta 8767-8799 non disponibile: {}",
+                    last_error.map(|e| e.to_string()).unwrap_or_else(|| err.to_string())
+                );
+                ws_hub.set_server_status(false, DESKTOP_WS_PORT, Some(msg));
                 return;
             }
         };

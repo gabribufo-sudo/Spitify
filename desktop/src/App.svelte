@@ -4458,7 +4458,7 @@
                 </div>
               {/if}
               <div style="font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px;">
-                <div>Stato server: <strong style="color: {desktopInfo?.serverReady ? '#86efac' : 'var(--primary)'};">{desktopInfo?.serverReady ? "Pronto su Wi-Fi / LAN" : (desktopInfo?.serverError ?? "Avvio…")}</strong></div>
+                <div>Stato server: <strong style="color: {desktopInfo?.serverReady ? '#86efac' : 'var(--primary)'};">{desktopInfo?.serverReady ? "Attivo e in ascolto" : (desktopInfo?.serverError ?? "Avvio…")}</strong></div>
                 <div>IP LAN: <strong style="color: #fff;">{desktopInfo?.lanIp ?? "127.0.0.1"}:{desktopInfo?.port ?? 8767}</strong></div>
                 <div>Token: <strong style="color: var(--primary);">{desktopInfo?.token ?? "---"}</strong></div>
                 <div>Telefoni connessi: <strong>{desktopInfo?.connectedClients ?? 0}</strong></div>
