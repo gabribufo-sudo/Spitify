@@ -373,13 +373,14 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             }
         }
         val uri = intent.data
+        val actionParam = uri?.getQueryParameter("action").orEmpty()
         val isFriendDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && uri?.host == "friend") ||
             ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) &&
-                (uri?.host.equals("spitify-website.vercel.app", ignoreCase = true) && uri?.path?.contains("friend") == true ||
+                (uri?.host.equals("spitify-website.vercel.app", ignoreCase = true) && (actionParam.equals("friend", ignoreCase = true) || uri?.path?.contains("friend") == true) ||
                  uri?.getQueryParameter("spitify_friend") == "1" ||
                  uri?.getQueryParameter("u") != null ||
                  uri?.getQueryParameter("id") != null))
-        if (isFriendDeepLink) {
+        if (isFriendDeepLink && uri != null) {
             val friendUri = uri
             lifecycleScope.launch(Dispatchers.IO) {
                 val added = runCatching { friendsRepository.get().addFromUri(friendUri) }.getOrNull()
@@ -398,7 +399,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
         val isJamDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && (uri?.host == "jam" || uri?.host == "sync")) ||
             ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) &&
-                (uri?.host.equals("spitify-website.vercel.app", ignoreCase = true) && uri?.path?.contains("jam") == true ||
+                (uri?.host.equals("spitify-website.vercel.app", ignoreCase = true) && (actionParam.equals("jam", ignoreCase = true) || uri?.path?.contains("jam") == true) ||
                  uri?.host == "jam.clashgram.org" || uri?.host == "jam.clashprojects.qd.je"))
         if (isJamDeepLink) {
             val code = uri?.getQueryParameter("code")
@@ -408,7 +409,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
         val isWrappedPartyDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && uri?.host == "wrapped-party") ||
             ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) &&
-                uri?.host.equals("spitify-website.vercel.app", ignoreCase = true) && uri?.path?.contains("wrapped-party") == true)
+                uri?.host.equals("spitify-website.vercel.app", ignoreCase = true) && (actionParam.equals("wrapped", ignoreCase = true) || uri?.path?.contains("wrapped-party") == true))
         if (isWrappedPartyDeepLink) {
             val rawData = uri?.getQueryParameter("data") ?: uri?.getQueryParameter("ids") ?: uri?.getQueryParameter("id")
             val ids = rawData?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()

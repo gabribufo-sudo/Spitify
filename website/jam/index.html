@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spitify - Party d'Ascolto (Jam)</title>
+  <script>
+    const search = window.location.search;
+    if (search) {
+      window.location.replace('/?action=jam' + search.replace('?', '&'));
+    } else {
+      window.location.replace('/?action=jam');
+    }
+  </script>
+</head>
+<body style="background: #141111; color: #fff; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;">
+  <div style="text-align: center;">
+    <h2>Reindirizzamento a Spitify Jam...</h2>
+    <p><a href="/?action=jam" style="color: #4ade80;">Clicca qui se non vieni reindirizzato</a></p>
+  </div>
+</body>
+</html>

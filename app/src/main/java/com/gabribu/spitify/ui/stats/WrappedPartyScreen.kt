@@ -381,7 +381,7 @@ class WrappedPartyViewModel @Inject constructor(
 
     fun shareLink(context: Context) {
         val snap = _state.value
-        val link = "https://spitify-website.vercel.app/wrapped-party?id=${snap.activePartyId ?: "party"}&year=${snap.year}&affinity=${snap.affinityPercent}"
+        val link = "https://spitify-website.vercel.app/?action=wrapped&id=${snap.activePartyId ?: "party"}&year=${snap.year}&affinity=${snap.affinityPercent}"
         val text = "🎉 Partecipa ed esplora il mio Wrapped Party su Spitify! 🎶\n$link"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
