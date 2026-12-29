@@ -54,6 +54,7 @@
     discoveryPort: number;
     token: string;
     wsUrl: string;
+    connectUrl?: string;
     connectedClients: number;
     serverReady?: boolean;
     serverError?: string | null;
@@ -1791,7 +1792,7 @@
         "Server LAN",
       );
       desktopInfo = info;
-      updateQr(info?.wsUrl);
+      updateQr(info?.connectUrl ?? info?.wsUrl);
     } catch {}
   }
 
@@ -1816,7 +1817,7 @@
   async function regenerateToken() {
     try {
       desktopInfo = await withTimeout(callBackend<DesktopRemoteInfo>("regenerate_desktop_remote_token"), 2500, "Token");
-      updateQr(desktopInfo?.wsUrl);
+      updateQr(desktopInfo?.connectUrl ?? desktopInfo?.wsUrl);
       remoteHint = "Nuovo token generato";
       window.setTimeout(() => (remoteHint = ""), 2200);
     } catch {}

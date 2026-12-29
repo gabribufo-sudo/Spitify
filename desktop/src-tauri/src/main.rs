@@ -137,6 +137,7 @@ struct DesktopRemoteInfo {
     discovery_port: u16,
     token: String,
     ws_url: String,
+    connect_url: String,
     connected_clients: usize,
     server_ready: bool,
     server_error: Option<String>,
@@ -222,6 +223,7 @@ impl DesktopRemoteHub {
         }
         let ip = g.lan_ip.clone();
         let ws_url = format!("ws://{ip}:{DESKTOP_WS_PORT}/?token={}", g.token);
+        let connect_url = format!("spitify://connect?ip={ip}&port={DESKTOP_WS_PORT}&token={}", g.token);
         DesktopRemoteInfo {
             device_name: g.device_name.clone(),
             lan_ip: ip,
@@ -229,6 +231,7 @@ impl DesktopRemoteHub {
             discovery_port: DESKTOP_DISCOVERY_PORT,
             token: g.token.clone(),
             ws_url,
+            connect_url,
             connected_clients: g.clients.len(),
             server_ready: g.server_ready,
             server_error: g.server_error.clone(),
@@ -1361,9 +1364,9 @@ async fn control_remote(
 
 #[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
-    let allowed = url.starts_with("https://spitify-website.vercel.app/")
-        || url.starts_with("https://t.me/spitify_official")
-        || url.starts_with("https://discord.gg/spitify");
+    let allowed = url.starts_with("https://spitify-website.vercel.app")
+        || url.starts_with("https://t.me/SpitifyMusic")
+        || url.starts_with("https://discord.gg/zm5jhjxZqR");
     if !allowed {
         return Err("Unsupported external URL".to_string());
     }

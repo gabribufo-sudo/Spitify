@@ -1,6 +1,7 @@
 ﻿package com.gabribu.spitify.ui.jam
 
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -1068,8 +1069,11 @@ fun JamScreen(
                                 )
 
                                 Spacer(modifier = Modifier.height(6.dp))
+                                val hostName = uiState.participants.firstOrNull()?.name.orEmpty()
+                                val jamInviteUrl = "https://spitify-website.vercel.app/jam?code=${uiState.roomCode}" +
+                                    if (hostName.isNotBlank()) "&host=${Uri.encode(hostName)}" else ""
                                 com.gabribu.spitify.ui.common.QrCodeImage(
-                                    content = "spitify://jam?code=${uiState.roomCode}",
+                                    content = jamInviteUrl,
                                     contentDescription = "QR Party ${uiState.roomCode}",
                                     size = 156.dp,
                                 )
@@ -1117,7 +1121,7 @@ fun JamScreen(
 
                                 com.gabribu.spitify.ui.friends.JamInviteFriendsSection(
                                     roomCode = uiState.roomCode,
-                                    inviteLink = "spitify://jam?code=${uiState.roomCode}",
+                                    inviteLink = jamInviteUrl,
                                 )
                             }
                         }

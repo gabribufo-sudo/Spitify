@@ -82,6 +82,14 @@ internal fun isPrivateLanHost(host: String): Boolean {
 internal fun normalizeDesktopWsUrl(raw: String): String? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return null
+    if (trimmed.startsWith("spitify://connect", ignoreCase = true)) {
+        val uri = runCatching { Uri.parse(trimmed) }.getOrNull() ?: return null
+        val ip = uri.getQueryParameter("ip") ?: uri.host?.takeIf { it.isNotBlank() } ?: return null
+        val port = uri.getQueryParameter("port")?.toIntOrNull() ?: uri.port.takeIf { it > 0 } ?: DesktopRemoteClient.DEFAULT_WS_PORT
+        val token = uri.getQueryParameter("token").orEmpty()
+        val query = if (token.isNotBlank()) "?token=${Uri.encode(token)}" else ""
+        return "ws://$ip:$port/$query"
+    }
     val withScheme = when {
         trimmed.startsWith("ws://", ignoreCase = true) -> trimmed
         trimmed.startsWith("http://", ignoreCase = true) -> "ws://" + trimmed.substring(7)

@@ -375,7 +375,10 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         val uri = intent.data
         val isFriendDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && uri?.host == "friend") ||
             ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) &&
-                uri?.getQueryParameter("spitify_friend") == "1")
+                (uri?.host.equals("spitify-website.vercel.app", ignoreCase = true) && uri?.path?.contains("friend") == true ||
+                 uri?.getQueryParameter("spitify_friend") == "1" ||
+                 uri?.getQueryParameter("u") != null ||
+                 uri?.getQueryParameter("id") != null))
         if (isFriendDeepLink) {
             val friendUri = uri
             lifecycleScope.launch(Dispatchers.IO) {
@@ -392,11 +395,24 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             }
             return
         }
+
         val isJamDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && (uri?.host == "jam" || uri?.host == "sync")) ||
-            ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) && (uri?.host == "jam.clashgram.org" || uri?.host == "jam.clashprojects.qd.je"))
+            ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) &&
+                (uri?.host.equals("spitify-website.vercel.app", ignoreCase = true) && uri?.path?.contains("jam") == true ||
+                 uri?.host == "jam.clashgram.org" || uri?.host == "jam.clashprojects.qd.je"))
         if (isJamDeepLink) {
             val code = uri?.getQueryParameter("code")
             runCatching { appRouteNavigator.get().navigateTo(Screen.Jam.createRoute(code)) }
+            return
+        }
+
+        val isWrappedPartyDeepLink = (uri?.scheme.equals("spitify", ignoreCase = true) && uri?.host == "wrapped-party") ||
+            ((uri?.scheme.equals("https", ignoreCase = true) || uri?.scheme.equals("http", ignoreCase = true)) &&
+                uri?.host.equals("spitify-website.vercel.app", ignoreCase = true) && uri?.path?.contains("wrapped-party") == true)
+        if (isWrappedPartyDeepLink) {
+            val rawData = uri?.getQueryParameter("data") ?: uri?.getQueryParameter("ids") ?: uri?.getQueryParameter("id")
+            val ids = rawData?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
+            runCatching { appRouteNavigator.get().navigateTo(Screen.WrappedParty.createRoute(ids)) }
             return
         }
         val navigateTarget = intent.getStringExtra(com.gabribu.spitify.data.download.TrackDownloadManager.EXTRA_NAVIGATE_TO)

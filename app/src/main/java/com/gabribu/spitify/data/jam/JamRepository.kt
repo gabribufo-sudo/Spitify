@@ -284,12 +284,7 @@ class JamRepository @Inject constructor(
      * Spitify is installed and previews with the room code in chat apps.
      */
     fun inviteLink(code: String): String {
-        val base = serverUrl
-            .replaceFirst("wss://", "https://")
-            .replaceFirst("ws://", "http://")
-            .substringBefore("/ws")
-            .trimEnd('/')
-        return "$base/?code=$code"
+        return "https://spitify-website.vercel.app/jam?code=$code"
     }
 
     fun createRoom(

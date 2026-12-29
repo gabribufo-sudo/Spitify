@@ -1420,8 +1420,8 @@ private fun JoinSupportDialog(
                     }
                 }
                 
-                CommunityButton("Canale Telegram", "https://t.me/spitify_official")
-                CommunityButton("Server Discord", "https://discord.gg/spitify")
+                CommunityButton("Discord", "https://discord.gg/zm5jhjxZqR")
+                CommunityButton("Telegram", "https://t.me/SpitifyMusic")
             }
         },
         confirmButton = {

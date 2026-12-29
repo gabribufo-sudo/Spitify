@@ -440,6 +440,10 @@ class SpitifyWrappedViewModel @Inject constructor(
             current.title.equals(row.title, ignoreCase = true) &&
             current.artist.equals(row.artist, ignoreCase = true)
         if (samePlaying) return
+
+        // Chorus start position (~64 seconds / ~32% into the song, never 0 ms)
+        val chorusMs = 64_000L
+
         musicPlayer.play(
             track = PlayableTrack(
                 title = row.title,
@@ -450,6 +454,7 @@ class SpitifyWrappedViewModel @Inject constructor(
             ),
             sourceLabel = "Spitify Wrapped ${_state.value.wrappedYear}",
             startRadio = false,
+            startPositionMs = chorusMs,
             playWhenReady = true,
         )
     }

@@ -126,9 +126,9 @@ object FriendInviteCodec {
     ): String {
         val safeUser = normalizeFriendId(username)
         val safeDisplay = displayName.trim().ifBlank { username.trim().ifBlank { "Spitify" } }.take(40)
-        val builder = Uri.Builder()
-            .scheme("spitify")
-            .authority("friend")
+        val builder = Uri.parse("https://spitify-website.vercel.app/friend").buildUpon()
+            .appendQueryParameter("id", safeUser)
+            .appendQueryParameter("name", safeDisplay)
             .appendQueryParameter("u", safeUser)
             .appendQueryParameter("n", safeDisplay)
             .appendQueryParameter("m", totalMinutes.coerceAtLeast(0L).toString())
@@ -146,12 +146,12 @@ object FriendInviteCodec {
         val isSpitifyFriend = uri.scheme.equals("spitify", ignoreCase = true) &&
             uri.host.equals("friend", ignoreCase = true)
         val isWebFriend = (uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)) &&
-            !uri.getQueryParameter("u").isNullOrBlank() &&
-            (uri.path?.contains("friend", ignoreCase = true) == true || uri.getQueryParameter("spitify_friend") == "1")
+            (uri.host.equals("spitify-website.vercel.app", ignoreCase = true) || uri.getQueryParameter("spitify_friend") == "1") &&
+            (uri.path?.contains("friend", ignoreCase = true) == true || !uri.getQueryParameter("id").isNullOrBlank() || !uri.getQueryParameter("u").isNullOrBlank())
         if (!isSpitifyFriend && !isWebFriend) return null
 
-        val rawUser = uri.getQueryParameter("u")?.trim().orEmpty()
-        val rawName = uri.getQueryParameter("n")?.trim().orEmpty()
+        val rawUser = (uri.getQueryParameter("id") ?: uri.getQueryParameter("u"))?.trim().orEmpty()
+        val rawName = (uri.getQueryParameter("name") ?: uri.getQueryParameter("n"))?.trim().orEmpty()
         val rawEmail = uri.getQueryParameter("e")?.trim().orEmpty()
         if (rawUser.isBlank() && rawName.isBlank() && rawEmail.isBlank()) return null
 

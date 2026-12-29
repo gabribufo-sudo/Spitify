@@ -122,7 +122,20 @@
                 <data android:scheme="spitify" android:host="auth-callback" />
             </intent-filter>
 
-            <!-- Spitify Jam deep links (spitify://jam?code=... and spitify://sync?code=...) -->
+            <!-- Spitify App Links (https://spitify-website.vercel.app/friend, /jam, /wrapped-party) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="spitify-website.vercel.app" />
+                <data android:pathPrefix="/friend" />
+                <data android:pathPrefix="/jam" />
+                <data android:pathPrefix="/wrapped-party" />
+            </intent-filter>
+
+            <!-- Spitify Jam & Custom Scheme Deep Links (spitify://) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -130,6 +143,7 @@
                 <data android:scheme="spitify" android:host="jam" />
                 <data android:scheme="spitify" android:host="sync" />
                 <data android:scheme="spitify" android:host="friend" />
+                <data android:scheme="spitify" android:host="wrapped-party" />
             </intent-filter>
 
             <!-- Spitify Jam web invite deep links (https://jam.clashgram.org/?code=...) -->

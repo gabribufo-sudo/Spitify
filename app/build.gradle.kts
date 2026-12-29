@@ -107,7 +107,7 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
             val salt = ByteArray(16).also { rng.nextBytes(it) }
             val keyBytes = if (cert.startsWith("PLACEHOLDER")) {
                 MessageDigest.getInstance("SHA-256")
-                    .digest("LASTWAVE_DEV_FALLBACK_KEY".toByteArray(Charsets.UTF_8))
+                    .digest("SPITIFY_DEV_FALLBACK_KEY".toByteArray(Charsets.UTF_8))
             } else {
                 cert.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
             }
@@ -245,8 +245,8 @@ android {
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
-        versionCode = 90
-        versionName = "5.9.8"
+        versionCode = 93
+        versionName = "5.9.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
