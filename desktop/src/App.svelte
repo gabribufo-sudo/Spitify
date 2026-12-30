@@ -78,7 +78,7 @@
   type MainTab = "Home" | "Statistiche" | "Libreria" | "Metronomo";
   type SettingsTab =
     | "Root"
-    | "Account Spitify"
+    | "Account Vivify"
     | "Spitify Jam"
     | "Connectors"
     | "Collegamento Dispositivi"
@@ -3567,14 +3567,14 @@
             </div>
           </div>
 
-          <!-- 2. Servizi e Collegamenti (SOLO Account Spitify, Connectors e Collegamento Dispositivi) -->
+          <!-- 2. Servizi e Collegamenti (SOLO Account Vivify, Connectors e Collegamento Dispositivi) -->
           <div class="settings-group-block">
             <p class="eyebrow" style="padding-left: 6px;">Servizi e Collegamenti</p>
             <div class="settings-group-list">
-              <button class="settings-row-btn" onclick={() => (settingsTab = "Account Spitify")}>
+              <button class="settings-row-btn" onclick={() => (settingsTab = "Account Vivify")}>
                 <div class="settings-icon-badge">👤</div>
                 <div style="flex: 1; min-width: 0;">
-                  <div class="track-title">Account Spitify</div>
+                  <div class="track-title">Account Vivify</div>
                   <div class="track-sub">{spitifyLoggedIn && spitifyUsername ? spitifyUsername : "Gestisci profilo e sincronizzazione servizi"}</div>
                 </div>
                 <span style="color: var(--muted); font-size: 18px;">›</span>
@@ -3645,14 +3645,14 @@
                 <div class="settings-icon-badge">ℹ</div>
                 <div style="flex: 1; min-width: 0;">
                   <div class="track-title">Informazioni e sistema</div>
-                  <div class="track-sub">Spitify Desktop v5.9.6 • Gabribu • Sito Web</div>
+                  <div class="track-sub">Vivify Desktop v6.2.0 • Gabribu • Sito Web</div>
                 </div>
                 <span style="color: var(--muted); font-size: 18px;">›</span>
               </button>
             </div>
           </div>
 
-        {:else if settingsTab === "Account Spitify"}
+        {:else if settingsTab === "Account Vivify"}
           <div style="display: flex; flex-direction: column; gap: 16px;">
             <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px; border-radius: 20px;">
               {#if spitifyLoggedIn && spitifyUsername}
@@ -3676,7 +3676,7 @@
                   <button
                     class="btn-glass"
                     style="height: 38px; padding: 0 16px; font-size: 13.5px; border-radius: 9999px; color: var(--error);"
-                    onclick={() => { spitifyLoggedIn = false; spitifyUsername = ""; saveDesktopPrefs(); showToast("Disconnesso dall'account Spitify"); }}
+                    onclick={() => { spitifyLoggedIn = false; spitifyUsername = ""; saveDesktopPrefs(); showToast("Disconnesso dall'account Vivify"); }}
                   >
                     Esci
                   </button>
@@ -3684,7 +3684,7 @@
               {:else}
                 <div style="display: flex; flex-direction: column; gap: 14px;">
                   <div>
-                    <h3 style="margin: 0 0 6px 0; font-size: 20px;">Account Spitify</h3>
+                    <h3 style="margin: 0 0 6px 0; font-size: 20px;">Account Vivify</h3>
                     <p class="track-sub" style="margin: 0; line-height: 1.5;">Crea o collega il tuo profilo per sincronizzare playlist, preferiti e statistiche con il Telefono Android.</p>
                   </div>
                   <div style="display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap;">
@@ -3692,7 +3692,7 @@
                       class="btn-primary"
                       style="height: 40px; padding: 0 20px; font-size: 14px; border-radius: 9999px;"
                       onclick={() => {
-                        const name = prompt("Inserisci il tuo @username Spitify o email:", "gabribu");
+                        const name = prompt("Inserisci il tuo @username Vivify o email:", "gabribu");
                         if (name) {
                           spitifyUsername = name.trim();
                           spitifyLoggedIn = true;
@@ -3700,17 +3700,17 @@
                           spotifySyncEnabled = true;
                           syncStatsAndFriends = true;
                           saveDesktopPrefs();
-                          showToast(`Accedi con Spitify: ${spitifyUsername} (Servizi collegati ripristinati)`);
+                          showToast(`Accedi con Vivify: ${spitifyUsername} (Servizi collegati ripristinati)`);
                         }
                       }}
                     >
-                      Accedi con Spitify
+                      Accedi con Vivify
                     </button>
                     <button
                       class="btn-glass"
                       style="height: 40px; padding: 0 20px; font-size: 14px; border-radius: 9999px;"
                       onclick={() => {
-                        const name = prompt("Crea il tuo nuovo @username Spitify:", "nuovo_utente");
+                        const name = prompt("Crea il tuo nuovo @username Vivify:", "nuovo_utente");
                         if (name) {
                           spitifyUsername = name.trim();
                           spitifyLoggedIn = true;
@@ -3718,7 +3718,7 @@
                           spotifySyncEnabled = true;
                           syncStatsAndFriends = true;
                           saveDesktopPrefs();
-                          showToast(`Account Spitify "${spitifyUsername}" creato e sincronizzato!`);
+                          showToast(`Account Vivify "${spitifyUsername}" creato e sincronizzato!`);
                         }
                       }}
                     >

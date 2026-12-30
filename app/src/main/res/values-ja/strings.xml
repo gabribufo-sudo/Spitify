@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Spitify</string>
+    <string name="app_name">Vivify</string>
     <string name="widget_name">Spitify プレーヤー</string>
     <string name="widget_description">すべてのメディアアプリのジャケット、曲情報、再生コントロール</string>
 
@@ -756,7 +756,7 @@
     <string name="set_lfm_disc_title">Last.fm を切断しますか?</string>
     <string name="set_lfm_disc_text">グローバル スクロブルは一時停止します。統計情報はローカルのリスニング履歴に切り替わります。何も削除されません。</string>
     <string name="set_lfm_disc_btn">切断する</string>
-    <string name="set_about_title">Spitify</string>
+    <string name="set_about_title">Vivify</string>
     <string name="set_color_title">カスタムカラー</string>
     <string name="set_hue">色相</string>
     <string name="set_sat">彩度</string>

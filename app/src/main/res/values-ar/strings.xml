@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Spitify</string>
+    <string name="app_name">Vivify</string>
     <string name="widget_name">مشغّل Spitify</string>
     <string name="widget_description">الغلاف وتفاصيل المقطوعة وعناصر التحكم بالتشغيل لجميع تطبيقات الوسائط</string>
 
@@ -756,7 +756,7 @@
     <string name="set_lfm_disc_title">هل تريد قطع الاتصال بـ Last.fm؟</string>
     <string name="set_lfm_disc_text">توقف الخربشات العالمية. تتحول إحصائياتك إلى سجل الاستماع المحلي - ولا يتم حذف أي شيء.</string>
     <string name="set_lfm_disc_btn">قطع الاتصال</string>
-    <string name="set_about_title">Spitify</string>
+    <string name="set_about_title">Vivify</string>
     <string name="set_color_title">لون مخصص</string>
     <string name="set_hue">هوى</string>
     <string name="set_sat">التشبع</string>

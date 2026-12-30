@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Spitify</string>
+    <string name="app_name">Vivify</string>
     <string name="widget_name">Trình phát Spitify</string>
     <string name="widget_description">Ảnh bìa, thông tin bài hát và nút điều khiển phát cho mọi ứng dụng nhạc</string>
     <string name="widget_obsidian_name">Spitify Kính Obsidian</string>
@@ -937,7 +937,7 @@
     <string name="set_lfm_disc_title">Ngắt kết nối Last.fm?</string>
     <string name="set_lfm_disc_text">Scrobble toàn cầu sẽ tạm dừng. Thống kê của bạn chuyển sang lịch sử nghe cục bộ — không có gì bị xóa.</string>
     <string name="set_lfm_disc_btn">Ngắt kết nối</string>
-    <string name="set_about_title">Spitify</string>
+    <string name="set_about_title">Vivify</string>
     <string name="set_color_title">Màu tùy chỉnh</string>
     <string name="set_hue">Sắc độ</string>
     <string name="set_sat">Độ bão hòa</string>

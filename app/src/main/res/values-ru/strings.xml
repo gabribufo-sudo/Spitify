@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Spitify</string>
+    <string name="app_name">Vivify</string>
     <string name="widget_name">Spitify Плеер</string>
     <string name="widget_description">Обложка, информация о треке и управление воспроизведением для всех медиаприложений</string>
 
@@ -756,7 +756,7 @@
     <string name="set_lfm_disc_title">Отключить Last.fm?</string>
     <string name="set_lfm_disc_text">Глобальные скробблы приостанавливаются. Ваша статистика переключается на локальную историю прослушивания — ничего не удаляется.</string>
     <string name="set_lfm_disc_btn">Отключить</string>
-    <string name="set_about_title">Spitify</string>
+    <string name="set_about_title">Vivify</string>
     <string name="set_color_title">Пользовательский цвет</string>
     <string name="set_hue">Хюэ</string>
     <string name="set_sat">Насыщенность</string>

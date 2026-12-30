@@ -798,7 +798,7 @@ fun SettingsScreen(
                                             icon = Icons.Rounded.SwitchAccount,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            title = "Account Spitify",
+                                            title = "Account Vivify",
                                             subtitle = if (isLoggedIn) session.username else "Gestisci profilo e sincronizzazione servizi",
                                             onClick = {
                                                 if (isLoggedIn) {
@@ -4089,7 +4089,7 @@ fun SettingsScreen(
                     .padding(bottom = 32.dp + safeDrawingBottomPadding()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text("Account Spitify", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Account Vivify", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 
                 Row(
                     Modifier.fillMaxWidth(),
@@ -4104,7 +4104,7 @@ fun SettingsScreen(
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (isLoggedIn) session.username else "Account Spitify (Ospite)",
+                            if (isLoggedIn) session.username else "Account Vivify (Ospite)",
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -4145,7 +4145,7 @@ fun SettingsScreen(
                         FilledTonalIconButton(
                             onClick = {
                                 viewModel.logOut {
-                                    viewModel.showToast("Disconnesso dall'account Spitify")
+                                    viewModel.showToast("Disconnesso dall'account Vivify")
                                     showSpitifyProfileSheet = false
                                 }
                             },

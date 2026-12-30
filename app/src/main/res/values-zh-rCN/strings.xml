@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Spitify</string>
+    <string name="app_name">Vivify</string>
     <string name="widget_name">Spitify 播放器</string>
     <string name="widget_description">所有媒体应用的封面、曲目信息和播放控制</string>
 
@@ -759,7 +759,7 @@
     <string name="set_lfm_disc_title">断开Last.fm？</string>
     <string name="set_lfm_disc_text">Last.fm 全局听歌记录已暂停。统计数据将改用本地收听历史；已有记录不会删除。</string>
     <string name="set_lfm_disc_btn">断开连接</string>
-    <string name="set_about_title">Spitify</string>
+    <string name="set_about_title">Vivify</string>
     <string name="set_color_title">定制颜色</string>
     <string name="set_hue">色调</string>
     <string name="set_sat">饱和度</string>

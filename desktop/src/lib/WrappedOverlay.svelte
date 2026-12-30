@@ -487,7 +487,7 @@
         </span>
         <span class="wrapped-live-text">{currentTrack.title} • {currentTrack.artist}</span>
       {:else}
-        <span class="wrapped-live-text" style="font-weight: 900;">Spitify</span>
+        <span class="wrapped-live-text" style="font-weight: 900;">Vivify</span>
       {/if}
     </div>
 
@@ -546,12 +546,12 @@
           <div style="height:180px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#7C3AED,#FF2E93,#00E5FF);display:flex;align-items:flex-end;position:relative;margin-bottom:12px;">
             {#if wState.topArtistArtworkUrl}<img src={wState.topArtistArtworkUrl} alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />{/if}
             <div style="position:relative;z-index:1;width:100%;padding:14px;background:linear-gradient(transparent,rgba(9,11,18,0.88));">
-              <div style="font-size:20px;font-weight:900;">{wState.artistCards[0]?.name ?? "Spitify"}</div>
+              <div style="font-size:20px;font-weight:900;">{wState.artistCards[0]?.name ?? "Vivify"}</div>
               <div style="font-size:12px;opacity:0.85;">{formatItalianNumber(wState.minutes)} min • {wState.topGenre}</div>
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;opacity:0.82;">
-            <span>SPITIFY {currentYear}</span>
+            <span>VIVIFY {currentYear}</span>
             <span style="background:#fff;color:#000;padding:5px 12px;border-radius:99px;">Apri</span>
           </div>
         </button>
@@ -571,7 +571,7 @@
   {:else}
   <main class="wrapped-stage">
     {#if currentIndex === 0}
-      <!-- SLIDE 0: Intro + 3D Rotating Thermal Globe + Real Spitify Open Counter -->
+      <!-- SLIDE 0: Intro + 3D Rotating Thermal Globe + Real Vivify Open Counter -->
       <section class="wrapped-slide">
         <p class="wrapped-greeting">
           {wState.userDisplayName ? `Allaccia le cinture, ${wState.userDisplayName}` : "Allaccia le cinture"}
@@ -584,8 +584,8 @@
         </div>
         <p class="wrapped-subcopy">
           {wState.wrappedOpensCount === 1
-            ? "persona ha aperto il suo Wrapped su Spitify.\nOra tocca a te."
-            : "persone hanno aperto il loro Wrapped su Spitify.\nOra tocca a te."}
+            ? "persona ha aperto il suo Wrapped su Vivify.\nOra tocca a te."
+            : "persone hanno aperto il loro Wrapped su Vivify.\nOra tocca a te."}
         </p>
       </section>
 
@@ -1253,7 +1253,7 @@
           <div class="wrapped-poster-brand">
             <div style="display: flex; align-items: center; gap: 8px;">
               {@render spitifyEmblem(20, true)}
-              <strong style="font-size: 16px; font-weight: 900;">Spitify</strong>
+              <strong style="font-size: 16px; font-weight: 900;">Vivify</strong>
             </div>
             <span style="font-size: 11px; font-weight: 900; color: rgba(255,255,255,0.74); letter-spacing: 0.08em;">WRAPPED {currentYear}</span>
           </div>
@@ -1269,7 +1269,7 @@
           style="padding: 10px 18px; display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px; transform: scale({1 + Math.sin(continuousPhase) * 0.04});"
         >
           {@render spitifyEmblem(24, true)}
-          <span style="font-weight: 900; font-size: 13px;">Spitify Party</span>
+          <span style="font-weight: 900; font-size: 13px;">Vivify Party</span>
         </div>
         <h1 style="font-size: 36px; font-weight: 900; margin: 0 0 10px;">Avvia Wrapped Party</h1>
         <p class="wrapped-soft-title" style="max-width: 460px; margin-bottom: 24px;">

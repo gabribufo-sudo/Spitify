@@ -213,11 +213,11 @@
       ctx.fillStyle = "#fff"; ctx.font = "800 30px system-ui, sans-serif"; ctx.fillText(person.displayName.slice(0, 16), cx, medCy + medR + 46);
       ctx.fillStyle = mc.label; ctx.font = "700 24px system-ui, sans-serif"; ctx.fillText(`${fmt(person.totalMinutes)} min`, cx, medCy + medR + 82);
     }
-    ctx.fillStyle = "#fff"; ctx.font = "900 38px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText("Spitify", 120, 1264);
+    ctx.fillStyle = "#fff"; ctx.font = "900 38px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText("Vivify", 120, 1264);
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
     if (blob) {
       const url = URL.createObjectURL(blob); const a = document.createElement("a");
-      a.href = url; a.download = `Spitify_Wrapped_Party_${year}.png`; a.click();
+      a.href = url; a.download = `Vivify_Wrapped_Party_${year}.png`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       shareMsg = "PNG salvato!"; setTimeout(() => (shareMsg = ""), 2500);
     }
