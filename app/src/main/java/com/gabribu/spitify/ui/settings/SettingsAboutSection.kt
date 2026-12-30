@@ -523,20 +523,20 @@ internal fun AboutCard(
                 if (launcherBitmap != null) {
                     Image(
                         bitmap = launcherBitmap,
-                        contentDescription = "Spitify",
+                        contentDescription = "Vivify",
                         modifier = Modifier.size(72.dp).clip(CircleShape),
                     )
                 } else {
                     Icon(
                         painter = painterResource(appIcon.logoRes),
-                        contentDescription = "Spitify",
+                        contentDescription = "Vivify",
                         tint = Color.Unspecified,
                         modifier = Modifier.size(72.dp),
                     )
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Spitify", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Vivify", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Surface(
                 shape = ExpressivePillShape,

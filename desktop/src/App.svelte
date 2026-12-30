@@ -79,7 +79,7 @@
   type SettingsTab =
     | "Root"
     | "Account Vivify"
-    | "Spitify Jam"
+    | "Vivify Jam"
     | "Connectors"
     | "Collegamento Dispositivi"
     | "Aspetto"
@@ -522,6 +522,8 @@
   let downloadSyncedLyrics = $state(savedPrefs.downloadSyncedLyrics !== false);
   let customMusicFolders = $state<string[]>(Array.isArray(savedPrefs.customMusicFolders) ? (savedPrefs.customMusicFolders as string[]) : []);
   let newMusicFolderInput = $state("");
+  let showPrivacyModal = $state(false);
+  let currentLocale = $state<DesktopLocale>((savedPrefs.desktopLocale as DesktopLocale) || detectLocale());
 
   function saveDesktopPrefs() {
     try {
@@ -3515,18 +3517,18 @@
             <button
               class="btn-glass-circle"
               onclick={goBackInSettings}
-              aria-label={settingsTab === "Spitify Jam" && jamInRoomView ? "Torna alla lista Spitify Jam" : settingsTab !== "Root" ? "Torna a Impostazioni" : "Indietro"}
+              aria-label={settingsTab === "Vivify Jam" && jamInRoomView ? "Torna alla lista Vivify Jam" : settingsTab !== "Root" ? "Torna a Impostazioni" : "Indietro"}
             >
               ←
             </button>
             <div>
               <p class="eyebrow">
-                {settingsTab === "Spitify Jam"
+                {settingsTab === "Vivify Jam"
                   ? (jamInRoomView ? "STANZA JAM ATTIVA" : "MULTI-JAM • ASCOLTA INSIEME")
                   : "PREFERENZE E SISTEMA"}
               </p>
               <h2 style="margin: 0; font-size: 28px;">
-                {#if settingsTab === "Spitify Jam" && jamInRoomView && activeJamRoom}
+                {#if settingsTab === "Vivify Jam" && jamInRoomView && activeJamRoom}
                   {activeJamRoom.title}
                 {:else}
                   {settingsTab === "Root" ? "Impostazioni" : settingsTab}
@@ -3551,7 +3553,7 @@
               <button class="settings-row-btn" onclick={() => openJamView("settings", false)}>
                 <div class="settings-icon-badge">👥</div>
                 <div style="flex: 1; min-width: 0;">
-                  <div class="track-title">Spitify Jam</div>
+                  <div class="track-title">Vivify Jam</div>
                   <div class="track-sub">
                     {#if activeJamRoom}
                       In corso: {activeJamRoom.title} (#{activeJamRoom.code})
@@ -4590,12 +4592,20 @@
 
             <!-- Privacy GDPR & Cancellazione Dati -->
             <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-              <div>
-                <p class="eyebrow">PRIVACY E SICUREZZA (GDPR)</p>
-                <h3 style="margin: 2px 0 6px;">Zero email private • Controllo completo sui tuoi dati</h3>
-                <p style="color: var(--muted); margin: 0; line-height: 1.55;">
-                  Spitify non richiede, non raccoglie e non mostra indirizzi email privati in Amicizie, Jam o Wrapped Party: vengono usati esclusivamente nomi utente (@username) e link/codici invito condivisi da te. Tutte le statistiche d'ascolto e i brani offline restano salvati localmente sul tuo dispositivo.
-                </p>
+              <div
+                class="row-between"
+                style="cursor: pointer; padding: 12px; border-radius: 16px; background: rgba(255,255,255,0.04);"
+                onclick={() => (showPrivacyModal = true)}
+                role="button"
+                tabindex="0"
+                onkeydown={(e) => { if (e.key === "Enter") showPrivacyModal = true; }}
+              >
+                <div>
+                  <p class="eyebrow" style="margin: 0;">PRIVACY E SICUREZZA (GDPR)</p>
+                  <h3 style="margin: 2px 0 4px;">Zero email private • Controllo completo sui tuoi dati</h3>
+                  <p style="color: var(--muted); margin: 0; font-size: 13px;">Tocca per leggere l'informativa sulla privacy e la protezione dei dati</p>
+                </div>
+                <span style="color: var(--muted); font-size: 20px;">›</span>
               </div>
 
               <div class="row-between" style="padding: 14px 16px; border-radius: 16px; background: var(--surface); flex-wrap: wrap; gap: 10px;">
@@ -4628,13 +4638,123 @@
           </div>
 
         {:else}
-          <div class="glass-panel" style="padding: 26px;">
-            <p class="eyebrow">VIVIFY DESKTOP v6.2.0</p>
-            <h3 style="margin: 4px 0 8px;">Sviluppato da Gabribu</h3>
-            <p style="color: var(--muted); margin: 0 0 18px; line-height: 1.55;">
-              {t("about_desc")}
-            </p>
-            <button class="btn-primary" onclick={() => openExternalUrl("https://vivify-download.vercel.app/")}>Sito Web</button>
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- Main Vivify Brand & About Card -->
+            <div class="glass-panel" style="padding: 28px; display: flex; flex-direction: column; align-items: center; text-align: center;">
+              <!-- Vivify 5-bar Equalizer Logo Icon Badge -->
+              <div style="width: 72px; height: 72px; border-radius: 50%; background: var(--surface-variant, #1e1e1e); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.35);">
+                <svg viewBox="0 0 108 108" width="40" height="40" aria-hidden="true">
+                  <line x1="24" y1="44" x2="24" y2="64" stroke="url(#aboutLogoGrad)" stroke-width="10" stroke-linecap="round" />
+                  <line x1="39" y1="30" x2="39" y2="78" stroke="url(#aboutLogoGrad)" stroke-width="10" stroke-linecap="round" />
+                  <line x1="54" y1="16" x2="54" y2="92" stroke="url(#aboutLogoGrad)" stroke-width="10" stroke-linecap="round" />
+                  <line x1="69" y1="30" x2="69" y2="78" stroke="url(#aboutLogoGrad)" stroke-width="10" stroke-linecap="round" />
+                  <line x1="84" y1="44" x2="84" y2="64" stroke="url(#aboutLogoGrad)" stroke-width="10" stroke-linecap="round" />
+                  <defs>
+                    <linearGradient id="aboutLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#E8B8B2" />
+                      <stop offset="50%" stop-color="#E06D7A" />
+                      <stop offset="100%" stop-color="#10B981" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <h2 style="margin: 0 0 8px; font-size: 26px; font-weight: 800;">Vivify</h2>
+              <div style="background: rgba(255,255,255,0.12); padding: 5px 16px; border-radius: 9999px; font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--primary);">
+                Version 6.2.0
+              </div>
+              <p style="color: var(--muted); margin: 0 0 10px; max-width: 520px; line-height: 1.55; font-size: 13.5px;">
+                {t("about_desc", {}, currentLocale)}
+              </p>
+              <p style="color: var(--muted); margin: 0 0 20px; font-size: 13px; font-weight: 600;">
+                Sviluppato da Gabribu
+              </p>
+
+              <!-- 3 Social / Official Links Row -->
+              <div style="display: flex; gap: 10px; width: 100%; max-width: 480px; justify-content: center; flex-wrap: wrap;">
+                <button
+                  class="btn-glass"
+                  style="flex: 1; min-width: 120px; justify-content: center; height: 42px; border-radius: 9999px; gap: 6px; font-weight: 600;"
+                  onclick={() => openExternalUrl("https://vivify-download.vercel.app/")}
+                >
+                  🌐 Sito Web
+                </button>
+                <button
+                  class="btn-glass"
+                  style="flex: 1; min-width: 120px; justify-content: center; height: 42px; border-radius: 9999px; gap: 6px; font-weight: 600;"
+                  onclick={() => openExternalUrl("https://discord.gg/zm5jhjxZqR")}
+                >
+                  💬 Discord
+                </button>
+                <button
+                  class="btn-glass"
+                  style="flex: 1; min-width: 120px; justify-content: center; height: 42px; border-radius: 9999px; gap: 6px; font-weight: 600;"
+                  onclick={() => openExternalUrl("https://t.me/SpitifyMusic")}
+                >
+                  ✈️ Telegram
+                </button>
+              </div>
+            </div>
+
+            <!-- Settings Actions Block -->
+            <div class="glass-panel" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 12px;">
+              <p class="eyebrow" style="margin: 0;">IMPOSTAZIONI E DIAGNOSTICA</p>
+              <div class="row-between" style="padding: 12px 16px; border-radius: 14px; background: var(--surface);">
+                <div>
+                  <strong>Lingua dell'app</strong>
+                  <div class="track-sub">Seleziona la lingua dell'interfaccia Vivify</div>
+                </div>
+                <select
+                  class="select-glass"
+                  bind:value={currentLocale}
+                  onchange={() => saveDesktopPrefs()}
+                  style="padding: 6px 12px; border-radius: 10px; background: var(--surface); color: #fff; border: 1px solid var(--border-subtle);"
+                >
+                  <option value="it">Italiano</option>
+                  <option value="en">English</option>
+                  <option value="es">Español</option>
+                  <option value="fr">Français</option>
+                  <option value="de">Deutsch</option>
+                  <option value="pt">Português</option>
+                  <option value="ru">Русский</option>
+                  <option value="tr">Türkçe</option>
+                  <option value="ar">العربية</option>
+                  <option value="hi">हिन्दी</option>
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="ja">日本語</option>
+                  <option value="ko">한국어</option>
+                  <option value="vi">Tiếng Việt</option>
+                  <option value="zh">中文</option>
+                </select>
+              </div>
+
+              <div class="row-between" style="padding: 12px 16px; border-radius: 14px; background: var(--surface);">
+                <div>
+                  <strong>Sito Web Ufficiale</strong>
+                  <div class="track-sub">vivify-download.vercel.app</div>
+                </div>
+                <button
+                  class="btn-glass"
+                  style="height: 36px; padding: 0 16px;"
+                  onclick={() => openExternalUrl("https://vivify-download.vercel.app/")}
+                >
+                  Apri Sito
+                </button>
+              </div>
+
+              <div class="row-between" style="padding: 12px 16px; border-radius: 14px; background: var(--surface);">
+                <div>
+                  <strong>Esporta diagnostica</strong>
+                  <div class="track-sub">Salva i log di sistema per risoluzione problemi</div>
+                </div>
+                <button
+                  class="btn-glass"
+                  style="height: 36px; padding: 0 16px;"
+                  onclick={() => { exportBackupJson(); showToast("Diagnostica esportata con successo!"); }}
+                >
+                  Esporta Log
+                </button>
+              </div>
+            </div>
           </div>
         {/if}
       </div>
@@ -4659,6 +4779,33 @@
           <button class="btn-primary" onclick={addFriendFromInput}>{t("friends_add")}</button>
           <button class="btn-glass" style="height: 44px; justify-content: center;" onclick={() => void copyMyFriendLink()}>
             {t("friends_share_link")}
+          </button>
+        </div>
+      </div>
+    </div>
+  {/if}
+
+  <!-- PRIVACY STATEMENT MODAL (1:1 Android) -->
+  {#if showPrivacyModal}
+    <div class="sheet-backdrop" style="align-items: center;" onclick={() => (showPrivacyModal = false)} role="none">
+      <div class="profile-bottom-sheet" style="max-width: 520px; padding: 24px;" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showPrivacyModal = false; }} role="dialog" tabindex="-1" aria-label="Privacy e Sicurezza">
+        <div class="row-between" style="margin-bottom: 12px;">
+          <h3 style="margin: 0; font-size: 20px;">🛡 Privacy e Sicurezza</h3>
+          <button class="btn-glass-circle" style="width: 34px; height: 34px;" onclick={() => (showPrivacyModal = false)}>✕</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; line-height: 1.6; color: var(--muted);">
+          <p style="margin: 0; color: #fff; font-weight: 700;">Zero email private e controllo dati locale</p>
+          <p style="margin: 0;">
+            Vivify non richiede, non raccoglie e non memorizza mai indirizzi email privati per Amicizie, Jam o Wrapped Party: vengono utilizzati esclusivamente nomi utente (@username) e link/codici invito generati e condivisi direttamente da te.
+          </p>
+          <p style="margin: 0;">
+            Tutti i tuoi dati di ascolto, le playlist locali, i file scaricati e la cronologia rimangono salvati esclusivamente sul tuo dispositivo. La sincronizzazione con il telefono avviene in rete locale Wi-Fi/LAN in modo diretto e privato.
+          </p>
+          <p style="margin: 0;">
+            Puoi esportare un backup di tutti i tuoi dati o cancellarli definitivamente in qualsiasi momento dalle Impostazioni.
+          </p>
+          <button class="btn-primary" style="margin-top: 10px; height: 42px; justify-content: center;" onclick={() => (showPrivacyModal = false)}>
+            Ho capito
           </button>
         </div>
       </div>
