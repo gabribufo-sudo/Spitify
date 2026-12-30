@@ -265,6 +265,6 @@ object WrappedPartyVideoStoryExporter {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
-        c.drawText("Ascolta su Spitify Music • spitify-website.vercel.app", w * 0.5f, h - 60f, footerP)
+        c.drawText("Ascolta su Vivify Music • vivify-download.vercel.app", w * 0.5f, h - 60f, footerP)
     }
 }

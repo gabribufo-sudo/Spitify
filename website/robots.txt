@@ -1,5 +1,5 @@
-# robots.txt for Spitify Music / Spitify App
+# robots.txt for Vivify Music / Vivify App
 User-agent: *
 Allow: /
 
-Sitemap: https://spitify-website.vercel.app/sitemap.xml
+Sitemap: https://vivify-download.vercel.app/sitemap.xml

@@ -1,7 +1,7 @@
 {
-  "name": "Spitify Music",
-  "short_name": "Spitify",
-  "description": "Spitify Music — L'app ufficiale Spitify per Android, Windows, Linux e macOS. Streaming musicale ad alta fedeltà, testi sincronizzati in tempo reale, Equalizzatore a 15 bande, Metronomo manuale di precisione, Wrapped & Wrapped Party con classifica amici, Amicizie, Jam, ascolto offline e Controllo Remoto Telefono <-> PC.",
+  "name": "Vivify Music",
+  "short_name": "Vivify",
+  "description": "Vivify Music — L'app ufficiale Vivify per Android, Windows, Linux e macOS. Streaming musicale ad alta fedeltà, testi sincronizzati in tempo reale, Equalizzatore a 15 bande, Metronomo manuale di precisione, Wrapped & Wrapped Party con classifica amici, Amicizie, Jam, ascolto offline e Controllo Remoto Telefono <-> PC.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",
@@ -27,14 +27,14 @@
     {
       "name": "Download Android",
       "short_name": "Android",
-      "description": "Scarica Spitify per Android",
+      "description": "Scarica Vivify per Android",
       "url": "/#download",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
     },
     {
       "name": "Download Desktop",
       "short_name": "Desktop",
-      "description": "Scarica Spitify per Windows, Linux, macOS",
+      "description": "Scarica Vivify per Windows, Linux, macOS",
       "url": "/#download",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
     }

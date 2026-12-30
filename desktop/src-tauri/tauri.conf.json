@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Spitify",
-  "mainBinaryName": "Spitify",
-  "version": "5.9.6",
+  "productName": "Vivify",
+  "mainBinaryName": "Vivify",
+  "version": "6.2.0",
   "identifier": "Gabribu.Spitify",
   "build": {
     "beforeDevCommand": "bun run dev",
@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "Spitify",
+        "title": "Vivify Desktop",
         "width": 1160,
         "height": 740,
         "minWidth": 820,
@@ -37,7 +37,7 @@
       "icons/icon.icns"
     ],
     "shortDescription": "High-fidelity music player with synced lyrics, EQ, manual metronome, Wrapped & Remote",
-    "longDescription": "Spitify delivers high-fidelity music streaming, real-time synced lyrics, a 15-band Equalizer, a precision manual Metronome, Wrapped & Wrapped Party with friends leaderboard, Friends, Jam, offline listening, and bidirectional Phone <-> PC Remote Control.",
+    "longDescription": "Vivify delivers high-fidelity music streaming, real-time synced lyrics, a 15-band Equalizer, a precision manual Metronome, Wrapped & Wrapped Party with friends leaderboard, Friends, Jam, offline listening, and bidirectional Phone <-> PC Remote Control.",
     "category": "Music",
     "windows": {
       "webviewInstallMode": {

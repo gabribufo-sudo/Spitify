@@ -20,9 +20,25 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
 
-internal fun currentWrappedYear(): Int = Calendar.getInstance().get(Calendar.YEAR)
+internal fun isWrappedSeasonActive(): Boolean {
+    val cal = Calendar.getInstance()
+    val month = cal.get(Calendar.MONTH) // Calendar.DECEMBER = 11, JANUARY = 0, FEBRUARY = 1, MARCH = 2
+    return month in listOf(Calendar.DECEMBER, Calendar.JANUARY, Calendar.FEBRUARY, Calendar.MARCH)
+}
+
+internal fun currentWrappedYear(): Int {
+    val cal = Calendar.getInstance()
+    val year = cal.get(Calendar.YEAR)
+    val month = cal.get(Calendar.MONTH)
+    return if (month in listOf(Calendar.JANUARY, Calendar.FEBRUARY, Calendar.MARCH)) {
+        year - 1
+    } else {
+        year
+    }
+}
 
 internal val WrappedRose = Color(0xFFE06D7A)
 internal val WrappedSpitifyAccent = Color(0xFF9E4747)
@@ -54,6 +70,7 @@ internal data class WrappedTrackRow(
     val album: String = "",
     val consecutiveDays: Int = 1,
     val peakMonthLabel: String = "Quest'anno",
+    val durationMs: Long = 210_000L,
 )
 
 internal data class WrappedArtistCard(
@@ -144,6 +161,7 @@ internal data class WrappedState(
     val listeningEraYear: Int = Calendar.getInstance().get(Calendar.YEAR),
     val topGenre: String = "Musica varia",
     val mood: WrappedMood = computeMusicalMood(emptyList(), null, 0L),
+    val isSeasonClosed: Boolean = !isWrappedSeasonActive(),
 )
 
 internal fun computeMusicalMood(
@@ -895,4 +913,226 @@ internal object WrappedOpenCounter {
                 }
         }.getOrNull()
     }
+}
+
+internal object WrappedSnapshotStore {
+    private const val PREFS_NAME = "spitify_wrapped_snapshots"
+    private fun snapshotKey(year: Int) = "wrapped_snapshot_$year"
+
+    fun loadSnapshot(context: Context, year: Int = currentWrappedYear()): WrappedState? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(snapshotKey(year), null) ?: return null
+        return deserializeWrappedState(raw)
+    }
+
+    fun saveSnapshot(context: Context, state: WrappedState, year: Int = state.wrappedYear) {
+        val json = serializeWrappedState(state) ?: return
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(snapshotKey(year), json)
+            .apply()
+    }
+}
+
+internal fun serializeWrappedState(state: WrappedState): String? {
+    return runCatching {
+        val json = JSONObject()
+        json.put("wrappedYear", state.wrappedYear)
+        json.put("userDisplayName", state.userDisplayName)
+        json.put("minutes", state.minutes)
+        json.put("totalPlays", state.totalPlays)
+        json.put("distinctGenresCount", state.distinctGenresCount)
+        json.put("distinctTracksCount", state.distinctTracksCount)
+        json.put("distinctArtistsCount", state.distinctArtistsCount)
+        json.put("listeningEraYear", state.listeningEraYear)
+        json.put("topGenre", state.topGenre)
+        json.put("topArtistArtworkUrl", state.topArtistArtworkUrl.orEmpty())
+
+        state.firstTrack?.let { ft ->
+            json.put("firstTrack", JSONObject().apply {
+                put("title", ft.title)
+                put("artist", ft.artist)
+                put("plays", ft.plays)
+                put("artworkUrl", ft.artworkUrl.orEmpty())
+                put("videoId", ft.videoId.orEmpty())
+                put("album", ft.album)
+            })
+        }
+        json.put("firstTrackDateLabel", state.firstTrackDateLabel)
+
+        val tracksArr = JSONArray()
+        state.tracks.forEach { t ->
+            tracksArr.put(JSONObject().apply {
+                put("title", t.title)
+                put("artist", t.artist)
+                put("plays", t.plays)
+                put("artworkUrl", t.artworkUrl.orEmpty())
+                put("videoId", t.videoId.orEmpty())
+                put("album", t.album)
+                put("peakMonthLabel", t.peakMonthLabel)
+            })
+        }
+        json.put("tracks", tracksArr)
+
+        val artistsArr = JSONArray()
+        state.artistCards.forEach { a ->
+            artistsArr.put(JSONObject().apply {
+                put("rank", a.rank)
+                put("name", a.name)
+                put("plays", a.plays)
+                put("topFanPct", a.topFanPct)
+                put("artworkUrl", a.artworkUrl.orEmpty())
+                put("estimatedMinutes", a.estimatedMinutes)
+            })
+        }
+        json.put("artistCards", artistsArr)
+
+        val genresArr = JSONArray()
+        state.topGenres.forEach { g ->
+            genresArr.put(JSONObject().apply {
+                put("rank", g.rank)
+                put("name", g.name)
+                put("count", g.count)
+            })
+        }
+        json.put("topGenres", genresArr)
+
+        val moodObj = JSONObject().apply {
+            put("title", state.mood.title)
+            put("subtitle", state.mood.subtitle)
+            put("peakSlotLabel", state.mood.peakSlotLabel)
+            val palArr = JSONArray()
+            state.mood.paletteArgb.forEach { palArr.put(it) }
+            put("paletteArgb", palArr)
+        }
+        json.put("mood", moodObj)
+
+        json.toString()
+    }.getOrNull()
+}
+
+internal fun deserializeWrappedState(raw: String): WrappedState? {
+    return runCatching {
+        val json = JSONObject(raw)
+        val year = json.optInt("wrappedYear", currentWrappedYear())
+        val userDisplayName = json.optString("userDisplayName")
+        val minutes = json.optLong("minutes")
+        val totalPlays = json.optLong("totalPlays")
+        val distinctGenresCount = json.optInt("distinctGenresCount")
+        val distinctTracksCount = json.optInt("distinctTracksCount")
+        val distinctArtistsCount = json.optInt("distinctArtistsCount")
+        val listeningEraYear = json.optInt("listeningEraYear", year)
+        val topGenre = json.optString("topGenre", "Musica varia")
+        val topArtistArtworkUrl = json.optString("topArtistArtworkUrl").takeIf { it.isNotBlank() }
+
+        val ftObj = json.optJSONObject("firstTrack")
+        val firstTrack = ftObj?.let {
+            WrappedTrackRow(
+                title = it.optString("title"),
+                artist = it.optString("artist"),
+                plays = it.optLong("plays"),
+                artworkUrl = it.optString("artworkUrl").takeIf { u -> u.isNotBlank() },
+                videoId = it.optString("videoId").takeIf { v -> v.isNotBlank() },
+                album = it.optString("album"),
+            )
+        }
+        val firstTrackDateLabel = json.optString("firstTrackDateLabel", "1 gennaio")
+
+        val tracksArr = json.optJSONArray("tracks")
+        val tracks = buildList {
+            if (tracksArr != null) {
+                for (i in 0 until tracksArr.length()) {
+                    val o = tracksArr.optJSONObject(i) ?: continue
+                    add(
+                        WrappedTrackRow(
+                            title = o.optString("title"),
+                            artist = o.optString("artist"),
+                            plays = o.optLong("plays"),
+                            artworkUrl = o.optString("artworkUrl").takeIf { u -> u.isNotBlank() },
+                            videoId = o.optString("videoId").takeIf { v -> v.isNotBlank() },
+                            album = o.optString("album"),
+                            peakMonthLabel = o.optString("peakMonthLabel", "Quest'anno"),
+                        )
+                    )
+                }
+            }
+        }
+
+        val artistsArr = json.optJSONArray("artistCards")
+        val artistCards = buildList {
+            if (artistsArr != null) {
+                for (i in 0 until artistsArr.length()) {
+                    val o = artistsArr.optJSONObject(i) ?: continue
+                    add(
+                        WrappedArtistCard(
+                            rank = o.optInt("rank", i + 1),
+                            name = o.optString("name"),
+                            plays = o.optLong("plays"),
+                            topFanPct = o.optInt("topFanPct", 1),
+                            artworkUrl = o.optString("artworkUrl").takeIf { u -> u.isNotBlank() },
+                            estimatedMinutes = o.optLong("estimatedMinutes"),
+                        )
+                    )
+                }
+            }
+        }
+
+        val genresArr = json.optJSONArray("topGenres")
+        val topGenres = buildList {
+            if (genresArr != null) {
+                for (i in 0 until genresArr.length()) {
+                    val o = genresArr.optJSONObject(i) ?: continue
+                    add(
+                        WrappedGenreRow(
+                            rank = o.optInt("rank", i + 1),
+                            name = o.optString("name"),
+                            count = o.optLong("count"),
+                            sampleTrack = null,
+                        )
+                    )
+                }
+            }
+        }
+
+        val moodObj = json.optJSONObject("mood")
+        val mood = if (moodObj != null) {
+            val palArr = moodObj.optJSONArray("paletteArgb")
+            val palList = buildList {
+                if (palArr != null) {
+                    for (i in 0 until palArr.length()) {
+                        add(palArr.optLong(i))
+                    }
+                }
+            }
+            WrappedMood(
+                title = moodObj.optString("title", "Onda Dinamica"),
+                subtitle = moodObj.optString("subtitle"),
+                peakSlotLabel = moodObj.optString("peakSlotLabel"),
+                paletteArgb = palList.ifEmpty { listOf(0xFF191229L, 0xFF7C3AEDL, 0xFFE06D7AL) },
+            )
+        } else {
+            computeMusicalMood(emptyList(), topGenre, totalPlays)
+        }
+
+        WrappedState(
+            loading = false,
+            wrappedYear = year,
+            userDisplayName = userDisplayName,
+            minutes = minutes,
+            totalPlays = totalPlays,
+            distinctGenresCount = distinctGenresCount,
+            distinctTracksCount = distinctTracksCount,
+            distinctArtistsCount = distinctArtistsCount,
+            listeningEraYear = listeningEraYear,
+            topGenre = topGenre,
+            topArtistArtworkUrl = topArtistArtworkUrl,
+            firstTrack = firstTrack,
+            firstTrackDateLabel = firstTrackDateLabel,
+            tracks = tracks,
+            artistCards = artistCards,
+            topGenres = topGenres,
+            mood = mood,
+            isSeasonClosed = !isWrappedSeasonActive(),
+        )
+    }.getOrNull()
 }

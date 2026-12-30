@@ -168,7 +168,7 @@ impl DesktopRemoteHub {
             .or_else(|_| std::env::var("HOSTNAME"))
             .ok()
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| "Spitify Desktop".to_string());
+            .unwrap_or_else(|| "Vivify Desktop".to_string());
         Self {
             inner: Arc::new(Mutex::new(DesktopRemoteInner {
                 device_name,
@@ -495,6 +495,13 @@ fn spawn_desktop_remote_servers(hub: DesktopRemoteHub, app: AppHandle) {
 
     let ws_hub = hub.clone();
     std::thread::spawn(move || {
+        #[cfg(target_os = "windows")]
+        {
+            let _ = std::process::Command::new("netsh")
+                .args(&["advfirewall", "firewall", "add", "rule", "name=Vivify Desktop Remote", "dir=in", "action=allow", "protocol=TCP", "localport=8765-8799", "profile=any"])
+                .output();
+        }
+
         let mut bound_listener = None;
         let mut bound_port = DESKTOP_WS_PORT;
         let mut last_error = None;
@@ -517,10 +524,10 @@ fn spawn_desktop_remote_servers(hub: DesktopRemoteHub, app: AppHandle) {
                 ws_hub.set_server_status(true, bound_port, None);
                 l
             }
-            Err(err) => {
+            None => {
                 let msg = format!(
                     "Porta 8767-8799 non disponibile: {}",
-                    last_error.map(|e| e.to_string()).unwrap_or_else(|| err.to_string())
+                    last_error.map(|e| e.to_string()).unwrap_or_else(|| "Nessuna porta libera".to_string())
                 );
                 ws_hub.set_server_status(false, DESKTOP_WS_PORT, Some(msg));
                 return;
@@ -742,14 +749,13 @@ fn handle_ws_client(mut stream: TcpStream, hub: DesktopRemoteHub, app: AppHandle
                             encode_ws_text_frame(&DesktopRemoteHub::state_json(&g))
                         };
                         write_frame(&frame);
-                    } else {
-                        if val.get("cmd").and_then(Value::as_str) == Some("sync_account_backup") {
-                            if let Some(backup) = val.get("backup") {
-                                let _ = save_unified_backup_disk(backup);
-                            }
-                        }
-                        let _ = app.emit("desktop-remote-command", val);
                     }
+                    if val.get("cmd").and_then(Value::as_str) == Some("sync_account_backup") {
+                        if let Some(backup) = val.get("backup") {
+                            let _ = save_unified_backup_disk(backup);
+                        }
+                    }
+                    let _ = app.emit("desktop-remote-command", val);
                 }
             }
             _ => {}
@@ -758,6 +764,7 @@ fn handle_ws_client(mut stream: TcpStream, hub: DesktopRemoteHub, app: AppHandle
     if let Some(w) = client_writer {
         let mut g = hub.inner.lock().unwrap();
         g.clients.retain(|c| !Arc::ptr_eq(c, &w));
+        let _ = app.emit("desktop-remote-command", json!({"cmd": "client_disconnected"}));
     }
 }
 
@@ -1389,7 +1396,8 @@ async fn control_remote(
 
 #[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
-    let allowed = url.starts_with("https://spitify-website.vercel.app")
+    let allowed = url.starts_with("https://vivify-download.vercel.app")
+        || url.starts_with("https://spitify-website.vercel.app")
         || url.starts_with("https://t.me/SpitifyMusic")
         || url.starts_with("https://discord.gg/zm5jhjxZqR");
     if !allowed {

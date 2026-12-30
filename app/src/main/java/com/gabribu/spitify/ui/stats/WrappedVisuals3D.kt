@@ -17,8 +17,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -414,30 +421,51 @@ private class GlobePointCloud(
     val lon: FloatArray,
     val colorIndex: IntArray,
     val strength: FloatArray,
+    val isCity: BooleanArray,
     val size: Int,
 )
 
 /**
- * High-FPS 3D Rotating Thermal Earth Globe.
- * Precomputes the landmass lattice ONCE inside remember {} and draws zero-allocation flat circles
- * plus meridian wireframe arcs via a single reused Path for buttery 120fps rotation.
+ * High-FPS 3D Rotating Thermal Earth Globe (HD 60FPS + Interactive Touch Inertia + City Lights).
  */
 @Composable
 internal fun ThermalGlobe3DCanvas(
     rotationProvider: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    var touchPitch by remember { mutableFloatStateOf(0f) }
+    var touchYaw by remember { mutableFloatStateOf(0f) }
+    var velPitch by remember { mutableFloatStateOf(0f) }
+    var velYaw by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(Unit) {
+        var lastNs = 0L
+        while (true) {
+            withFrameNanos { ns ->
+                if (lastNs != 0L) {
+                    val dt = ((ns - lastNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                    touchYaw += velYaw * dt
+                    touchPitch = (touchPitch + velPitch * dt).coerceIn(-0.6f, 0.6f)
+                    velYaw *= 0.92f
+                    velPitch *= 0.92f
+                }
+                lastNs = ns
+            }
+        }
+    }
+
     val cloud = remember {
-        val cols = 38
-        val rows = 20
+        val cols = 54
+        val rows = 28
         val tmpCos = ArrayList<Float>(cols * rows)
         val tmpSin = ArrayList<Float>(cols * rows)
         val tmpLon = ArrayList<Float>(cols * rows)
         val tmpCol = ArrayList<Int>(cols * rows)
         val tmpStr = ArrayList<Float>(cols * rows)
+        val tmpCity = ArrayList<Boolean>(cols * rows)
 
         for (latIdx in 0 until rows) {
-            val lat = ((latIdx + 0.5f) / rows - 0.5f) * PI.toFloat() * 0.90f
+            val lat = ((latIdx + 0.5f) / rows - 0.5f) * PI.toFloat() * 0.92f
             val cLat = cos(lat)
             val sLat = sin(lat)
             for (lonIdx in 0 until cols) {
@@ -460,6 +488,8 @@ internal fun ThermalGlobe3DCanvas(
                     },
                 )
                 tmpStr.add(((landField - 0.10) / 1.35).toFloat().coerceIn(0.2f, 1f))
+                val isCityHub = (landField > 0.75) && ((lonIdx + latIdx * 3) % 7 == 0)
+                tmpCity.add(isCityHub)
             }
         }
         GlobePointCloud(
@@ -468,16 +498,18 @@ internal fun ThermalGlobe3DCanvas(
             lon = tmpLon.toFloatArray(),
             colorIndex = tmpCol.toIntArray(),
             strength = tmpStr.toFloatArray(),
+            isCity = tmpCity.toBooleanArray(),
             size = tmpCos.size,
         )
     }
     val clipSphere = remember { Path() }
     val arcPath = remember { Path() }
     val palette = remember { arrayOf(WrappedOrange, WrappedYellow, WrappedLime, WrappedCyan, WrappedViolet) }
-    val haloColors = remember { listOf(WrappedCyan.copy(alpha = 0.32f), WrappedViolet.copy(alpha = 0.14f), Color.Transparent) }
-    val oceanColors = remember { listOf(Color(0xFF1A2F68), Color(0xFF0B1430), Color(0xFF040711)) }
-    val rimColors = remember { listOf(Color.White.copy(alpha = 0.22f), Color.Transparent, Color.Black.copy(alpha = 0.52f)) }
-    val borderColors = remember { listOf(WrappedCyan.copy(alpha = 0.72f), WrappedPink.copy(alpha = 0.42f), WrappedLime.copy(alpha = 0.55f)) }
+    val cityColor = remember { Color(0xFFFFD166) }
+    val haloColors = remember { listOf(WrappedCyan.copy(alpha = 0.36f), WrappedViolet.copy(alpha = 0.18f), Color.Transparent) }
+    val oceanColors = remember { listOf(Color(0xFF1E3A8A), Color(0xFF0F172A), Color(0xFF030712)) }
+    val rimColors = remember { listOf(Color.White.copy(alpha = 0.26f), Color.Transparent, Color.Black.copy(alpha = 0.58f)) }
+    val borderColors = remember { listOf(WrappedCyan.copy(alpha = 0.85f), WrappedPink.copy(alpha = 0.55f), WrappedLime.copy(alpha = 0.65f)) }
     val brushCache = remember {
         object {
             var lastW = -1f
@@ -489,18 +521,29 @@ internal fun ThermalGlobe3DCanvas(
         }
     }
 
-    Canvas(modifier = modifier) {
+    Canvas(
+        modifier = modifier
+            .pointerInput(Unit) {
+                detectDragGestures { change, dragAmount ->
+                    change.consume()
+                    touchYaw += dragAmount.x * 0.006f
+                    velYaw = dragAmount.x * 0.6f
+                    touchPitch = (touchPitch - dragAmount.y * 0.006f).coerceIn(-0.6f, 0.6f)
+                    velPitch = -dragAmount.y * 0.6f
+                }
+            }
+    ) {
         val w = size.width
         val h = size.height
         val r = min(w, h) * 0.45f
         val cx = w * 0.5f
         val cy = h * 0.5f
-        val rotationRad = rotationProvider()
+        val rotationRad = rotationProvider() + touchYaw
 
         if (brushCache.lastW != w || brushCache.lastH != h) {
             brushCache.lastW = w
             brushCache.lastH = h
-            brushCache.halo = Brush.radialGradient(haloColors, center = Offset(cx, cy), radius = max(r * 1.36f, 1f))
+            brushCache.halo = Brush.radialGradient(haloColors, center = Offset(cx, cy), radius = max(r * 1.38f, 1f))
             brushCache.ocean = Brush.radialGradient(oceanColors, center = Offset(cx - r * 0.24f, cy - r * 0.24f), radius = max(r * 1.18f, 1f))
             brushCache.rim = Brush.radialGradient(rimColors, center = Offset(cx - r * 0.34f, cy - r * 0.34f), radius = max(r * 1.15f, 1f))
             brushCache.border = Brush.linearGradient(borderColors)
@@ -509,7 +552,7 @@ internal fun ThermalGlobe3DCanvas(
         // Outer neon atmospheric halo
         drawCircle(
             brush = brushCache.halo,
-            radius = r * 1.36f,
+            radius = r * 1.38f,
             center = Offset(cx, cy),
         )
 
@@ -523,44 +566,59 @@ internal fun ThermalGlobe3DCanvas(
                 center = Offset(cx, cy),
             )
 
-            // Soft rotating longitude/latitude wireframe grid (reused path)
+            // Soft rotating longitude/latitude wireframe grid
             arcPath.rewind()
-            for (latDeg in -2..2) {
-                val py = cy + r * (latDeg * 0.28f)
-                val halfW = sqrt(max(0f, r * r - (py - cy) * (py - cy)))
-                arcPath.moveTo(cx - halfW, py)
-                arcPath.lineTo(cx + halfW, py)
+            for (latDeg in -3..3) {
+                val py = cy + r * (latDeg * 0.22f + touchPitch * 0.3f)
+                if (py in (cy - r)..(cy + r)) {
+                    val halfW = sqrt(max(0f, r * r - (py - cy) * (py - cy)))
+                    arcPath.moveTo(cx - halfW, py)
+                    arcPath.lineTo(cx + halfW, py)
+                }
             }
-            drawPath(arcPath, color = WrappedCyan.copy(alpha = 0.10f), style = Stroke(width = 1.dp.toPx()))
+            drawPath(arcPath, color = WrappedCyan.copy(alpha = 0.12f), style = Stroke(width = 1.dp.toPx()))
 
-            // Precomputed thermal continent dots (soft double-pass bloom, zero Brush allocations per dot!)
+            // Precomputed thermal continent dots + Night city lights
             for (i in 0 until cloud.size) {
                 val cLat = cloud.cosLat[i]
                 val sLat = cloud.sinLat[i]
                 val lonRel = cloud.lon[i] + rotationRad
                 val z = cLat * cos(lonRel)
-                if (z <= 0.02f) continue
 
                 val sx = cx + r * cLat * sin(lonRel)
-                val sy = cy - r * sLat
+                val sy = cy - r * (sLat * cos(touchPitch) - cLat * sin(lonRel) * sin(touchPitch))
+
+                // Night City Lights (on dark hemisphere)
+                if (z in -0.45f..0.25f && cloud.isCity[i]) {
+                    val nightAlpha = ((0.25f - z) * 1.2f).coerceIn(0.15f, 0.85f)
+                    drawCircle(
+                        color = cityColor.copy(alpha = nightAlpha),
+                        radius = r * 0.022f,
+                        center = Offset(sx, sy),
+                    )
+                    continue
+                }
+
+                if (z <= 0.02f) continue
+
                 val str = cloud.strength[i]
-                val baseR = r * (0.09f + str * 0.085f) * sqrt(z)
+                val baseR = r * (0.085f + str * 0.08f) * sqrt(z)
                 val col = palette[cloud.colorIndex[i]]
                 // Outer thermal diffusion pass
                 drawCircle(
-                    color = col.copy(alpha = (0.24f * z).coerceIn(0.06f, 0.28f)),
+                    color = col.copy(alpha = (0.26f * z).coerceIn(0.06f, 0.32f)),
                     radius = baseR * 1.55f,
                     center = Offset(sx, sy),
                 )
                 // Inner bright thermal core pass
                 drawCircle(
-                    color = col.copy(alpha = (0.68f * z).coerceIn(0.16f, 0.78f)),
+                    color = col.copy(alpha = (0.72f * z).coerceIn(0.18f, 0.84f)),
                     radius = baseR * 0.85f,
                     center = Offset(sx, sy),
                 )
             }
 
-            // Spherical glass rim lighting + night shadow crescent
+            // Spherical glass rim lighting
             drawCircle(
                 brush = brushCache.rim,
                 radius = r,
@@ -573,7 +631,7 @@ internal fun ThermalGlobe3DCanvas(
             brush = brushCache.border,
             radius = r,
             center = Offset(cx, cy),
-            style = Stroke(width = 1.8.dp.toPx()),
+            style = Stroke(width = 2.dp.toPx()),
         )
     }
 }

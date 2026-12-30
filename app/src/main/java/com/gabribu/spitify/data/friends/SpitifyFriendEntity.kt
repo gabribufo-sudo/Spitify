@@ -125,8 +125,8 @@ object FriendInviteCodec {
         avatarUrl: String? = null,
     ): String {
         val safeUser = normalizeFriendId(username)
-        val safeDisplay = displayName.trim().ifBlank { username.trim().ifBlank { "Spitify" } }.take(40)
-        val builder = Uri.parse("https://spitify-website.vercel.app/?action=friend").buildUpon()
+        val safeDisplay = displayName.trim().ifBlank { username.trim().ifBlank { "Vivify" } }.take(40)
+        val builder = Uri.parse("https://vivify-download.vercel.app/?action=friend").buildUpon()
             .appendQueryParameter("id", safeUser)
             .appendQueryParameter("name", safeDisplay)
             .appendQueryParameter("u", safeUser)
@@ -147,7 +147,7 @@ object FriendInviteCodec {
         val isSpitifyFriend = uri.scheme.equals("spitify", ignoreCase = true) &&
             uri.host.equals("friend", ignoreCase = true)
         val isWebFriend = (uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)) &&
-            (uri.host.equals("spitify-website.vercel.app", ignoreCase = true) || uri.getQueryParameter("spitify_friend") == "1") &&
+            (uri.host.equals("vivify-download.vercel.app", ignoreCase = true) || uri.host.equals("spitify-website.vercel.app", ignoreCase = true) || uri.getQueryParameter("spitify_friend") == "1") &&
             (actionParam.equals("friend", ignoreCase = true) || uri.path?.contains("friend", ignoreCase = true) == true || !uri.getQueryParameter("id").isNullOrBlank() || !uri.getQueryParameter("u").isNullOrBlank())
         if (!isSpitifyFriend && !isWebFriend) return null
 

@@ -138,6 +138,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.PI
 import kotlin.math.absoluteValue
@@ -199,6 +200,11 @@ class SpitifyWrappedViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            if (!isWrappedSeasonActive()) {
+                _state.value = WrappedState(loading = false, isSeasonClosed = true)
+                return@launch
+            }
+
             val ytConn = runCatching { ytMusicPreferences.connection.first() }.getOrNull()
             val lastFm = runCatching { sessionPreferences.awaitLoadedSession() }.getOrNull()
             val accountName = ytConn?.takeIf { it.isConnected }?.accountName
@@ -211,6 +217,16 @@ class SpitifyWrappedViewModel @Inject constructor(
 
             val initialOpens = withContext(Dispatchers.IO) {
                 WrappedOpenCounter.recordUniqueOpen(appContext, uniqueKey)
+            }
+
+            val savedSnapshot = withContext(Dispatchers.IO) {
+                WrappedSnapshotStore.loadSnapshot(appContext, currentWrappedYear())
+            }
+
+            if (savedSnapshot != null) {
+                _state.value = savedSnapshot.copy(loading = false, wrappedOpensCount = initialOpens)
+                startTopTrackSoundtrack()
+                return@launch
             }
 
             val local = withContext(Dispatchers.IO) { localStats.load() }
@@ -293,7 +309,10 @@ class SpitifyWrappedViewModel @Inject constructor(
             val initialState = withContext(Dispatchers.Default) {
                 rebuild(artworkRepository.resolved.value, initialOpens)
             }
-            _state.value = initialState
+            _state.value = initialState.copy(loading = false)
+            withContext(Dispatchers.IO) {
+                WrappedSnapshotStore.saveSnapshot(appContext, initialState)
+            }
             startTopTrackSoundtrack()
 
             // Enrich missing real Artist photos & Track covers concurrently via ArtworkRepository
@@ -513,13 +532,20 @@ class SpitifyWrappedViewModel @Inject constructor(
     fun share(context: Context, slideIndex: Int = 10) {
         val snapshot = _state.value
         viewModelScope.launch {
+            val targetUrl = when (slideIndex) {
+                8, 10 -> snapshot.topArtistArtworkUrl
+                2 -> snapshot.firstTrack?.artworkUrl
+                4 -> snapshot.tracks.firstOrNull()?.artworkUrl
+                5 -> snapshot.topAlbum?.artworkUrl
+                else -> snapshot.topArtistArtworkUrl ?: snapshot.tracks.firstOrNull()?.artworkUrl
+            }
             val heroBitmap = withContext(Dispatchers.IO) {
-                loadShareHeroBitmap(context, snapshot.topArtistArtworkUrl)
+                loadShareHeroBitmap(context, targetUrl)
             }
             val bitmap = withContext(Dispatchers.Default) {
                 renderWrappedCardBitmap(snapshot, heroBitmap, slideIndex)
             }
-            fileExport.shareImage(context, bitmap, "Spitify_Wrapped_${snapshot.wrappedYear}")
+            fileExport.shareImage(context, bitmap, "Spitify_Wrapped_${snapshot.wrappedYear}_Slide_$slideIndex")
         }
     }
 }
@@ -530,7 +556,7 @@ private suspend fun loadShareHeroBitmap(context: Context, url: String?): Bitmap?
         val req = ImageRequest.Builder(context)
             .data(url)
             .allowHardware(false)
-            .size(900, 900)
+            .size(1080, 1080)
             .build()
         val result = Coil.imageLoader(context).execute(req)
         (result as? SuccessResult)?.drawable?.toBitmap()
@@ -540,14 +566,14 @@ private suspend fun loadShareHeroBitmap(context: Context, url: String?): Bitmap?
 private fun renderWrappedCardBitmap(
     snapshot: WrappedState,
     heroBitmap: Bitmap?,
-    @Suppress("UNUSED_PARAMETER") slideIndex: Int,
+    slideIndex: Int,
 ): Bitmap {
     val w = 1080
-    val h = 1350
+    val h = 1920
     val image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(image)
 
-    // Matte obsidian backdrop with subtle thermal corner blooms
+    // Matte obsidian 9:16 backdrop with neon thermal corner glows
     val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = LinearGradient(
             0f, 0f, w.toFloat(), h.toFloat(),
@@ -560,14 +586,14 @@ private fun renderWrappedCardBitmap(
 
     val glowTop = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = android.graphics.RadialGradient(
-            w * 0.22f, h * 0.14f, 520f,
+            w * 0.22f, h * 0.14f, 650f,
             intArrayOf(0x5500E5FF, 0x00000000),
             null, Shader.TileMode.CLAMP,
         )
     }
     val glowBot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = android.graphics.RadialGradient(
-            w * 0.80f, h * 0.86f, 560f,
+            w * 0.80f, h * 0.86f, 700f,
             intArrayOf(0x55FF2E93, 0x00000000),
             null, Shader.TileMode.CLAMP,
         )
@@ -575,8 +601,8 @@ private fun renderWrappedCardBitmap(
     canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), glowTop)
     canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), glowBot)
 
-    // Liquid Glass main card frame
-    val cardRect = RectF(64f, 64f, w - 64f, h - 64f)
+    // 9:16 Liquid Glass main card frame
+    val cardRect = RectF(60f, 120f, w - 60f, h - 140f)
     val cardFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = LinearGradient(
             cardRect.left, cardRect.top, cardRect.right, cardRect.bottom,
@@ -593,8 +619,8 @@ private fun renderWrappedCardBitmap(
             null, Shader.TileMode.CLAMP,
         )
     }
-    canvas.drawRoundRect(cardRect, 48f, 48f, cardFill)
-    canvas.drawRoundRect(cardRect, 48f, 48f, cardStroke)
+    canvas.drawRoundRect(cardRect, 52f, 52f, cardFill)
+    canvas.drawRoundRect(cardRect, 52f, 52f, cardStroke)
 
     val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.WHITE
@@ -604,119 +630,241 @@ private fun renderWrappedCardBitmap(
         color = 0xAAFFFFFF.toInt()
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
     }
-
-    titlePaint.color = 0xFF00E5FF.toInt()
-    titlePaint.textSize = 28f
-    canvas.drawText("IL TUO ANNO IN MUSICA", 116f, 134f, titlePaint)
-
-    // Hero Artist #1 photo frame (real Bitmap or rich monogram gradient fallback)
-    val heroRect = RectF(116f, 162f, w - 116f, 592f)
-    val heroPath = AndroidPath().apply { addRoundRect(heroRect, 34f, 34f, AndroidPath.Direction.CW) }
-    canvas.save()
-    canvas.clipPath(heroPath)
-    if (heroBitmap != null) {
-        val scale = maxOf(heroRect.width() / heroBitmap.width, heroRect.height() / heroBitmap.height)
-        val sw = heroBitmap.width * scale
-        val sh = heroBitmap.height * scale
-        val left = heroRect.centerX() - sw * 0.5f
-        val top = heroRect.centerY() - sh * 0.5f
-        canvas.drawBitmap(heroBitmap, null, RectF(left, top, left + sw, top + sh), Paint(Paint.FILTER_BITMAP_FLAG))
-        val scrim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, heroRect.bottom - 170f, 0f, heroRect.bottom,
-                intArrayOf(0x00000000, 0xCC090B12.toInt()),
-                null, Shader.TileMode.CLAMP,
-            )
-        }
-        canvas.drawRect(heroRect, scrim)
-    } else {
-        val fallbackName = snapshot.artistCards.firstOrNull()?.name ?: "Spitify"
-        val grad = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                heroRect.left, heroRect.top, heroRect.right, heroRect.bottom,
-                intArrayOf(0xFF00E5FF.toInt(), 0xFF7C3AED.toInt(), 0xFFFF2E93.toInt()),
-                null, Shader.TileMode.CLAMP,
-            )
-        }
-        canvas.drawRect(heroRect, grad)
-        titlePaint.color = android.graphics.Color.WHITE
-        titlePaint.textSize = 150f
-        titlePaint.textAlign = Paint.Align.CENTER
-        canvas.drawText(artistInitials(fallbackName), heroRect.centerX(), heroRect.centerY() + 52f, titlePaint)
-        titlePaint.textAlign = Paint.Align.LEFT
-    }
-    snapshot.artistCards.firstOrNull()?.let { top1 ->
-        titlePaint.color = android.graphics.Color.WHITE
-        titlePaint.textSize = 44f
-        val clipped = TextUtils.ellipsize(top1.name, titlePaint, heroRect.width() - 60f, TextUtils.TruncateAt.END).toString()
-        canvas.drawText(clipped, heroRect.left + 30f, heroRect.bottom - 34f, titlePaint)
-    }
-    canvas.restore()
-
-    // Top 5 Artists & Top 5 Tracks side-by-side
-    labelPaint.textSize = 24f
-    canvas.drawText("Artisti più ascoltati", 116f, 650f, labelPaint)
-    canvas.drawText("Brani più ascoltati", 560f, 650f, labelPaint)
-
     val numPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFFD166.toInt()
-        textSize = 30f
+        textSize = 36f
         typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
     }
     val rowPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.WHITE
-        textSize = 29f
+        textSize = 32f
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
     }
-    val colWidth = 365f
 
-    var y = 702f
-    snapshot.artists.take(5).forEachIndexed { idx, (name, _) ->
-        canvas.drawText("${idx + 1}", 116f, y, numPaint)
-        val clipped = TextUtils.ellipsize(name, rowPaint, colWidth, TextUtils.TruncateAt.END).toString()
-        canvas.drawText(clipped, 152f, y, rowPaint)
-        y += 62f
+    // Header Badge: SPITIFY WRAPPED <YEAR>
+    titlePaint.color = 0xFF00E5FF.toInt()
+    titlePaint.textSize = 32f
+    canvas.drawText("SPITIFY WRAPPED ${snapshot.wrappedYear}", 112f, 200f, titlePaint)
+
+    when (slideIndex) {
+        1 -> {
+            // SLIDE 1: Minuti ascoltati
+            labelPaint.textSize = 28f
+            canvas.drawText("TEMPO TOTALE DI ASCOLTO", 112f, 320f, labelPaint)
+            titlePaint.color = android.graphics.Color.WHITE
+            titlePaint.textSize = 110f
+            canvas.drawText(formatItalianNumber(snapshot.minutes), 112f, 440f, titlePaint)
+            titlePaint.color = 0xFFFFD166.toInt()
+            titlePaint.textSize = 42f
+            canvas.drawText("MINUTI IN MUSICA", 112f, 510f, titlePaint)
+
+            val equivalentHours = snapshot.minutes / 60
+            val equivalentDays = String.format(Locale.ITALY, "%.1f", snapshot.minutes / 1440f)
+            labelPaint.textSize = 30f
+            canvas.drawText("Equivalenti a ~${equivalentHours} ore (${equivalentDays} giorni continui)", 112f, 620f, labelPaint)
+            canvas.drawText("Hai ascoltato ${snapshot.distinctTracksCount} brani distinti e ${snapshot.distinctArtistsCount} artisti.", 112f, 680f, labelPaint)
+        }
+        2 -> {
+            // SLIDE 2: Primo Brano Dell'Anno
+            labelPaint.textSize = 28f
+            canvas.drawText("IL TUO PRIMO BRANO DELL'ANNO", 112f, 320f, labelPaint)
+            snapshot.firstTrack?.let { ft ->
+                titlePaint.color = android.graphics.Color.WHITE
+                titlePaint.textSize = 58f
+                val titleClip = TextUtils.ellipsize(ft.title, titlePaint, 850f, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(titleClip, 112f, 430f, titlePaint)
+                titlePaint.color = 0xFF00E5FF.toInt()
+                titlePaint.textSize = 40f
+                val artistClip = TextUtils.ellipsize(ft.artist, titlePaint, 850f, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(artistClip, 112f, 490f, titlePaint)
+                labelPaint.textSize = 28f
+                canvas.drawText("Ascoltato il ${snapshot.firstTrackDateLabel}", 112f, 570f, labelPaint)
+            }
+        }
+        3 -> {
+            // SLIDE 3: Mood Musicale
+            labelPaint.textSize = 28f
+            canvas.drawText("IL TUO MOOD MUSICALE", 112f, 320f, labelPaint)
+            titlePaint.color = 0xFFFFD166.toInt()
+            titlePaint.textSize = 72f
+            canvas.drawText(snapshot.mood.title, 112f, 420f, titlePaint)
+            labelPaint.textSize = 32f
+            canvas.drawText(snapshot.mood.subtitle, 112f, 490f, labelPaint)
+            labelPaint.textSize = 28f
+            canvas.drawText("Fascia di picco: ${snapshot.mood.peakSlotLabel}", 112f, 570f, labelPaint)
+        }
+        4 -> {
+            // SLIDE 4: Top 5 Brani
+            labelPaint.textSize = 28f
+            canvas.drawText("I TUOI 5 BRANI PREFERITI", 112f, 320f, labelPaint)
+            var y = 400f
+            snapshot.tracks.take(5).forEachIndexed { idx, tr ->
+                canvas.drawText("#${idx + 1}", 112f, y, numPaint)
+                val titleClip = TextUtils.ellipsize(tr.title, rowPaint, 600f, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(titleClip, 180f, y, rowPaint)
+                labelPaint.textSize = 24f
+                val artistClip = TextUtils.ellipsize("${tr.artist} • ${tr.plays} ascolti", labelPaint, 600f, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(artistClip, 180f, y + 36f, labelPaint)
+                y += 105f
+            }
+        }
+        5 -> {
+            // SLIDE 5: Top Album
+            labelPaint.textSize = 28f
+            canvas.drawText("L'ALBUM COLONNA SONORA", 112f, 320f, labelPaint)
+            snapshot.topAlbum?.let { alb ->
+                titlePaint.color = android.graphics.Color.WHITE
+                titlePaint.textSize = 64f
+                val albClip = TextUtils.ellipsize(alb.album, titlePaint, 850f, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(albClip, 112f, 430f, titlePaint)
+                titlePaint.color = 0xFF00E5FF.toInt()
+                titlePaint.textSize = 42f
+                val artClip = TextUtils.ellipsize(alb.artist, titlePaint, 850f, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(artClip, 112f, 495f, titlePaint)
+                labelPaint.textSize = 28f
+                canvas.drawText("${alb.minutes} minuti di ascolto dedicati a questo album", 112f, 575f, labelPaint)
+            }
+        }
+        8 -> {
+            // SLIDE 8: Top Artista
+            labelPaint.textSize = 28f
+            canvas.drawText("IL TUO ARTISTA #1", 112f, 320f, labelPaint)
+            snapshot.artistCards.firstOrNull()?.let { top1 ->
+                titlePaint.color = android.graphics.Color.WHITE
+                titlePaint.textSize = 72f
+                val nameClip = TextUtils.ellipsize(top1.name, titlePaint, 850f, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(nameClip, 112f, 420f, titlePaint)
+                titlePaint.color = 0xFFFFD166.toInt()
+                titlePaint.textSize = 42f
+                canvas.drawText("${top1.plays} riproduzioni • Top ${top1.topFanPct}% dei fan", 112f, 490f, titlePaint)
+            }
+        }
+        9 -> {
+            // SLIDE 9: Top Generi
+            labelPaint.textSize = 28f
+            canvas.drawText("I TUOI GENERI GUIDA", 112f, 320f, labelPaint)
+            var y = 400f
+            snapshot.topGenres.take(5).forEachIndexed { idx, g ->
+                canvas.drawText("#${idx + 1}", 112f, y, numPaint)
+                val gClip = TextUtils.ellipsize(g.name, rowPaint, 650f, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(gClip, 180f, y, rowPaint)
+                y += 85f
+            }
+        }
+        else -> {
+            // SLIDE 10 / DEFAULT: Full Final Summary Poster
+            labelPaint.textSize = 28f
+            canvas.drawText("IL TUO ANNO IN MUSICA", 112f, 300f, labelPaint)
+
+            // Top Artist Photo Frame
+            val heroRect = RectF(112f, 340f, w - 112f, 820f)
+            val heroPath = AndroidPath().apply { addRoundRect(heroRect, 38f, 38f, AndroidPath.Direction.CW) }
+            canvas.save()
+            canvas.clipPath(heroPath)
+            if (heroBitmap != null) {
+                val scale = maxOf(heroRect.width() / heroBitmap.width, heroRect.height() / heroBitmap.height)
+                val sw = heroBitmap.width * scale
+                val sh = heroBitmap.height * scale
+                val left = heroRect.centerX() - sw * 0.5f
+                val top = heroRect.centerY() - sh * 0.5f
+                canvas.drawBitmap(heroBitmap, null, RectF(left, top, left + sw, top + sh), Paint(Paint.FILTER_BITMAP_FLAG))
+                val scrim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(
+                        0f, heroRect.bottom - 200f, 0f, heroRect.bottom,
+                        intArrayOf(0x00000000, 0xDD090B12.toInt()),
+                        null, Shader.TileMode.CLAMP,
+                    )
+                }
+                canvas.drawRect(heroRect, scrim)
+            } else {
+                val fallbackName = snapshot.artistCards.firstOrNull()?.name ?: "Spitify"
+                val grad = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(
+                        heroRect.left, heroRect.top, heroRect.right, heroRect.bottom,
+                        intArrayOf(0xFF00E5FF.toInt(), 0xFF7C3AED.toInt(), 0xFFFF2E93.toInt()),
+                        null, Shader.TileMode.CLAMP,
+                    )
+                }
+                canvas.drawRect(heroRect, grad)
+                titlePaint.color = android.graphics.Color.WHITE
+                titlePaint.textSize = 160f
+                titlePaint.textAlign = Paint.Align.CENTER
+                canvas.drawText(artistInitials(fallbackName), heroRect.centerX(), heroRect.centerY() + 55f, titlePaint)
+                titlePaint.textAlign = Paint.Align.LEFT
+            }
+            snapshot.artistCards.firstOrNull()?.let { top1 ->
+                titlePaint.color = android.graphics.Color.WHITE
+                titlePaint.textSize = 52f
+                val clipped = TextUtils.ellipsize(top1.name, titlePaint, heroRect.width() - 60f, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(clipped, heroRect.left + 36f, heroRect.bottom - 40f, titlePaint)
+            }
+            canvas.restore()
+
+            // Top Artists & Top Tracks Lists
+            labelPaint.textSize = 26f
+            canvas.drawText("Artisti più ascoltati", 112f, 890f, labelPaint)
+            canvas.drawText("Brani più ascoltati", 560f, 890f, labelPaint)
+
+            val colWidth = 360f
+            var y = 945f
+            snapshot.artists.take(5).forEachIndexed { idx, (name, _) ->
+                canvas.drawText("${idx + 1}", 112f, y, numPaint)
+                val clipped = TextUtils.ellipsize(name, rowPaint, colWidth, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(clipped, 155f, y, rowPaint)
+                y += 65f
+            }
+
+            y = 945f
+            snapshot.tracks.take(5).forEachIndexed { idx, track ->
+                canvas.drawText("${idx + 1}", 560f, y, numPaint)
+                val clipped = TextUtils.ellipsize(track.title, rowPaint, colWidth, TextUtils.TruncateAt.END).toString()
+                canvas.drawText(clipped, 600f, y, rowPaint)
+                y += 65f
+            }
+
+            // Bottom Metrics
+            labelPaint.textSize = 26f
+            canvas.drawText("Minuti ascoltati", 112f, 1340f, labelPaint)
+            canvas.drawText("Genere più ascoltato", 560f, 1340f, labelPaint)
+            titlePaint.color = android.graphics.Color.WHITE
+            titlePaint.textSize = 64f
+            canvas.drawText(formatItalianNumber(snapshot.minutes), 112f, 1420f, titlePaint)
+            titlePaint.color = 0xFFFFD166.toInt()
+            titlePaint.textSize = 44f
+            val genreClip = TextUtils.ellipsize(snapshot.topGenre, titlePaint, 420f, TextUtils.TruncateAt.END).toString()
+            canvas.drawText(genreClip, 560f, 1410f, titlePaint)
+        }
     }
 
-    y = 702f
-    snapshot.tracks.take(5).forEachIndexed { idx, track ->
-        canvas.drawText("${idx + 1}", 560f, y, numPaint)
-        val clipped = TextUtils.ellipsize(track.title, rowPaint, colWidth, TextUtils.TruncateAt.END).toString()
-        canvas.drawText(clipped, 596f, y, rowPaint)
-        y += 62f
-    }
-
-    // Bottom Metrics
-    labelPaint.textSize = 24f
-    canvas.drawText("Minuti ascoltati", 116f, 1054f, labelPaint)
-    canvas.drawText("Genere più ascoltato", 560f, 1054f, labelPaint)
-    titlePaint.color = android.graphics.Color.WHITE
-    titlePaint.textSize = 58f
-    canvas.drawText(formatItalianNumber(snapshot.minutes), 116f, 1122f, titlePaint)
-    titlePaint.color = 0xFFFFD166.toInt()
-    titlePaint.textSize = 40f
-    val genreClip = TextUtils.ellipsize(snapshot.topGenre, titlePaint, 400f, TextUtils.TruncateAt.END).toString()
-    canvas.drawText(genreClip, 560f, 1114f, titlePaint)
-
-    // Official 5-bar Spitify mark + wordmark ONLY (no Spotify, no Gabribu, zero green)
+    // Official 5-bar Spitify mark + wordmark footer
     val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFFF6B9D.toInt()
-        strokeWidth = 7f
-        strokeCap = Paint.Cap.ROUND
+        shader = LinearGradient(
+            0f, h - 120f, 0f, h - 50f,
+            intArrayOf(0xFF00E5FF.toInt(), 0xFF7C3AED.toInt(), 0xFFFF2E93.toInt()),
+            null, Shader.TileMode.CLAMP,
+        )
     }
-    val bx = 122f
-    val by = 1212f
-    val heights = floatArrayOf(14f, 28f, 42f, 28f, 14f)
-    for (i in heights.indices) {
-        val x = bx + i * 11f
-        canvas.drawLine(x, by - heights[i] * 0.5f, x, by + heights[i] * 0.5f, barPaint)
+    val heights = floatArrayOf(24f, 48f, 72f, 48f, 24f)
+    var bx = 112f
+    val by = h - 80f
+    for (i in 0..4) {
+        val bh = heights[i]
+        canvas.drawRoundRect(RectF(bx, by - bh * 0.5f, bx + 12f, by + bh * 0.5f), 6f, 6f, barPaint)
+        bx += 20f
     }
     titlePaint.color = android.graphics.Color.WHITE
-    titlePaint.textSize = 36f
-    canvas.drawText("Spitify", 192f, 1224f, titlePaint)
-    labelPaint.textSize = 24f
-    labelPaint.textAlign = Paint.Align.RIGHT
-    canvas.drawText("WRAPPED ${snapshot.wrappedYear}", w - 116f, 1220f, labelPaint)
+    titlePaint.textSize = 40f
+    titlePaint.textAlign = Paint.Align.LEFT
+    canvas.drawText("Spitify", bx + 16f, by + 13f, titlePaint)
+
+    val subPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xAAFFFFFF.toInt()
+        textSize = 24f
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        textAlign = Paint.Align.RIGHT
+    }
+    canvas.drawText("vivify-download.vercel.app", w - 112f, by + 10f, subPaint)
+
     return image
 }
 
@@ -763,6 +911,11 @@ fun SpitifyWrappedScreen(
             sfx.release()
             viewModel.stopSoundtrack()
         }
+    }
+
+    if (state.isSeasonClosed) {
+        WrappedSeasonClosedScreen(onBack = exitWrapped)
+        return
     }
 
     LaunchedEffect(state.loading, currentIndex, showReplayHub) {
@@ -3322,5 +3475,90 @@ private fun MonogramFallbackBox(label: String, isCircle: Boolean) {
             fontSize = 26.sp,
             letterSpacing = 1.sp,
         )
+    }
+}
+
+@Composable
+internal fun WrappedSeasonClosedScreen(onBack: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF0A0914),
+                        Color(0xFF140D2B),
+                        Color(0xFF0A0914),
+                    )
+                )
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(280.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            WrappedViolet.copy(alpha = 0.45f),
+                            WrappedCyan.copy(alpha = 0.20f),
+                            Color.Transparent,
+                        )
+                    ),
+                    shape = CircleShape
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .padding(24.dp)
+                .fillMaxWidth(0.90f)
+                .background(
+                    color = Color.White.copy(alpha = 0.09f),
+                    shape = RoundedCornerShape(28.dp)
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(WrappedCyan.copy(alpha = 0.6f), WrappedPink.copy(alpha = 0.4f))
+                    ),
+                    shape = RoundedCornerShape(28.dp)
+                )
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .background(WrappedViolet.copy(alpha = 0.35f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = "🎉", style = MaterialTheme.typography.headlineLarge)
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+            Text(
+                text = "Wrapped e Wrapped Party",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Wrapped e Wrapped Party sono terminati — ci rivediamo a Dicembre!",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.75f),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Button(
+                onClick = onBack,
+                colors = ButtonDefaults.buttonColors(containerColor = WrappedViolet),
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.fillMaxWidth(0.8f),
+            ) {
+                Text("Torna alla Home", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }

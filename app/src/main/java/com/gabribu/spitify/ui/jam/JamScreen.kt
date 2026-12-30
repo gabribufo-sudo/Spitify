@@ -1070,7 +1070,7 @@ fun JamScreen(
 
                                 Spacer(modifier = Modifier.height(6.dp))
                                 val hostName = uiState.participants.firstOrNull()?.name.orEmpty()
-                                val jamInviteUrl = "https://spitify-website.vercel.app/?action=jam&code=${uiState.roomCode}" +
+                                val jamInviteUrl = "https://vivify-download.vercel.app/?action=jam&code=${uiState.roomCode}" +
                                     if (hostName.isNotBlank()) "&host=${Uri.encode(hostName)}" else ""
                                 com.gabribu.spitify.ui.common.QrCodeImage(
                                     content = jamInviteUrl,

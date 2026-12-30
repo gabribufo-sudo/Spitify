@@ -154,7 +154,7 @@ jobs:
 
           ---
           **Repository**: https://github.com/gabribufo-sudo/Spitify
-          **Sito Web**: https://spitify-website.vercel.app
+          **Sito Web**: https://vivify-download.vercel.app
           EOF
 
       - name: Create/Update GitHub Release

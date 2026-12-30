@@ -1612,7 +1612,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "about.desktop_app",
                     title = "Scarica l'app desktop",
-                    subtitle = "spitify-website.vercel.app",
+                    subtitle = "vivify-download.vercel.app",
                     keywords = listOf(
                         "desktop", "pc", "windows", "linux", "tauri", "spitify",
                         "download"

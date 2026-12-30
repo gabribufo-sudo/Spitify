@@ -1196,13 +1196,13 @@
           }
         }
       } else if (isMac) {
-        const res = await fetch("https://spitify-website.vercel.app/manifest.json");
+        const res = await fetch("https://vivify-download.vercel.app/manifest.json");
         if (res.ok) {
           const data = await res.json();
           const remoteVer = data?.version;
           if (remoteVer && isNewerVersion(remoteVer, CURRENT_APP_VERSION)) {
             desktopUpdateVersion = remoteVer;
-            desktopUpdateUrl = "https://spitify-website.vercel.app";
+            desktopUpdateUrl = "https://vivify-download.vercel.app";
             desktopUpdateAvailable = true;
           }
         }
@@ -1239,7 +1239,35 @@
     }, 300);
 
     unlistenCmd = subscribeRemoteCommands((p) => {
+      void refreshDesktopInfo(false);
       switch (p.cmd) {
+        case "play_track":
+          if (p.title || p.videoId) {
+            const tr: Track = {
+              videoId: (p.videoId as string) || "",
+              title: (p.title as string) || "",
+              artist: (p.artist as string) || "",
+              album: (p.album as string) || "",
+              artworkUrl: (p.artworkUrl as string) || "",
+            };
+            void playFromQueue([tr], 0);
+            showToast(`In riproduzione dal telefono: ${tr.title}`);
+          }
+          break;
+        case "add_queue":
+          if (p.title || p.videoId) {
+            const tr: Track = {
+              videoId: (p.videoId as string) || "",
+              title: (p.title as string) || "",
+              artist: (p.artist as string) || "",
+              album: (p.album as string) || "",
+              artworkUrl: (p.artworkUrl as string) || "",
+            };
+            queue = [...queue, tr];
+            void pushSnapshot();
+            showToast(`Aggiunto alla coda PC: ${tr.title}`);
+          }
+          break;
         case "play":
           if (current) {
             audioEngine.resume();
@@ -4601,12 +4629,12 @@
 
         {:else}
           <div class="glass-panel" style="padding: 26px;">
-            <p class="eyebrow">SPITIFY DESKTOP v5.9.6</p>
+            <p class="eyebrow">VIVIFY DESKTOP v6.2.0</p>
             <h3 style="margin: 4px 0 8px;">Sviluppato da Gabribu</h3>
             <p style="color: var(--muted); margin: 0 0 18px; line-height: 1.55;">
               {t("about_desc")}
             </p>
-            <button class="btn-primary" onclick={() => openExternalUrl("https://spitify-website.vercel.app/")}>Sito Web</button>
+            <button class="btn-primary" onclick={() => openExternalUrl("https://vivify-download.vercel.app/")}>Sito Web</button>
           </div>
         {/if}
       </div>

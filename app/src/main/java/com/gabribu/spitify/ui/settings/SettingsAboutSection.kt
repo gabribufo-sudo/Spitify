@@ -579,7 +579,7 @@ internal fun AboutCard(
                     modifier = Modifier
                         .weight(1f)
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://spitify-website.vercel.app"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://vivify-download.vercel.app"))
                             if (!startActivitySafely(context, intent)) {
                                 android.widget.Toast.makeText(context, context.getString(R.string.toast_no_browser_plain), android.widget.Toast.LENGTH_SHORT).show()
                             }

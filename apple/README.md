@@ -1,4 +1,4 @@
-# Spitify Apple Ecosystem (`apple/`)
+# Vivify Apple Ecosystem (`apple/`)
 
 Allineamento completo al 100% per l'ecosistema Apple (iOS, iPadOS, macOS) con estetica **3D Ultra-Liquid Glass** e parità di funzionalità rispetto ad `app/` (Android) e `desktop/` (Windows/Linux).
 
@@ -12,12 +12,10 @@ Allineamento completo al 100% per l'ecosistema Apple (iOS, iPadOS, macOS) con es
 - **Metronomo Manuale di Precisione**: Fino a **800 BPM** con suddivisioni `1/4, 1/8, 3/8, 1/16`.
 - **Account & Backup**: Supporto YouTube Music, Spotify e ListenBrainz con foto profilo reale e backup automatico.
 - **Controllo Remoto Bidirezionale**: Connessione Wi-Fi bidirezionale tra iPhone/iPad ↔ Mac e Windows.
-- **Pacchetto Scaricabile**: `Spitify-v5.7.5-ios-ipados.zip`
 
 ## 2. Mac (`apple/macOS/`) — Identica alla versione Desktop Windows/Linux
-- **Widescreen 3D Liquid Glass UI**: Interfaccia Desktop avanzata basata sul motore Widescreen Spitify.
+- **Widescreen 3D Liquid Glass UI**: Interfaccia Desktop avanzata basata sul motore Widescreen Vivify.
 - **Controllo Remoto Bidirezionale Wi-Fi**: Connessione diretta tra Telefono Android ↔ Mac e iPhone/iPad ↔ Mac/Windows.
-- **Pacchetto Scaricabile**: `Spitify-v5.7.5-macos-universal.dmg`
 
 ---
-Tutti i pacchetti Apple sono generati e disponibili per il download diretto dal sito web ufficiale `spitify-website.vercel.app` e GitHub Releases.
+Tutti i pacchetti Apple sono generati e disponibili per il download diretto dal sito web ufficiale `https://vivify-download.vercel.app` e GitHub Releases.

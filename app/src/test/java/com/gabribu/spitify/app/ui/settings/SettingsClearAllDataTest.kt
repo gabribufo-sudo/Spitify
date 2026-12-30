@@ -50,7 +50,7 @@ import java.io.IOException
 @Config(sdk = [33], manifest = Config.NONE, application = Application::class)
 class SettingsClearAllDataTest {
 
-    private val mainDispatcher = UnconfinedTestDispatcher()
+    private val mainDispatcher = UnconfinedTestDispatcher(1)
     private val session = MutableStateFlow(SessionData(apiKey = "secret-key", apiSecret = "secret-secret"))
     private val playerState = MutableStateFlow(MusicPlayerState())
 

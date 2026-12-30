@@ -2,41 +2,24 @@
 
 
 
-<h1>Spitify</h1>
+<h1>Vivify</h1>
 
 **High-fidelity music streaming client with Liquid Glass UI, real-time synced lyrics, Equalizer, precision manual Metronome, Wrapped & Wrapped Party, Friends, Jam, offline listening & Phone <-> PC Remote Control.**
 
 <br/>
 
 <p align="center">
-  <a href="https://example.invalid/gabribu14/telegram" target="_blank"><img src="docs/badges/btn_telegram_support.svg" alt="Telegram Support" height="42" /></a>
-  <a href="https://example.invalid/gabribu14/telegram" target="_blank"><img src="docs/badges/btn_telegram_channel.svg" alt="Telegram Channel" height="42" /></a>
-  <a href="https://example.invalid/gabribu14/community/discord" target="_blank"><img src="docs/badges/btn_discord.svg" alt="Discord Community" height="42" /></a>
+  <a href="https://t.me/SpitifyMusic" target="_blank"><img src="docs/badges/btn_telegram_channel.svg" alt="Telegram Community" height="42" /></a>
+  <a href="https://discord.gg/zm5jhjxZqR" target="_blank"><img src="docs/badges/btn_discord.svg" alt="Discord Community" height="42" /></a>
 </p>
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/197973?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-197973" target="_blank" rel="noopener noreferrer">
-    <img src="https://example.invalid/gabribu14/badges/trendshift-daily.svg" alt="Spitify | Trendshift" width="250" height="55" />
-  </a>
-  &nbsp;
-  <a href="https://trendshift.io/repositories/197973?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-197973" target="_blank" rel="noopener noreferrer">
-    <img src="https://example.invalid/gabribu14/badges/trendshift-weekly.svg" alt="Spitify | Trendshift" width="250" height="55" />
-  </a>
-  &nbsp;
-  <a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer">
-    <img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Spitify | FMHY" height="55" />
-  </a>
-</p>
-</div>
 
 ---
 
-
-
-
 ## Overview
 
-Spitify is a fast, native music client for Android, Windows, macOS, and Linux developed by Gabribu. Built with Material 3 Expressive and Liquid Glass UI, it gives you a clean, fluid design that adapts to your music.
+Vivify is a fast, native music client for Android, Windows, macOS, and Linux developed by Gabribu. Built with Material 3 Expressive and Liquid Glass UI, it gives you a clean, fluid design that adapts to your music.
+
+Sito Web Ufficiale: [https://vivify-download.vercel.app](https://vivify-download.vercel.app)
 
 Enjoy high-fidelity music streaming, real-time synced lyrics, a 15-band Equalizer with AutoEQ headphone presets, a precision manual Metronome (20–800+ BPM, Tap Tempo, free time signatures), Wrapped & Wrapped Party with friends leaderboard, Friends, Jam listen-together sessions, offline listening, Bit-Perfect USB DAC output, and bidirectional Phone <-> PC Remote Control.
 

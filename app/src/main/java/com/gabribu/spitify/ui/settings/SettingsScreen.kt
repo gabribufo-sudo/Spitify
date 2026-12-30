@@ -3066,9 +3066,9 @@ fun SettingsScreen(
                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                             title = "Sito Web",
-                            subtitle = "spitify-website.vercel.app",
+                            subtitle = "vivify-download.vercel.app",
                             onClick = {
-                                val websiteIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://spitify-website.vercel.app/"))
+                                val websiteIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://vivify-download.vercel.app/"))
                                 if (!startActivitySafely(context, websiteIntent)) {
                                     viewModel.showToast(context.getString(R.string.toast_no_browser_website))
                                 }
@@ -3105,9 +3105,9 @@ fun SettingsScreen(
                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                             title = stringResource(R.string.settings_desktop_app),
-                            subtitle = "spitify-website.vercel.app",
+                            subtitle = "vivify-download.vercel.app",
                             onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://spitify-website.vercel.app/"))
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://vivify-download.vercel.app/"))
                                 if (!startActivitySafely(context, intent)) {
                                     viewModel.showToast(context.getString(R.string.toast_no_browser_plain))
                                 }

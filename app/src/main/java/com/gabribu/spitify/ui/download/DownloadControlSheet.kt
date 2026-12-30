@@ -141,7 +141,7 @@ fun DownloadControlSheet(
     }
 
     val sheetBackground = Color(0xFF14161A).copy(alpha = 0.96f)
-    val accentColor = Color(0xFF1ED760)
+    val accentColor = MaterialTheme.colorScheme.primary
     val cardColor = Color.White.copy(alpha = 0.08f)
 
     ModalBottomSheet(

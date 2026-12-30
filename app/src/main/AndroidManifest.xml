@@ -122,14 +122,14 @@
                 <data android:scheme="spitify" android:host="auth-callback" />
             </intent-filter>
 
-            <!-- Spitify App Links (https://spitify-website.vercel.app/, /friend, /jam, /wrapped-party) -->
+            <!-- Vivify App Links (https://vivify-download.vercel.app/, /friend, /jam, /wrapped-party) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                <data android:host="spitify-website.vercel.app" />
+                <data android:host="vivify-download.vercel.app" />
                 <data android:path="/" />
                 <data android:pathPrefix="/friend" />
                 <data android:pathPrefix="/jam" />

@@ -97,7 +97,7 @@ struct ContentView: View {
     }
 
     private func checkAppleUpdates() {
-        guard let url = URL(string: "https://spitify-website.vercel.app/manifest.json") else { return }
+        guard let url = URL(string: "https://vivify-download.vercel.app/manifest.json") else { return }
         URLSession.shared.dataTask(with: url) { data, _, _ in
             guard let data = data,
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

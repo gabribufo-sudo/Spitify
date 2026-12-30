@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Spitify</string>
-    <string name="widget_name">Spitify Player Compatto (4×1)</string>
+    <string name="app_name">Vivify</string>
+    <string name="widget_name">Vivify Player Compatto (4×1)</string>
     <string name="widget_description">Lettore compatto Liquid Glass con copertina e controlli rapidi</string>
-    <string name="widget_obsidian_name">Spitify Player Esteso (4×2)</string>
+    <string name="widget_obsidian_name">Vivify Player Esteso (4×2)</string>
     <string name="widget_obsidian_description">Lettore esteso Liquid Glass con barra avanzamento e controlli completi</string>
-    <string name="widget_live_lyrics_name">Spitify Testo Live (4×2)</string>
+    <string name="widget_live_lyrics_name">Vivify Testo Live (4×2)</string>
     <string name="widget_live_lyrics_description">Testi sincronizzati in tempo reale con riga attuale e successiva</string>
     <string name="widget_live_lyrics_empty">Testo live non disponibile</string>
-    <string name="widget_quick_access_name">Spitify Accesso Rapido (2×2)</string>
+    <string name="widget_quick_access_name">Vivify Accesso Rapido (2×2)</string>
     <string name="widget_quick_access_description">Scorciatoie rapide a Preferiti e Metronomo</string>
     <string name="widget_quick_favorites">Preferiti</string>
     <string name="widget_quick_metronome">Metronomo</string>
@@ -339,7 +339,7 @@
     <string name="dialog_clear_all_text">Rimuove credenziali, playlist, brani scaricati e dati in cache. L\'operazione non si può annullare.</string>
     <string name="dialog_clear_all_confirm">Cancella tutto</string>
     <string name="dialog_disconnect_yt_title">Disconnettere YouTube Music?</string>
-    <string name="dialog_disconnect_yt_text">Le playlist già copiate sul tuo account restano lì, ma Spitify smette di sincronizzare e dimentica la connessione.</string>
+    <string name="dialog_disconnect_yt_text">Le playlist già copiate sul tuo account restano lì, ma Vivify smette di sincronizzare e dimentica la connessione.</string>
     <string name="dialog_logout_title">Uscire da Last.fm?</string>
     <string name="dialog_logout_text">Playlist e dati in cache verranno conservati.</string>
 
@@ -463,7 +463,7 @@
     <string name="stats_no_data">Nessun dato disponibile</string>
     <string name="stats_zero_plays">0 riproduzioni</string>
     <string name="stats_your_next_listen">Il tuo prossimo ascolto inizia la storia</string>
-    <string name="stats_play_local_or_sync">Riproduci musica in Spitify, o salva la cronologia ListenBrainz da Impostazioni → Scrobbler → ListenBrainz.</string>
+    <string name="stats_play_local_or_sync">Riproduci musica in Vivify, o salva la cronologia ListenBrainz da Impostazioni → Scrobbler → ListenBrainz.</string>
     <string name="stats_no_dated_listens">Nessun ascolto datato in questo intervallo. Prova "Sempre" o scegli un\'altra fonte.</string>
     <string name="stats_listening_timeline">Cronologia ascolti</string>
     <string name="stats_consecutive_days">Giorni consecutivi con un ascolto datato</string>
@@ -886,7 +886,7 @@
     <string name="set_lfm_disc_title">Disconnettere Last.fm?</string>
     <string name="set_lfm_disc_text">Gli scrobble globali si mettono in pausa. Le Statistiche passano alla cronologia locale: non viene eliminato nulla.</string>
     <string name="set_lfm_disc_btn">Disconnetti</string>
-    <string name="set_about_title">Spitify</string>
+    <string name="set_about_title">Vivify</string>
     <string name="set_color_title">Colore personalizzato</string>
     <string name="set_hue">Tonalità</string>
     <string name="set_sat">Saturazione</string>
@@ -895,7 +895,7 @@
     <string name="set_eq_enable">Attiva equalizzatore</string>
     <string name="set_eq_custom">Personalizzato</string>
     <string name="set_yt_channel">Canale YouTube</string>
-    <string name="set_yt_channel_sub">Scegli il canale di cui Spitify usa libreria, mi piace e cronologia</string>
+    <string name="set_yt_channel_sub">Scegli il canale di cui Vivify usa libreria, mi piace e cronologia</string>
     <string name="set_yt_loading">Caricamento canali…</string>
     <string name="set_yt_empty_title">Nessun canale trovato</string>
     <string name="set_yt_empty_sub">Controlla la connessione, poi riprova.</string>
@@ -933,13 +933,13 @@
     <string name="set_usb_old">Richiede Android 10 o successivo</string>
     <string name="set_usb_on">usbdevfs diretto verso il DAC • il bit-perfect lo attiva in automatico</string>
     <string name="set_usb_off">Disattivo • serve un DAC USB e il bit-perfect (o questo interruttore)</string>
-    <string name="set_yt_hist_on">Attivo • i brani ascoltati in Spitify, anche lossless e download, compaiono nella cronologia di YouTube Music</string>
-    <string name="set_yt_hist_off">Disattivo • gli ascolti in Spitify restano fuori dalla cronologia di YouTube Music</string>
+    <string name="set_yt_hist_on">Attivo • i brani ascoltati in Vivify, anche lossless e download, compaiono nella cronologia di YouTube Music</string>
+    <string name="set_yt_hist_off">Disattivo • gli ascolti in Vivify restano fuori dalla cronologia di YouTube Music</string>
     <string name="set_discord_title">Discord Rich Presence</string>
     <string name="set_discord_on">Attivo • brano, qualità e copertina compaiono sul profilo Discord</string>
-    <string name="set_discord_off">Disattivo • Spitify non compare sul profilo Discord</string>
-    <string name="set_website_sub">Visita il sito ufficiale di Spitify</string>
-    <string name="toast_no_browser_website">Nessun browser disponibile per aprire il sito Spitify</string>
+    <string name="set_discord_off">Disattivo • Vivify non compare sul profilo Discord</string>
+    <string name="set_website_sub">Visita il sito ufficiale di Vivify</string>
+    <string name="toast_no_browser_website">Nessun browser disponibile per aprire il sito Vivify</string>
     <string name="toast_no_browser">Nessun browser compatibile disponibile</string>
     <string name="toast_no_browser_plain">Nessun browser disponibile</string>
     <string name="toast_no_browser_lfm">Nessun browser disponibile per collegare Last.fm</string>
@@ -960,9 +960,9 @@
     <string name="toast_sync_fail">Sincronizzazione playlist non riuscita: %1$s</string>
     <string name="toast_synced">Sincronizzate %1$d playlist dal JSON locale</string>
     <string name="toast_restored">Ripristinate %1$d playlist%2$s</string>
-    <string name="toast_newer_backup">Questo backup è stato creato con una versione più recente di Spitify</string>
-    <string name="toast_not_backup">Questo file non sembra un backup di Spitify</string>
-    <string name="toast_not_json">Questo non è un backup di Spitify né un JSON di playlist</string>
+    <string name="toast_newer_backup">Questo backup è stato creato con una versione più recente di Vivify</string>
+    <string name="toast_not_backup">Questo file non sembra un backup di Vivify</string>
+    <string name="toast_not_json">Questo non è un backup di Vivify né un JSON di playlist</string>
     <string name="toast_empty_file">Il file selezionato è vuoto o illeggibile</string>
     <string name="toast_restore_fail">Ripristino non riuscito: %1$s</string>
     <string name="toast_restore_read">Errore di lettura del ripristino: %1$s</string>
@@ -1186,7 +1186,7 @@
     <string name="lyshare_mode_lyrics">Testi</string>
     <string name="lyshare_action_share">Condividi</string>
     <string name="lyshare_action_save">Salva</string>
-    <string name="lyshare_saved_to_gallery">Salvato in Pictures/Spitify</string>
+    <string name="lyshare_saved_to_gallery">Salvato in Pictures/Vivify</string>
     <string name="lyshare_save_failed">Impossibile salvare l\'immagine</string>
     <string name="lyshare_share_failed">Impossibile condividere l\'immagine</string>
     <string name="lyshare_button_cd">Condividi testi</string>
@@ -1201,7 +1201,7 @@
     <string name="lyshare_color_white">Bianco</string>
     <string name="lyshare_color_black">Nero</string>
     <string name="lyshare_color_accent">Accento</string>
-    <string name="lyshare_color_brand">Lime Spitify</string>
+    <string name="lyshare_color_brand">Lime Vivify</string>
     <string name="lyshare_accessibility_line_selected">Selezionata, riga %1$d di %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Riga %1$d di %2$d</string>
 
@@ -1219,13 +1219,13 @@
     <string name="toast_spotify_disconnected">Account Spotify disconnesso</string>
 
     <!-- Wave home-screen widgets -->
-    <string name="wave_widget_strip_name">Spitify Strip · 3×1–4×1</string>
+    <string name="wave_widget_strip_name">Vivify Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Lettore a tutta copertina con mi piace, precedente, riproduci, successivo e casuale; ridimensionabile tra 3×1 e 4×1</string>
-    <string name="wave_widget_glass_name">Spitify Glass · 2×2</string>
+    <string name="wave_widget_glass_name">Vivify Glass · 2×2</string>
     <string name="wave_widget_glass_description">Lettore quadrato fisso in vetro, con i colori della copertina, avanzamento e controlli</string>
-    <string name="wave_widget_circular_name">Spitify Wave Circular · 2×2</string>
+    <string name="wave_widget_circular_name">Vivify Wave Circular · 2×2</string>
     <string name="wave_widget_circular_description">Copertina circolare fissa con anello a onda e controlli precedente, riproduci e successivo</string>
-    <string name="wave_widget_library_name">Spitify Library Grid</string>
+    <string name="wave_widget_library_name">Vivify Library Grid</string>
     <string name="wave_widget_library_description">In riproduzione, quattro brani recenti e accesso rapido; ridimensionabile tra 3×2 e 4×2</string>
     <string name="wave_widget_recently_played">Ascoltati di recente</string>
     <string name="wave_widget_coming_next">In arrivo</string>
@@ -1250,7 +1250,7 @@
     <string name="wave_widget_playlist_recent">Recenti</string>
     <string name="wave_widget_playlist_most_played">Più ascoltati</string>
     <string name="wave_widget_preview_title">Midnight Current</string>
-    <string name="wave_widget_preview_artist">Spitify Radio</string>
+    <string name="wave_widget_preview_artist">Vivify Radio</string>
     <string name="wave_widget_preview_next_one">Afterglow · Lumen</string>
     <string name="wave_widget_preview_next_two">Low Tide · Nocturne</string>
     <string name="wave_widget_preview_next_three">Signal Bloom · Arc</string>
@@ -1264,12 +1264,12 @@
     <string name="app_icon_default">Predefinita</string>
     <string name="app_icon_default_sub">Electric Lime e Obsidian Teal originali</string>
     <string name="app_icon_desktop">Desktop</string>
-    <string name="app_icon_desktop_sub">Edizione Spitify Desktop Player</string>
+    <string name="app_icon_desktop_sub">Edizione Vivify Desktop Player</string>
     <string name="app_icon_white">Bianco puro</string>
     <string name="app_icon_white_sub">Logo bianco con linee nere</string>
     <string name="app_icon_black">Nero ossidiana</string>
     <string name="app_icon_black_sub">Logo nero con linee bianche</string>
-    <string name="settings_spitify_theme">Tema signature Spitify</string>
+    <string name="settings_spitify_theme">Tema signature Vivify</string>
     <string name="settings_spitify_theme_sub">Palette del logo • Electric Lime e Obsidian Teal</string>
     <string name="settings_bold_font">Usa il grassetto</string>
     <string name="settings_bold_font_sub">Rende tutto il testo più spesso, testi dei brani inclusi</string>
@@ -1295,7 +1295,7 @@
     <string name="settings_canvas_gradient_blur">Sfocatura a gradiente sul canvas</string>
     <string name="settings_canvas_gradient_blur_sub">Fonde il fondo del canvas con i gradienti dello sfondo</string>
     <string name="settings_stop_on_recents">Ferma la riproduzione se chiudi l\'app</string>
-    <string name="settings_stop_on_recents_on">Togliere Spitify dai Recenti ferma la riproduzione</string>
+    <string name="settings_stop_on_recents_on">Togliere Vivify dai Recenti ferma la riproduzione</string>
     <string name="settings_stop_on_recents_off">La riproduzione continua in background dopo aver lasciato i Recenti</string>
 
     <string name="settings_section_storage">Archiviazione</string>
@@ -1310,7 +1310,7 @@
     <string name="storage_cache_last_cleared">Ultima pulizia %1$s • %2$s liberati</string>
     <string name="storage_cache_limit">Limite della cache</string>
     <string name="storage_cache_limit_summary">Limite scelto: %1$s • Massimo disponibile: %2$s. Gli elementi in cache più vecchi vengono rimossi se serve; i download sono esclusi.</string>
-    <string name="storage_quality_note">Le copertine usano miniature più piccole con i dati mobili. Se una copertina ad alta risoluzione è già in cache, Spitify la riusa senza scaricarla di nuovo.</string>
+    <string name="storage_quality_note">Le copertine usano miniature più piccole con i dati mobili. Se una copertina ad alta risoluzione è già in cache, Vivify la riusa senza scaricarla di nuovo.</string>
     <string name="storage_clear_cache">Svuota cache</string>
     <string name="storage_clear_cache_title">Svuotare copertine e audio in cache?</string>
     <string name="storage_clear_cache_message">Rimuove le copertine in cache e l\'audio in streaming. La musica scaricata resta sul dispositivo.</string>
@@ -1327,7 +1327,7 @@
     <string name="storage_operation_failed">Impossibile completare l\'operazione di archiviazione</string>
     <string name="settings_desktop_app">Scarica l\'app desktop</string>
     <string name="about_made_by">Sviluppato da Gabribu</string>
-    <string name="settings_wrapped_title">Il tuo Spitify Wrapped</string>
+    <string name="settings_wrapped_title">Il tuo Vivify Wrapped</string>
     <string name="settings_wrapped_sub">Mood for you, statistiche reali e Party d\'Ascolto</string>
 
     <string name="home_section_greeting_title">Intestazione di saluto</string>
@@ -1386,8 +1386,8 @@
     <string name="details_canvas_none">Nessuno</string>
     <string name="menu_copy_link">Copia link</string>
     <string name="link_copied">Link copiato negli appunti</string>
-    <string name="menu_quick_jam">Spitify Jam</string>
-    <string name="settings_jam_title">Spitify Jam</string>
+    <string name="menu_quick_jam">Vivify Jam</string>
+    <string name="settings_jam_title">Vivify Jam</string>
     <string name="settings_jam_sub">Ascolto insieme in tempo reale • Crea o entra con un codice</string>
     <string name="playlist_rearrange_songs">Riordina i brani</string>
     <string name="playlist_rearrange_clear_search">Cancella la ricerca per riordinare i brani</string>
@@ -1509,8 +1509,8 @@
     <string name="autoeq_msg_download_failed">Impossibile scaricare questo profilo</string>
     <string name="autoeq_msg_device_saved">Profilo salvato per questo dispositivo</string>
     <string name="signal_label_autoeq">AutoEQ</string>
-    <string name="signal_detail_autoeq">Correzione applicata da Spitify (modifica i campioni, il mixer di Android resta escluso)</string>
-    <string name="signal_verdict_direct_eq">Mixer di Android escluso. Spitify applica la correzione AutoEQ, poi i campioni vanno direttamente all\'HAL.</string>
+    <string name="signal_detail_autoeq">Correzione applicata da Vivify (modifica i campioni, il mixer di Android resta escluso)</string>
+    <string name="signal_verdict_direct_eq">Mixer di Android escluso. Vivify applica la correzione AutoEQ, poi i campioni vanno direttamente all\'HAL.</string>
     <string name="signal_direct_eq">DIRECT + EQ</string>
     <string name="settings_spotify_live_playlists_title">Playlist con sync dal vivo</string>
     <string name="settings_spotify_live_playlists_sub">Mostra le playlist Spotify e i Brani che ti piacciono nella libreria Playlist</string>
@@ -1564,7 +1564,7 @@
     <string name="friends_add_sheet_title">Aggiungi amico</string>
     <string name="friends_search_label">Nome utente o link invito</string>
     <string name="friends_search_hint">\@utente o spitify://friend?...</string>
-    <string name="friends_privacy_note">Privacy: Spitify non richiede né salva email private. Usa solo \@username o link invito.</string>
+    <string name="friends_privacy_note">Privacy: Vivify non richiede né salva email private. Usa solo \@username o link invito.</string>
     <string name="friends_add_btn">Aggiungi</string>
     <string name="friends_share_link">Condividi link amicizia</string>
     <string name="friends_link_copied">Link amicizia copiato</string>
@@ -1611,7 +1611,7 @@
     <string name="wrapped_party_none_common">Condividi il link amicizia con le tue statistiche per scoprire più brani e artisti in comune.</string>
     <string name="wrapped_party_share">Condividi Wrapped Party</string>
     <string name="wrapped_party_no_friends_hint">Aggiungi amici in Amicizie tramite link per completare il podio e confrontare i vostri gusti.</string>
-    <string name="widget_wrapped_party_name">Spitify Wrapped &amp; Party</string>
+    <string name="widget_wrapped_party_name">Vivify Wrapped &amp; Party</string>
     <string name="widget_wrapped_party_desc">Accesso istantaneo 3D Liquid Glass al tuo Wrapped e al Wrapped Party con gli amici.</string>
     <string name="home_discover">Scopri</string>
     <string name="home_discover_mix">Mix Scoperta</string>
@@ -1641,7 +1641,7 @@
     <string name="jam_subtitle">Ascolta insieme tramite link diretto</string>
     <string name="jam_tab_create">Crea Stanza</string>
     <string name="jam_tab_join">Unisciti</string>
-    <string name="jam_title">Spitify Jam</string>
+    <string name="jam_title">Vivify Jam</string>
     <string name="metro_beats_hint">Battiti della misura (tocca per cambiare accento)</string>
     <string name="metro_click_sound">Suono Click</string>
     <string name="metro_measures">Misure</string>
@@ -1661,7 +1661,7 @@
     <string name="wrapped_hub_in_music">Il %1$d in musica</string>
     <string name="wrapped_hub_party">Wrapped Party</string>
     <string name="wrapped_hub_solo_per_te">Solo per te</string>
-    <string name="wrapped_hub_subtitle">Rivivi il tuo anno su Spitify.</string>
+    <string name="wrapped_hub_subtitle">Rivivi il tuo anno su Vivify.</string>
     <string name="wrapped_hub_top_songs">Top brani %1$d</string>
     <string name="wrapped_next">Avanti</string>
     <string name="wrapped_replay_again">Riproduci di nuovo</string>

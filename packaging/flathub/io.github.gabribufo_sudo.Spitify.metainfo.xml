@@ -6,11 +6,11 @@
   <developer id="io.github.gabribufo_sudo">
     <name>Gabribu</name>
   </developer>
-  <name>Spitify</name>
+  <name>Vivify</name>
   <summary>High-fidelity music streaming with synced lyrics, EQ, manual metronome, Wrapped &amp; Remote</summary>
   <description>
     <p>
-      Spitify is a sleek Liquid Glass desktop music client featuring high-fidelity streaming, real-time synced lyrics, offline listening, and bidirectional Phone &lt;-&gt; PC Remote Control.
+      Vivify is a sleek Liquid Glass desktop music client featuring high-fidelity streaming, real-time synced lyrics, offline listening, and bidirectional Phone &lt;-&gt; PC Remote Control.
     </p>
     <ul>
       <li>High-fidelity music streaming, local audio playback, and offline listening</li>
@@ -38,7 +38,7 @@
     <keyword>player</keyword>
     <keyword>remote</keyword>
   </keywords>
-  <url type="homepage">https://spitify-website.vercel.app/</url>
+  <url type="homepage">https://vivify-download.vercel.app/</url>
   <url type="bugtracker">https://github.com/gabribufo-sudo/Spitify/issues</url>
   <url type="vcs-browser">https://github.com/gabribufo-sudo/Spitify</url>
   <content_rating type="oars-1.1" />
@@ -53,9 +53,9 @@
     <display_length compare="ge">768</display_length>
   </requires>
   <releases>
-    <release version="5.9.4" date="2026-12-25">
+    <release version="6.2.0" date="2026-12-30">
       <description>
-        <p>Spitify v5.9.4 introduces the redesigned desktop remote console with LAN WebSocket QR pairing, RFC1918 LAN IP detection over active VPNs, and companion stability fixes.</p>
+        <p>Vivify v6.2.0 features complete rebranding, updated LAN Remote Desktop control with search-and-play from Phone to PC, unified primary theme color, Google Search Console meta tag, and performance optimizations.</p>
       </description>
     </release>
   </releases>

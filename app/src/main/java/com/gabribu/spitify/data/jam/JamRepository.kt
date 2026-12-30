@@ -284,7 +284,7 @@ class JamRepository @Inject constructor(
      * Spitify is installed and previews with the room code in chat apps.
      */
     fun inviteLink(code: String): String {
-        return "https://spitify-website.vercel.app/?action=jam&code=$code"
+        return "https://vivify-download.vercel.app/?action=jam&code=$code"
     }
 
     fun createRoom(

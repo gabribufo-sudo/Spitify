@@ -200,6 +200,7 @@ class MusicPlayer @Inject constructor(
     private val ytMusicAuthManager: YtMusicAuthManager,
     private val loudnessPrefs: LoudnessPrefs,
     internal val previewQueueRepository: dagger.Lazy<com.gabribu.spitify.data.queue.PreviewQueueRepository>,
+    internal val desktopRemoteClient: dagger.Lazy<com.gabribu.spitify.playback.remote.DesktopRemoteClient>,
 ) {
 
     private var localListenTrack: String? = null
@@ -2845,6 +2846,17 @@ class MusicPlayer @Inject constructor(
         startPositionMs: Long = 0L,
         playWhenReady: Boolean = true,
     ) {
+        if (desktopRemoteClient.get().state.value.connected) {
+            desktopRemoteClient.get().playTrackOnPc(
+                title = track.title,
+                artist = track.artist,
+                videoId = track.videoId ?: track.mediaIdKey(),
+                album = track.album ?: "",
+                artworkUrl = track.artworkUrl ?: "",
+            )
+            onMain { pause() }
+            return
+        }
         if (playWhenReady && zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
         zeroVolumePlaybackObserver.onManualAction()
         pendingRestoredSession = null
@@ -2939,6 +2951,20 @@ class MusicPlayer @Inject constructor(
         enableRadioContinuation: Boolean = false,
     ) {
         if (tracks.isEmpty()) return
+        if (desktopRemoteClient.get().state.value.connected) {
+            val track = tracks.getOrNull(startIndex) ?: tracks.firstOrNull()
+            if (track != null) {
+                desktopRemoteClient.get().playTrackOnPc(
+                    title = track.title,
+                    artist = track.artist,
+                    videoId = track.videoId ?: track.mediaIdKey(),
+                    album = track.album ?: "",
+                    artworkUrl = track.artworkUrl ?: "",
+                )
+                onMain { pause() }
+                return
+            }
+        }
         if (tracks.size >= 2) {
             runCatching { previewQueueRepository.get().recordQueue(tracks, sourceLabel) }
         }

@@ -365,11 +365,11 @@ fun LoginScreen(
                                 .padding(bottom = 32.dp),
                         )
 
-                        // -- Primary Button: Accedi con Spitify --
+                        // -- Primary Button: Accedi con Vivify --
                         LiquidGlassLoginButton(
                             onClick = {
                                 onCompleteOnboarding()
-                                onSignInWithSpitify("Spitify User")
+                                onSignInWithSpitify("Vivify User")
                                 pendingLoginAction = { /* Instant local login complete */ }
                                 showConnectDialog = true
                             },
@@ -379,7 +379,7 @@ fun LoginScreen(
                                 .height(56.dp)
                                 .padding(bottom = 12.dp),
                             icon = Icons.Rounded.PlayCircle,
-                            text = "Accedi con Spitify",
+                            text = "Accedi con Vivify",
                             isPrimary = true,
                         )
 
@@ -517,8 +517,8 @@ fun LiquidGlassLoginButton(
 ) {
     val buttonColors = if (isPrimary) {
         ButtonDefaults.buttonColors(
-            containerColor = androidx.compose.ui.graphics.Color(0xFFFA586A).copy(alpha = if (enabled) 1f else 0.45f),
-            contentColor = androidx.compose.ui.graphics.Color.White,
+            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.45f),
+            contentColor = MaterialTheme.colorScheme.onPrimary,
         )
     } else if (isTonal) {
         ButtonDefaults.filledTonalButtonColors(

@@ -381,8 +381,8 @@ class WrappedPartyViewModel @Inject constructor(
 
     fun shareLink(context: Context) {
         val snap = _state.value
-        val link = "https://spitify-website.vercel.app/?action=wrapped&id=${snap.activePartyId ?: "party"}&year=${snap.year}&affinity=${snap.affinityPercent}"
-        val text = "🎉 Partecipa ed esplora il mio Wrapped Party su Spitify! 🎶\n$link"
+        val link = "https://vivify-download.vercel.app/?action=wrapped&id=${snap.activePartyId ?: "party"}&year=${snap.year}&affinity=${snap.affinityPercent}"
+        val text = "🎉 Partecipa ed esplora il mio Wrapped Party su Vivify! 🎶\n$link"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
@@ -578,6 +578,11 @@ fun WrappedPartyScreen(
     onBack: () -> Unit,
     viewModel: WrappedPartyViewModel = hiltViewModel(),
 ) {
+    if (!isWrappedSeasonActive()) {
+        WrappedSeasonClosedScreen(onBack = onBack)
+        return
+    }
+
     val state by viewModel.state.collectAsStateWithLifecycle()
     val allFriends by viewModel.allFriends.collectAsStateWithLifecycle()
     val context = LocalContext.current

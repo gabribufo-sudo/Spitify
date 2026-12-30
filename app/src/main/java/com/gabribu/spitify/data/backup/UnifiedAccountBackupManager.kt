@@ -77,6 +77,7 @@ class UnifiedAccountBackupManager @Inject constructor(
     private val settingsPreferences: SettingsPreferences,
     private val innerTube: dagger.Lazy<InnerTubeMusicApi>,
     private val desktopRemoteClient: dagger.Lazy<DesktopRemoteClient>,
+    private val musicPlayer: dagger.Lazy<com.gabribu.spitify.playback.MusicPlayer>,
 ) {
     private val prefs by lazy {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -93,8 +94,10 @@ class UnifiedAccountBackupManager @Inject constructor(
 
     private fun loadInitialStatus(): UnifiedAutoBackupStatus {
         val file = backupFile
+        val explicitlyDisabled = prefs.getBoolean(KEY_USER_DISABLED_AUTO, false)
+        val autoEnabled = if (explicitlyDisabled) false else prefs.getBoolean(KEY_AUTO_ENABLED, true)
         return UnifiedAutoBackupStatus(
-            autoBackupEnabled = prefs.getBoolean(KEY_AUTO_ENABLED, false),
+            autoBackupEnabled = autoEnabled,
             lastBackupAtMs = prefs.getLong(KEY_LAST_BACKUP_MS, 0L),
             accountName = prefs.getString(KEY_ACCOUNT_NAME, "").orEmpty(),
             accountHandle = prefs.getString(KEY_ACCOUNT_HANDLE, "").orEmpty(),
@@ -197,7 +200,24 @@ class UnifiedAccountBackupManager @Inject constructor(
             }
         }
 
-        // 3. Push latest unified backup immediately whenever Desktop connects over LAN WebSocket.
+        // 3. Observe track/player state for silent background backup.
+        appScope.launch(Dispatchers.IO) {
+            try {
+                musicPlayer.get().state
+                    .map { Pair(it.current?.videoId to it.current?.title, it.positionMs / 10000L) }
+                    .distinctUntilChanged()
+                    .collect {
+                        if (_status.value.autoBackupEnabled) {
+                            performBackupNow("track_state_changed")
+                        }
+                    }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+            }
+        }
+
+        // 4. Push latest unified backup immediately whenever Desktop connects over LAN WebSocket.
         appScope.launch(Dispatchers.IO) {
             try {
                 desktopRemoteClient.get().state
@@ -215,7 +235,7 @@ class UnifiedAccountBackupManager @Inject constructor(
             }
         }
 
-        // 4. Silent periodic backup every 15 minutes while auto-backup is active.
+        // 5. Silent periodic backup every 15 minutes while auto-backup is active.
         appScope.launch(Dispatchers.IO) {
             while (isActive) {
                 delay(PERIODIC_INTERVAL_MS)
@@ -480,6 +500,33 @@ class UnifiedAccountBackupManager @Inject constructor(
             .put("crossfadeSeconds", settings?.crossfadeSeconds ?: 0)
             .put("gapless", true)
 
+        val playerState = runCatching { musicPlayer.get().state.value }.getOrNull()
+        val lastTrackObj = if (playerState?.current != null) {
+            val cur = playerState.current
+            val queueArray = JSONArray()
+            playerState.queue.take(30).forEach { q ->
+                queueArray.put(
+                    JSONObject()
+                        .put("title", q.title)
+                        .put("artist", q.artist)
+                        .put("album", q.album.orEmpty())
+                        .put("artworkUrl", q.artworkUrl.orEmpty())
+                        .put("videoId", q.videoId.orEmpty()),
+                )
+            }
+            JSONObject()
+                .put("title", cur.title)
+                .put("artist", cur.artist)
+                .put("album", cur.album.orEmpty())
+                .put("artworkUrl", cur.artworkUrl.orEmpty())
+                .put("videoId", cur.videoId.orEmpty())
+                .put("positionMs", playerState.positionMs)
+                .put("durationMs", playerState.durationMs)
+                .put("queue", queueArray)
+        } else {
+            JSONObject.NULL
+        }
+
         return JSONObject()
             .put("schemaVersion", 1)
             .put("exportedAtMs", now)
@@ -493,6 +540,32 @@ class UnifiedAccountBackupManager @Inject constructor(
             .put("jamRooms", jamRoomsArray)
             .put("stats", statsObj)
             .put("settings", settingsObj)
+            .put("lastPlayedTrack", lastTrackObj)
+    }
+
+    suspend fun applyAccountBackupPayload(payload: JSONObject) = withContext(Dispatchers.IO) {
+        val lastTrack = payload.optJSONObject("lastPlayedTrack")
+        if (lastTrack != null) {
+            val title = lastTrack.optString("title")
+            val artist = lastTrack.optString("artist")
+            val vid = lastTrack.optString("videoId")
+            val posMs = lastTrack.optLong("positionMs", 0L)
+            if (title.isNotBlank()) {
+                val mp = musicPlayer.get()
+                if (mp.state.value.current == null) {
+                    val track = com.gabribu.spitify.playback.PlayableTrack(
+                        title = title,
+                        artist = artist,
+                        album = lastTrack.optString("album").takeIf { it.isNotBlank() },
+                        artworkUrl = lastTrack.optString("artworkUrl").takeIf { it.isNotBlank() },
+                        videoId = vid.takeIf { it.isNotBlank() },
+                    )
+                    withContext(Dispatchers.Main) {
+                        mp.play(track, startPositionMs = posMs, playWhenReady = false)
+                    }
+                }
+            }
+        }
     }
 
     private fun extractVideoId(url: String): String? {
