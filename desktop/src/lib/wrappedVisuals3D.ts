@@ -213,7 +213,7 @@ export function buildDesktopWrappedState(params: {
       }
     : enrichedTracks[0] ?? null;
 
-  let firstTrackDateLabel = "Il tuo primo brano su Spitify";
+  let firstTrackDateLabel = "Il tuo primo brano su Vivify";
   if (resolvedFirstTrack?.firstPlayedMs && resolvedFirstTrack.firstPlayedMs > 0) {
     try {
       const dt = new Date(resolvedFirstTrack.firstPlayedMs);
@@ -221,7 +221,7 @@ export function buildDesktopWrappedState(params: {
       const timeStr = dt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
       firstTrackDateLabel = `Il giorno ${dateStr} alle ore ${timeStr}`;
     } catch {
-      firstTrackDateLabel = "Il tuo primo brano su Spitify";
+      firstTrackDateLabel = "Il tuo primo brano su Vivify";
     }
   }
 
@@ -278,16 +278,16 @@ export function buildDesktopWrappedState(params: {
   const topArtistPlays = artistCards[0]?.plays ?? 0;
   const loyaltyPct = totalPlays > 0 ? Math.min(100, Math.round((topArtistPlays * 100) / totalPlays)) : 0;
   let statusHeadline = "IN PARTENZA";
-  let statusSummary = `Inizia ad ascoltare i tuoi brani su Spitify per scoprire la tua intesa musicale del ${currentYear}.`;
+  let statusSummary = `Inizia ad ascoltare i tuoi brani su Vivify per scoprire la tua intesa musicale del ${currentYear}.`;
   if (loyaltyPct >= 30 && artistCards.length > 0) {
     statusHeadline = "FEDELISSIMO";
-    statusSummary = `Dedichi il ${loyaltyPct}% dei tuoi ascolti al tuo artista preferito, con sessioni continue su Spitify.`;
+    statusSummary = `Dedichi il ${loyaltyPct}% dei tuoi ascolti al tuo artista preferito, con sessioni continue su Vivify.`;
   } else if (validArtists.length >= 6) {
     statusHeadline = "ESPLORATORE";
     statusSummary = `Hai navigato tra ${validArtists.length} artisti diversi quest'anno senza fermarti mai.`;
   } else if (totalPlays > 0) {
     statusHeadline = "ECLETTICO";
-    statusSummary = `Alterni i tuoi ${tracks.length} brani tra energia, ritmo e ascolti su Spitify Desktop.`;
+    statusSummary = `Alterni i tuoi ${tracks.length} brani tra energia, ritmo e ascolti su Vivify Desktop.`;
   }
 
   // Album Deck Stories
@@ -299,7 +299,7 @@ export function buildDesktopWrappedState(params: {
       album: resolvedFirstTrack.album,
       artist: resolvedFirstTrack.artist,
       artworkUrl: resolveTrackArt(resolvedFirstTrack.title, resolvedFirstTrack.artist, resolvedFirstTrack.artworkUrl),
-      subtitle: `Questo è stato il primo album che hai ascoltato su Spitify nel ${currentYear}.`,
+      subtitle: `Questo è stato il primo album che hai ascoltato su Vivify nel ${currentYear}.`,
       minutes: Math.max(3, Math.round(roundedMinutes * 0.14)),
     });
   }
@@ -334,7 +334,7 @@ export function buildDesktopWrappedState(params: {
       album: t0.album && t0.album.trim().length > 0 ? t0.album : t0.title,
       artist: t0.artist,
       artworkUrl: t0.artworkUrl ?? null,
-      subtitle: `Un punto fermo delle tue sessioni su Spitify nel ${currentYear}.`,
+      subtitle: `Un punto fermo delle tue sessioni su Vivify nel ${currentYear}.`,
       minutes: Math.max(3, Math.round(t0.minutes)),
     });
   }
@@ -355,7 +355,7 @@ export function buildDesktopWrappedState(params: {
   let moodSubtitle = "Equilibrio tra melodia, dettaglio timbrico e sessioni dedicate.";
   if (totalPlays <= 0) {
     moodTitle = "Pronto a Iniziare";
-    moodSubtitle = `Riproduci qualche brano su Spitify per generare il tuo Mood ${currentYear}.`;
+    moodSubtitle = `Riproduci qualche brano su Vivify per generare il tuo Mood ${currentYear}.`;
   } else if (peakSlotLabel === "Notte fonda") {
     moodTitle = "Energia Notturna";
     moodSubtitle = "Sessioni intense a tarda notte tra atmosfere profonde e bassi avvolgenti.";
@@ -373,7 +373,7 @@ export function buildDesktopWrappedState(params: {
       ? `Alterni ${a1} e ${a2} senza perdere un colpo. Tra i tuoi ${validArtists.length} artisti trovi un'età musicale di ${musicalAge} anni e affinità massima nelle ore ${peakSlotLabel}.`
       : a1
         ? `${a1} guida la tua identità sonora con un'età musicale di ${musicalAge} anni, al massimo della sintonia nella fascia ${peakSlotLabel}.`
-        : "Inizia ad ascoltare su Spitify per scoprire la tua affinità sonora e la fascia oraria ideale.";
+        : "Inizia ad ascoltare su Vivify per scoprire la tua affinità sonora e la fascia oraria ideale.";
 
   const mosaicArtworks = Array.from(
     new Set(
@@ -1284,7 +1284,7 @@ export async function exportWrappedPosterPng(snapshot: DesktopWrappedState): Pro
     ctx.fillStyle = scrim;
     ctx.fillRect(hx, hy, hw, hh);
   } else {
-    const fallbackName = snapshot.artistCards[0]?.name ?? "Spitify";
+    const fallbackName = snapshot.artistCards[0]?.name ?? "Vivify";
     const grad = ctx.createLinearGradient(hx, hy, hx + hw, hy + hh);
     grad.addColorStop(0, "#00E5FF");
     grad.addColorStop(0.5, "#7C3AED");
@@ -1297,7 +1297,7 @@ export async function exportWrappedPosterPng(snapshot: DesktopWrappedState): Pro
     ctx.fillText(artistInitials(fallbackName), hx + hw * 0.5, hy + hh * 0.5 + 48);
     ctx.textAlign = "left";
   }
-  const top1Name = snapshot.artistCards[0]?.name ?? "Spitify";
+  const top1Name = snapshot.artistCards[0]?.name ?? "Vivify";
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "900 44px Inter, Segoe UI, system-ui, sans-serif";
   ctx.fillText(ellipsize(ctx, top1Name, hw - 60), hx + 30, hy + hh - 34);
@@ -1345,7 +1345,7 @@ export async function exportWrappedPosterPng(snapshot: DesktopWrappedState): Pro
   ctx.font = "900 40px Inter, Segoe UI, system-ui, sans-serif";
   ctx.fillText(ellipsize(ctx, snapshot.topGenre, 400), 560, 1114);
 
-  // Official 5-bar Spitify mark + wordmark ONLY
+  // Official 5-bar Vivify mark + wordmark ONLY
   const bx = 122;
   const by = 1212;
   const barHeights = [14, 28, 42, 28, 14];
@@ -1361,7 +1361,7 @@ export async function exportWrappedPosterPng(snapshot: DesktopWrappedState): Pro
   }
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "900 36px Inter, Segoe UI, system-ui, sans-serif";
-  ctx.fillText("Spitify", 192, 1224);
+  ctx.fillText("Vivify", 192, 1224);
 
   ctx.fillStyle = "rgba(255,255,255,0.68)";
   ctx.font = "700 24px Inter, Segoe UI, system-ui, sans-serif";
@@ -1372,16 +1372,16 @@ export async function exportWrappedPosterPng(snapshot: DesktopWrappedState): Pro
   const dataUrl = canvas.toDataURL("image/png");
   const a = document.createElement("a");
   a.href = dataUrl;
-  a.download = "Spitify_Wrapped_2026.png";
+  a.download = "Vivify_Wrapped_2026.png";
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
 
-  const summary = `Spitify Wrapped ${new Date().getFullYear()} — ${formatItalianNumber(snapshot.minutes)} minuti • Brano #1: ${snapshot.tracks[0]?.title ?? "Spitify"} • Artista #1: ${top1Name}`;
+  const summary = `Vivify Wrapped ${new Date().getFullYear()} — ${formatItalianNumber(snapshot.minutes)} minuti • Brano #1: ${snapshot.tracks[0]?.title ?? "Vivify"} • Artista #1: ${top1Name}`;
   try {
     await navigator.clipboard.writeText(summary);
     return "Poster PNG salvato e riepilogo copiato!";
   } catch {
-    return "Poster PNG Spitify_Wrapped_2026.png salvato!";
+    return "Poster PNG Vivify_Wrapped_2026.png salvato!";
   }
 }
