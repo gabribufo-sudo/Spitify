@@ -100,13 +100,13 @@
     avatarUrl?: string | null;
   };
 
-  const STATS_KEY = "spitify.desktop.stats.v1";
-  const FRIENDS_KEY = "spitify.desktop.friends.v1";
-  const LIKED_KEY = "spitify.desktop.liked.v1";
-  const OFFLINE_META_KEY = "spitify.desktop.offline.meta.v1";
-  const PREFS_KEY = "spitify.desktop.prefs.v1";
-  const JAM_ROOMS_KEY = "spitify.desktop.jam.rooms.v1";
-  const OFFLINE_DB_NAME = "spitify_desktop_offline_v1";
+  const STATS_KEY = "vivify.desktop.stats.v1";
+  const FRIENDS_KEY = "vivify.desktop.friends.v1";
+  const LIKED_KEY = "vivify.desktop.liked.v1";
+  const OFFLINE_META_KEY = "vivify.desktop.offline.meta.v1";
+  const PREFS_KEY = "vivify.desktop.prefs.v1";
+  const JAM_ROOMS_KEY = "vivify.desktop.jam.rooms.v1";
+  const OFFLINE_DB_NAME = "vivify_desktop_offline_v1";
 
   // Navigation & Home Feed State
   let tab = $state<MainTab>("Home");
@@ -766,7 +766,11 @@
 
   function loadJson<T>(key: string, fallback: T): T {
     try {
-      const raw = localStorage.getItem(key);
+      let raw = localStorage.getItem(key);
+      if (!raw && key.startsWith("vivify.desktop.")) {
+        const legacyKey = key.replace("vivify.desktop.", "spitify.desktop.");
+        raw = localStorage.getItem(legacyKey);
+      }
       return raw ? (JSON.parse(raw) as T) : fallback;
     } catch {
       return fallback;
