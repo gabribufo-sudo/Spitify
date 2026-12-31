@@ -3,7 +3,7 @@
     <shortcut
         android:shortcutId="favorites"
         android:enabled="true"
-        android:icon="@drawable/ic_launcher_logo"
+        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/widget_quick_favorites">
         <intent
             android:action="android.intent.action.VIEW"
@@ -15,7 +15,7 @@
     <shortcut
         android:shortcutId="shazam"
         android:enabled="true"
-        android:icon="@drawable/ic_launcher_logo"
+        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/widget_shazam_title">
         <intent
             android:action="android.intent.action.VIEW"

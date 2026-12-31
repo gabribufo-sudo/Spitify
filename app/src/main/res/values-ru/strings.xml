@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
     <string name="widget_name">Vivify Плеер</string>
@@ -855,7 +855,7 @@
     <string name="set_cat_appear_sub">Темы, Цвета, Иллюстрации, Тексты песен</string>
     <string name="set_cat_yt">YouTube и синхронизация</string>
     <string name="set_cat_yt_sub">Подключение учетной записи, синхронизация библиотеки 24/7, каналы, история</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">Подключение аккаунта, Canvas, импорт плейлистов и синхронизация любимых треков</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">Подключение учетной записи, синхронизация скробблинга и учетные данные API</string>
@@ -889,7 +889,7 @@
     <string name="set_yt_channel_row">YouTube-канал</string>
     <string name="set_import_yt">Импорт из YouTube Music</string>
     <string name="set_import_yt_sub">Ищите, просматривайте или вставляйте ссылки и идентификаторы плейлистов.</string>
-    <string name="set_import_spotify">Импорт из Spotify/Apple Music</string>
+    <string name="set_import_spotify">Импорт из Vivify</string>
     <string name="set_import_spotify_sub">Вставьте ссылку на общедоступный плейлист</string>
     <string name="set_excl_count">Исключено %1$d песен</string>
     <string name="set_lyrics_wbw">Тексты слов по словам</string>
@@ -1066,15 +1066,15 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Рекомендации</string>
     <string name="settings_recommendations_title">Источник рекомендаций</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Подключите Spotify для рекомендаций из Spotify</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Подключите Vivify для рекомендаций из Vivify</string>
     <string name="settings_recommendations_dialog_desc">Выбирает треки для Главной, радио, Обзора и миксов. Воспроизведение в любом случае остается на YouTube Music.</string>
-    <string name="settings_recommendations_connect_first">Сначала подключите Spotify</string>
+    <string name="settings_recommendations_connect_first">Сначала подключите Vivify</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">Рекомендации от YouTube Music</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Рекомендации от Spotify, воспроизведение через YouTube Music</string>
-    <string name="toast_spotify_connect_first">Сначала подключите Spotify</string>
-    <string name="toast_spotify_disconnected">Аккаунт Spotify отключен</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">Рекомендации от Vivify, воспроизведение через YouTube Music</string>
+    <string name="toast_spotify_connect_first">Сначала подключите Vivify</string>
+    <string name="toast_spotify_disconnected">Аккаунт Vivify отключен</string>
     <string name="color_adaptive">Adaptive</string>
     <string name="color_black">Black</string>
     <string name="color_white">White</string>

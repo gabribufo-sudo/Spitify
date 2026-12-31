@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
     <string name="widget_name">مشغّل Vivify</string>
@@ -855,7 +855,7 @@
     <string name="set_cat_appear_sub">المواضيع والألوان والأعمال الفنية والأغاني</string>
     <string name="set_cat_yt">يوتيوب والمزامنة</string>
     <string name="set_cat_yt_sub">اتصال الحساب، مزامنة المكتبة على مدار الساعة طوال أيام الأسبوع، القنوات، التاريخ</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">ربط الحساب، Canvas، استيراد قوائم التشغيل ومزامنة الأغاني المفضلة</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">اتصال الحساب ومزامنة Scrobbling وبيانات اعتماد API</string>
@@ -1066,15 +1066,15 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">التوصيات</string>
     <string name="settings_recommendations_title">مزود التوصيات</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • اربط Spotify لتوليد التوصيات منه</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • اربط Vivify لتوليد التوصيات منه</string>
     <string name="settings_recommendations_dialog_desc">اختيار المقاطع في الشاشة الرئيسية والراديو والاستكشاف والميكسات. سيظل التشغيل على YouTube Music في الحالتين.</string>
-    <string name="settings_recommendations_connect_first">قم بربط Spotify أولاً</string>
+    <string name="settings_recommendations_connect_first">قم بربط Vivify أولاً</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">مبني على توصيات YouTube Music</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">مبني على توصيات Spotify، ويتم التشغيل عبر YouTube Music</string>
-    <string name="toast_spotify_connect_first">قم بربط Spotify أولاً</string>
-    <string name="toast_spotify_disconnected">تم فصل حساب Spotify</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">مبني على توصيات Vivify، ويتم التشغيل عبر YouTube Music</string>
+    <string name="toast_spotify_connect_first">قم بربط Vivify أولاً</string>
+    <string name="toast_spotify_disconnected">تم فصل حساب Vivify</string>
     <string name="color_adaptive">Adaptive</string>
     <string name="color_black">Black</string>
     <string name="color_white">White</string>

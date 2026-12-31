@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 
 
@@ -59,7 +59,7 @@ Enjoy high-fidelity music streaming, real-time synced lyrics, a 15-band Equalize
 - Live millisecond-synchronized lyrics (LRCLIB)
 - Lyrics romanization for non-Latin scripts (Japanese, Korean, etc.)
 - Multi-language lyrics translation
-- Spotify Canvas & animated video backgrounds (Apple Music & Tidal)
+- Vivify Canvas & animated video backgrounds (Apple Music & Tidal)
 - Personalized quick picks, mood radios & genre discovery
 - Search songs, albums, artists, videos, and playlists
 
@@ -68,8 +68,8 @@ Enjoy high-fidelity music streaming, real-time synced lyrics, a 15-band Equalize
 
 #### Library & Account
 - Full library management & offline cached library
-- Spotify Integration (Account login, Liked Songs sync & deep links)
-- Import public playlists from Spotify & Apple Music
+- Vivify Integration (Account login, Liked Songs sync & deep links)
+- Import public playlists from Vivify & Apple Music
 - YouTube Music account login & bidirectional sync
 - Local & cloud playlists with custom reordering
 - Custom audio tag editing & cover art selection
@@ -113,7 +113,7 @@ Enjoy high-fidelity music streaming, real-time synced lyrics, a 15-band Equalize
 |:---|:---|:---|
 | **Stable Release** | [GitHub Releases](https://example.invalid/gabribu14/android/releases) | Recommended for all users • Android 7.0+ (API 24+) |
 | **Nightly Builds** | [GitHub Actions](https://example.invalid/gabribu14/android/actions) | Latest automated builds with bleeding-edge features |
-| **Desktop App** | [Spitify-Desktop](https://example.invalid/gabribu14/desktop) | Official desktop client for Windows, macOS & Linux |
+| **Desktop App** | [Vivify-Desktop](https://example.invalid/gabribu14/desktop) | Official desktop client for Windows, macOS & Linux |
 
 ### Quick Setup
 
@@ -153,7 +153,7 @@ cd android
 
 ## Support the Project
 
-If Spitify has been useful to you, consider supporting its development.
+If Vivify has been useful to you, consider supporting its development.
 
 <div align="left">
   <table style="margin: 0 auto; border-collapse: collapse; border: none;">
@@ -178,7 +178,7 @@ If Spitify has been useful to you, consider supporting its development.
 
 ## Acknowledgements
 
-Spitify is made possible thanks to these open-source projects:
+Vivify is made possible thanks to these open-source projects:
 
 - **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** — InnerTubeX & stream resolving
 - **[SimpMusic](https://github.com/maxrave-dev/SimpMusic)** — Canvas extraction & Liquid Glass inspiration
@@ -193,7 +193,7 @@ Spitify is made possible thanks to these open-source projects:
 
 ## Contributors
 
-Spitify wouldn't be possible without our incredible community of contributors. Thank you for making it better every day!
+Vivify wouldn't be possible without our incredible community of contributors. Thank you for making it better every day!
 
 <p align="center">
   <a href="https://example.invalid/gabribu14/android/contributors">
@@ -206,10 +206,10 @@ Spitify wouldn't be possible without our incredible community of contributors. T
 
 ## Disclaimer
 
-Spitify is an open-source, non-commercial application developed strictly for educational and research purposes.
+Vivify is an open-source, non-commercial application developed strictly for educational and research purposes.
 
-- **No Affiliation:** This project is not affiliated with, funded, authorized, endorsed by, or in any way associated with Google LLC, YouTube, YouTube Music, Spotify, Apple Inc., Last.fm, or any of their subsidiaries.
-- **Content Delivery:** Spitify does not host, store on private servers, or distribute copyrighted media. All playback streams and metadata are resolved directly from public endpoints.
+- **No Affiliation:** This project is not affiliated with, funded, authorized, endorsed by, or in any way associated with Google LLC, YouTube, YouTube Music, Vivify, Apple Inc., Last.fm, or any of their subsidiaries.
+- **Content Delivery:** Vivify does not host, store on private servers, or distribute copyrighted media. All playback streams and metadata are resolved directly from public endpoints.
 - **Trademarks:** All product names, logos, trademarks, and registered trademarks belong to their respective owners.
 
 <!-- [![GitGem](https://example.invalid/gabribu14/android/badge.svg)](https://example.invalid/gabribu14/android) -->

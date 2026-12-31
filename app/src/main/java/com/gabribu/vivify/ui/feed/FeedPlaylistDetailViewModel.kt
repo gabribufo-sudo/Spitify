@@ -97,7 +97,7 @@ class FeedPlaylistDetailViewModel @Inject constructor(
                 else -> "Playlist"
             }
             val author = when {
-                isSpotify -> "Spotify"
+                isSpotify -> "Vivify"
                 liked -> "Your favorites"
                 else -> "YouTube Music"
             }

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
     <string name="widget_name">Vivify Oynatıcı</string>
@@ -889,7 +889,7 @@
     <string name="set_cat_appear_sub">Temalar, Renkler, Kapak, Şarkı sözleri</string>
     <string name="set_cat_yt">YouTube ve Eşitleme</string>
     <string name="set_cat_yt_sub">Hesap bağlantısı, 7/24 Kitaplık eşitlemesi, Kanallar, Geçmiş</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">Hesap bağlantısı, Canvas, oynatma listesi içe aktarma ve sevilen şarkı eşitleme</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">Hesap bağlantısı, Scrobble eşitlemesi ve API bilgileri</string>
@@ -907,7 +907,7 @@
     <string name="set_yt_channel_row">YouTube kanalı</string>
     <string name="set_import_yt">YouTube Music’ten İçe Aktar</string>
     <string name="set_import_yt_sub">Liste bağlantılarını ve ID’leri arayın, göz atın veya yapıştırın</string>
-    <string name="set_import_spotify">Spotify / Apple Music’ten İçe Aktar</string>
+    <string name="set_import_spotify">Vivify’ten İçe Aktar</string>
     <string name="set_import_spotify_sub">Herkese açık liste bağlantısı yapıştırın</string>
     <string name="set_excl_count">%1$d şarkı hariç tutuldu</string>
     <string name="set_lyrics_wbw">Kelime kelime şarkı sözleri</string>
@@ -1177,15 +1177,15 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Öneriler</string>
     <string name="settings_recommendations_title">Öneri sağlayıcı</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Spotify önerileri almak için Spotify\'ı bağlayın</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Vivify önerileri almak için Vivify\'ı bağlayın</string>
     <string name="settings_recommendations_dialog_desc">Ana sayfa, radyo, Keşfet ve mikslerdeki parçaları seçer. Çalma her iki durumda da YouTube Music üzerinden yapılır.</string>
-    <string name="settings_recommendations_connect_first">Önce Spotify\'ı bağlayın</string>
+    <string name="settings_recommendations_connect_first">Önce Vivify\'ı bağlayın</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">YouTube Music tarafından önerilir</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Spotify tarafından önerilir, YouTube Music\'ten çalınır</string>
-    <string name="toast_spotify_connect_first">Önce Spotify\'ı bağlayın</string>
-    <string name="toast_spotify_disconnected">Spotify hesabının bağlantısı kesildi</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">Vivify tarafından önerilir, YouTube Music\'ten çalınır</string>
+    <string name="toast_spotify_connect_first">Önce Vivify\'ı bağlayın</string>
+    <string name="toast_spotify_disconnected">Vivify hesabının bağlantısı kesildi</string>
     <string name="color_adaptive">Adaptive</string>
     <string name="color_black">Black</string>
     <string name="color_white">White</string>

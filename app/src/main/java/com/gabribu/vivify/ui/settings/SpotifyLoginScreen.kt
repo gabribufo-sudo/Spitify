@@ -1,4 +1,4 @@
-package com.gabribu.vivify.ui.settings
+ï»¿package com.gabribu.vivify.ui.settings
 
 import android.annotation.SuppressLint
 import android.content.ClipboardManager
@@ -109,7 +109,7 @@ fun SpotifyLoginScreen(
             SpotifyLoginViewModel.Outcome.CONNECTED -> {
                 if (captured) return
                 captured = true
-                Toast.makeText(context, "Spotify Canvas connected!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Vivify Canvas connesso!", Toast.LENGTH_SHORT).show()
                 onConnected()
             }
             SpotifyLoginViewModel.Outcome.SESSION_REFUSED -> {
@@ -132,7 +132,7 @@ fun SpotifyLoginScreen(
      *
      * The cookie is only issued by Spotify's *authentication* response, so it
      * is read on the post-login landing page (the accounts status page) and
-     * nowhere else — reading it on the login page would latch a cookie that
+     * nowhere else ï¿½ reading it on the login page would latch a cookie that
      * belongs to an anonymous session.
      *
      * A cookie that is already stored is not stored again: the same one is read
@@ -216,8 +216,8 @@ fun SpotifyLoginScreen(
                 .padding(bottom = with(density) { keyboardClearancePx.toDp() }),
         ) {
             ExpressiveHeader(
-                title = "Connect Spotify",
-                subtitle = "Sign in to unlock Spotify Canvas video loops",
+                title = "Connetti Vivify",
+                subtitle = "Accedi per sbloccare i video Canvas",
                 onBack = onBack,
                 actions = {
                     if (isConnected) {
@@ -240,7 +240,7 @@ fun SpotifyLoginScreen(
                                 captured = false
                                 capturedSpdc = null
                                 webViewRef?.loadUrl(SpotifyLoginUrls.LOGIN_URL)
-                                android.widget.Toast.makeText(context, "Spotify disconnected", android.widget.Toast.LENGTH_SHORT).show()
+                                android.widget.Toast.makeText(context, "Account Vivify scollegato", android.widget.Toast.LENGTH_SHORT).show()
                             },
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -249,7 +249,7 @@ fun SpotifyLoginScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Logout,
-                                contentDescription = "Log out of Spotify",
+                                contentDescription = "Disconnetti account Vivify",
                                 tint = MaterialTheme.colorScheme.onErrorContainer,
                             )
                         }

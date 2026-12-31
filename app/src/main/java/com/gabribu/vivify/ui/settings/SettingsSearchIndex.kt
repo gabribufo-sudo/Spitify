@@ -1,4 +1,4 @@
-package com.gabribu.vivify.ui.settings
+ï»¿package com.gabribu.vivify.ui.settings
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -110,7 +110,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "services.connectors",
                     title = "Connectors",
-                    subtitle = "YouTube Music, Spotify & Scrobblers",
+                    subtitle = "YouTube Music, Vivify & Scrobblers",
                     keywords = listOf("connectors", "accounts", "services", "youtube", "spotify", "scrobblers", "lastfm", "listenbrainz", "librefm"),
                     icon = Icons.Rounded.CloudSync,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
@@ -424,7 +424,7 @@ object SettingsSearchIndex {
                     title = "Direct Qualcomm (experimental)",
                     subtitle = "Open direct_pcm_out via private Android AudioTrack C++ API (flag DIRECT, Android 10+)",
                     keywords = listOf(
-                        "qualcomm", "direct", "direct_pcm_out", "experimental", "expérimental",
+                        "qualcomm", "direct", "direct_pcm_out", "experimental", "expï¿½rimental",
                         "audiotrack", "uapp", "hires", "24-bit", "bypass",
                     ),
                     icon = Icons.Rounded.SpeakerPhone,
@@ -441,7 +441,7 @@ object SettingsSearchIndex {
                     title = "Software volume (USB DAC)",
                     subtitle = "Scale volume in the app instead of the DAC's hardware volume",
                     keywords = listOf(
-                        "volume", "software volume", "hardware volume", "dac", "logiciel", "matériel",
+                        "volume", "software volume", "hardware volume", "dac", "logiciel", "matï¿½riel",
                     ),
                     icon = Icons.Rounded.VolumeUp,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
@@ -1185,10 +1185,10 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "spotify.account",
-                    title = "Connect Spotify Account",
+                    title = "Connetti Account Vivify",
                     subtitle = "Sign in to enable official Spotify Canvas video loops & library sync",
                     keywords = listOf(
-                        "spotify", "spotify account", "connect spotify", "sp_dc", "spotify login",
+                        "spotify", "Account Vivify", "Connetti Vivify", "sp_dc", "spotify login",
                         "canvas login", "disconnect spotify", "logout spotify", "sign out"
                     ),
                     icon = Icons.Rounded.PlayCircle,
@@ -1202,10 +1202,10 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "spotify.import",
-                    title = "Your Spotify Playlists",
-                    subtitle = "Import your Spotify playlists and Liked Songs into this app's library",
+                    title = "Le tue playlist Vivify",
+                    subtitle = "Importa le tue playlist e i preferiti Vivify nella libreria",
                     keywords = listOf(
-                        "spotify playlist", "import playlist", "my playlists", "liked songs",
+                        "Playlist Vivify", "import playlist", "my playlists", "liked songs",
                         "spotify library", "import from spotify"
                     ),
                     icon = Icons.Rounded.QueueMusic,
@@ -1219,8 +1219,8 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "spotify.canvas",
-                    title = "Spotify Canvas (Looping background videos)",
-                    subtitle = "Fetch and play Spotify's looping visual videos in background",
+                    title = "Vivify Canvas (Video di sfondo)",
+                    subtitle = "Riproduci i video visivi di sfondo durante il brano",
                     keywords = listOf(
                         "spotify canvas", "canvas", "video loop", "looping video", "moving background"
                     ),
@@ -1235,8 +1235,8 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "spotify.prefer_canvas",
-                    title = "Prefer Spotify Canvas",
-                    subtitle = "Ask Spotify first, before Apple Music, Tidal and community artwork",
+                    title = "Preferisci Vivify Canvas",
+                    subtitle = "Usa i video Canvas come prioritÃ  principale",
                     keywords = listOf(
                         "spotify canvas", "prefer", "priority", "first", "apple music", "tidal"
                     ),
@@ -1597,7 +1597,7 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "appearance.lyrics_scroll_mode",
-                    title = "Modalità visualizzazione testi",
+                    title = "Modalitï¿½ visualizzazione testi",
                     subtitle = "Auto-scroll, foglio continuo, Teleprompter orizzontale, focus a 2 righe",
                     keywords = listOf("testi", "lyrics", "teleprompter", "focus 2 righe", "foglio continuo", "auto-scroll"),
                     icon = Icons.Rounded.FormatListBulleted,

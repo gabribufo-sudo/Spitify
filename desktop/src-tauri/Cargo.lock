@@ -3,6 +3,18 @@
 version = 4
 
 [[package]]
+name = "Vivify-desktop"
+version = "6.2.0"
+dependencies = [
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "socket2",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3087,18 +3099,6 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 7.0.8",
-]
-
-[[package]]
-name = "spitify-desktop"
-version = "6.2.0"
-dependencies = [
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "socket2",
- "tauri",
- "tauri-build",
 ]
 
 [[package]]

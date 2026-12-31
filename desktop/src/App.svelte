@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import "./lib/styles.css";
   import { generateQrSvgPath } from "./qr";
@@ -3589,7 +3589,7 @@
                 <div class="settings-icon-badge">🔗</div>
                 <div style="flex: 1; min-width: 0;">
                   <div class="track-title">Connectors</div>
-                  <div class="track-sub">YouTube Music, Spotify &amp; Scrobblers • Sincronizzazione tra dispositivi</div>
+                  <div class="track-sub">YouTube Music, Vivify &amp; Scrobblers • Sincronizzazione tra dispositivi</div>
                 </div>
                 <span style="color: var(--muted); font-size: 18px;">›</span>
               </button>
@@ -3667,7 +3667,7 @@
                   <div style="flex: 1; min-width: 0;">
                     <div class="track-title" style="font-size: 18px; font-weight: 700;">{VivifyUsername}</div>
                     <div class="track-sub" style="margin-top: 4px;">
-                      Auto-sync attivo: YouTube Music{spotifySyncEnabled ? ", Spotify" : ""}{syncStatsAndFriends ? ", ListenBrainz" : ""}
+                      Auto-sync attivo: YouTube Music{spotifySyncEnabled ? ", Vivify" : ""}{syncStatsAndFriends ? ", ListenBrainz" : ""}
                     </div>
                   </div>
                 </div>
@@ -4060,14 +4060,14 @@
               <div class="row-between">
                 <div>
                   <p class="eyebrow" style="margin: 0;">IMPORTAZIONE PLAYLIST &amp; PREFERITI</p>
-                  <h3 style="margin: 2px 0 4px;">Spotify</h3>
+                  <h3 style="margin: 2px 0 4px;">Vivify</h3>
                   <p class="track-sub" style="margin: 0;">Importa playlist pubbliche Spotify e mantieni i preferiti allineati tra Telefono e PC.</p>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={spotifySyncEnabled}
-                  aria-label="Sincronizzazione Spotify"
+                  aria-label="Sincronizzazione Vivify"
                   class="Vivify-switch"
                   onclick={() => { spotifySyncEnabled = !spotifySyncEnabled; saveDesktopPrefs(); showToast(spotifySyncEnabled ? "Connector Spotify attivato" : "Connector Spotify disattivato"); }}
                 >

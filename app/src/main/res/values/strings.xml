@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">Vivify</string>
     <string name="widget_name">Player Mini (4×1)</string>
@@ -109,7 +109,7 @@
     <string name="settings_downloads_empty">No offline songs downloaded</string>
 
     <string name="settings_connectors">Connectors</string>
-    <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobblers</string>
+    <string name="settings_connectors_sub">YouTube Music, Vivify &amp; Scrobblers</string>
     <string name="settings_modules_title">Provider Modules</string>
     <string name="settings_modules_sub">Extra sources queried alongside the addon</string>
     <string name="settings_modules_query_title">Query modules during playback</string>
@@ -791,7 +791,7 @@
     <string name="pl_filter_all">All</string>
     <string name="pl_filter_generated">Generated</string>
     <string name="pl_filter_ytmusic">YT Music</string>
-    <string name="pl_filter_spotify">Spotify</string>
+    <string name="pl_filter_spotify">Vivify</string>
     <string name="pl_filter_imported">Imported</string>
     <string name="pl_filter_pinned">Pinned</string>
     <string name="song_copied">Song name copied to clipboard</string>
@@ -1265,7 +1265,7 @@
     <string name="set_cat_appear_sub">Themes, Colors, Artwork, Lyrics</string>
     <string name="set_cat_yt">YouTube &amp; Sync</string>
     <string name="set_cat_yt_sub">Account connection, 24/7 Library sync, Channels, History</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">Account connection, Canvas, Playlist imports &amp; Liked Songs sync</string>
     <string name="set_cat_scrobblers">Scrobblers</string>
     <string name="set_cat_scrobblers_sub">ListenBrainz, Libre.fm &amp; Last.fm</string>
@@ -1316,7 +1316,7 @@
     <string name="set_yt_channel_row">YouTube channel</string>
     <string name="set_import_yt">Import from YouTube Music</string>
     <string name="set_import_yt_sub">Search, browse, or paste playlist links &amp; IDs</string>
-    <string name="set_import_spotify">Import from Spotify / Apple Music</string>
+    <string name="set_import_spotify">Import from Vivify</string>
     <string name="set_import_spotify_sub">Paste a public playlist link</string>
     <string name="set_excl_count">%1$d songs excluded</string>
     <string name="set_lyrics_wbw">Word-by-word lyrics</string>
@@ -1666,20 +1666,20 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Recommendations</string>
     <string name="settings_recommendations_title">Recommendation provider</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Connect Spotify to seed from Spotify</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Connect Vivify to seed from Vivify</string>
     <string name="settings_recommendations_dialog_desc">Picks the tracks behind Home, radio, Discover and mixes. Playback stays on YouTube Music either way.</string>
-    <string name="settings_recommendations_connect_first">Connect Spotify first</string>
+    <string name="settings_recommendations_connect_first">Connect Vivify first</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">Seeded by YouTube Music</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Seeded by Spotify, played from YouTube Music</string>
-    <string name="toast_spotify_connect_first">Connect Spotify first</string>
-    <string name="toast_spotify_disconnected">Spotify account disconnected</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">Seeded by Vivify, played from YouTube Music</string>
+    <string name="toast_spotify_connect_first">Connect Vivify first</string>
+    <string name="toast_spotify_disconnected">Account Vivify disconnected</string>
     <string name="settings_spotify_live_playlists_title">Live sync playlists</string>
-    <string name="settings_spotify_live_playlists_sub">Show Spotify playlists &amp; Liked Songs in your Playlists library</string>
-    <string name="spotify_playlists_section_title">Spotify</string>
+    <string name="settings_spotify_live_playlists_sub">Show Vivify playlists &amp; Liked Songs in your Playlists library</string>
+    <string name="spotify_playlists_section_title">Vivify</string>
     <string name="spotify_liked_songs_title">Liked Songs</string>
-    <string name="spotify_liked_songs_sub">Your Spotify likes</string>
+    <string name="spotify_liked_songs_sub">Your Vivify likes</string>
     <string name="recognize_music">Identify music</string>
     <string name="recognize_listening">Listening…</string>
     <string name="recognize_listening_hint">Hold your phone near the music</string>
@@ -1876,7 +1876,7 @@
     <string name="dl_device_permission_sub">Allow audio access to list tracks in Music, Download &amp; Vivify</string>
     <string name="dl_device_badge">Device</string>
     <string name="unified_connect_title">Connect your accounts</string>
-    <string name="unified_connect_body">Link YouTube Music, Spotify, and ListenBrainz in one tap. Signing into YouTube Music automatically activates full cross-device backup for your Computer.</string>
+    <string name="unified_connect_body">Link YouTube Music, Vivify, and ListenBrainz in one tap. Signing into YouTube Music automatically activates full cross-device backup for your Computer.</string>
     <string name="unified_connect_yt_sub">Profile photo, library, playlists &amp; automatic backup</string>
     <string name="unified_connect_spotify_sub">Playlists, Liked Songs &amp; Canvas videos</string>
     <string name="unified_connect_lb_sub">Synced listening stats &amp; scrobbles</string>

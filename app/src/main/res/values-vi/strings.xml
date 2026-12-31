@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
     <string name="widget_name">Trình phát Vivify</string>
@@ -1036,7 +1036,7 @@
     <string name="set_cat_appear_sub">Chủ đề, Màu sắc, Ảnh bìa, Lời bài hát</string>
     <string name="set_cat_yt">YouTube &amp; Đồng bộ</string>
     <string name="set_cat_yt_sub">Kết nối tài khoản, đồng bộ thư viện 24/7, Kênh, Lịch sử</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">Kết nối tài khoản, Canvas, Nhập danh sách phát &amp; đồng bộ Bài hát đã thích</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">Kết nối tài khoản, đồng bộ scrobble &amp; thông tin API</string>
@@ -1070,7 +1070,7 @@
     <string name="set_yt_channel_row">Kênh YouTube</string>
     <string name="set_import_yt">Nhập từ YouTube Music</string>
     <string name="set_import_yt_sub">Tìm kiếm, duyệt hoặc dán liên kết &amp; ID danh sách phát</string>
-    <string name="set_import_spotify">Nhập từ Spotify / Apple Music</string>
+    <string name="set_import_spotify">Nhập từ Vivify</string>
     <string name="set_import_spotify_sub">Dán liên kết danh sách phát công khai</string>
     <string name="set_excl_count">Đã loại trừ %1$d bài hát</string>
     <string name="set_lyrics_wbw">Lời bài hát từng từ</string>
@@ -1375,20 +1375,20 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Đề xuất</string>
     <string name="settings_recommendations_title">Nguồn đề xuất</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Kết nối Spotify để lấy gợi ý từ Spotify</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Kết nối Vivify để lấy gợi ý từ Vivify</string>
     <string name="settings_recommendations_dialog_desc">Chọn các bài hát cho Trang chủ, radio, Khám phá và mix. Dù chọn nguồn nào, nhạc vẫn được phát từ YouTube Music.</string>
-    <string name="settings_recommendations_connect_first">Hãy kết nối Spotify trước</string>
+    <string name="settings_recommendations_connect_first">Hãy kết nối Vivify trước</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">Gợi ý từ YouTube Music</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Gợi ý từ Spotify, phát từ YouTube Music</string>
-    <string name="toast_spotify_connect_first">Hãy kết nối Spotify trước</string>
-    <string name="toast_spotify_disconnected">Đã ngắt kết nối tài khoản Spotify</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">Gợi ý từ Vivify, phát từ YouTube Music</string>
+    <string name="toast_spotify_connect_first">Hãy kết nối Vivify trước</string>
+    <string name="toast_spotify_disconnected">Đã ngắt kết nối tài khoản Vivify</string>
     <string name="settings_spotify_live_playlists_title">Đồng bộ trực tiếp danh sách phát</string>
-    <string name="settings_spotify_live_playlists_sub">Hiện danh sách phát &amp; Bài hát đã thích của Spotify trong thư viện Danh sách phát</string>
-    <string name="spotify_playlists_section_title">Spotify</string>
+    <string name="settings_spotify_live_playlists_sub">Hiện danh sách phát &amp; Bài hát đã thích của Vivify trong thư viện Danh sách phát</string>
+    <string name="spotify_playlists_section_title">Vivify</string>
     <string name="spotify_liked_songs_title">Bài hát đã thích</string>
-    <string name="spotify_liked_songs_sub">Mục thích trên Spotify của bạn</string>
+    <string name="spotify_liked_songs_sub">Mục thích trên Vivify của bạn</string>
     <string name="color_adaptive">Adaptive</string>
     <string name="color_black">Black</string>
     <string name="color_white">White</string>

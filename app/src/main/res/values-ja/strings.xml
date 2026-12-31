@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
     <string name="widget_name">Vivify プレーヤー</string>
@@ -855,7 +855,7 @@
     <string name="set_cat_appear_sub">テーマ、カラー、アートワーク、歌詞</string>
     <string name="set_cat_yt">YouTube と同期</string>
     <string name="set_cat_yt_sub">アカウント接続、年中無休のライブラリ同期、チャンネル、履歴</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">アカウント連携、Canvas、プレイリストの取り込み、お気に入り曲の同期</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">アカウント接続、スクロール同期、API 認証情報</string>
@@ -889,7 +889,7 @@
     <string name="set_yt_channel_row">YouTube チャンネル</string>
     <string name="set_import_yt">YouTube Music からインポート</string>
     <string name="set_import_yt_sub">プレイリストのリンクと ID を検索、参照、または貼り付けます</string>
-    <string name="set_import_spotify">Spotify / Apple Musicからインポート</string>
+    <string name="set_import_spotify">Vivifyからインポート</string>
     <string name="set_import_spotify_sub">公開プレイリストのリンクを貼り付けます</string>
     <string name="set_excl_count">%1$d 曲は除外されます</string>
     <string name="set_lyrics_wbw">一語一語の歌詞</string>
@@ -1066,15 +1066,15 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">おすすめ</string>
     <string name="settings_recommendations_title">おすすめの提供元</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Spotify を連携すると Spotify からおすすめを生成します</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Vivify を連携すると Vivify からおすすめを生成します</string>
     <string name="settings_recommendations_dialog_desc">ホーム、ラジオ、見つける、ミックスのおすすめ曲を選択します。どちらを選んでも再生は YouTube Music で行われます。</string>
-    <string name="settings_recommendations_connect_first">先に Spotify を連携してください</string>
+    <string name="settings_recommendations_connect_first">先に Vivify を連携してください</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">YouTube Music によるおすすめ</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Spotify によるおすすめ、YouTube Music で再生</string>
-    <string name="toast_spotify_connect_first">先に Spotify を連携してください</string>
-    <string name="toast_spotify_disconnected">Spotify アカウントの連携を解除しました</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">Vivify によるおすすめ、YouTube Music で再生</string>
+    <string name="toast_spotify_connect_first">先に Vivify を連携してください</string>
+    <string name="toast_spotify_disconnected">Vivify アカウントの連携を解除しました</string>
     <string name="color_adaptive">Adaptive</string>
     <string name="color_black">Black</string>
     <string name="color_white">White</string>

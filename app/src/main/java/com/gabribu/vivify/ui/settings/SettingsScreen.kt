@@ -1,4 +1,4 @@
-package com.gabribu.vivify.ui.settings
+ï»¿package com.gabribu.vivify.ui.settings
 
 import androidx.compose.material3.HorizontalDivider
 import com.gabribu.vivify.data.scrobbler.ExtraService
@@ -347,7 +347,7 @@ enum class SettingsTab(
         titleRes = R.string.settings_connectors,
         subtitleRes = R.string.settings_connectors_sub,
         title = "Connectors",
-        subtitle = "YouTube Music, Spotify & Scrobblers",
+        subtitle = "YouTube Music, Vivify & Scrobblers",
         icon = Icons.Rounded.Hub,
     ),
     YOUTUBE(
@@ -360,7 +360,7 @@ enum class SettingsTab(
     SPOTIFY(
         titleRes = R.string.set_cat_spotify,
         subtitleRes = R.string.set_cat_spotify_sub,
-        title = "Spotify",
+        title = "Vivify",
         subtitle = "Account connection, Canvas, Playlist imports & Liked Songs sync",
         icon = QualityGlyphs.Spotify,
     ),
@@ -559,12 +559,12 @@ fun SettingsScreen(
     val currentLanguage = remember(misc.appLanguageTag) { AppLanguage.fromTag(misc.appLanguageTag) }
 
     // Sends the user to Android's own Notification Listener access screen
-    // — the one permission this feature needs that the app can never grant
+    // ï¿½ the one permission this feature needs that the app can never grant
 
     // "*/*" rather than "application/json": many document providers (Drive,
     // Downloads, some file managers) report a .json file as
     // application/octet-stream or text/plain, and GetContent's mime filter
-    // hides anything that doesn't match — the user's own backup file would
+    // hides anything that doesn't match ï¿½ the user's own backup file would
     // silently not show up. Real validation happens right after the file is
     // read (stagePendingRestore), so being permissive here is safe.
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -583,7 +583,7 @@ fun SettingsScreen(
 
     // Lets the user pick exactly where the backup file is saved (SAF), so
     // it's guaranteed to be somewhere restoreLauncher's picker can browse
-    // back to later — unlike a silent write into app-private storage.
+    // back to later ï¿½ unlike a silent write into app-private storage.
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) viewModel.exportBackup(uri, appVersionName(context))
     }
@@ -1114,7 +1114,7 @@ fun SettingsScreen(
                                                 enabled = !desktopState.discovering,
                                                 modifier = Modifier.fillMaxWidth(),
                                             ) {
-                                                Text(if (desktopState.discovering) "Ricerca in corso…" else "Cerca PC sulla rete Wi-Fi")
+                                                Text(if (desktopState.discovering) "Ricerca in corsoï¿½" else "Cerca PC sulla rete Wi-Fi")
                                             }
                                             desktopState.discovered.forEach { pc ->
                                                 Surface(
@@ -1149,7 +1149,7 @@ fun SettingsScreen(
                                                 enabled = desktopUrlInput.isNotBlank() && !desktopState.connecting,
                                                 modifier = Modifier.fillMaxWidth(),
                                             ) {
-                                                Text(if (desktopState.connecting) "Connessione…" else "Connetti al PC")
+                                                Text(if (desktopState.connecting) "Connessioneï¿½" else "Connetti al PC")
                                             }
                                         }
                                         desktopState.error?.let { err ->
@@ -1345,7 +1345,7 @@ fun SettingsScreen(
                                                     iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                                     iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                                     title = stringResource(R.string.settings_lan_remote_address),
-                                                    subtitle = address ?: "Rilevamento IP…",
+                                                    subtitle = address ?: "Rilevamento IPï¿½",
                                                     onClick = { showLanQrDialog = true },
                                                     position = position,
                                                 )
@@ -2080,7 +2080,7 @@ fun SettingsScreen(
                                 icon = Icons.Rounded.FormatListBulleted,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = "Modalità visualizzazione testi",
+                                title = "Modalitï¿½ visualizzazione testi",
                                 subtitle = misc.lyricsScrollMode.titleIt,
                                 onClick = { showLyricsScrollModeDialog = true },
                                 position = position,
@@ -2193,7 +2193,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = "Lyrics Background",
-                                subtitle = "Follows Now Playing • ${misc.nowPlayingBackgroundStyle.title}",
+                                subtitle = "Follows Now Playing ï¿½ ${misc.nowPlayingBackgroundStyle.title}",
                                 onClick = { showNowPlayingBackgroundDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_rotating_background"),
@@ -2299,7 +2299,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = "Now Playing Design (Experimental)",
-                                subtitle = "${misc.nowPlayingDesign.title} • ${misc.nowPlayingDesign.subtitle}",
+                                subtitle = "${misc.nowPlayingDesign.title} ï¿½ ${misc.nowPlayingDesign.subtitle}",
                                 onClick = { showNowPlayingDesignDialog = true },
                                 position = position,
                             )
@@ -2323,7 +2323,7 @@ fun SettingsScreen(
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = "Button Now playing",
                                 subtitle = if (misc.buttonNowPlayingEnabled) {
-                                    "Floating button mode active • Card hidden"
+                                    "Floating button mode active ï¿½ Card hidden"
                                 } else {
                                     "Classic bottom now playing card"
                                 },
@@ -2580,7 +2580,7 @@ fun SettingsScreen(
                     SettingsTab.SPOTIFY -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel("Spotify")
+                                SectionLabel("Vivify")
                                 val spotifyCanvasEnabled by viewModel.spotifyCanvasEnabled.collectAsStateWithLifecycle()
                                 val spotifyPreferCanvas by viewModel.spotifyPreferCanvas.collectAsStateWithLifecycle()
                                 SettingsGroup(rowCount = if (spotifyConnected) 5 else 3) { index, position ->
@@ -2597,7 +2597,7 @@ fun SettingsScreen(
                                                 icon = QualityGlyphs.Spotify,
                                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                title = "Connect Spotify Account",
+                                                title = "Connetti Account Vivify",
                                                 subtitle = "Sign in to enable official Spotify Canvas video loops & library sync",
                                                 onClick = onOpenSpotifyLogin,
                                                 position = position,
@@ -2608,8 +2608,8 @@ fun SettingsScreen(
                                             icon = Icons.Rounded.QueueMusic,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            title = "Your Spotify Playlists",
-                                            subtitle = "Import your Spotify playlists and Liked Songs into this app's library",
+                                            title = "Le tue playlist Vivify",
+                                            subtitle = "Importa le tue playlist e i preferiti Vivify nella libreria",
                                             onClick = onOpenExternalImport,
                                             position = position,
                                             isHighlighted = (highlightedSettingId == "spotify.import"),
@@ -2618,8 +2618,8 @@ fun SettingsScreen(
                                             icon = Icons.Rounded.VideoLibrary,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            title = "Spotify Canvas (Looping background videos)",
-                                            subtitle = "Fetch and play Spotify's looping visual videos in background",
+                                            title = "Vivify Canvas (Video di sfondo)",
+                                            subtitle = "Riproduci i video visivi di sfondo durante il brano",
                                             checked = spotifyCanvasEnabled,
                                             onCheckedChange = viewModel::setSpotifyCanvasEnabled,
                                             position = position,
@@ -2629,8 +2629,8 @@ fun SettingsScreen(
                                             icon = Icons.Rounded.Star,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            title = "Prefer Spotify Canvas",
-                                            subtitle = "Ask Spotify first, before Apple Music, Tidal and community artwork",
+                                            title = "Preferisci Vivify Canvas",
+                                            subtitle = "Usa i video Canvas come prioritÃ  principale",
                                             checked = spotifyPreferCanvas,
                                             onCheckedChange = viewModel::setSpotifyPreferCanvas,
                                             position = position,
@@ -2662,7 +2662,7 @@ fun SettingsScreen(
                                         iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         title = stringResource(R.string.settings_recommendations_title),
                                         subtitle = if (spotifyConnected) {
-                                            "${stringResource(misc.recommendationSource.titleRes)} • ${stringResource(misc.recommendationSource.subtitleRes)}"
+                                            "${stringResource(misc.recommendationSource.titleRes)} ï¿½ ${stringResource(misc.recommendationSource.subtitleRes)}"
                                         } else {
                                             stringResource(R.string.settings_recommendations_sub_disconnected)
                                         },
@@ -2702,13 +2702,13 @@ fun SettingsScreen(
                                         val providerSubtitle = when (activeStatsProvider) {
                                             com.gabribu.vivify.ui.home.HomeStatsSource.LOCAL -> activeStatsProvider.label
                                             com.gabribu.vivify.ui.home.HomeStatsSource.LAST_FM ->
-                                                if (session.username.isNotBlank()) "${activeStatsProvider.label} • ${session.username}"
+                                                if (session.username.isNotBlank()) "${activeStatsProvider.label} ï¿½ ${session.username}"
                                                 else activeStatsProvider.label
                                             com.gabribu.vivify.ui.home.HomeStatsSource.LISTENBRAINZ ->
-                                                if (listenBrainzAccount.user.isNotBlank()) "${activeStatsProvider.label} • ${listenBrainzAccount.user}"
+                                                if (listenBrainzAccount.user.isNotBlank()) "${activeStatsProvider.label} ï¿½ ${listenBrainzAccount.user}"
                                                 else activeStatsProvider.label
                                             com.gabribu.vivify.ui.home.HomeStatsSource.LIBREFM ->
-                                                if (libreFmAccount.user.isNotBlank()) "${activeStatsProvider.label} • ${libreFmAccount.user}"
+                                                if (libreFmAccount.user.isNotBlank()) "${activeStatsProvider.label} ï¿½ ${libreFmAccount.user}"
                                                 else activeStatsProvider.label
                                         }
                                         SettingsActionCard(
@@ -2965,7 +2965,7 @@ fun SettingsScreen(
                                 subtitle = if (unifiedBackupStatus.autoBackupEnabled) {
                                     val base = stringResource(R.string.unified_auto_backup_sub_on)
                                     if (lastAutoBackupLabel != null) {
-                                        "$base • ${stringResource(R.string.unified_backup_last_at, lastAutoBackupLabel)}"
+                                        "$base ï¿½ ${stringResource(R.string.unified_backup_last_at, lastAutoBackupLabel)}"
                                     } else {
                                         base
                                     }
@@ -3195,8 +3195,8 @@ fun SettingsScreen(
     if (showSpotifyDisconnectConfirm) {
         AlertDialog(
             onDismissRequest = { showSpotifyDisconnectConfirm = false },
-            title = { Text("Disconnect Spotify?") },
-            text = { Text("This will remove your Spotify session and log you out. Spotify Canvas loops and synced playlists will be disabled until you reconnect.") },
+            title = { Text("Scollegare Vivify?") },
+            text = { Text("Questo rimuoverÃ  la sessione del tuo account Vivify. I video Canvas e la sincronizzazione saranno disabilitati fino alla riconnessione.") },
             confirmButton = {
                 TextButton(onClick = {
                     showSpotifyDisconnectConfirm = false
@@ -3461,7 +3461,7 @@ fun SettingsScreen(
     if (showLyricsScrollModeDialog) {
         AlertDialog(
             onDismissRequest = { showLyricsScrollModeDialog = false },
-            title = { Text("Modalità visualizzazione testi") },
+            title = { Text("Modalitï¿½ visualizzazione testi") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     com.gabribu.vivify.ui.player.LyricsScrollMode.entries.forEach { mode ->
@@ -3709,13 +3709,13 @@ fun SettingsScreen(
             Triple(
                 CELLULAR_QUALITY_AUTO,
                 "Auto",
-                "Adapts to your connection • Up to your Wi-Fi quality" to "AUTO",
+                "Adapts to your connection ï¿½ Up to your Wi-Fi quality" to "AUTO",
             ).takeIf { editingCellularQuality },
-            Triple(28, "Dolby Atmos", "Spatial Immersive Audio • Master Audio" to "ATMOS"),
-            Triple(27, "Hi-Res Lossless", "Up to 24-bit / 192 kHz • Lossless FLAC" to "HI-RES"),
-            Triple(6, "CD Lossless", "16-bit / 44.1 kHz • Lossless FLAC" to "CD"),
-            Triple(5, "Standard Quality", "Up to 320 kbps • MP3 / AAC" to "320 kbps"),
-            Triple(-1, "YouTube Music", "128-256 kbps • YouTube Music AAC / Opus stream" to "YOUTUBE"),
+            Triple(28, "Dolby Atmos", "Spatial Immersive Audio ï¿½ Master Audio" to "ATMOS"),
+            Triple(27, "Hi-Res Lossless", "Up to 24-bit / 192 kHz ï¿½ Lossless FLAC" to "HI-RES"),
+            Triple(6, "CD Lossless", "16-bit / 44.1 kHz ï¿½ Lossless FLAC" to "CD"),
+            Triple(5, "Standard Quality", "Up to 320 kbps ï¿½ MP3 / AAC" to "320 kbps"),
+            Triple(-1, "YouTube Music", "128-256 kbps ï¿½ YouTube Music AAC / Opus stream" to "YOUTUBE"),
             Triple(4, "Data Saver", "Low-bitrate audio to reduce mobile data use" to "DATA SAVER"),
         )
         val selectedQuality = if (editingCellularQuality) misc.cellularStreamingQuality else misc.wifiStreamingQuality
@@ -3781,7 +3781,7 @@ fun SettingsScreen(
                 }
 
                 Text(
-                    "YouTube Music plays strictly as-is (never upgrades). Dolby Atmos plays only when selected — otherwise it never plays. Atmos falls back to Hi-Res ? CD ? 320 kbps ? YouTube. Hi-Res steps down to lower lossless tiers, then YouTube last.",
+                    "YouTube Music plays strictly as-is (never upgrades). Dolby Atmos plays only when selected ï¿½ otherwise it never plays. Atmos falls back to Hi-Res ? CD ? 320 kbps ? YouTube. Hi-Res steps down to lower lossless tiers, then YouTube last.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                 )
@@ -3892,13 +3892,13 @@ fun SettingsScreen(
     if (showDownloadQualityDialog) {
         val downloadTiers = listOf(
             Triple(DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME, stringResource(R.string.settings_download_quality_select), "Choose a quality before each download" to "SELECT"),
-            Triple(28, "Dolby Atmos", "Spatial Immersive Audio • Master Audio" to "ATMOS"),
-            Triple(27, "Hi-Res Audio (Max)", "Up to 24-bit / 192 kHz • Studio Master FLAC" to "24-BIT / 192k"),
-            Triple(7, "Hi-Res Audio", "24-bit / 96 kHz • Studio FLAC" to "24-BIT / 96k"),
-            Triple(6, "CD Lossless", "16-bit / 44.1 kHz • Bit-Exact CD FLAC" to "16-BIT / 44.1k"),
-            Triple(5, "Standard Quality", "320 kbps • High-Bitrate MP3 / AAC" to "320 kbps"),
-            Triple(4, "Data Saver", "96 kbps • High Efficiency AAC" to "96 kbps"),
-            Triple(-1, "YouTube Music", "128-256 kbps • YouTube Music AAC / Opus stream" to "YOUTUBE"),
+            Triple(28, "Dolby Atmos", "Spatial Immersive Audio ï¿½ Master Audio" to "ATMOS"),
+            Triple(27, "Hi-Res Audio (Max)", "Up to 24-bit / 192 kHz ï¿½ Studio Master FLAC" to "24-BIT / 192k"),
+            Triple(7, "Hi-Res Audio", "24-bit / 96 kHz ï¿½ Studio FLAC" to "24-BIT / 96k"),
+            Triple(6, "CD Lossless", "16-bit / 44.1 kHz ï¿½ Bit-Exact CD FLAC" to "16-BIT / 44.1k"),
+            Triple(5, "Standard Quality", "320 kbps ï¿½ High-Bitrate MP3 / AAC" to "320 kbps"),
+            Triple(4, "Data Saver", "96 kbps ï¿½ High Efficiency AAC" to "96 kbps"),
+            Triple(-1, "YouTube Music", "128-256 kbps ï¿½ YouTube Music AAC / Opus stream" to "YOUTUBE"),
         )
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -3962,7 +3962,7 @@ fun SettingsScreen(
                 }
 
                 Text(
-                    "YouTube Music downloads strictly as-is (never upgrades). Dolby Atmos downloads only when selected — otherwise it never downloads. Atmos falls back to Hi-Res ? CD ? 320 kbps ? YouTube. Hi-Res steps down to lower tiers, then YouTube last.",
+                    "YouTube Music downloads strictly as-is (never upgrades). Dolby Atmos downloads only when selected ï¿½ otherwise it never downloads. Atmos falls back to Hi-Res ? CD ? 320 kbps ? YouTube. Hi-Res steps down to lower tiers, then YouTube last.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                 )
@@ -4115,7 +4115,7 @@ fun SettingsScreen(
                         if (spotifyConnected || misc.spotifyPlaylistsSyncEnabled) activeSyncs.add("Spotify")
                         if (listenBrainzAccount.connected || isLastFmConnected) activeSyncs.add("ListenBrainz")
                         val subtext = if (isLoggedIn) {
-                            if (activeSyncs.isNotEmpty()) "Auto-sync attivo: ${activeSyncs.joinToString(" • ")}" else "Auto-sync disattivo • Sincronizza tra Telefono e PC"
+                            if (activeSyncs.isNotEmpty()) "Auto-sync attivo: ${activeSyncs.joinToString(" ï¿½ ")}" else "Auto-sync disattivo ï¿½ Sincronizza tra Telefono e PC"
                         } else {
                             "Crea o collega il tuo profilo per sincronizzare con il Computer"
                         }

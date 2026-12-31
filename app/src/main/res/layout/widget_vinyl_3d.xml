@@ -59,7 +59,7 @@
             android:background="@drawable/widget_circle"
             android:contentDescription="@null"
             android:scaleType="centerCrop"
-            android:src="@drawable/ic_launcher_logo_original" />
+            android:src="@mipmap/ic_launcher" />
 
         <!-- Center Play/Pause Overlay -->
         <ImageView

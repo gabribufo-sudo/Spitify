@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
     <string name="widget_name">Lecteur Vivify</string>
@@ -884,7 +884,7 @@
     <string name="set_cat_appear_sub">Thèmes, couleurs, illustrations, paroles</string>
     <string name="set_cat_yt">YouTube et synchronisation</string>
     <string name="set_cat_yt_sub">Connexion au compte, synchronisation de la bibliothèque 24h/24 et 7j/7, chaînes, historique</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">Connexion du compte, Canvas, import de playlists et synchronisation des titres favoris</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">Connexion au compte, synchronisation Scrobbling et informations d\'identification API</string>
@@ -918,7 +918,7 @@
     <string name="set_yt_channel_row">Chaîne YouTube</string>
     <string name="set_import_yt">Importer depuis YouTube Music</string>
     <string name="set_import_yt_sub">Rechercher, parcourir ou coller des liens et des identifiants de playlist</string>
-    <string name="set_import_spotify">Importer depuis Spotify / Apple Music</string>
+    <string name="set_import_spotify">Importer depuis Vivify</string>
     <string name="set_import_spotify_sub">Coller un lien de playlist publique</string>
     <string name="set_excl_count">%1$d chansons exclues</string>
     <string name="set_lyrics_wbw">Paroles mot à mot</string>
@@ -1141,15 +1141,15 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Recommandations</string>
     <string name="settings_recommendations_title">Fournisseur de recommandations</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Associez Spotify pour générer des recommandations depuis Spotify</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Associez Vivify pour générer des recommandations depuis Vivify</string>
     <string name="settings_recommendations_dialog_desc">Choisit les morceaux pour l\'Accueil, la radio, Découverte et les mix. La lecture s\'effectue toujours sur YouTube Music.</string>
-    <string name="settings_recommendations_connect_first">Associez d\'abord Spotify</string>
+    <string name="settings_recommendations_connect_first">Associez d\'abord Vivify</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">Généré par YouTube Music</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Généré par Spotify, lu sur YouTube Music</string>
-    <string name="toast_spotify_connect_first">Associez d\'abord Spotify</string>
-    <string name="toast_spotify_disconnected">Compte Spotify déconnecté</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">Généré par Vivify, lu sur YouTube Music</string>
+    <string name="toast_spotify_connect_first">Associez d\'abord Vivify</string>
+    <string name="toast_spotify_disconnected">Compte Vivify déconnecté</string>
     <string name="color_adaptive">Adaptatif</string>
     <string name="color_black">Noir</string>
     <string name="color_white">Blanc</string>

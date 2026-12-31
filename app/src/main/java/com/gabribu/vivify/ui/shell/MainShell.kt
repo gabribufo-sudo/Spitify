@@ -1,4 +1,4 @@
-package com.gabribu.vivify.ui.shell
+ï»¿package com.gabribu.vivify.ui.shell
 
 import android.os.Build
 import android.content.Intent
@@ -266,7 +266,7 @@ class MainShellViewModel @Inject constructor(
 }
 
 /** Shared with any screen hosted inside [MainShell] so their scrolling
- *  lists know how much bottom content padding to reserve — the nav
+ *  lists know how much bottom content padding to reserve ï¿½ the nav
  *  overlays content (it's not a Scaffold bottomBar reserving space), so
  *  each screen leaves this much room for its last item to clear it. */
 object FloatingNavDefaults {
@@ -338,7 +338,7 @@ fun MainShell(
     // Drive the dock selection from an explicit tab index instead of
     // pagerState.currentPage. currentPage flips mid-scroll (halfway through
     // animateScrollToPage), which re-triggers the pill width animation + the
-    // generator FAB enter/exit while the pager is still moving — the two
+    // generator FAB enter/exit while the pager is still moving ï¿½ the two
     // competing size animations clip the dock (rectangular, limited) and let
     // the FAB draw over the pill. Updating immediately on tap and syncing from
     // settledPage on swipe keeps one clean transition.
@@ -523,7 +523,7 @@ fun MainShell(
                         onConnect = onOpenYouTubeLogin,
                     )
                     QuickConnectorRow(
-                        name = "Spotify",
+                        name = "Vivify",
                         subtitle = stringResource(R.string.unified_connect_spotify_sub),
                         connected = spotifyConnected,
                         onConnect = onOpenSpotifyLogin,
@@ -856,7 +856,7 @@ fun MainShell(
                             Text(
                                 text = when {
                                     ytConnection.isConnected && unifiedBackupStatus.autoBackupEnabled ->
-                                        "YouTube Music connesso • ${stringResource(R.string.unified_auto_backup_active)}"
+                                        "YouTube Music connesso ï¿½ ${stringResource(R.string.unified_auto_backup_active)}"
                                     ytConnection.isConnected -> "YouTube Music connesso"
                                     else -> "Libreria locale"
                                 },

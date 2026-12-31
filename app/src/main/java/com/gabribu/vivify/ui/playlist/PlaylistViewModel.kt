@@ -75,10 +75,10 @@ data class PlaylistUiState(
 
 /**
  * Full port of playlist.js's saved-playlist screen state: list + expand/
- * collapse + the "just generated" regenerate bar (§4.2) + export (§4.6) +
- * Generate Similar (§4.7) + delete. Reads/writes through PlaylistRepository
+ * collapse + the "just generated" regenerate bar (ï¿½4.2) + export (ï¿½4.6) +
+ * Generate Similar (ï¿½4.7) + delete. Reads/writes through PlaylistRepository
  * (Room), so anything GenerateViewModel saves shows up here automatically
- * on next load() — this ViewModel calls load() from init and whenever the
+ * on next load() ï¿½ this ViewModel calls load() from init and whenever the
  * screen becomes visible again (the Composable re-triggers it via a
  * lifecycle-aware LaunchedEffect key, not polling).
  */
@@ -229,7 +229,7 @@ class PlaylistViewModel @Inject constructor(
 
     /** Re-reads from Room. Called on first composition and again whenever
      *  the Playlist tab regains visibility (e.g. right after Generate
-     *  saves a new playlist) — see PlaylistScreen's LaunchedEffect. */
+     *  saves a new playlist) ï¿½ see PlaylistScreen's LaunchedEffect. */
     fun loadSpotifyPlaylists() {
         viewModelScope.launch {
             _uiState.update { it.copy(isSpotifyLoading = true) }
@@ -255,7 +255,7 @@ class PlaylistViewModel @Inject constructor(
             val likedSummary = SpotifyUserPlaylist(
                 id = "liked",
                 name = "Liked Songs",
-                description = "Your Spotify likes",
+                description = "I tuoi preferiti Vivify",
                 artworkUrl = null,
                 trackCount = likedCount,
             )
@@ -884,7 +884,7 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
-    /** Port of §4.2's "Generate Fresh" — re-runs the same mode with the
+    /** Port of ï¿½4.2's "Generate Fresh" ï¿½ re-runs the same mode with the
      *  same inputs and saves a brand-new playlist inspired from the original. */
     fun regenerate(id: Long, onRegenerated: ((Long) -> Unit)? = null) {
         if (_uiState.value.regeneratingId != null) return
@@ -908,7 +908,7 @@ class PlaylistViewModel @Inject constructor(
                 val candidates = if (playlist.tracks.isNotEmpty()) {
                     // fetchTasteMixForPlaylist already dedupes, filters and
                     // caps artists itself (relaxing the cap to protect the
-                    // 20+ floor) — re-prechecking here would re-shrink the
+                    // 20+ floor) ï¿½ re-prechecking here would re-shrink the
                     // result, so the mix is taken as-is.
                     generateRepository.fetchTasteMixForPlaylist(playlist.tracks, candidateCount)
                 } else {

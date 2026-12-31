@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+﻿@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 
 package com.gabribu.vivify.tv
 
@@ -119,12 +119,12 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                         TvButton("Cancel sign-in", viewModel::cancelLastFmConnect)
                     }
                     item(key = "youtube_account") { TvButton("YouTube Music account", { onNavigate("tv_youtube_account") }) }
-                    item(key = "spotify_account") { TvButton(if (spotify) "Spotify: connected" else "Connect Spotify", { onNavigate("tv_spotify_account") }) }
+                    item(key = "spotify_account") { TvButton(if (spotify) "Spotify: connected" else "Connetti Vivify", { onNavigate("tv_spotify_account") }) }
                     if (spotify) {
                         item(key = "spotify_sync") { TvButton("Spotify playlist sync: ${enabled(misc.spotifyPlaylistsSyncEnabled)}", { viewModel.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) }) }
                         item(key = "spotify_canvas") { TvButton("Spotify Canvas: ${enabled(spotifyCanvas)}", { viewModel.setSpotifyCanvasEnabled(!spotifyCanvas) }) }
                         item(key = "prefer_canvas") { TvButton("Prefer Spotify Canvas: ${enabled(preferSpotifyCanvas)}", { viewModel.setSpotifyPreferCanvas(!preferSpotifyCanvas) }) }
-                        item(key = "disconnect_spotify") { TvButton("Disconnect Spotify", { confirm("Disconnect Spotify?", viewModel::disconnectSpotify) }) }
+                        item(key = "disconnect_spotify") { TvButton("Disconnect Spotify", { confirm("Scollegare Vivify?", viewModel::disconnectSpotify) }) }
                     }
                     item(key = "providers") { TvButton("Provider modules & HTTP addons", { onNavigate(Screen.ProviderModules.route) }) }
                     item(key = "discord") { TvButton("Discord Rich Presence: ${enabled(discord)}", { viewModel.setDiscordPresenceEnabled(!discord) }) }
@@ -318,7 +318,7 @@ internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: Ext
             item(key = "clear_preview") { TvButton("Close preview", viewModel::clearPreview) }
         }
         item(key = "spotify_title") { TvHeading("Spotify library") }
-        if (!connected) item(key = "connect_spotify") { TvButton("Connect Spotify", { onNavigate("tv_spotify_account") }) }
+        if (!connected) item(key = "connect_spotify") { TvButton("Connetti Vivify", { onNavigate("tv_spotify_account") }) }
         else {
             item(key = "liked_songs") { TvButton("Liked songs", viewModel::selectLikedSongs) }
             item(key = "refresh_spotify") { TvButton("Refresh playlists", viewModel::loadUserPlaylists) }

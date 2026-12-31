@@ -1,4 +1,4 @@
-package com.gabribu.vivify.ui.settings
+﻿package com.gabribu.vivify.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -128,7 +128,7 @@ fun ExternalPlaylistImportScreen(
                 modifier = headerModifier,
                 backdrop = headerBackdrop,
                 title = "Import Playlist",
-                subtitle = if (selectedTab == 0) "Spotify Account Library" else "Spotify & Apple Music link",
+                subtitle = if (selectedTab == 0) "Libreria Vivify" else "Link playlist",
                 onBack = onBack,
             )
             },
@@ -154,7 +154,7 @@ fun ExternalPlaylistImportScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "Spotify Account",
+                        text = "Account Vivify",
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         color = if (selectedTab == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -209,13 +209,13 @@ fun ExternalPlaylistImportScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f).padding(end = 14.dp)) {
                                         Text(
-                                            "Connect Spotify Account",
+                                            "Connetti Account Vivify",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                         )
                                         Spacer(Modifier.height(4.dp))
                                         Text(
-                                            "Sign in to access and import your personal playlists, Liked Songs, and enable Spotify Canvas.",
+                                            "Accedi per sincronizzare le tue playlist personali, i brani preferiti e i video Canvas.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -292,7 +292,7 @@ fun ExternalPlaylistImportScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        "Your Spotify Library",
+                                        "La tua libreria Vivify",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                     )
@@ -352,7 +352,7 @@ fun ExternalPlaylistImportScreen(
                                                 )
                                                 Spacer(Modifier.height(2.dp))
                                                 Text(
-                                                    text = "Your Spotify Favorites",
+                                                    text = "I tuoi preferiti Vivify",
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                                                 )
@@ -414,7 +414,7 @@ fun ExternalPlaylistImportScreen(
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
                                                 Spacer(Modifier.height(2.dp))
-                                                val trackLabel = pl.trackCount?.let { "$it tracks" } ?: "Spotify Playlist"
+                                                val trackLabel = pl.trackCount?.let { "$it tracks" } ?: "Playlist Vivify"
                                                 Text(
                                                     text = trackLabel,
                                                     style = MaterialTheme.typography.bodySmall,
@@ -435,7 +435,7 @@ fun ExternalPlaylistImportScreen(
                             if (userPlaylists.isEmpty() && !loadingUserPlaylists) {
                                 item {
                                     Text(
-                                        text = "No custom playlists found in this Spotify account.",
+                                        text = "Nessuna playlist trovata in questo account Vivify.",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
@@ -468,7 +468,7 @@ fun ExternalPlaylistImportScreen(
                                     fontWeight = FontWeight.Bold,
                                 )
                                 Text(
-                                    "Paste any public Spotify or Apple Music playlist link. Vivify reads the tracks and matches them into your library.",
+                                    "Incolla il link di una playlist pubblica. Vivify leggerà i brani per te.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -477,7 +477,7 @@ fun ExternalPlaylistImportScreen(
                                     value = state.link,
                                     onValueChange = viewModel::onLinkChange,
                                     enabled = !state.isImporting,
-                                    placeholder = { Text("https://open.spotify.com/playlist/...") },
+                                    placeholder = { Text("https://...") },
                                     leadingIcon = {
                                         Icon(Icons.Rounded.Link, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     },

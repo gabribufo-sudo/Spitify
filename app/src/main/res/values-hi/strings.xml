@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
     <string name="widget_name">Vivify प्लेयर</string>
@@ -859,7 +859,7 @@
     <string name="set_cat_appear_sub">थीम, रंग, कलाकृति, गीत</string>
     <string name="set_cat_yt">यूट्यूब और सिंक</string>
     <string name="set_cat_yt_sub">खाता कनेक्शन, 24/7 लाइब्रेरी सिंक, चैनल, इतिहास</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">खाता कनेक्शन, Canvas, प्लेलिस्ट इम्पोर्ट और पसंदीदा गाने सिंक</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">खाता कनेक्शन, स्क्रोब्लिंग सिंक और एपीआई क्रेडेंशियल</string>
@@ -893,7 +893,7 @@
     <string name="set_yt_channel_row">यूट्यूब चैनल</string>
     <string name="set_import_yt">YouTube Music से आयात करें</string>
     <string name="set_import_yt_sub">प्लेलिस्ट लिंक और आईडी खोजें, ब्राउज़ करें या पेस्ट करें</string>
-    <string name="set_import_spotify">Spotify/Apple Music से आयात करें</string>
+    <string name="set_import_spotify">Vivify से आयात करें</string>
     <string name="set_import_spotify_sub">एक सार्वजनिक प्लेलिस्ट लिंक चिपकाएँ</string>
     <string name="set_excl_count">%1$d गाने शामिल नहीं हैं</string>
     <string name="set_lyrics_wbw">शब्द-दर-शब्द गीत</string>
@@ -1070,15 +1070,15 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">सिफारिशें</string>
     <string name="settings_recommendations_title">सिफारिश प्रदाता</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Spotify से सिफारिशें पाने के लिए Spotify कनेक्ट करें</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Vivify से सिफारिशें पाने के लिए Vivify कनेक्ट करें</string>
     <string name="settings_recommendations_dialog_desc">होम, रेडियो, डिस्कवर और मिक्स के लिए गाने चुनता है। प्लेबैक हमेशा YouTube Music पर ही रहेगा।</string>
-    <string name="settings_recommendations_connect_first">पहले Spotify कनेक्ट करें</string>
+    <string name="settings_recommendations_connect_first">पहले Vivify कनेक्ट करें</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">YouTube Music द्वारा सिफारिशें</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Spotify द्वारा सिफारिशें, YouTube Music पर प्लेबैक</string>
-    <string name="toast_spotify_connect_first">पहले Spotify कनेक्ट करें</string>
-    <string name="toast_spotify_disconnected">Spotify खाता डिस्कनेक्ट हो गया</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">Vivify द्वारा सिफारिशें, YouTube Music पर प्लेबैक</string>
+    <string name="toast_spotify_connect_first">पहले Vivify कनेक्ट करें</string>
+    <string name="toast_spotify_disconnected">Vivify खाता डिस्कनेक्ट हो गया</string>
     <string name="color_adaptive">Adaptive</string>
     <string name="color_black">Black</string>
     <string name="color_white">White</string>

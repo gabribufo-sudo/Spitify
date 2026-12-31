@@ -217,7 +217,7 @@ fun LoginScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text("Spotify", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text("Vivify", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text("Import playlists & canvas metadata", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }

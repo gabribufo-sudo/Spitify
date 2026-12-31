@@ -132,11 +132,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Faithful port of playlist.js's saved-playlists screen (§4): card list
+ * Faithful port of playlist.js's saved-playlists screen (ï¿½4): card list
  * backed by Room via PlaylistViewModel, expand/collapse with lazy track
  * rendering, the "just generated" regenerate bar, export bottom sheet
- * (CSV/M3U), Generate Similar, and delete — plus the shared track context
- * menu (§1.7) with Copy + Delete Scrobble enabled (this screen's full
+ * (CSV/M3U), Generate Similar, and delete ï¿½ plus the shared track context
+ * menu (ï¿½1.7) with Copy + Delete Scrobble enabled (this screen's full
  * capability set, matching the original's playlist.js menu exactly).
  */
 
@@ -145,7 +145,7 @@ private enum class PlaylistFilter(val label: String) {
     LIKED("Liked"),
     GENERATED("Generated"),
     YTMUSIC("YT Music"),
-    SPOTIFY("Spotify"),
+    SPOTIFY("Vivify"),
     IMPORTED("Imported"),
     PINNED("Pinned"),
 }
@@ -226,7 +226,7 @@ fun PlaylistScreen(
         coverPickerPlaylistId = null
     }
 
-    // Re-reads from Room whenever this tab regains visibility — this is how
+    // Re-reads from Room whenever this tab regains visibility ï¿½ this is how
     // a playlist just saved by Generate shows up here without polling.
     LifecycleResumeEffect(Unit) {
         viewModel.load()
@@ -715,7 +715,7 @@ fun PlaylistScreen(
         }
     }
 
-    // -- Export bottom sheet (§4.6) --
+    // -- Export bottom sheet (ï¿½4.6) --
     state.exportSheetForPlaylistId?.let { id ->
         ExportBottomSheet(
             onDismiss = viewModel::dismissExportSheet,
@@ -840,7 +840,7 @@ fun PlaylistScreen(
         )
     }
 
-    // -- Shared track context menu (§1.7) --
+    // -- Shared track context menu (ï¿½1.7) --
     menuTarget?.let { (playlistId, track) ->
         TrackContextMenuSheet(
             target = TrackMenuTarget.Track(track.name, track.artist, track.url),

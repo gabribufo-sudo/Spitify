@@ -1,4 +1,4 @@
-package com.gabribu.vivify.ui.playlist
+ï»¿package com.gabribu.vivify.ui.playlist
 
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -127,11 +127,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Faithful port of playlist.js's saved-playlists screen (§4): card list
+ * Faithful port of playlist.js's saved-playlists screen (ï¿½4): card list
  * backed by Room via PlaylistViewModel, expand/collapse with lazy track
  * rendering, the "just generated" regenerate bar, export bottom sheet
- * (CSV/M3U), Generate Similar, and delete — plus the shared track context
- * menu (§1.7) with Copy + Delete Scrobble enabled (this screen's full
+ * (CSV/M3U), Generate Similar, and delete ï¿½ plus the shared track context
+ * menu (ï¿½1.7) with Copy + Delete Scrobble enabled (this screen's full
  * capability set, matching the original's playlist.js menu exactly).
  */
 
@@ -265,7 +265,7 @@ internal fun PlaylistCard(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     if (playlist.isYouTubeOnly) {
-                        "YouTube Music • ${playlist.remoteTrackCount?.let { stringResource(R.string.pl_yt_tracks, it) } ?: stringResource(R.string.pl_yt_connected)}"
+                        "YouTube Music ï¿½ ${playlist.remoteTrackCount?.let { stringResource(R.string.pl_yt_tracks, it) } ?: stringResource(R.string.pl_yt_connected)}"
                     } else {
                         stringResource(R.string.pl_subtitle_local, playlist.tracks.size, formatDate(playlist.createdAtMillis))
                     },
@@ -618,9 +618,9 @@ internal fun SpotifyPlaylistCard(
                 val trackCount = playlist.trackCount
                 Text(
                     text = when {
-                        isLiked -> "Spotify • ${trackCount?.let { stringResource(R.string.pl_yt_tracks, it) } ?: stringResource(R.string.spotify_liked_songs_sub)}"
-                        trackCount != null -> "Spotify • ${stringResource(R.string.pl_yt_tracks, trackCount)}"
-                        else -> "Spotify"
+                        isLiked -> "Vivify â€¢ ${trackCount?.let { stringResource(R.string.pl_yt_tracks, it) } ?: stringResource(R.string.spotify_liked_songs_sub)}"
+                        trackCount != null -> "Vivify â€¢ ${stringResource(R.string.pl_yt_tracks, trackCount)}"
+                        else -> "Vivify"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

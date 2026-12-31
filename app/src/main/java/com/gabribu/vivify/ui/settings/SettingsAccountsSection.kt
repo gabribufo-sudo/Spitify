@@ -1,4 +1,4 @@
-package com.gabribu.vivify.ui.settings
+ï»¿package com.gabribu.vivify.ui.settings
 
 import androidx.compose.material3.HorizontalDivider
 
@@ -363,7 +363,7 @@ internal fun SpotifyAccountRow(
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Spotify Account",
+                    "Account Vivify",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -492,7 +492,7 @@ internal fun LastFmIntegrationCard(
                     )
                     if (!isConnected) {
                         Text(
-                            "Optional • Stats use local listening when disconnected",
+                            "Optional ï¿½ Stats use local listening when disconnected",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -515,7 +515,7 @@ internal fun LastFmIntegrationCard(
                 when {
                     awaitingApproval || connecting -> {
                         com.gabribu.vivify.ui.common.ExpressiveLoadingIndicator(
-                            message = if (connecting) "Connecting to Last.fm”¦" else "Waiting for approval in the browser”¦",
+                            message = if (connecting) "Connecting to Last.fmï¿½ï¿½" else "Waiting for approval in the browserï¿½ï¿½",
                         )
                         Spacer(Modifier.height(4.dp))
                         TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
@@ -528,7 +528,7 @@ internal fun LastFmIntegrationCard(
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(stringResource(R.string.set_lfm_connect)) }
                         Text(
-                            if (hasApiKey) "Approve in your browser. You can disconnect anytime — Stats keep working locally."
+                            if (hasApiKey) "Approve in your browser. You can disconnect anytime ï¿½ Stats keep working locally."
                             else "Add your API key below first, then connect.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

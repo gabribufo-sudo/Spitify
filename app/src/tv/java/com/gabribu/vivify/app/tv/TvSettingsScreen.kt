@@ -1,4 +1,4 @@
-package com.gabribu.vivify.tv
+﻿package com.gabribu.vivify.tv
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -55,7 +55,7 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
         item { OutlinedTextField(query, { query = it }, label = { Text("Find a setting") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
         item { TvButton("Accounts, backup, integrations and advanced settings", { onNavigate("tv_native_settings") }) }
         item { TvButton("YouTube account", { onNavigate("tv_youtube_account") }) }
-        item { TvButton("Spotify account", { onNavigate("tv_spotify_account") }) }
+        item { TvButton("Account Vivify", { onNavigate("tv_spotify_account") }) }
         item { TvButton("Permissions", { onNavigate("tv_permissions") }) }
         item { TvButton("Automix", { onNavigate("tv_automix") }) }
         item { TvButton("Downloads", { onNavigate(Screen.Downloads.route) }) }

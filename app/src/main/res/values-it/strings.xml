@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
     <string name="widget_name">Vivify Player Compatto (4×1)</string>
@@ -985,7 +985,7 @@
     <string name="set_cat_appear_sub">Temi, colori, copertine, testi</string>
     <string name="set_cat_yt">YouTube e sincronizzazione</string>
     <string name="set_cat_yt_sub">Collegamento account, sincronizzazione libreria 24/7, canali, cronologia</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">Connessione account, Canvas, importazione playlist e sincronizzazione dei brani preferiti</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">Collegamento account, sincronizzazione scrobble e credenziali API</string>
@@ -1019,7 +1019,7 @@
     <string name="set_yt_channel_row">Canale YouTube</string>
     <string name="set_import_yt">Importa da YouTube Music</string>
     <string name="set_import_yt_sub">Cerca, sfoglia o incolla link e ID di playlist</string>
-    <string name="set_import_spotify">Importa da Spotify / Apple Music</string>
+    <string name="set_import_spotify">Importa da Vivify</string>
     <string name="set_import_spotify_sub">Incolla il link di una playlist pubblica</string>
     <string name="set_excl_count">%1$d brani esclusi</string>
     <string name="set_lyrics_wbw">Testi parola per parola</string>
@@ -1208,15 +1208,15 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Consigli</string>
     <string name="settings_recommendations_title">Fornitore di consigli</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Collega Spotify per ottenere consigli da Spotify</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Collega Vivify per ottenere consigli da Vivify</string>
     <string name="settings_recommendations_dialog_desc">Sceglie i brani per la Home, la radio, Scopri e i mix. La riproduzione rimane comunque su YouTube Music.</string>
-    <string name="settings_recommendations_connect_first">Prima collega Spotify</string>
+    <string name="settings_recommendations_connect_first">Prima collega Vivify</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">Consigli da YouTube Music</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Consigli da Spotify, riproduzione su YouTube Music</string>
-    <string name="toast_spotify_connect_first">Prima collega Spotify</string>
-    <string name="toast_spotify_disconnected">Account Spotify disconnesso</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">Consigli da Vivify, riproduzione su YouTube Music</string>
+    <string name="toast_spotify_connect_first">Prima collega Vivify</string>
+    <string name="toast_spotify_disconnected">Account Vivify disconnesso</string>
 
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Vivify Strip · 3×1–4×1</string>
@@ -1513,10 +1513,10 @@
     <string name="signal_verdict_direct_eq">Mixer di Android escluso. Vivify applica la correzione AutoEQ, poi i campioni vanno direttamente all\'HAL.</string>
     <string name="signal_direct_eq">DIRECT + EQ</string>
     <string name="settings_spotify_live_playlists_title">Playlist con sync dal vivo</string>
-    <string name="settings_spotify_live_playlists_sub">Mostra le playlist Spotify e i Brani che ti piacciono nella libreria Playlist</string>
-    <string name="spotify_playlists_section_title">Spotify</string>
+    <string name="settings_spotify_live_playlists_sub">Mostra le playlist Vivify e i Brani che ti piacciono nella libreria Playlist</string>
+    <string name="spotify_playlists_section_title">Vivify</string>
     <string name="spotify_liked_songs_title">Brani che ti piacciono</string>
-    <string name="spotify_liked_songs_sub">I tuoi mi piace di Spotify</string>
+    <string name="spotify_liked_songs_sub">I tuoi mi piace di Vivify</string>
     <string name="recognize_music">Riconosci musica</string>
     <string name="recognize_listening">Ascolto…</string>
     <string name="recognize_listening_hint">Avvicina il telefono alla musica</string>
@@ -1711,7 +1711,7 @@
     <string name="dl_device_permission_sub">Consenti l\'accesso audio per elencare i brani in Music, Download e Vivify</string>
     <string name="dl_device_badge">Dispositivo</string>
     <string name="unified_connect_title">Collega i tuoi account</string>
-    <string name="unified_connect_body">Collega con un tocco YouTube Music, Spotify e ListenBrainz. Accedendo a YouTube Music attivi automaticamente il backup completo per la sincronizzazione con il Computer.</string>
+    <string name="unified_connect_body">Collega con un tocco YouTube Music, Vivify e ListenBrainz. Accedendo a YouTube Music attivi automaticamente il backup completo per la sincronizzazione con il Computer.</string>
     <string name="unified_connect_yt_sub">Foto profilo, libreria, playlist e backup automatico</string>
     <string name="unified_connect_spotify_sub">Playlist, brani preferiti e video Canvas</string>
     <string name="unified_connect_lb_sub">Statistiche di ascolto e scrobble sincronizzati</string>

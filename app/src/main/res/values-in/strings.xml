@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
     <string name="widget_name">Pemutar Vivify</string>
@@ -855,7 +855,7 @@
     <string name="set_cat_appear_sub">Tema, Warna, Karya Seni, Lirik</string>
     <string name="set_cat_yt">YouTube &amp; Sinkronisasi</string>
     <string name="set_cat_yt_sub">Koneksi akun, sinkronisasi Perpustakaan 24/7, Saluran, Riwayat</string>
-    <string name="set_cat_spotify">Spotify</string>
+    <string name="set_cat_spotify">Vivify</string>
     <string name="set_cat_spotify_sub">Koneksi akun, Canvas, impor playlist, dan sink lagu favorit</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">Koneksi akun, sinkronisasi Scrobbling &amp; kredensial API</string>
@@ -889,7 +889,7 @@
     <string name="set_yt_channel_row">saluran YouTube</string>
     <string name="set_import_yt">Impor dari YouTube Music</string>
     <string name="set_import_yt_sub">Telusuri, jelajahi, atau tempel tautan &amp; ID daftar putar</string>
-    <string name="set_import_spotify">Impor dari Spotify / Apple Music</string>
+    <string name="set_import_spotify">Impor dari Vivify</string>
     <string name="set_import_spotify_sub">Tempelkan tautan daftar putar publik</string>
     <string name="set_excl_count">%1$d lagu tidak termasuk</string>
     <string name="set_lyrics_wbw">Lirik kata demi kata</string>
@@ -1066,15 +1066,15 @@
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Rekomendasi</string>
     <string name="settings_recommendations_title">Penyedia rekomendasi</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Hubungkan Spotify untuk menggunakan rekomendasi dari Spotify</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Hubungkan Vivify untuk menggunakan rekomendasi dari Vivify</string>
     <string name="settings_recommendations_dialog_desc">Memilih trek untuk Beranda, radio, Jelajahi, dan mix. Pemutaran tetap di YouTube Music dalam kedua pilihan.</string>
-    <string name="settings_recommendations_connect_first">Hubungkan Spotify terlebih dahulu</string>
+    <string name="settings_recommendations_connect_first">Hubungkan Vivify terlebih dahulu</string>
     <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">Rekomendasi dari YouTube Music</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Rekomendasi dari Spotify, diputar dari YouTube Music</string>
-    <string name="toast_spotify_connect_first">Hubungkan Spotify terlebih dahulu</string>
-    <string name="toast_spotify_disconnected">Akun Spotify terputus</string>
+    <string name="recommendation_source_spotify">Vivify</string>
+    <string name="recommendation_source_spotify_sub">Rekomendasi dari Vivify, diputar dari YouTube Music</string>
+    <string name="toast_spotify_connect_first">Hubungkan Vivify terlebih dahulu</string>
+    <string name="toast_spotify_disconnected">Akun Vivify terputus</string>
     <string name="color_adaptive">Adaptive</string>
     <string name="color_black">Black</string>
     <string name="color_white">White</string>
