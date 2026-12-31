@@ -38,7 +38,7 @@
     onClose: () => void;
   } = $props();
 
-  const SAVED_KEY = "spitify.desktop.wrappedParties.v1";
+  const SAVED_KEY = "Vivify.desktop.wrappedParties.v1";
   function loadSaved(): SavedParty[] {
     try { return JSON.parse(localStorage.getItem(SAVED_KEY) || "[]") as SavedParty[]; } catch { return []; }
   }
@@ -245,14 +245,14 @@
       <div class="party-brand">
         <svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true">
           <defs>
-            <linearGradient id="spitifyPartyGrad" gradientUnits="userSpaceOnUse" x1="12" y1="12" x2="88" y2="88">
+            <linearGradient id="VivifyPartyGrad" gradientUnits="userSpaceOnUse" x1="12" y1="12" x2="88" y2="88">
               <stop offset="0%" stop-color="#00E5FF" />
               <stop offset="48%" stop-color="#7C3AED" />
               <stop offset="100%" stop-color="#FF2E93" />
             </linearGradient>
           </defs>
           {#each [[18,12],[34,27],[50,42],[66,27],[82,12]] as [x, h]}
-            <rect x={x - 4.5} y={50 - h} width="9" height={h * 2} rx="4.5" fill="url(#spitifyPartyGrad)" />
+            <rect x={x - 4.5} y={50 - h} width="9" height={h * 2} rx="4.5" fill="url(#VivifyPartyGrad)" />
           {/each}
         </svg>
         <strong>{t("wrapped_party")}</strong>
@@ -265,14 +265,14 @@
         <div class="welcome-orb">
           <svg width="46" height="46" viewBox="0 0 100 100" aria-hidden="true">
             <defs>
-              <linearGradient id="spitifyPartyOrbGrad" gradientUnits="userSpaceOnUse" x1="12" y1="12" x2="88" y2="88">
+              <linearGradient id="VivifyPartyOrbGrad" gradientUnits="userSpaceOnUse" x1="12" y1="12" x2="88" y2="88">
                 <stop offset="0%" stop-color="#00E5FF" />
                 <stop offset="48%" stop-color="#7C3AED" />
                 <stop offset="100%" stop-color="#FF2E93" />
               </linearGradient>
             </defs>
             {#each [[18,12],[34,27],[50,42],[66,27],[82,12]] as [x, h]}
-              <rect x={x - 4.5} y={50 - h} width="9" height={h * 2} rx="4.5" fill="url(#spitifyPartyOrbGrad)" />
+              <rect x={x - 4.5} y={50 - h} width="9" height={h * 2} rx="4.5" fill="url(#VivifyPartyOrbGrad)" />
             {/each}
           </svg>
         </div>

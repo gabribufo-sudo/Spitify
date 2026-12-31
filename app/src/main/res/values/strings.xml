@@ -134,8 +134,8 @@
     <string name="app_icon_crimson_sub">Silver V on Dark Crimson (#9E4747)</string>
     <string name="app_icon_light">Vivify Light</string>
     <string name="app_icon_light_sub">Forest Green V on Light Satin</string>
-    <string name="settings_spitify_theme">Vivify Signature Theme</string>
-    <string name="settings_spitify_theme_sub">Water Liquid Glass Red Crimson (#E53935) + Material 3 Expressive</string>
+    <string name="settings_Vivify_theme">Vivify Signature Theme</string>
+    <string name="settings_Vivify_theme_sub">Water Liquid Glass Red Crimson (#E53935) + Material 3 Expressive</string>
     <string name="settings_amoled">AMOLED Mode</string>
     <string name="settings_amoled_sub">Pure black background (Dark mode only)</string>
     <string name="settings_legacy_colors">Use legacy colours</string>
@@ -519,7 +519,7 @@
     <string name="dialog_clear_all_text">This removes your credentials, playlists, downloaded songs, and cached data. This can\'t be undone.</string>
     <string name="dialog_clear_all_confirm">Clear Everything</string>
     <string name="dialog_disconnect_yt_title">Disconnect YouTube Music?</string>
-    <string name="dialog_disconnect_yt_text">Playlists already mirrored to your account stay there, but Spitify stops syncing and forgets the connection.</string>
+    <string name="dialog_disconnect_yt_text">Playlists already mirrored to your account stay there, but Vivify stops syncing and forgets the connection.</string>
     <string name="dialog_logout_title">Log out from Last.fm?</string>
     <string name="dialog_logout_text">Your playlists and cached data will be kept.</string>
 
@@ -694,7 +694,7 @@
     <string name="stats_no_data">No data available</string>
     <string name="stats_zero_plays">0 plays</string>
     <string name="stats_your_next_listen">Your next listen starts the story</string>
-    <string name="stats_play_local_or_sync">Play music in Spitify, or save your ListenBrainz history from Settings → Scrobblers → ListenBrainz.</string>
+    <string name="stats_play_local_or_sync">Play music in Vivify, or save your ListenBrainz history from Settings → Scrobblers → ListenBrainz.</string>
     <string name="stats_no_dated_listens">No dated listens in this range. Try All Time or choose another source.</string>
     <string name="stats_listening_timeline">Listening timeline</string>
     <string name="stats_consecutive_days">Consecutive days with a dated listen</string>
@@ -1172,7 +1172,7 @@
     <string name="set_eq_enable">Enable Equalizer</string>
     <string name="set_eq_custom">Custom</string>
     <string name="set_yt_channel">YouTube Channel</string>
-    <string name="set_yt_channel_sub">Pick which channel\'s library, likes &amp; history Spitify uses</string>
+    <string name="set_yt_channel_sub">Pick which channel\'s library, likes &amp; history Vivify uses</string>
     <string name="set_yt_loading">Loading channels…</string>
     <string name="set_yt_empty_title">No channels found</string>
     <string name="set_yt_empty_sub">Check your connection, then try again.</string>
@@ -1659,8 +1659,8 @@
     <string name="autoeq_gain_label">Gain (dB)</string>
     <string name="autoeq_q_label">Q</string>
     <string name="signal_label_autoeq">AutoEQ</string>
-    <string name="signal_detail_autoeq">Correction applied by Spitify (changes the samples, Android mixer still bypassed)</string>
-    <string name="signal_verdict_direct_eq">Android mixer bypassed. Spitify applies your AutoEQ correction, then the samples go straight to the HAL.</string>
+    <string name="signal_detail_autoeq">Correction applied by Vivify (changes the samples, Android mixer still bypassed)</string>
+    <string name="signal_verdict_direct_eq">Android mixer bypassed. Vivify applies your AutoEQ correction, then the samples go straight to the HAL.</string>
     <string name="signal_direct_eq">DIRECT + EQ</string>
 
     <!-- Recommendations -->
@@ -1728,7 +1728,7 @@
     <string name="friends_empty_sub">Add friends via @username or direct invite link to start Jam and Wrapped Party.</string>
     <string name="friends_add_sheet_title">Add Friend</string>
     <string name="friends_search_label">Username or invite link</string>
-    <string name="friends_search_hint">\@username or spitify://friend?...</string>
+    <string name="friends_search_hint">\@username or vivify://friend?...</string>
     <string name="friends_privacy_note">Privacy: Vivify never asks for or stores private emails. Use @username or an invite link only.</string>
     <string name="friends_add_btn">Add</string>
     <string name="friends_share_link">Share friend link</string>
@@ -1800,7 +1800,7 @@
     <string name="jam_listen_together">LISTEN TOGETHER</string>
     <string name="jam_live">LIVE</string>
     <string name="jam_paste">Paste</string>
-    <string name="jam_room_code_hint">e.g. WAVE01 or spitify://jam?code=...</string>
+    <string name="jam_room_code_hint">e.g. WAVE01 or vivify://jam?code=...</string>
     <string name="jam_room_code_or_link">Room Code or Link</string>
     <string name="jam_share_link">Share Link</string>
     <string name="jam_subtitle">Listen together via direct link</string>
@@ -1873,7 +1873,7 @@
     <string name="jam_rooms_empty_hint">Start multiple Jam rooms with different friend groups and resume them anytime.</string>
     <string name="dl_control_summary_count">%1$d songs \u2022 %2$s</string>
     <string name="dl_device_permission_cta">Show all songs on device</string>
-    <string name="dl_device_permission_sub">Allow audio access to list tracks in Music, Download &amp; Spitify</string>
+    <string name="dl_device_permission_sub">Allow audio access to list tracks in Music, Download &amp; Vivify</string>
     <string name="dl_device_badge">Device</string>
     <string name="unified_connect_title">Connect your accounts</string>
     <string name="unified_connect_body">Link YouTube Music, Spotify, and ListenBrainz in one tap. Signing into YouTube Music automatically activates full cross-device backup for your Computer.</string>

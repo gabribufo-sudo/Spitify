@@ -32,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:includeFontPadding="false"
-                android:text="Spitify • Recenti"
+                android:text="Vivify • Recenti"
                 android:textColor="#FFFA586A"
                 android:textSize="11sp"
                 android:textStyle="bold" />

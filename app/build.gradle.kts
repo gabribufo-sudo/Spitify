@@ -188,7 +188,7 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
 }
 
 android {
-    namespace = "com.gabribu.spitify"
+    namespace = "com.gabribu.vivify"
     compileSdk = 37
 
     val localProps = Properties().apply {
@@ -240,13 +240,13 @@ android {
     val vivoOrigin = (project.findProperty("vivoOrigin") as? String)?.toBoolean() == true
 
     defaultConfig {
-        applicationId = "com.gabribu.spitify"
+        applicationId = "com.gabribu.vivify"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         buildConfigField("boolean", "IS_PLAY_STORE", "false")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 26
         targetSdk = 36
-        versionCode = 102
-        versionName = "6.2.0"
+        versionCode = 1
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -283,12 +283,12 @@ android {
     productFlavors {
         create("github") {
             dimension = "store"
-            applicationId = "com.gabriele.spitify.app"
+            applicationId = "com.gabribu.vivify.github"
             buildConfigField("boolean", "IS_PLAY_STORE", "false")
         }
         create("playStore") {
             dimension = "store"
-            applicationId = "com.gabribu.spitify"
+            applicationId = "com.gabribu.vivify"
             buildConfigField("boolean", "IS_PLAY_STORE", "true")
             // Disable YouTube download and self-updater for Play Store compliance
             manifestPlaceholders["playStoreDisabled"] = "true"

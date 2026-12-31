@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Spitify Glass 2x2: 3D Ultra-Liquid Glass multi-layer crystal surface -->
+<!-- Vivify Glass 2x2: 3D Ultra-Liquid Glass multi-layer crystal surface -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">

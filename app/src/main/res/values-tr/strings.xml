@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Spitify</string>
-    <string name="widget_name">Spitify Oynatıcı</string>
+    <string name="app_name">Vivify</string>
+    <string name="widget_name">Vivify Oynatıcı</string>
     <string name="widget_description">Tüm medya uygulamaları için kapak, parça bilgisi ve oynatma kontrolleri</string>
-    <string name="widget_obsidian_name">Spitify Obsidian Glass</string>
+    <string name="widget_obsidian_name">Vivify Obsidian Glass</string>
     <string name="widget_obsidian_description">Yarı saydam derinlikli ve kristal çerçeveli buzlu obsidyen cam oynatıcı</string>
 
     <!-- Alt gezinti -->
@@ -161,7 +161,7 @@
     <string name="dialog_clear_all_text">Kimlik bilgileriniz, listeleriniz, indirilen şarkılarınız ve önbelleğe alınmış veriler kaldırılır. Bu işlem geri alınamaz.</string>
     <string name="dialog_clear_all_confirm">Her Şeyi Temizle</string>
     <string name="dialog_disconnect_yt_title">YouTube Music bağlantısı kesilsin mi?</string>
-    <string name="dialog_disconnect_yt_text">Hesabınıza yansıtılan listeler orada kalır, ancak Spitify eşitlemeyi durdurur ve bağlantıyı unutur.</string>
+    <string name="dialog_disconnect_yt_text">Hesabınıza yansıtılan listeler orada kalır, ancak Vivify eşitlemeyi durdurur ve bağlantıyı unutur.</string>
     <string name="dialog_logout_title">Last.fm\'den çıkış yapılsın mı?</string>
     <string name="dialog_logout_text">Listeleriniz ve önbelleğe alınmış verileriniz korunur.</string>
     <string name="common_save">Kaydet</string>
@@ -799,7 +799,7 @@
     <string name="set_eq_enable">Ekolayzeri Aç</string>
     <string name="set_eq_custom">Özel</string>
     <string name="set_yt_channel">YouTube Kanalı</string>
-    <string name="set_yt_channel_sub">Spitify’in hangi kanalın kitaplığını, beğenilerini ve geçmişini kullanacağını seçin</string>
+    <string name="set_yt_channel_sub">Vivify’in hangi kanalın kitaplığını, beğenilerini ve geçmişini kullanacağını seçin</string>
     <string name="set_yt_loading">Kanallar yükleniyor…</string>
     <string name="set_yt_empty_title">Kanal bulunamadı</string>
     <string name="set_yt_empty_sub">Bağlantınızı denetleyip tekrar deneyin.</string>
@@ -837,13 +837,13 @@
     <string name="set_usb_old">Android 10 veya üstü gerekir</string>
     <string name="set_usb_on">DAC’a doğrudan usbdevfs • Bit-Perfect bunu otomatik açar</string>
     <string name="set_usb_off">Kapalı • USB DAC ve Bit-Perfect (veya bu düğme) gerekir</string>
-    <string name="set_yt_hist_on">Açık • Spitify’de dinledikleriniz (kayıpsız ve indirmeler dahil) YouTube Music geçmişinizde görünür</string>
-    <string name="set_yt_hist_off">Kapalı • Spitify dinlemeleri YouTube Music geçmişine işlenmez</string>
+    <string name="set_yt_hist_on">Açık • Vivify’de dinledikleriniz (kayıpsız ve indirmeler dahil) YouTube Music geçmişinizde görünür</string>
+    <string name="set_yt_hist_off">Kapalı • Vivify dinlemeleri YouTube Music geçmişine işlenmez</string>
     <string name="set_discord_title">Discord Zengin Durum</string>
     <string name="set_discord_on">Açık • parçanız, kalite ve kapak Discord profilinizde görünür</string>
-    <string name="set_discord_off">Kapalı • Spitify Discord profilinizde görünmez</string>
-    <string name="set_website_sub">Resmi Spitify web sitesini ziyaret edin</string>
-    <string name="toast_no_browser_website">Spitify web sitesini açacak tarayıcı bulunamadı</string>
+    <string name="set_discord_off">Kapalı • Vivify Discord profilinizde görünmez</string>
+    <string name="set_website_sub">Resmi Vivify web sitesini ziyaret edin</string>
+    <string name="toast_no_browser_website">Vivify web sitesini açacak tarayıcı bulunamadı</string>
     <string name="toast_no_browser">Uyumlu tarayıcı yok</string>
     <string name="toast_no_browser_plain">Tarayıcı yok</string>
     <string name="toast_no_browser_lfm">Last.fm bağlamak için tarayıcı yok</string>
@@ -864,9 +864,9 @@
     <string name="toast_sync_fail">Liste eşitleme başarısız: %1$s</string>
     <string name="toast_synced">Yerel JSON’dan %1$d liste eşitlendi</string>
     <string name="toast_restored">%1$d liste geri yüklendi%2$s</string>
-    <string name="toast_newer_backup">Bu yedek daha yeni bir Spitify sürümüyle alındı</string>
-    <string name="toast_not_backup">Bu dosya Spitify yedeğine benzemiyor</string>
-    <string name="toast_not_json">Bu, Spitify yedeği veya liste JSON’u değil</string>
+    <string name="toast_newer_backup">Bu yedek daha yeni bir Vivify sürümüyle alındı</string>
+    <string name="toast_not_backup">Bu dosya Vivify yedeğine benzemiyor</string>
+    <string name="toast_not_json">Bu, Vivify yedeği veya liste JSON’u değil</string>
     <string name="toast_empty_file">Seçilen dosya boş veya okunamıyor</string>
     <string name="toast_restore_fail">Geri yükleme başarısız: %1$s</string>
     <string name="toast_restore_read">Geri yükleme okuma hatası: %1$s</string>
@@ -1100,7 +1100,7 @@
     <string name="lyshare_mode_lyrics">Sözler</string>
     <string name="lyshare_action_share">Paylaş</string>
     <string name="lyshare_action_save">Kaydet</string>
-    <string name="lyshare_saved_to_gallery">Pictures/Spitify klasörüne kaydedildi</string>
+    <string name="lyshare_saved_to_gallery">Pictures/Vivify klasörüne kaydedildi</string>
     <string name="lyshare_save_failed">Görsel kaydedilemedi</string>
     <string name="lyshare_share_failed">Görsel paylaşılamadı</string>
     <string name="lyshare_button_cd">Şarkı sözü paylaş</string>
@@ -1115,7 +1115,7 @@
     <string name="lyshare_color_white">Beyaz</string>
     <string name="lyshare_color_black">Siyah</string>
     <string name="lyshare_color_accent">Vurgu</string>
-    <string name="lyshare_color_brand">Spitify Limon Yeşili</string>
+    <string name="lyshare_color_brand">Vivify Limon Yeşili</string>
     <string name="lyshare_accessibility_line_selected">Seçildi, %1$d / %2$d. satır</string>
     <string name="lyshare_accessibility_line_unselected">%1$d / %2$d. satır</string>
 
@@ -1218,13 +1218,13 @@
     <string name="jam_listen_together">LISTEN TOGETHER</string>
     <string name="jam_live">LIVE</string>
     <string name="jam_paste">Yapıştır</string>
-    <string name="jam_room_code_hint">e.g. WAVE01 or spitify://jam?code=...</string>
+    <string name="jam_room_code_hint">e.g. WAVE01 or vivify://jam?code=...</string>
     <string name="jam_room_code_or_link">Room Code or Link</string>
     <string name="jam_share_link">Share Link</string>
     <string name="jam_subtitle">Listen together via direct link</string>
     <string name="jam_tab_create">Oda Oluştur</string>
     <string name="jam_tab_join">Katıl</string>
-    <string name="jam_title">Spitify Jam</string>
+    <string name="jam_title">Vivify Jam</string>
     <string name="metro_beats_hint">Bar beats (tap to change accent)</string>
     <string name="metro_click_sound">Click Sound</string>
     <string name="metro_measures">Ölçü</string>
@@ -1244,7 +1244,7 @@
     <string name="wrapped_hub_in_music">%1$d in Music</string>
     <string name="wrapped_hub_party">Wrapped Party</string>
     <string name="wrapped_hub_solo_per_te">Made for you</string>
-    <string name="wrapped_hub_subtitle">Relive your year on Spitify.</string>
+    <string name="wrapped_hub_subtitle">Relive your year on Vivify.</string>
     <string name="wrapped_hub_top_songs">Top Songs %1$d</string>
     <string name="wrapped_next">Next</string>
     <string name="wrapped_replay_again">Play again</string>

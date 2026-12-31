@@ -1269,8 +1269,8 @@
     <string name="app_icon_white_sub">Logo bianco con linee nere</string>
     <string name="app_icon_black">Nero ossidiana</string>
     <string name="app_icon_black_sub">Logo nero con linee bianche</string>
-    <string name="settings_spitify_theme">Tema signature Vivify</string>
-    <string name="settings_spitify_theme_sub">Palette del logo • Electric Lime e Obsidian Teal</string>
+    <string name="settings_Vivify_theme">Tema signature Vivify</string>
+    <string name="settings_Vivify_theme_sub">Palette del logo • Electric Lime e Obsidian Teal</string>
     <string name="settings_bold_font">Usa il grassetto</string>
     <string name="settings_bold_font_sub">Rende tutto il testo più spesso, testi dei brani inclusi</string>
     <string name="settings_music_video">Video musicale</string>
@@ -1563,7 +1563,7 @@
     <string name="friends_empty_sub">Aggiungi amici tramite \@username o link invito diretto per avviare Jam e Wrapped Party.</string>
     <string name="friends_add_sheet_title">Aggiungi amico</string>
     <string name="friends_search_label">Nome utente o link invito</string>
-    <string name="friends_search_hint">\@utente o spitify://friend?...</string>
+    <string name="friends_search_hint">\@utente o vivify://friend?...</string>
     <string name="friends_privacy_note">Privacy: Vivify non richiede né salva email private. Usa solo \@username o link invito.</string>
     <string name="friends_add_btn">Aggiungi</string>
     <string name="friends_share_link">Condividi link amicizia</string>
@@ -1635,7 +1635,7 @@
     <string name="jam_listen_together">ASCOLTA INSIEME</string>
     <string name="jam_live">LIVE</string>
     <string name="jam_paste">Incolla</string>
-    <string name="jam_room_code_hint">es. WAVE01 o spitify://jam?code=...</string>
+    <string name="jam_room_code_hint">es. WAVE01 o vivify://jam?code=...</string>
     <string name="jam_room_code_or_link">Codice o Link Stanza</string>
     <string name="jam_share_link">Condividi Link</string>
     <string name="jam_subtitle">Ascolta insieme tramite link diretto</string>
@@ -1708,7 +1708,7 @@
     <string name="jam_rooms_empty_hint">Crea pi\u00f9 stanze Jam con gruppi di amici diversi e riprendile quando vuoi.</string>
     <string name="dl_control_summary_count">%1$d brani \u2022 %2$s</string>
     <string name="dl_device_permission_cta">Mostra tutti i brani sul dispositivo</string>
-    <string name="dl_device_permission_sub">Consenti l\'accesso audio per elencare i brani in Music, Download e Spitify</string>
+    <string name="dl_device_permission_sub">Consenti l\'accesso audio per elencare i brani in Music, Download e Vivify</string>
     <string name="dl_device_badge">Dispositivo</string>
     <string name="unified_connect_title">Collega i tuoi account</string>
     <string name="unified_connect_body">Collega con un tocco YouTube Music, Spotify e ListenBrainz. Accedendo a YouTube Music attivi automaticamente il backup completo per la sincronizzazione con il Computer.</string>

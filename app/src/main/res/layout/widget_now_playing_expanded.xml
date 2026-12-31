@@ -63,7 +63,7 @@
                 android:fontVariationSettings="'wght' 450, 'opsz' 13"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="Spitify Music"
+                android:text="Vivify Music"
                 android:textColor="@color/widget_on_surface"
                 android:textSize="13sp" />
 

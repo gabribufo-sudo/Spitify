@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  /* Exact Android Spitify Warm Dark Material 3 + Liquid Glass Palette (Md3SchemeBuilder.kt) */
+  /* Exact Android Vivify Warm Dark Material 3 + Liquid Glass Palette (Md3SchemeBuilder.kt) */
   --bg: #141111;
   --surface-lowest: #0e0b0c;
   --surface-low: #1b1616;
@@ -135,7 +135,7 @@ button, input {
     var(--bg);
 }
 
-/* Warm Liquid Glass Surfaces matching Android Spitify */
+/* Warm Liquid Glass Surfaces matching Android Vivify */
 .glass-panel {
   background: linear-gradient(155deg, rgba(46, 36, 36, var(--glass-opacity)), rgba(26, 20, 20, 0.88));
   backdrop-filter: blur(var(--glass-blur)) saturate(165%);
@@ -1041,7 +1041,7 @@ button, input {
 }
 
 /* Material 3 White-Thumb Themed Switch (1:1 Android Switch fix) */
-.spitify-switch {
+.Vivify-switch {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1056,12 +1056,12 @@ button, input {
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.spitify-switch[aria-checked="true"] {
+.Vivify-switch[aria-checked="true"] {
   background: var(--crimson);
   border-color: rgba(232, 184, 178, 0.55);
 }
 
-.spitify-switch-thumb {
+.Vivify-switch-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -1071,7 +1071,7 @@ button, input {
   transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 
-.spitify-switch[aria-checked="true"] .spitify-switch-thumb {
+.Vivify-switch[aria-checked="true"] .Vivify-switch-thumb {
   transform: translateX(22px);
 }
 

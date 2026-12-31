@@ -8,7 +8,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="${applicationId}"
-            android:targetClass="com.gabribu.spitify.MainShellActivity">
+            android:targetClass="com.gabribu.vivify.MainShellActivity">
             <extra android:name="nav_target" android:value="favorites" />
         </intent>
     </shortcut>
@@ -20,7 +20,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="${applicationId}"
-            android:targetClass="com.gabribu.spitify.ui.recognition.WidgetRecognitionActivity">
+            android:targetClass="com.gabribu.vivify.ui.recognition.WidgetRecognitionActivity">
             <extra android:name="autoStart" android:value="true" />
         </intent>
     </shortcut>

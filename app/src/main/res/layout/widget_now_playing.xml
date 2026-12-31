@@ -54,7 +54,7 @@
                 android:fontFamily="@font/google_sans_flex"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="Spitify Music"
+                android:text="Vivify Music"
                 android:textColor="#B3FFFFFF"
                 android:textSize="12sp" />
         </LinearLayout>

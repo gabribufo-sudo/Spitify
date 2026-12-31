@@ -8,14 +8,14 @@ export function isTauriRuntime(): boolean {
 /**
  * Unified backend transport:
  * - Uses native Rust Tauri `invoke` when running inside the Tauri binary.
- * - Falls back seamlessly to the Vite dev API middleware (`/__spitify_api/*`)
+ * - Falls back seamlessly to the Vite dev API middleware (`/__Vivify_api/*`)
  *   when previewing in a standalone browser window on Windows.
  */
 export async function callBackend<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   if (isTauriRuntime()) {
     return invoke<T>(cmd, args);
   }
-  const resp = await fetch(`/__spitify_api/${cmd}`, {
+  const resp = await fetch(`/__Vivify_api/${cmd}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(args),
@@ -41,7 +41,7 @@ export function subscribeRemoteCommands(
     return () => unlisten?.();
   }
   if (typeof EventSource === "undefined") return () => {};
-  const es = new EventSource("/__spitify_api/events");
+  const es = new EventSource("/__Vivify_api/events");
   es.onmessage = (ev) => {
     try {
       handler(JSON.parse(ev.data));

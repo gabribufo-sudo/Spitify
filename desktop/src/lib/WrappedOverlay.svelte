@@ -67,7 +67,7 @@
   } = $props();
 
   const currentYear = new Date().getFullYear();
-  const WATCHED_KEY = `spitify.desktop.wrappedWatched.${currentYear}`;
+  const WATCHED_KEY = `Vivify.desktop.wrappedWatched.${currentYear}`;
   const SLIDE_COUNT = 13;
   const SHAREABLE_SLIDES = new Set([1, 3, 4, 5, 6, 8, 9, 10, 11]);
 
@@ -187,7 +187,7 @@
       const msg = await exportWrappedPosterPng(wState);
       shareNotice = msg;
     } catch {
-      shareNotice = `Spitify Wrapped ${currentYear} — ${formatItalianNumber(wState.minutes)} minuti`;
+      shareNotice = `Vivify Wrapped ${currentYear} — ${formatItalianNumber(wState.minutes)} minuti`;
     }
     window.setTimeout(() => (shareNotice = ""), 3200);
   }
@@ -391,12 +391,12 @@
   }
 </script>
 
-{#snippet spitifyEmblem(sizePx: number, thermal: boolean, solidColor?: string)}
-  {@const strokeCol = thermal ? "url(#spitifyThermalGrad)" : (solidColor ?? "#FFFFFF")}
+{#snippet VivifyEmblem(sizePx: number, thermal: boolean, solidColor?: string)}
+  {@const strokeCol = thermal ? "url(#VivifyThermalGrad)" : (solidColor ?? "#FFFFFF")}
   <svg width={sizePx} height={sizePx} viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink: 0; display: block;">
     {#if thermal}
       <defs>
-        <linearGradient id="spitifyThermalGrad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <linearGradient id="VivifyThermalGrad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#00E5FF" />
           <stop offset="28%" stop-color="#E06D7A" />
           <stop offset="56%" stop-color="#FFD166" />
@@ -414,7 +414,7 @@
 {/snippet}
 
 {#snippet artworkOrMonogram(url: string | null | undefined, label: string, round: boolean)}
-  {@const safeLabel = label.trim() || "Spitify"}
+  {@const safeLabel = label.trim() || "Vivify"}
   {@const grad = monogramGradientFor(safeLabel)}
   {#if canRenderImg(url)}
     <img
@@ -447,7 +447,7 @@
   class="wrapped-root"
   role="dialog"
   tabindex="-1"
-  aria-label="Spitify Wrapped {currentYear}"
+  aria-label="Vivify Wrapped {currentYear}"
   onclick={handleBackgroundClick}
   onkeydown={(e) => {
     e.stopPropagation();
@@ -463,7 +463,7 @@
   <!-- Continuous 120fps thermal wave + film grain + particles + spotlights/warp canvas -->
   <canvas bind:this={bgCanvas} class="wrapped-bg-canvas"></canvas>
 
-  <!-- TOP HUD: Close | Spitify live pill | Mute -->
+  <!-- TOP HUD: Close | Vivify live pill | Mute -->
   <header class="wrapped-top-hud">
     <button
       class="wrapped-circle-glass"
@@ -475,7 +475,7 @@
     </button>
 
     <div class="wrapped-glass-pill wrapped-live-pill">
-      {@render spitifyEmblem(18, !currentTrack, "#FFFFFF")}
+      {@render VivifyEmblem(18, !currentTrack, "#FFFFFF")}
       {#if currentTrack}
         <span class="wrapped-eq-bars" aria-hidden="true">
           {#each [0, 1, 2] as barIdx}
@@ -607,13 +607,13 @@
             class="wrapped-art-card wrapped-art-back"
             style="transform: translate(-32px, {-6 + Math.sin(continuousPhase) * 5}px) rotate({-7 + Math.sin(continuousPhase) * 2.5}deg);"
           >
-            {@render artworkOrMonogram(wState.firstTrack?.artworkUrl, wState.firstTrack?.artist ?? "Spitify", false)}
+            {@render artworkOrMonogram(wState.firstTrack?.artworkUrl, wState.firstTrack?.artist ?? "Vivify", false)}
           </div>
           <div
             class="wrapped-art-card wrapped-art-front"
             style="transform: translate(30px, {8 - Math.sin(continuousPhase) * 6}px) rotate({4.5 - Math.sin(continuousPhase) * 2.2}deg);"
           >
-            {@render artworkOrMonogram(wState.firstTrack?.artworkUrl, wState.firstTrack?.title ?? "Spitify", false)}
+            {@render artworkOrMonogram(wState.firstTrack?.artworkUrl, wState.firstTrack?.title ?? "Vivify", false)}
           </div>
         </div>
 
@@ -768,7 +768,7 @@
                 class="wrapped-playlist-cta"
                 onclick={() => (onPlayTopPlaylist ? onPlayTopPlaylist(wState.tracks) : onPlayTrack(wState.tracks[0]))}
               >
-                {@render spitifyEmblem(28, true)}
+                {@render VivifyEmblem(28, true)}
                 <div style="flex: 1; text-align: left; min-width: 0;">
                   <div style="font-weight: 900; font-size: 14px; color: #fff;">I tuoi brani più ascoltati {currentYear}</div>
                   <div style="font-size: 11px; color: rgba(255,255,255,0.84);">Tocca per riprodurre la tua Top 5</div>
@@ -790,7 +790,7 @@
 
         {#if wState.albumStories.length === 0}
           <div class="wrapped-glass-card wrapped-summary-box">
-            Ascolta album completi su Spitify per sbloccare il mazzo 3D degli album.
+            Ascolta album completi su Vivify per sbloccare il mazzo 3D degli album.
           </div>
         {:else}
           <div class="wrapped-album-deck">
@@ -951,7 +951,7 @@
                 </div>
               </div>
               <div class="wrapped-foil-spine">
-                {@render spitifyEmblem(20, false, "#0A0C10")}
+                {@render VivifyEmblem(20, false, "#0A0C10")}
                 <span class="wrapped-foil-vertical">S<br />P<br />I<br />T<br />I<br />F<br />Y</span>
                 <span style="font-size: 10px; font-weight: 900; color: #0A0C10;">{currentYear}</span>
               </div>
@@ -1002,8 +1002,8 @@
             </div>
 
             <div style="display: flex; align-items: center; gap: 8px;">
-              {@render spitifyEmblem(16, true)}
-              <span style="font-size: 10px; font-weight: 900; color: rgba(255,255,255,0.72); letter-spacing: 0.08em;">SPITIFY WRAPPED {currentYear}</span>
+              {@render VivifyEmblem(16, true)}
+              <span style="font-size: 10px; font-weight: 900; color: rgba(255,255,255,0.72); letter-spacing: 0.08em;">Vivify WRAPPED {currentYear}</span>
             </div>
           </div>
 
@@ -1055,7 +1055,7 @@
                   </div>
 
                   <div class="wrapped-card-spine" style="background: linear-gradient(180deg, {cardAccent}, {WRAPPED_COLORS.violet});">
-                    {@render spitifyEmblem(18, false, "#000000")}
+                    {@render VivifyEmblem(18, false, "#000000")}
                     <span style="font-weight: 900; font-size: 13px; color: #000;">{activeCard.rank}°</span>
                     <span style="font-weight: 900; font-size: 10px; color: #000;">{currentYear}</span>
                   </div>
@@ -1063,8 +1063,8 @@
 
                 <!-- Card Back -->
                 <div class="wrapped-3d-face wrapped-3d-back" style="border-color: {cardAccent};">
-                  {@render spitifyEmblem(36, true)}
-                  <span style="color: {cardAccent}; font-size: 12px; font-weight: 900; margin-top: 12px;">SPITIFY WRAPPED {currentYear}</span>
+                  {@render VivifyEmblem(36, true)}
+                  <span style="color: {cardAccent}; font-size: 12px; font-weight: 900; margin-top: 12px;">Vivify WRAPPED {currentYear}</span>
                   <div style="font-size: 22px; font-weight: 900; margin-top: 10px;">{activeCard.name}</div>
                   <p style="color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 8px; line-height: 1.4;">
                     {activeCard.plays} riproduzioni • ~{activeCard.estimatedMinutes} min<br />
@@ -1108,7 +1108,7 @@
         <p class="wrapped-muted-label" style="margin: 4px 0 16px;">
           {top1
             ? `Avete trascorso ${formatItalianNumber(top1.estimatedMinutes)} minuti insieme • Top ${top1.topFanPct}%`
-            : "Ascolta i tuoi artisti preferiti su Spitify"}
+            : "Ascolta i tuoi artisti preferiti su Vivify"}
         </p>
 
         <div class="wrapped-artist1-stage">
@@ -1132,18 +1132,18 @@
             class="wrapped-artist1-portrait"
             style="transform: scale({1 + beatPulse * 0.045});"
           >
-            {@render artworkOrMonogram(wState.topArtistArtworkUrl, top1?.name ?? "Spitify", true)}
+            {@render artworkOrMonogram(wState.topArtistArtworkUrl, top1?.name ?? "Vivify", true)}
           </div>
         </div>
 
         <h1 class="wrapped-artist1-name">{top1?.name ?? "Il tuo Artista #1"}</h1>
 
         <div class="wrapped-glass-card wrapped-thank-pill">
-          {@render spitifyEmblem(20, true)}
+          {@render VivifyEmblem(20, true)}
           <span style="font-size: 13px; font-weight: 600;">
             {top1
-              ? `Grazie da Spitify: ${top1.plays} ascolti di ${top1.name} quest'anno`
-              : "Pronto a creare nuovi ricordi su Spitify"}
+              ? `Grazie da Vivify: ${top1.plays} ascolti di ${top1.name} quest'anno`
+              : "Pronto a creare nuovi ricordi su Vivify"}
           </span>
         </div>
       </section>
@@ -1189,7 +1189,7 @@
       </section>
 
     {:else if currentIndex === 10}
-      <!-- SLIDE 10: Macchina del Tempo & Simbolo Ufficiale Spitify 2026 -->
+      <!-- SLIDE 10: Macchina del Tempo & Simbolo Ufficiale Vivify 2026 -->
       <section class="wrapped-slide">
         <p class="wrapped-lime-label">Abbiamo costruito una macchina del tempo</p>
         <div class="wrapped-glass-pill" style="padding: 7px 18px; font-weight: 800; font-size: 13px; margin: 10px 0 28px;">
@@ -1197,9 +1197,9 @@
         </div>
 
         <div class="wrapped-timemachine-logo" style="transform: scale({1 + Math.sin(continuousPhase) * 0.045});">
-          {@render spitifyEmblem(86, true)}
+          {@render VivifyEmblem(86, true)}
           <div style="text-align: left;">
-            <div style="font-size: 20px; font-weight: 900; color: {WRAPPED_COLORS.cyan}; letter-spacing: 0.06em;">Spitify</div>
+            <div style="font-size: 20px; font-weight: 900; color: {WRAPPED_COLORS.cyan}; letter-spacing: 0.06em;">Vivify</div>
             <div style="font-size: 64px; line-height: 1; font-weight: 900; letter-spacing: -0.04em;">{currentYear}</div>
           </div>
         </div>
@@ -1207,7 +1207,7 @@
 
     {:else if currentIndex === 11}
       <!-- SLIDE 11: Card Poster Finale Liquid Glass "Il tuo anno in musica" -->
-      {@const top1Name = wState.artistCards[0]?.name ?? "Spitify"}
+      {@const top1Name = wState.artistCards[0]?.name ?? "Vivify"}
       <section class="wrapped-slide wrapped-scroll-col">
         <p class="wrapped-soft-title" style="margin-bottom: 10px;">Il tuo anno in musica</p>
 
@@ -1252,7 +1252,7 @@
 
           <div class="wrapped-poster-brand">
             <div style="display: flex; align-items: center; gap: 8px;">
-              {@render spitifyEmblem(20, true)}
+              {@render VivifyEmblem(20, true)}
               <strong style="font-size: 16px; font-weight: 900;">Vivify</strong>
             </div>
             <span style="font-size: 11px; font-weight: 900; color: rgba(255,255,255,0.74); letter-spacing: 0.08em;">WRAPPED {currentYear}</span>
@@ -1268,7 +1268,7 @@
           class="wrapped-glass-pill"
           style="padding: 10px 18px; display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px; transform: scale({1 + Math.sin(continuousPhase) * 0.04});"
         >
-          {@render spitifyEmblem(24, true)}
+          {@render VivifyEmblem(24, true)}
           <span style="font-weight: 900; font-size: 13px;">Vivify Party</span>
         </div>
         <h1 style="font-size: 36px; font-weight: 900; margin: 0 0 10px;">Avvia Wrapped Party</h1>

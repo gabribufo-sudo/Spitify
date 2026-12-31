@@ -30,7 +30,7 @@
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:text="Spitify • Accesso Rapido"
+            android:text="Vivify • Accesso Rapido"
             android:textColor="#E6FFFFFF"
             android:textSize="12sp"
             android:textStyle="bold" />

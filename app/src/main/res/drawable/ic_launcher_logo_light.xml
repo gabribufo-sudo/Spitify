@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Spitify Light: Forest Green/Black S on Light Satin -->
+    <!-- Vivify Light: Forest Green/Black S on Light Satin -->
     <path
         android:pathData="M24,44 L24,64"
         android:strokeWidth="10"

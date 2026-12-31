@@ -255,7 +255,7 @@
   const activeJamQr = $derived.by(() => {
     if (!activeJamRoom) return null;
     try {
-      return generateQrSvgPath(`spitify://jam?code=${activeJamRoom.code}`, 2);
+      return generateQrSvgPath(`vivify://jam?code=${activeJamRoom.code}`, 2);
     } catch {
       return null;
     }
@@ -279,7 +279,7 @@
     playerOpen = false;
     jamOrigin = origin;
     jamInRoomView = enterActiveRoom && activeJamRoom !== null;
-    settingsTab = "Spitify Jam";
+    settingsTab = "Vivify Jam";
     showSettings = true;
   }
 
@@ -310,7 +310,7 @@
     activeJamId = room.id;
     jamNewRoomName = "";
     jamOrigin = origin;
-    settingsTab = "Spitify Jam";
+    settingsTab = "Vivify Jam";
     jamInRoomView = true;
     showSettings = true;
     showToast(`Nuova Jam "${room.title}" avviata (${room.code})`);
@@ -353,7 +353,7 @@
     );
     persistJamRooms(updated);
     if (origin) jamOrigin = origin;
-    settingsTab = "Spitify Jam";
+    settingsTab = "Vivify Jam";
     jamInRoomView = true;
     showSettings = true;
     showToast(`Jam "${target.title}" ripresa`);
@@ -476,7 +476,7 @@
   );
   let accentPreset = $state(String(savedPrefs.accentPreset ?? "rose"));
   const ACCENT_PRESETS = [
-    { id: "rose", label: "Spitify Rose", primary: "#e8b8b2", onPrimary: "#2d1413", container: "#5c2a28", onContainer: "#fce4e1" },
+    { id: "rose", label: "Vivify Rose", primary: "#e8b8b2", onPrimary: "#2d1413", container: "#5c2a28", onContainer: "#fce4e1" },
     { id: "crimson", label: "Crimson", primary: "#f28b82", onPrimary: "#330e0e", container: "#7a2323", onContainer: "#ffdad6" },
     { id: "emerald", label: "Smeraldo", primary: "#7be3a6", onPrimary: "#062916", container: "#195234", onContainer: "#c8f7da" },
     { id: "ocean", label: "Oceano", primary: "#8cc8ff", onPrimary: "#06243d", container: "#1a4a73", onContainer: "#d5ebff" },
@@ -497,10 +497,10 @@
   let liquidGlassIntensity = $state(Number(savedPrefs.liquidGlassIntensity ?? 100));
   let appIconVariant = $state(String(savedPrefs.appIconVariant ?? "original"));
   const APP_ICON_VARIANTS = [
-    { id: "original", title: "Spitify Original", bg: "#141111", fg: "#ffb3ad" },
-    { id: "glass", title: "Spitify Liquid Glass", bg: "linear-gradient(135deg, #2d2626, #533a39)", fg: "#ffffff" },
-    { id: "crimson", title: "Spitify Crimson", bg: "#9e4747", fg: "#f3eceb" },
-    { id: "light", title: "Spitify Light", bg: "#efeae7", fg: "#183a2c" },
+    { id: "original", title: "Vivify Original", bg: "#141111", fg: "#ffb3ad" },
+    { id: "glass", title: "Vivify Liquid Glass", bg: "linear-gradient(135deg, #2d2626, #533a39)", fg: "#ffffff" },
+    { id: "crimson", title: "Vivify Crimson", bg: "#9e4747", fg: "#f3eceb" },
+    { id: "light", title: "Vivify Light", bg: "#efeae7", fg: "#183a2c" },
   ];
   let streamQuality = $state<AudioQualityTier>((savedPrefs.streamQuality as AudioQualityTier) || "Automatica");
   let downloadQuality = $state<AudioQualityTier>((savedPrefs.downloadQuality as AudioQualityTier) || "Alta");
@@ -514,8 +514,8 @@
   let spotifySyncEnabled = $state(Boolean(savedPrefs.spotifySyncEnabled));
   let spotifyProfileOrUrl = $state(String(savedPrefs.spotifyProfileOrUrl ?? ""));
   let lastfmUsername = $state(String(savedPrefs.lastfmUsername ?? ""));
-  let spitifyUsername = $state(String(savedPrefs.spitifyUsername ?? savedPrefs.lastfmUsername ?? ""));
-  let spitifyLoggedIn = $state(Boolean(savedPrefs.spitifyLoggedIn ?? Boolean(savedPrefs.lastfmUsername)));
+  let VivifyUsername = $state(String(savedPrefs.VivifyUsername ?? savedPrefs.lastfmUsername ?? ""));
+  let VivifyLoggedIn = $state(Boolean(savedPrefs.VivifyLoggedIn ?? Boolean(savedPrefs.lastfmUsername)));
   let autoScrobble = $state(savedPrefs.autoScrobble !== false);
   let syncStatsAndFriends = $state(savedPrefs.syncStatsAndFriends !== false);
   let allowExplicitContent = $state(savedPrefs.allowExplicitContent !== false);
@@ -546,8 +546,8 @@
           spotifySyncEnabled,
           spotifyProfileOrUrl,
           lastfmUsername,
-          spitifyUsername,
-          spitifyLoggedIn,
+          VivifyUsername,
+          VivifyLoggedIn,
           autoScrobble,
           syncStatsAndFriends,
           allowExplicitContent,
@@ -588,7 +588,7 @@
 
   function exportBackupJson() {
     const payload = {
-      app: "Spitify Desktop",
+      app: "Vivify Desktop",
       version: "5.9.6",
       exportedAt: new Date().toISOString(),
       prefs: loadJson(PREFS_KEY, {}),
@@ -601,7 +601,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `spitify-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `Vivify-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
     showToast("Backup locale JSON esportato!");
@@ -658,7 +658,7 @@
     showAudioDevicesSheet = false;
     playerOpen = false;
     settingsOrigin = origin;
-    if (target === "Spitify Jam") {
+    if (target === "Vivify Jam") {
       jamOrigin = "settings";
       jamInRoomView = false;
     }
@@ -671,7 +671,7 @@
   }
 
   function goBackInSettings() {
-    if (settingsTab === "Spitify Jam") {
+    if (settingsTab === "Vivify Jam") {
       if (jamInRoomView) {
         jamInRoomView = false;
         return;
@@ -768,7 +768,7 @@
     try {
       let raw = localStorage.getItem(key);
       if (!raw && key.startsWith("vivify.desktop.")) {
-        const legacyKey = key.replace("vivify.desktop.", "spitify.desktop.");
+        const legacyKey = key.replace("vivify.desktop.", "Vivify.desktop.");
         raw = localStorage.getItem(legacyKey);
       }
       return raw ? (JSON.parse(raw) as T) : fallback;
@@ -938,15 +938,15 @@
     const m = Math.round(totalMinutes);
     const ta = encodeURIComponent(topArtistsList.slice(0, 8).map((a) => a.name).join("||"));
     const tt = encodeURIComponent(topTracksList.slice(0, 8).map((tr) => `${tr.title} • ${tr.artist}`).join("||"));
-    return `spitify://friend?u=${u}&n=Spitify&m=${m}&ta=${ta}&tt=${tt}`;
+    return `vivify://friend?u=${u}&n=Vivify&m=${m}&ta=${ta}&tt=${tt}`;
   }
 
   function addFriendFromInput() {
     const raw = friendQuery.trim();
     if (!raw) return;
-    if (raw.includes("spitify://friend")) {
+    if (raw.includes("vivify://friend")) {
       try {
-        const url = new URL(raw.match(/spitify:\/\/friend\S+/)?.[0] ?? raw);
+        const url = new URL(raw.match(/Vivify:\/\/friend\S+/)?.[0] ?? raw);
         const u = url.searchParams.get("u") || "friend";
         const n = url.searchParams.get("n") || u;
         const m = Number(url.searchParams.get("m") || "0") || 0;
@@ -962,7 +962,7 @@
     }
     const looksLikeEmail = raw.includes("@") && raw.includes(".") && !raw.startsWith("@");
     if (looksLikeEmail) {
-      showToast("Privacy: usa solo @username o link invito Spitify (niente email private)");
+      showToast("Privacy: usa solo @username o link invito Vivify (niente email private)");
       return;
     }
     const clean = raw.replace(/^@/, "").trim();
@@ -1191,13 +1191,13 @@
           }
         }
       } else if (isLinux) {
-        const res = await fetch("https://flathub.org/api/v2/appstream/com.gabribu.spitify");
+        const res = await fetch("https://flathub.org/api/v2/appstream/com.gabribu.vivify");
         if (res.ok) {
           const data = await res.json();
           const remoteVer = data?.releases?.[0]?.version;
           if (remoteVer && isNewerVersion(remoteVer, CURRENT_APP_VERSION)) {
             desktopUpdateVersion = remoteVer;
-            desktopUpdateUrl = "https://flathub.org/apps/com.gabribu.spitify";
+            desktopUpdateUrl = "https://flathub.org/apps/com.gabribu.vivify";
             desktopUpdateAvailable = true;
           }
         }
@@ -1883,7 +1883,7 @@
     remoteBusy = true;
     try {
       remoteConnection = await withTimeout(
-        callBackend<RemoteConnection>("pair_remote_device", { address: addr, deviceName: desktopInfo?.deviceName ?? "Spitify PC" }),
+        callBackend<RemoteConnection>("pair_remote_device", { address: addr, deviceName: desktopInfo?.deviceName ?? "Vivify PC" }),
         4500,
         "Abbinamento",
       );
@@ -2114,7 +2114,7 @@
                   </svg>
                 </div>
                 <div>
-                  <div class="quick-tile-title">Spitify Jam</div>
+                  <div class="quick-tile-title">Vivify Jam</div>
                   <div class="quick-tile-sub">Ascolta con gli amici</div>
                 </div>
               </button>
@@ -2405,14 +2405,14 @@
         {:else if homeChip === "wrapped"}
           <section class="home-section-card" style="display: flex; flex-direction: column; gap: 18px;">
             <div>
-              <p class="eyebrow">SPITIFY WRAPPED {currentYear}</p>
+              <p class="eyebrow">Vivify WRAPPED {currentYear}</p>
               <h2 class="section-heading">{t("wrapped_in_music", { year: currentYear })}</h2>
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
               <div style="padding: 24px; border-radius: 24px; background: linear-gradient(135deg, #2d1b4e, #7c3aed 48%, #ff2e93); border: 1px solid rgba(255,255,255,0.18); display: flex; flex-direction: column; justify-content: space-between; gap: 16px;">
                 <div>
-                  <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; opacity: 0.9;">SPITIFY WRAPPED {currentYear}</span>
+                  <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; opacity: 0.9;">Vivify WRAPPED {currentYear}</span>
                   <h3 style="margin: 8px 0 6px; font-size: 28px; color: #fff;">{t("wrapped_your_wrapped", { year: currentYear })}</h3>
                   <p style="margin: 0; color: rgba(255,255,255,0.88); font-size: 14px;">{t("wrapped_sub")}</p>
                 </div>
@@ -2486,7 +2486,7 @@
                 </button>
               {/each}
               <button class="btn-glass" onclick={() => (showWrappedParty = true)}>Wrapped Party</button>
-              <button class="btn-primary" onclick={openWrappedOverlay}>Spitify Wrapped {currentYear}</button>
+              <button class="btn-primary" onclick={openWrappedOverlay}>Vivify Wrapped {currentYear}</button>
             </div>
           </div>
 
@@ -2568,7 +2568,7 @@
                   {/each}
                 </div>
               {:else}
-                <p class="track-sub">I tuoi artisti più ascoltati appariranno automaticamente qui e nel tuo Spitify Wrapped.</p>
+                <p class="track-sub">I tuoi artisti più ascoltati appariranno automaticamente qui e nel tuo Vivify Wrapped.</p>
               {/if}
             </div>
           </div>
@@ -2804,10 +2804,10 @@
               role="switch"
               aria-checked={metroFlashEnabled}
               aria-label="Flash schermo sul battito"
-              class="spitify-switch"
+              class="Vivify-switch"
               onclick={() => (metroFlashEnabled = !metroFlashEnabled)}
             >
-              <span class="spitify-switch-thumb"></span>
+              <span class="Vivify-switch-thumb"></span>
             </button>
           </div>
 
@@ -2892,7 +2892,7 @@
     {@const shownPlaying = remotePhoneActive && remoteStatus ? remoteStatus.playing : playing}
     {@const shownPosSec = remotePhoneActive && remoteStatus ? remoteStatus.position / 1000 : playhead}
     {@const shownDurSec = remotePhoneActive && remoteStatus && remoteStatus.duration > 0 ? remoteStatus.duration / 1000 : duration}
-    <div class="overlay-full" style="padding: 20px 28px;" role="dialog" aria-label="Lettore Spitify">
+    <div class="overlay-full" style="padding: 20px 28px;" role="dialog" aria-label="Lettore Vivify">
       {#if ambientGlow && current.artworkUrl}
         <div
           style="
@@ -3052,10 +3052,10 @@
                   role="switch"
                   aria-checked={eqEnabled}
                   aria-label="Attiva Equalizzatore"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => toggleEqEnabled(!eqEnabled)}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
             {/if}
@@ -3123,7 +3123,7 @@
 
   <!-- SEARCH OVERLAY (Opened via Header Search Circle) -->
   {#if showSearchModal}
-    <div class="overlay-full" style="padding: 24px 28px;" role="dialog" aria-label="Cerca su Spitify">
+    <div class="overlay-full" style="padding: 24px 28px;" role="dialog" aria-label="Cerca su Vivify">
       <div style="width: min(1040px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px;">
         <div class="row-between">
           <h2 style="margin: 0; font-size: 26px;">Cerca</h2>
@@ -3268,7 +3268,7 @@
         {:else}
           <div class="home-section-card" style="text-align: center; padding: 32px;">
             <h3 style="margin: 0 0 6px;">Nessun brano scaricato trovato</h3>
-            <p class="track-sub" style="margin: 0;">Scarica brani da Spitify o aggiungi file audio nelle cartelle Musica / Download del PC.</p>
+            <p class="track-sub" style="margin: 0;">Scarica brani da Vivify o aggiungi file audio nelle cartelle Musica / Download del PC.</p>
           </div>
         {/if}
       </div>
@@ -3278,12 +3278,12 @@
   <!-- PROFILE BOTTOM SHEET (1:1 Android — compact, zero Wrapped gradient card) -->
   {#if showProfileSheet}
     <div class="sheet-backdrop" onclick={() => (showProfileSheet = false)} role="none">
-      <div class="profile-bottom-sheet" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showProfileSheet = false; }} role="dialog" tabindex="-1" aria-label="Profilo Spitify">
+      <div class="profile-bottom-sheet" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === "Escape") showProfileSheet = false; }} role="dialog" tabindex="-1" aria-label="Profilo Vivify">
         <div class="row-between" style="margin-bottom: 16px;">
           <div style="display: flex; align-items: center; gap: 12px;">
             <div class="header-circle-btn profile-ring" style="width: 46px; height: 46px;">S</div>
             <div>
-              <div style="font-weight: 800; font-size: 16px;">Spitify Desktop</div>
+              <div style="font-weight: 800; font-size: 16px;">Vivify Desktop</div>
               <div class="track-sub">{Math.round(totalMinutes)} min ascoltati • {likedTracks.length} Mi piace</div>
             </div>
           </div>
@@ -3298,7 +3298,7 @@
             📱 Collegamento Dispositivi (Controllo Remoto)
           </button>
           <button class="btn-glass" style="height: 48px; justify-content: flex-start;" onclick={() => openJamView("profile", false)}>
-            👥 Spitify Jam
+            👥 Vivify Jam
           </button>
           <button class="btn-glass" style="height: 48px; justify-content: flex-start;" onclick={() => { showProfileSheet = false; tab = "Statistiche"; }}>
             ◔ Statistiche di ascolto
@@ -3308,7 +3308,7 @@
     </div>
   {/if}
 
-  <!-- SPITIFY WRAPPED 3D OVERLAY -->
+  <!-- Vivify WRAPPED 3D OVERLAY -->
   {#if showWrapped}
     <WrappedOverlay
       {totalMinutes}
@@ -3429,10 +3429,10 @@
                 role="switch"
                 aria-checked={eqEnabled}
                 aria-label="Attiva Equalizzatore"
-                class="spitify-switch"
+                class="Vivify-switch"
                 onclick={() => toggleEqEnabled(!eqEnabled)}
               >
-                <span class="spitify-switch-thumb"></span>
+                <span class="Vivify-switch-thumb"></span>
               </button>
               <button
                 class="btn-glass"
@@ -3512,7 +3512,7 @@
       style="padding: 26px clamp(24px, 3vw, 48px);"
       role="dialog"
       tabindex="-1"
-      aria-label="Impostazioni Spitify"
+      aria-label="Impostazioni Vivify"
       onkeydown={(e) => { if (e.key === "Escape") goBackInSettings(); }}
     >
       <div style="width: min(940px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 40px;">
@@ -3581,7 +3581,7 @@
                 <div class="settings-icon-badge">👤</div>
                 <div style="flex: 1; min-width: 0;">
                   <div class="track-title">Account Vivify</div>
-                  <div class="track-sub">{spitifyLoggedIn && spitifyUsername ? spitifyUsername : "Gestisci profilo e sincronizzazione servizi"}</div>
+                  <div class="track-sub">{VivifyLoggedIn && VivifyUsername ? VivifyUsername : "Gestisci profilo e sincronizzazione servizi"}</div>
                 </div>
                 <span style="color: var(--muted); font-size: 18px;">›</span>
               </button>
@@ -3661,11 +3661,11 @@
         {:else if settingsTab === "Account Vivify"}
           <div style="display: flex; flex-direction: column; gap: 16px;">
             <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px; border-radius: 20px;">
-              {#if spitifyLoggedIn && spitifyUsername}
+              {#if VivifyLoggedIn && VivifyUsername}
                 <div style="display: flex; align-items: center; gap: 16px;">
                   <div class="settings-icon-badge" style="background: var(--primary); color: var(--on-primary); font-weight: 800; width: 48px; height: 48px; border-radius: 50%;">👤</div>
                   <div style="flex: 1; min-width: 0;">
-                    <div class="track-title" style="font-size: 18px; font-weight: 700;">{spitifyUsername}</div>
+                    <div class="track-title" style="font-size: 18px; font-weight: 700;">{VivifyUsername}</div>
                     <div class="track-sub" style="margin-top: 4px;">
                       Auto-sync attivo: YouTube Music{spotifySyncEnabled ? ", Spotify" : ""}{syncStatsAndFriends ? ", ListenBrainz" : ""}
                     </div>
@@ -3682,7 +3682,7 @@
                   <button
                     class="btn-glass"
                     style="height: 38px; padding: 0 16px; font-size: 13.5px; border-radius: 9999px; color: var(--error);"
-                    onclick={() => { spitifyLoggedIn = false; spitifyUsername = ""; saveDesktopPrefs(); showToast("Disconnesso dall'account Vivify"); }}
+                    onclick={() => { VivifyLoggedIn = false; VivifyUsername = ""; saveDesktopPrefs(); showToast("Disconnesso dall'account Vivify"); }}
                   >
                     Esci
                   </button>
@@ -3700,13 +3700,13 @@
                       onclick={() => {
                         const name = prompt("Inserisci il tuo @username Vivify o email:", "gabribu");
                         if (name) {
-                          spitifyUsername = name.trim();
-                          spitifyLoggedIn = true;
+                          VivifyUsername = name.trim();
+                          VivifyLoggedIn = true;
                           ytSyncEnabled = true;
                           spotifySyncEnabled = true;
                           syncStatsAndFriends = true;
                           saveDesktopPrefs();
-                          showToast(`Accedi con Vivify: ${spitifyUsername} (Servizi collegati ripristinati)`);
+                          showToast(`Accedi con Vivify: ${VivifyUsername} (Servizi collegati ripristinati)`);
                         }
                       }}
                     >
@@ -3718,13 +3718,13 @@
                       onclick={() => {
                         const name = prompt("Crea il tuo nuovo @username Vivify:", "nuovo_utente");
                         if (name) {
-                          spitifyUsername = name.trim();
-                          spitifyLoggedIn = true;
+                          VivifyUsername = name.trim();
+                          VivifyLoggedIn = true;
                           ytSyncEnabled = true;
                           spotifySyncEnabled = true;
                           syncStatsAndFriends = true;
                           saveDesktopPrefs();
-                          showToast(`Account Vivify "${spitifyUsername}" creato e sincronizzato!`);
+                          showToast(`Account Vivify "${VivifyUsername}" creato e sincronizzato!`);
                         }
                       }}
                     >
@@ -3736,9 +3736,9 @@
             </div>
           </div>
 
-        {:else if settingsTab === "Spitify Jam"}
+        {:else if settingsTab === "Vivify Jam"}
           {#if jamInRoomView && activeJamRoom}
-            <!-- LIVE JAM ROOM DETAIL (Back ← returns to Spitify Jam rooms list) -->
+            <!-- LIVE JAM ROOM DETAIL (Back ← returns to Vivify Jam rooms list) -->
             <div style="display: flex; flex-direction: column; gap: 16px;">
               <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
                 <div class="row-between" style="flex-wrap: wrap;">
@@ -3765,7 +3765,7 @@
                       class="btn-primary"
                       style="height: 38px;"
                       onclick={async () => {
-                        const link = `spitify://jam?code=${activeJamRoom.code}`;
+                        const link = `vivify://jam?code=${activeJamRoom.code}`;
                         try { await navigator.clipboard.writeText(link); showToast("Link stanza Jam copiato!"); } catch { showToast(link); }
                       }}
                     >
@@ -3939,7 +3939,7 @@
                 <div class="glass-panel" style="padding: 22px; display: flex; flex-direction: column; gap: 12px;">
                   <div>
                     <p class="eyebrow" style="margin: 0;">CREA UNA STANZA</p>
-                    <h3 style="margin: 2px 0 0;">Nuova Spitify Jam</h3>
+                    <h3 style="margin: 2px 0 0;">Nuova Vivify Jam</h3>
                   </div>
                   <input
                     bind:value={jamNewRoomName}
@@ -3978,7 +3978,7 @@
                   <div style="display: flex; gap: 8px;">
                     <input
                       bind:value={jamJoinCode}
-                      placeholder="Es. SPIT-A7K2 o spitify://jam?code=…"
+                      placeholder="Es. SPIT-A7K2 o vivify://jam?code=…"
                       style="flex: 1; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border-subtle); background: var(--surface);"
                       onkeydown={(e) => { if (e.key === "Enter") joinJamByCodeOrLink(); }}
                     />
@@ -4031,10 +4031,10 @@
                   role="switch"
                   aria-checked={ytSyncEnabled}
                   aria-label="Sincronizzazione YouTube Music"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { ytSyncEnabled = !ytSyncEnabled; saveDesktopPrefs(); showToast(ytSyncEnabled ? "Sync YouTube Music attiva" : "Sync YouTube Music in pausa"); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
               <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
@@ -4047,10 +4047,10 @@
                   role="switch"
                   aria-checked={ytHistorySync}
                   aria-label="Sincronizzazione cronologia YouTube Music"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { ytHistorySync = !ytHistorySync; saveDesktopPrefs(); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
             </div>
@@ -4068,10 +4068,10 @@
                   role="switch"
                   aria-checked={spotifySyncEnabled}
                   aria-label="Sincronizzazione Spotify"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { spotifySyncEnabled = !spotifySyncEnabled; saveDesktopPrefs(); showToast(spotifySyncEnabled ? "Connector Spotify attivato" : "Connector Spotify disattivato"); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
               <div style="display: flex; gap: 8px;">
@@ -4132,10 +4132,10 @@
                   role="switch"
                   aria-checked={autoScrobble}
                   aria-label="Scrobble automatico"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { autoScrobble = !autoScrobble; saveDesktopPrefs(); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
               <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
@@ -4148,10 +4148,10 @@
                   role="switch"
                   aria-checked={syncStatsAndFriends}
                   aria-label="Sincronizza statistiche e amicizie"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { syncStatsAndFriends = !syncStatsAndFriends; saveDesktopPrefs(); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
             </div>
@@ -4221,10 +4221,10 @@
                   role="switch"
                   aria-checked={normalizeAudio}
                   aria-label="Normalizzazione volume"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { normalizeAudio = !normalizeAudio; saveDesktopPrefs(); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
 
@@ -4238,10 +4238,10 @@
                   role="switch"
                   aria-checked={gaplessPlayback}
                   aria-label="Riproduzione senza pause Gapless"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { gaplessPlayback = !gaplessPlayback; saveDesktopPrefs(); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
 
@@ -4273,10 +4273,10 @@
                   role="switch"
                   aria-checked={eqEnabled}
                   aria-label="Attiva Equalizzatore 15 Bande"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => toggleEqEnabled(!eqEnabled)}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
@@ -4352,10 +4352,10 @@
                   role="switch"
                   aria-checked={ambientGlow}
                   aria-label="Bagliore copertina nel lettore"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { ambientGlow = !ambientGlow; saveDesktopPrefs(); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
               <div>
@@ -4400,7 +4400,7 @@
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <span class="jam-status-pill live">📁 Musica (%USERPROFILE%\Music)</span>
                 <span class="jam-status-pill live">📁 Download (%USERPROFILE%\Downloads)</span>
-                <span class="jam-status-pill live">📁 Musica\Spitify</span>
+                <span class="jam-status-pill live">📁 Musica\Vivify</span>
               </div>
               {#if customMusicFolders.length > 0}
                 <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -4453,10 +4453,10 @@
                   role="switch"
                   aria-checked={allowExplicitContent}
                   aria-label="Consenti contenuti espliciti"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { allowExplicitContent = !allowExplicitContent; saveDesktopPrefs(); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
               <div class="row-between" style="padding: 12px 14px; border-radius: 16px; background: var(--surface);">
@@ -4469,10 +4469,10 @@
                   role="switch"
                   aria-checked={downloadSyncedLyrics}
                   aria-label="Scarica testi sincronizzati"
-                  class="spitify-switch"
+                  class="Vivify-switch"
                   onclick={() => { downloadSyncedLyrics = !downloadSyncedLyrics; saveDesktopPrefs(); }}
                 >
-                  <span class="spitify-switch-thumb"></span>
+                  <span class="Vivify-switch-thumb"></span>
                 </button>
               </div>
             </div>

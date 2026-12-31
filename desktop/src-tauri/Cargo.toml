@@ -1,8 +1,8 @@
 [package]
-name = "spitify-desktop"
+name = "Vivify-desktop"
 version = "6.2.0"
 description = "High-fidelity music streaming with synced lyrics, Equalizer, manual Metronome, Wrapped & Party, Friends, Jam, offline listening, and Phone-PC Remote Control"
-authors = ["Spitify Contributors"]
+authors = ["Vivify Contributors"]
 license = "GPL-3.0-only"
 edition = "2021"
 

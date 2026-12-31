@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Spitify Crimson: Silver/White S on Dark Crimson (#9E4747) -->
+    <!-- Vivify Crimson: Silver/White S on Dark Crimson (#9E4747) -->
     <path
         android:pathData="M24,44 L24,64"
         android:strokeWidth="10"

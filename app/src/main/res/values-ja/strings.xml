@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
-    <string name="widget_name">Spitify プレーヤー</string>
+    <string name="widget_name">Vivify プレーヤー</string>
     <string name="widget_description">すべてのメディアアプリのジャケット、曲情報、再生コントロール</string>
 
     <string name="nav_feed">フィード</string>
@@ -110,7 +110,7 @@
     <string name="dialog_clear_all_text">認証情報、プレイリスト、キャッシュデータが削除されます。元に戻せません。</string>
     <string name="dialog_clear_all_confirm">すべて消去</string>
     <string name="dialog_disconnect_yt_title">YouTube Music を切断しますか?</string>
-    <string name="dialog_disconnect_yt_text">アカウントにミラー済みのプレイリストは残りますが、Spitify は同期を停止し接続を忘れます。</string>
+    <string name="dialog_disconnect_yt_text">アカウントにミラー済みのプレイリストは残りますが、Vivify は同期を停止し接続を忘れます。</string>
     <string name="dialog_logout_title">Last.fm からログアウトしますか?</string>
     <string name="dialog_logout_text">プレイリストとキャッシュデータは保持されます。</string>
     <string name="common_save">保存</string>
@@ -253,7 +253,7 @@
     <string name="desc_repeat">リピート</string>
     <string name="desc_play_pause">再生 / 一時停止</string>
 
-    <string name="widget_obsidian_name">Spitify 黒曜石ガラス</string>
+    <string name="widget_obsidian_name">Vivify 黒曜石ガラス</string>
     <string name="widget_obsidian_description">半透明の深みとクリスタルの縁を備えた曇り黒曜石ガラスプレーヤー</string>
     <string name="nav_generator">発電機</string>
     <string name="settings_downloads_sub_custom">%1$d 曲 • %2$s • %3$s</string>
@@ -765,7 +765,7 @@
     <string name="set_eq_enable">イコライザーを有効にする</string>
     <string name="set_eq_custom">カスタム</string>
     <string name="set_yt_channel">YouTube チャンネル</string>
-    <string name="set_yt_channel_sub">Spitify が使用するチャンネルのライブラリ、いいね、履歴を選択してください</string>
+    <string name="set_yt_channel_sub">Vivify が使用するチャンネルのライブラリ、いいね、履歴を選択してください</string>
     <string name="set_yt_loading">チャンネルを読み込み中…</string>
     <string name="set_yt_empty_title">チャンネルが見つかりません</string>
     <string name="set_yt_empty_sub">接続を確認してから、もう一度試してください。</string>
@@ -803,13 +803,13 @@
     <string name="set_usb_old">Android 10以降が必要です</string>
     <string name="set_usb_on">usbdevfs を DAC に直接接続します。 • Bit-Perfect がこれを自動的に実行します。</string>
     <string name="set_usb_off">オフ • USB DAC と Bit-Perfect (またはこのトグル) が必要です</string>
-    <string name="set_yt_hist_on">オン • Spitify で聴いた曲 (ロスレスやダウンロードを含む) が YouTube Music の履歴に表示されます。</string>
-    <string name="set_yt_hist_off">オフ • Spitify でのリスニングは YouTube Music 履歴から除外されます</string>
+    <string name="set_yt_hist_on">オン • Vivify で聴いた曲 (ロスレスやダウンロードを含む) が YouTube Music の履歴に表示されます。</string>
+    <string name="set_yt_hist_off">オフ • Vivify でのリスニングは YouTube Music 履歴から除外されます</string>
     <string name="set_discord_title">Discord のリッチなプレゼンス</string>
     <string name="set_discord_on">オン • トラック、品質、カバーが Discord プロフィールに表示されます</string>
-    <string name="set_discord_off">オフ • Spitify は Discord プロフィールから除外されます</string>
-    <string name="set_website_sub">Spitify の公式ウェブサイトにアクセス</string>
-    <string name="toast_no_browser_website">Spitify のウェブサイトを開くブラウザがありません</string>
+    <string name="set_discord_off">オフ • Vivify は Discord プロフィールから除外されます</string>
+    <string name="set_website_sub">Vivify の公式ウェブサイトにアクセス</string>
+    <string name="toast_no_browser_website">Vivify のウェブサイトを開くブラウザがありません</string>
     <string name="toast_no_browser">対応するブラウザがありません</string>
     <string name="toast_no_browser_plain">使用できるブラウザがありません</string>
     <string name="toast_no_browser_lfm">Last.fm に接続できるブラウザがありません</string>
@@ -830,9 +830,9 @@
     <string name="toast_sync_fail">プレイリストの同期に失敗しました: %1$s</string>
     <string name="toast_synced">ローカル JSON から同期された %1$d プレイリスト</string>
     <string name="toast_restored">%1$d プレイリスト%2$s を復元しました</string>
-    <string name="toast_newer_backup">このバックアップは、新しいバージョンの Spitify を使用して作成されました。</string>
-    <string name="toast_not_backup">そのファイルは Spitify バックアップのようには見えません</string>
-    <string name="toast_not_json">それは Spitify バックアップまたはプレイリスト JSON ではありません</string>
+    <string name="toast_newer_backup">このバックアップは、新しいバージョンの Vivify を使用して作成されました。</string>
+    <string name="toast_not_backup">そのファイルは Vivify バックアップのようには見えません</string>
+    <string name="toast_not_json">それは Vivify バックアップまたはプレイリスト JSON ではありません</string>
     <string name="toast_empty_file">選択したファイルは空であるか、読み取ることができません</string>
     <string name="toast_restore_fail">復元に失敗しました: %1$s</string>
     <string name="toast_restore_read">復元読み取りエラー: %1$s</string>
@@ -1044,7 +1044,7 @@
     <string name="lyshare_mode_lyrics">歌詞</string>
     <string name="lyshare_action_share">共有</string>
     <string name="lyshare_action_save">保存</string>
-    <string name="lyshare_saved_to_gallery">Pictures/Spitify に保存しました</string>
+    <string name="lyshare_saved_to_gallery">Pictures/Vivify に保存しました</string>
     <string name="lyshare_save_failed">画像を保存できませんでした</string>
     <string name="lyshare_share_failed">画像を共有できませんでした</string>
     <string name="lyshare_button_cd">歌詞を共有</string>
@@ -1059,7 +1059,7 @@
     <string name="lyshare_color_white">ホワイト</string>
     <string name="lyshare_color_black">ブラック</string>
     <string name="lyshare_color_accent">アクセント</string>
-    <string name="lyshare_color_brand">Spitify ライム</string>
+    <string name="lyshare_color_brand">Vivify ライム</string>
     <string name="lyshare_accessibility_line_selected">選択中、%1$d / %2$d 行目</string>
     <string name="lyshare_accessibility_line_unselected">%1$d / %2$d 行目</string>
 
@@ -1107,13 +1107,13 @@
     <string name="jam_listen_together">LISTEN TOGETHER</string>
     <string name="jam_live">LIVE</string>
     <string name="jam_paste">貼り付け</string>
-    <string name="jam_room_code_hint">e.g. WAVE01 or spitify://jam?code=...</string>
+    <string name="jam_room_code_hint">e.g. WAVE01 or vivify://jam?code=...</string>
     <string name="jam_room_code_or_link">Room Code or Link</string>
     <string name="jam_share_link">Share Link</string>
     <string name="jam_subtitle">Listen together via direct link</string>
     <string name="jam_tab_create">ルーム作成</string>
     <string name="jam_tab_join">参加</string>
-    <string name="jam_title">Spitify Jam</string>
+    <string name="jam_title">Vivify Jam</string>
     <string name="metro_beats_hint">Bar beats (tap to change accent)</string>
     <string name="metro_click_sound">Click Sound</string>
     <string name="metro_measures">拍子</string>
@@ -1133,7 +1133,7 @@
     <string name="wrapped_hub_in_music">%1$d in Music</string>
     <string name="wrapped_hub_party">Wrapped Party</string>
     <string name="wrapped_hub_solo_per_te">Made for you</string>
-    <string name="wrapped_hub_subtitle">Relive your year on Spitify.</string>
+    <string name="wrapped_hub_subtitle">Relive your year on Vivify.</string>
     <string name="wrapped_hub_top_songs">Top Songs %1$d</string>
     <string name="wrapped_next">Next</string>
     <string name="wrapped_replay_again">Play again</string>

@@ -21,8 +21,8 @@ const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const DESKTOP_WS_PORT: u16 = 8767;
 const DESKTOP_DISCOVERY_PORT: u16 = 8768;
-const DESKTOP_DISCOVERY_REQUEST: &str = "SPITIFY_DESKTOP_DISCOVER_V1";
-const DESKTOP_DISCOVERY_SERVICE: &str = "spitify-desktop-remote";
+const DESKTOP_DISCOVERY_REQUEST: &str = "Vivify_DESKTOP_DISCOVER_V1";
+const DESKTOP_DISCOVERY_SERVICE: &str = "Vivify-desktop-remote";
 const WS_GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 #[derive(Debug, Clone, Serialize)]
@@ -226,7 +226,7 @@ impl DesktopRemoteHub {
         let ip = g.lan_ip.clone();
         let port = g.ws_port;
         let ws_url = format!("ws://{ip}:{port}/?token={}", g.token);
-        let connect_url = format!("spitify://connect?ip={ip}&port={port}&token={}", g.token);
+        let connect_url = format!("vivify://connect?ip={ip}&port={port}&token={}", g.token);
         DesktopRemoteInfo {
             device_name: g.device_name.clone(),
             lan_ip: ip,
@@ -1024,7 +1024,7 @@ async fn fetch_lyrics(title: String, artist: String) -> Result<LyricsPayload, St
         });
     }
     let client = reqwest::Client::builder()
-        .user_agent("SpitifyDesktop/5.9.6")
+        .user_agent("VivifyDesktop/5.9.6")
         .connect_timeout(Duration::from_secs(3))
         .timeout(Duration::from_secs(5))
         .build()
@@ -1194,17 +1194,17 @@ fn validate_remote_address(address: &str) -> Result<String, String> {
     }
     match url.port() {
         Some(8765) => {}
-        Some(_) => return Err("Spitify Remote uses port 8765".to_string()),
+        Some(_) => return Err("Vivify Remote uses port 8765".to_string()),
         None => url
             .set_port(Some(8765))
-            .map_err(|_| "Could not set the Spitify Remote port".to_string())?,
+            .map_err(|_| "Could not set the Vivify Remote port".to_string())?,
     }
     Ok(url.as_str().trim_end_matches('/').to_string())
 }
 
 fn remote_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(format!("Spitify-Desktop/{APP_VERSION}"))
+        .user_agent(format!("Vivify-Desktop/{APP_VERSION}"))
         .timeout(Duration::from_secs(5))
         .build()
         .map_err(|error| error.to_string())
@@ -1257,7 +1257,7 @@ async fn discover_remote_devices() -> Result<Vec<RemoteDevice>, String> {
         let discovery_started = Instant::now();
         while discovery_started.elapsed() < Duration::from_secs(2) {
             socket
-                .send_to(b"SPITIFY_DISCOVER_V1", destination)
+                .send_to(b"Vivify_DISCOVER_V1", destination)
                 .map_err(|error| format!("LAN discovery broadcast failed: {error}"))?;
             let response_deadline = Instant::now() + Duration::from_millis(500);
             while Instant::now() < response_deadline {
@@ -1266,7 +1266,7 @@ async fn discover_remote_devices() -> Result<Vec<RemoteDevice>, String> {
                         let Ok(payload) = serde_json::from_slice::<Value>(&buffer[..length]) else {
                             continue;
                         };
-                        if payload.get("service").and_then(Value::as_str) != Some("spitify-remote")
+                        if payload.get("service").and_then(Value::as_str) != Some("Vivify-remote")
                             || payload.get("version").and_then(Value::as_u64) != Some(1)
                             || payload.get("port").and_then(Value::as_u64) != Some(8765)
                         {
@@ -1333,7 +1333,7 @@ async fn pair_remote_device(address: String, device_name: String) -> Result<Remo
     )
     .await?;
     Ok(RemoteConnection {
-        name: "Spitify Android".to_string(),
+        name: "Vivify Android".to_string(),
         address,
         token: token.to_string(),
     })
@@ -1397,7 +1397,7 @@ async fn control_remote(
 #[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
     let allowed = url.starts_with("https://vivify-download.vercel.app")
-        || url.starts_with("https://spitify-website.vercel.app")
+        || url.starts_with("https://Vivify-website.vercel.app")
         || url.starts_with("https://t.me/SpitifyMusic")
         || url.starts_with("https://discord.gg/zm5jhjxZqR");
     if !allowed {
@@ -1448,8 +1448,8 @@ fn scan_local_downloads(extra_folders: Option<Vec<String>>) -> Vec<LocalDeviceAu
         let base = std::path::PathBuf::from(home);
         dirs.push(base.join("Music"));
         dirs.push(base.join("Downloads"));
-        dirs.push(base.join("Music").join("Spitify"));
-        dirs.push(base.join("Downloads").join("Spitify"));
+        dirs.push(base.join("Music").join("Vivify"));
+        dirs.push(base.join("Downloads").join("Vivify"));
     }
     if let Some(extras) = extra_folders {
         for raw in extras {
@@ -1561,7 +1561,7 @@ fn unified_backup_file_path() -> std::path::PathBuf {
         .or_else(|| std::env::var_os("HOME"))
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::PathBuf::from("."));
-    let dir = home.join(".spitify");
+    let dir = home.join(".Vivify");
     let _ = std::fs::create_dir_all(&dir);
     dir.join("unified-account-backup.json")
 }
@@ -1700,7 +1700,7 @@ fn main() {
             resolve_yt_profile_handle
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Spitify Desktop");
+        .expect("error while running Vivify Desktop");
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.gabribu.spitify",
+      "package_name": "com.gabribu.vivify",
       "sha256_cert_fingerprints": [
         "ED:79:FE:6F:D3:16:B5:92:EE:D4:AA:B8:83:1E:A8:3F:8C:D0:92:3E:6E:5B:08:D1:E6:A7:AC:5A:66:6E:13:99"
       ]

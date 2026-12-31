@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vivify</string>
-    <string name="widget_name">Spitify Player</string>
+    <string name="widget_name">Vivify Player</string>
     <string name="widget_description">Capa, detalhes da faixa e controles de reprodução para todos os apps de mídia</string>
 
     <string name="nav_feed">Início</string>
@@ -110,7 +110,7 @@
     <string name="dialog_clear_all_text">Isso remove credenciais, playlists e dados em cache. Não pode ser desfeito.</string>
     <string name="dialog_clear_all_confirm">Apagar tudo</string>
     <string name="dialog_disconnect_yt_title">Desconectar o YouTube Music?</string>
-    <string name="dialog_disconnect_yt_text">As playlists já espelhadas na sua conta permanecem, mas o Spitify para de sincronizar e esquece a conexão.</string>
+    <string name="dialog_disconnect_yt_text">As playlists já espelhadas na sua conta permanecem, mas o Vivify para de sincronizar e esquece a conexão.</string>
     <string name="dialog_logout_title">Sair do Last.fm?</string>
     <string name="dialog_logout_text">Suas playlists e dados em cache serão mantidos.</string>
     <string name="common_save">Salvar</string>
@@ -253,7 +253,7 @@
     <string name="desc_repeat">Repetir</string>
     <string name="desc_play_pause">Tocar ou pausar</string>
 
-    <string name="widget_obsidian_name">Spitify Vidro Obsidiana</string>
+    <string name="widget_obsidian_name">Vivify Vidro Obsidiana</string>
     <string name="widget_obsidian_description">Player de vidro de obsidiana fosco com profundidade translúcida e borda de cristal</string>
     <string name="nav_generator">Gerador</string>
     <string name="settings_downloads_sub_custom">%1$d música(s) • %2$s • %3$s</string>
@@ -765,7 +765,7 @@
     <string name="set_eq_enable">Habilitar equalizador</string>
     <string name="set_eq_custom">Personalizado</string>
     <string name="set_yt_channel">Canal do YouTube</string>
-    <string name="set_yt_channel_sub">Escolha qual biblioteca, curtidas e histórico do canal Spitify usa</string>
+    <string name="set_yt_channel_sub">Escolha qual biblioteca, curtidas e histórico do canal Vivify usa</string>
     <string name="set_yt_loading">Carregando canais…</string>
     <string name="set_yt_empty_title">Nenhum canal encontrado</string>
     <string name="set_yt_empty_sub">Verifique sua conexão e tente novamente.</string>
@@ -803,13 +803,13 @@
     <string name="set_usb_old">Requer Android 10 ou mais recente</string>
     <string name="set_usb_on">Direcione usbdevfs para o DAC • Bit-Perfect ativa isso automaticamente</string>
     <string name="set_usb_off">Desligado • Precisa de um DAC USB e Bit-Perfect (ou este botão de alternância)</string>
-    <string name="set_yt_hist_on">Em • músicas que você ouve em Spitify, incluindo downloads e sem perdas, aparecem em seu histórico de YouTube Music</string>
-    <string name="set_yt_hist_off">Desativado • ouvir em Spitify fica fora do seu histórico de YouTube Music</string>
+    <string name="set_yt_hist_on">Em • músicas que você ouve em Vivify, incluindo downloads e sem perdas, aparecem em seu histórico de YouTube Music</string>
+    <string name="set_yt_hist_off">Desativado • ouvir em Vivify fica fora do seu histórico de YouTube Music</string>
     <string name="set_discord_title">Presença rica em discórdia</string>
     <string name="set_discord_on">Em • sua faixa, qualidade e show de capa em seu perfil do Discord</string>
-    <string name="set_discord_off">Desativado • Spitify permanece fora do seu perfil do Discord</string>
-    <string name="set_website_sub">Acesse o site oficial do Spitify</string>
-    <string name="toast_no_browser_website">Nenhum navegador disponível para abrir o site do Spitify</string>
+    <string name="set_discord_off">Desativado • Vivify permanece fora do seu perfil do Discord</string>
+    <string name="set_website_sub">Acesse o site oficial do Vivify</string>
+    <string name="toast_no_browser_website">Nenhum navegador disponível para abrir o site do Vivify</string>
     <string name="toast_no_browser">Nenhum navegador compatível está disponível</string>
     <string name="toast_no_browser_plain">Nenhum navegador está disponível</string>
     <string name="toast_no_browser_lfm">Nenhum navegador disponível para conectar Last.fm</string>
@@ -830,9 +830,9 @@
     <string name="toast_sync_fail">Falha na sincronização da lista de reprodução: %1$s</string>
     <string name="toast_synced">Playlists %1$d sincronizadas do JSON local</string>
     <string name="toast_restored">Lista(s) de reprodução %1$d restauradas%2$s</string>
-    <string name="toast_newer_backup">Este backup foi feito com uma versão mais recente do Spitify</string>
-    <string name="toast_not_backup">Esse arquivo não parece um backup Spitify</string>
-    <string name="toast_not_json">Isso não é um backup Spitify ou JSON de lista de reprodução</string>
+    <string name="toast_newer_backup">Este backup foi feito com uma versão mais recente do Vivify</string>
+    <string name="toast_not_backup">Esse arquivo não parece um backup Vivify</string>
+    <string name="toast_not_json">Isso não é um backup Vivify ou JSON de lista de reprodução</string>
     <string name="toast_empty_file">O arquivo selecionado está vazio ou ilegível</string>
     <string name="toast_restore_fail">Falha na restauração: %1$s</string>
     <string name="toast_restore_read">Erro de leitura de restauração: %1$s</string>
@@ -1044,7 +1044,7 @@
     <string name="lyshare_mode_lyrics">Letra</string>
     <string name="lyshare_action_share">Compartilhar</string>
     <string name="lyshare_action_save">Salvar</string>
-    <string name="lyshare_saved_to_gallery">Salvo em Pictures/Spitify</string>
+    <string name="lyshare_saved_to_gallery">Salvo em Pictures/Vivify</string>
     <string name="lyshare_save_failed">Não foi possível salvar a imagem</string>
     <string name="lyshare_share_failed">Não foi possível compartilhar a imagem</string>
     <string name="lyshare_button_cd">Compartilhar letra</string>
@@ -1059,7 +1059,7 @@
     <string name="lyshare_color_white">Branco</string>
     <string name="lyshare_color_black">Preto</string>
     <string name="lyshare_color_accent">Destaque</string>
-    <string name="lyshare_color_brand">Lima Spitify</string>
+    <string name="lyshare_color_brand">Lima Vivify</string>
     <string name="lyshare_accessibility_line_selected">Selecionada, linha %1$d de %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Linha %1$d de %2$d</string>
 
@@ -1113,7 +1113,7 @@
     <string name="jam_subtitle">Ouçam juntos via link direto</string>
     <string name="jam_tab_create">Criar sala</string>
     <string name="jam_tab_join">Entrar</string>
-    <string name="jam_title">Spitify Jam</string>
+    <string name="jam_title">Vivify Jam</string>
     <string name="metro_beats_hint">Tempos do compasso</string>
     <string name="metro_click_sound">Som do clique</string>
     <string name="metro_measures">Compassos</string>
@@ -1133,7 +1133,7 @@
     <string name="wrapped_hub_in_music">%1$d em música</string>
     <string name="wrapped_hub_party">Wrapped Party</string>
     <string name="wrapped_hub_solo_per_te">Para você</string>
-    <string name="wrapped_hub_subtitle">Reviva seu ano no Spitify.</string>
+    <string name="wrapped_hub_subtitle">Reviva seu ano no Vivify.</string>
     <string name="wrapped_hub_top_songs">Top músicas %1$d</string>
     <string name="wrapped_next">Avançar</string>
     <string name="wrapped_replay_again">Reproduzir novamente</string>

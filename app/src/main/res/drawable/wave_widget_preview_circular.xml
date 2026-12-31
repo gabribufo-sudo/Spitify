@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Spitify Wave Circular 2x2 preview: 3D Ultra-Liquid Glass translucent crystal sphere -->
+<!-- Vivify Wave Circular 2x2 preview: 3D Ultra-Liquid Glass translucent crystal sphere -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="200dp"
@@ -54,7 +54,7 @@
         </aapt:attr>
     </path>
 
-    <!-- Official 5-bar Spitify emblem centered in crystal preview -->
+    <!-- Official 5-bar Vivify emblem centered in crystal preview -->
     <path android:strokeColor="#D8FFFFFF" android:strokeWidth="5" android:strokeLineCap="round"
         android:pathData="M72,92V108 M86,80V120 M100,66V134 M114,80V120 M128,92V108" />
 

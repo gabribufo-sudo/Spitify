@@ -1,5 +1,5 @@
 /**
- * Synthesized Web Audio sound design for Spitify Wrapped (zero external assets).
+ * Synthesized Web Audio sound design for Vivify Wrapped (zero external assets).
  * Respects the Wrapped mute toggle and cleans up gracefully on dispose.
  */
 export class DesktopWrappedSfx {

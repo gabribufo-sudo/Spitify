@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Spitify Crimson: Dark Crimson Red (#9E4747) -->
+    <!-- Vivify Crimson: Dark Crimson Red (#9E4747) -->
     <path
         android:fillColor="#FF9E4747"
         android:pathData="M0,0h108v108h-108z" />
