@@ -3,6 +3,7 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { spitifyDevApiPlugin } from "./dev-api.mjs";
 
 export default defineConfig({
+  base: "./",
   plugins: [svelte(), spitifyDevApiPlugin()],
   clearScreen: false,
   server: {
